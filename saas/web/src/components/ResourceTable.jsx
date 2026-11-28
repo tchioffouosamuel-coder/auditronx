@@ -10,7 +10,9 @@ import PasswordInput from './PasswordInput'
 const SELECT_STYLES = {
   control: (base, state) => ({
     ...base,
-    minHeight: '2.75rem',
+    // Hauteur de `.field` (px-3 py-2.5 text-sm) : une liste déroulante plus
+    // haute que les champs texte voisins désaligne toute la colonne.
+    minHeight: '2.625rem',
     borderRadius: '0.75rem',
     borderColor: state.isFocused ? 'var(--color-brand-500)' : 'var(--color-brand-200)',
     boxShadow: 'none',
@@ -83,7 +85,8 @@ function Icone({ nom, className = '' }) {
  * de gestion simple (classes, disciplines, féries, accréditations, ...).
  *
  * `fields`: [{ key, label, type: 'text'|'number'|'select', options?, optionsUrl?,
- *              optionLabel?, required?, toForm?(value) }]
+ *              optionLabel?, required?, toForm?(value),
+ *              renderInput?({ value, setValue, values, erreur }) }]
  * `columns`: [{ key, label, render?(row) }] — par défaut dérivées de `fields`.
  *
  * `toForm` normalise la valeur lue sur la ligne avant de pré-remplir le
@@ -307,7 +310,20 @@ export default function ResourceTable({
                       </span>
                     )}
                   </span>
-                  {f.type === 'select' ? (
+                  {f.renderInput ? (
+                    /*
+                      Échappatoire pour un champ qui ne se résume pas à une
+                      saisie libre — le matricule national, par exemple, se
+                      cherche dans un registre externe avant d'être recopié.
+                      Le schéma reste déclaratif pour tous les autres.
+                    */
+                    f.renderInput({
+                      value: formValues[f.key] ?? '',
+                      setValue: (valeur) => setFormValues((v) => ({ ...v, [f.key]: valeur })),
+                      values: formValues,
+                      erreur: !!formErrors[f.key],
+                    })
+                  ) : f.type === 'select' ? (
                     (() => {
                       const rawOptions = f.options ?? optionsByField[f.key] ?? []
                       const selectOptions = rawOptions.map((opt) => ({
@@ -347,7 +363,12 @@ export default function ResourceTable({
                       aria-invalid={formErrors[f.key] ? true : undefined}
                       value={formValues[f.key] ?? ''}
                       onChange={(e) => setFormValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                      className={`field ${formErrors[f.key] ? 'border-red-300' : ''}`}
+                      /* `field` ne porte pas `w-full` (il sert aussi aux
+                         filtres compacts) : sans lui les champs texte de la
+                         modale s'affichaient à la largeur par défaut du
+                         navigateur, deux fois plus étroits que les listes
+                         déroulantes juste au-dessus. */
+                      className={`field w-full ${formErrors[f.key] ? 'border-red-300' : ''}`}
                     />
                   )}
                   {formErrors[f.key] && (

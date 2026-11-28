@@ -28,6 +28,19 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+     * Registre national des élèves (cartescolaire.cm) — consulté en lecture
+     * seule pour retrouver le matricule national d'un élève à la saisie
+     * (cf. App\Services\MatriculeNational). Le jeton est celui du formulaire
+     * public du registre : il ne donne accès à rien d'autre, mais il change
+     * quand le site est redéployé, d'où le réglage par environnement.
+     */
+    'cartescolaire' => [
+        'url' => env('CARTESCOLAIRE_URL', 'https://cartescolaire.cm'),
+        'recherche' => env('CARTESCOLAIRE_RECHERCHE_URL', 'https://cartescolaire.cm/get-matricule'),
+        'token' => env('CARTESCOLAIRE_TOKEN', 'J5vmoibrdizZFFpjuy7oSPc2mVzFcPYOotc0bL2g'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

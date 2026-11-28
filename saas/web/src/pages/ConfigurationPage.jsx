@@ -1243,6 +1243,78 @@ function BaremeApc() {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Matricule national — code de l'établissement au registre                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Code de l'établissement au registre national des élèves.
+ *
+ * C'est lui qui restreint la recherche de matricule national (fiche élève) aux
+ * élèves de l'établissement : sans lui, le registre répondrait pour tous les
+ * homonymes du pays. Il est distinct du code de l'établissement sur la
+ * plateforme — celui de l'en-tête `X-Tenant` — et se lit sur les documents du
+ * ministère.
+ *
+ * Laissé vide, la recherche est simplement indisponible et le matricule se
+ * saisit à la main, ce qui reste la seule voie pour un élève pas encore
+ * référencé.
+ */
+function MatriculeNationalParametres() {
+  const [code, setCode] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.get('/matricule-national/parametres').then(({ data }) => {
+      setCode(data.code_etablissement ?? '')
+      setLoading(false)
+    })
+  }, [])
+
+  async function save(e) {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      const { data } = await api.put('/matricule-national/parametres', { code_etablissement: code.trim() })
+      setCode(data.code_etablissement ?? '')
+      notify('Code de l’établissement enregistré.', { icon: 'success' })
+    } catch (error) {
+      notify(messageErreur(error, "L'enregistrement a échoué."), { icon: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) return <LoadingState />
+
+  return (
+    <form onSubmit={save} className={`max-w-2xl ${CARTE}`}>
+      <h2 className="text-sm font-medium text-ink-900">Registre national des élèves</h2>
+      <p className="mt-1 mb-4 text-sm text-ink-500">
+        Le code de l’établissement au registre national. Renseigné, la fiche élève propose de
+        rechercher le matricule national par le nom plutôt que de le recopier à la main. Vide, la
+        recherche est désactivée et le matricule reste saisissable directement.
+      </p>
+
+      <label className="block text-sm">
+        <span className="field-label">Code de l’établissement</span>
+        <input
+          type="text"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          placeholder="ex. 0123456789"
+          className="field w-full max-w-xs font-mono"
+        />
+      </label>
+
+      <button type="submit" disabled={saving} className="btn-primary mt-5">
+        {saving ? 'Enregistrement…' : 'Enregistrer'}
+      </button>
+    </form>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
 
 export default function ConfigurationPage() {
   const [tab, setTab] = useState('periodes')
@@ -1254,6 +1326,7 @@ export default function ConfigurationPage() {
     ['administratif', 'Horaires administratifs'],
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
+    ['matricule-national', 'Matricule national'],
   ]
 
   return (
@@ -1280,6 +1353,7 @@ export default function ConfigurationPage() {
       {tab === 'administratif' && <HorairesAdministratifs />}
       {tab === 'entete' && <EnteteEtablissement />}
       {tab === 'bareme-apc' && <BaremeApc />}
+      {tab === 'matricule-national' && <MatriculeNationalParametres />}
     </div>
   )
 }

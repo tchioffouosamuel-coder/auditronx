@@ -7,8 +7,8 @@ use App\Http\Controllers\Api\AssiduiteController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\CahierTexteController;
 use App\Http\Controllers\Api\BulletinPdfController;
+use App\Http\Controllers\Api\CahierTexteController;
 use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\ConseilClasseController;
 use App\Http\Controllers\Api\CoursEnseignantController;
@@ -26,7 +26,9 @@ use App\Http\Controllers\Api\FerieController;
 use App\Http\Controllers\Api\FicheProgressionController;
 use App\Http\Controllers\Api\FirmwareController;
 use App\Http\Controllers\Api\InscriptionController;
+use App\Http\Controllers\Api\ListeElevesController;
 use App\Http\Controllers\Api\MaquetteClasseController;
+use App\Http\Controllers\Api\MatriculeNationalController;
 use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\MonAssiduiteController;
 use App\Http\Controllers\Api\MyPresenceController;
@@ -39,7 +41,6 @@ use App\Http\Controllers\Api\PeriodeCoursController;
 use App\Http\Controllers\Api\PresenceValidationController;
 use App\Http\Controllers\Api\ProgrammeController;
 use App\Http\Controllers\Api\QrPointController;
-use App\Http\Controllers\Api\ListeElevesController;
 use App\Http\Controllers\Api\ReferentielApcController;
 use App\Http\Controllers\Api\RelayImportController;
 use App\Http\Controllers\Api\RelaySyncController;
@@ -352,6 +353,16 @@ Route::middleware('auth:sanctum')->group(function () {
     // seuil de réussite, répartition UEA / épreuve intégratrice, mentions.
     Route::get('/parametres/bareme-apc', [ParametreController::class, 'baremeApc']);
     Route::put('/parametres/bareme-apc', [ParametreController::class, 'definirBaremeApc'])->middleware('backoffice');
+
+    /*
+     * Matricule national des élèves — le code de l'établissement au registre
+     * national, et la recherche d'un élève dans ce registre à la saisie.
+     * La recherche est réservée au backoffice : c'est lui qui tient les
+     * fiches élèves, et chaque appel sort vers un service tiers.
+     */
+    Route::get('/matricule-national/parametres', [MatriculeNationalController::class, 'parametres']);
+    Route::put('/matricule-national/parametres', [MatriculeNationalController::class, 'definirParametres'])->middleware('backoffice');
+    Route::get('/matricule-national/recherche', [MatriculeNationalController::class, 'rechercher'])->middleware('backoffice');
 
     // En-tête officiel imprimé en haut des documents (§4.2).
     Route::get('/parametres/entete-etablissement', [ParametreController::class, 'enteteEtablissement']);

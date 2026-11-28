@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import MatriculeNationalField from '../components/MatriculeNationalField'
 import ResourceTable from '../components/ResourceTable'
 import SpreadsheetActions from '../components/SpreadsheetActions'
 import api from '../lib/api'
@@ -124,9 +125,16 @@ export default function ElevesPage() {
             resource={resource}
             fields={[
               { key: 'matricule', label: 'Matricule interne', required: true },
-              { key: 'matricule_national', label: 'Matricule national' },
               { key: 'nom', label: 'Nom', required: true },
               { key: 'prenoms', label: 'Prénoms' },
+              {
+                key: 'matricule_national',
+                label: 'Matricule national',
+                // Attribué par le ministère : on le cherche au registre
+                // national à partir du nom plutôt que de le recopier à la
+                // main depuis la liste officielle (cf. MatriculeNationalField).
+                renderInput: (props) => <MatriculeNationalField {...props} />,
+              },
               {
                 key: 'sexe',
                 label: 'Sexe',
