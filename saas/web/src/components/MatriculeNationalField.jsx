@@ -22,9 +22,11 @@ export default function MatriculeNationalField({
   erreur,
   nomChamps = ['nom', 'prenoms'],
   values = {},
+  displayOnly = false,
 }) {
   const [resultats, setResultats] = useState([])
   const [recherche, setRecherche] = useState(false)
+  const [enregistrement, setEnregistrement] = useState(false)
   const [message, setMessage] = useState(null)
 
   const nom = nomChamps
@@ -57,30 +59,43 @@ export default function MatriculeNationalField({
     }
   }
 
-  function appliquer(resultat) {
-    setValue(resultat.matricule_national)
-    setResultats([])
+  async function appliquer(resultat) {
+    setEnregistrement(true)
     setMessage(null)
+    try {
+      await setValue(resultat.matricule_national)
+      setResultats([])
+    } catch (error) {
+      setMessage(error.response?.data?.message ?? "Impossible d'enregistrer le matricule national.")
+    } finally {
+      setEnregistrement(false)
+    }
+  }
+
+  if (displayOnly && value) {
+    return <span>{value}</span>
   }
 
   return (
     <div>
       <div className="flex items-start gap-2">
-        <input
-          type="text"
-          value={value ?? ''}
-          onChange={(e) => setValue(e.target.value)}
-          aria-invalid={erreur ? true : undefined}
-          className={`field w-full ${erreur ? 'border-red-300' : ''}`}
-        />
+        {!displayOnly && (
+          <input
+            type="text"
+            value={value ?? ''}
+            onChange={(e) => setValue(e.target.value)}
+            aria-invalid={erreur ? true : undefined}
+            className={`field w-full ${erreur ? 'border-red-300' : ''}`}
+          />
+        )}
         <button
           type="button"
           onClick={chercher}
-          disabled={recherche}
+          disabled={recherche || enregistrement}
           title="Rechercher au registre national"
           className="btn-secondary shrink-0 py-2.5"
         >
-          {recherche ? (
+          {recherche || enregistrement ? (
             <span
               aria-hidden="true"
               className="h-4 w-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-700"
@@ -90,7 +105,7 @@ export default function MatriculeNationalField({
               search
             </span>
           )}
-          {recherche ? 'Recherche…' : 'Rechercher'}
+          {recherche ? 'Recherche…' : enregistrement ? 'Enregistrement…' : 'Rechercher'}
         </button>
       </div>
 

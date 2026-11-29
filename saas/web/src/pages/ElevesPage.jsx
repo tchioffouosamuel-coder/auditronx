@@ -149,7 +149,32 @@ export default function ElevesPage() {
               { key: 'telephone', label: 'Téléphone' },
             ]}
             columns={[
-              { key: 'matricule', label: 'Matricule' },
+              {
+                key: 'matricule_national',
+                label: 'Matricule national',
+                searchValue: (row) => row.matricule_national || row.matricule,
+                sortValue: (row) => row.matricule_national || row.matricule,
+                render: (row) => (
+                  <MatriculeNationalField
+                    value={row.matricule_national}
+                    displayOnly
+                    values={{ nom: row.nom, prenoms: row.prenoms }}
+                    setValue={async (matricule_national) => {
+                      await api.put(`/eleves/${row.id}`, {
+                        matricule: row.matricule,
+                        matricule_national,
+                        nom: row.nom,
+                        prenoms: row.prenoms,
+                        sexe: row.sexe,
+                        date_naissance: row.date_naissance ? String(row.date_naissance).slice(0, 10) : null,
+                        lieu_naissance: row.lieu_naissance,
+                        telephone: row.telephone,
+                      })
+                      setRefreshKey((k) => k + 1)
+                    }}
+                  />
+                ),
+              },
               { key: 'nom_complet', label: 'Nom' },
               { key: 'sexe', label: 'Sexe' },
               {
