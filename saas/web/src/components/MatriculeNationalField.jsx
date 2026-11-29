@@ -113,9 +113,23 @@ export default function MatriculeNationalField({
 
       {resultats.length > 0 && (
         <div className="mt-2 rounded-xl border border-brand-200 bg-brand-50/50 p-2">
-          <p className="mb-2 px-1 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
-            {resultats.length} résultat{resultats.length > 1 ? 's' : ''} au registre — choisissez l’élève
-          </p>
+          <div className="mb-2 flex items-center justify-between gap-2 px-1">
+            <p className="text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
+              {resultats.length} résultat{resultats.length > 1 ? 's' : ''} au registre — choisissez l’élève
+            </p>
+            <button
+              type="button"
+              onClick={() => setResultats([])}
+              disabled={enregistrement}
+              title="Fermer les résultats"
+              aria-label="Fermer les résultats du registre"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-500 transition hover:bg-brand-100 hover:text-ink-900 disabled:opacity-50"
+            >
+              <span aria-hidden="true" className="material-symbols-rounded text-[18px]">
+                close
+              </span>
+            </button>
+          </div>
           <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
             {resultats.map((resultat, index) => (
               <button
