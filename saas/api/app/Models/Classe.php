@@ -11,7 +11,15 @@ class Classe extends Model
 {
     use HasFactory;
 
+    /**
+     * `specialite_id` et `niveau` désignent ensemble les modules du
+     * référentiel enseignés dans la classe (MaquetteClasse::modulesDuReferentiel).
+     * `specialite` est le miroir texte du code, gardé pour les écrans et
+     * exports antérieurs au référentiel APC.
+     */
     protected $fillable = ['nom', 'code', 'niveau', 'specialite', 'specialite_id', 'effectif'];
+
+    protected $casts = ['specialite_id' => 'integer', 'effectif' => 'integer'];
 
     public function emploiDuTemps(): HasMany
     {
@@ -37,5 +45,11 @@ class Classe extends Model
     public function maquette(): HasMany
     {
         return $this->hasMany(ClasseModule::class);
+    }
+
+    /** Les enseignants qui ont au moins un module attribué dans la classe. */
+    public function enseignantsDesModules()
+    {
+        return Enseignant::whereIn('id', $this->maquette()->whereNotNull('enseignant_id')->select('enseignant_id'));
     }
 }

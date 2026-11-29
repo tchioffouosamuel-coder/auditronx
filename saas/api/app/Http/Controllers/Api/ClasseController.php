@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Classe;
 use App\Models\Specialite;
+use App\Services\MaquetteClasse;
 use Illuminate\Http\Request;
 
 class ClasseController extends Controller
@@ -19,8 +20,13 @@ class ClasseController extends Controller
     public function store(Request $request)
     {
         $data = $this->valide($request);
+        $classe = Classe::create($data);
+        $maquette = MaquetteClasse::rattacherAutomatiquement($classe);
 
-        return response()->json(Classe::create($data)->load('specialiteApc:id,code,nom'), 201);
+        return response()->json(
+            $classe->load('specialiteApc:id,code,nom')->loadCount('maquette')->setAttribute('maquette_initialisee', $maquette),
+            201
+        );
     }
 
     public function show(Classe $classe)
@@ -32,7 +38,15 @@ class ClasseController extends Controller
     {
         $classe->update($this->valide($request, modification: true));
 
-        return response()->json($classe->load('specialiteApc:id,code,nom'));
+        // Une spécialité ou un niveau qui arrive sur une classe sans maquette
+        // lui donne ses modules ; une maquette existante n'est pas touchée.
+        $maquette = $classe->wasChanged(['specialite_id', 'niveau'])
+            ? MaquetteClasse::rattacherAutomatiquement($classe)
+            : null;
+
+        return response()->json(
+            $classe->load('specialiteApc:id,code,nom')->loadCount('maquette')->setAttribute('maquette_initialisee', $maquette)
+        );
     }
 
     public function destroy(Classe $classe)

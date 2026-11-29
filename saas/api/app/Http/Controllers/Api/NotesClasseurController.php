@@ -14,6 +14,7 @@ use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
 use App\Services\SaisieNotes;
 use App\Support\Classeur;
+use App\Support\PerimetreNotes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,8 @@ class NotesClasseurController extends Controller
 
         $repartition = BaremeApc::repartition();
         $inscriptions = SaisieNotes::inscriptions($classe, $annee);
-        $lignes = SaisieNotes::modulesSaisissables($classe, $trimestre);
+        // Un enseignant ne reçoit que les onglets de ses modules.
+        $lignes = PerimetreNotes::filtre($request->user(), SaisieNotes::modulesSaisissables($classe, $trimestre));
 
         $notes = NoteModule::whereIn('classe_module_id', $lignes->pluck('id'))
             ->where('trimestre', $trimestre)
@@ -61,8 +63,10 @@ class NotesClasseurController extends Controller
                 'lignes' => $inscriptions->map(fn (Inscription $inscription) => [
                     $inscription->eleve?->matricule,
                     $inscription->eleve?->nom_complet,
-                    $parInscription->get($inscription->id)?->moyenne_uea,
-                    $parInscription->get($inscription->id)?->note_integratrice,
+                    $parInscription->get($inscription->id)?->seq1_uea,
+                    $parInscription->get($inscription->id)?->seq1_integratrice,
+                    $parInscription->get($inscription->id)?->seq2_uea,
+                    $parInscription->get($inscription->id)?->seq2_integratrice,
                 ])->all(),
             ];
         })->all();
@@ -84,6 +88,11 @@ class NotesClasseurController extends Controller
      * importable.
      *
      * `apercu=1` lit sans rien écrire.
+     *
+     * Deux formats, reconnus à l'en-tête de chaque onglet : le classeur par
+     * séquences (`s1_uea_60`, `s1_integratrice_40`, `s2_…`), que produit
+     * l'export, et l'ancien classeur à deux colonnes (`uea_60`,
+     * `integratrice_40`), qui écrit directement les parts du trimestre.
      */
     public function import(Request $request): JsonResponse
     {
@@ -135,6 +144,8 @@ class NotesClasseurController extends Controller
                 continue;
             }
 
+            $parSequences = $this->ongletParSequences($lignes);
+
             foreach ($lignes as $numero => $cellules) {
                 $numeroLigne = $numero + 1;
                 $matricule = $this->normalise((string) ($cellules[0] ?? ''));
@@ -152,6 +163,53 @@ class NotesClasseurController extends Controller
                         'ligne' => $numeroLigne,
                         'erreur' => "aucun élève de matricule « {$cellules[0]} » inscrit en {$classe->code} pour {$annee}",
                         'valeurs' => ['nom' => $cellules[1] ?? null],
+                    ];
+
+                    continue;
+                }
+
+                if ($parSequences) {
+                    $maxima = [$repartition['uea'], $repartition['integratrice'], $repartition['uea'], $repartition['integratrice']];
+                    $sequences = [];
+                    foreach (NoteModule::CHAMPS_SEQUENCES as $rang => $champ) {
+                        $sequences[$champ] = $this->note($cellules[2 + $rang] ?? null, $maxima[$rang]);
+                    }
+
+                    if (in_array(false, $sequences, true)) {
+                        $erreurs[] = [
+                            'feuille' => $nomOnglet,
+                            'ligne' => $numeroLigne,
+                            'erreur' => 'note hors barème ou illisible (attendu : 0 à '.$repartition['uea']
+                                .' pour les UEA, 0 à '.$repartition['integratrice'].' pour l\'épreuve intégratrice, à chaque séquence)',
+                            'valeurs' => array_slice($cellules, 2, 4),
+                        ];
+
+                        continue;
+                    }
+
+                    if (isset($verrouillees[$ligneMaquette->id.':'.$inscription->id])) {
+                        $erreurs[] = [
+                            'feuille' => $nomOnglet,
+                            'ligne' => $numeroLigne,
+                            'erreur' => 'note verrouillée par un bulletin validé : ligne ignorée',
+                            'valeurs' => ['matricule' => $cellules[0] ?? null],
+                        ];
+
+                        continue;
+                    }
+
+                    if (array_filter($sequences, fn ($note) => $note !== null) === []) {
+                        $ignorees++;
+
+                        continue;
+                    }
+
+                    $aEcrire[] = [
+                        'inscription_id' => $inscription->id,
+                        'classe_module_id' => $ligneMaquette->id,
+                        ...$sequences,
+                        'moyenne_uea' => null,
+                        'note_integratrice' => null,
                     ];
 
                     continue;
@@ -192,6 +250,9 @@ class NotesClasseurController extends Controller
                 $aEcrire[] = [
                     'inscription_id' => $inscription->id,
                     'classe_module_id' => $ligneMaquette->id,
+                    // Ancien format : les parts du trimestre directement, et
+                    // les séquences effacées pour qu'elles ne les recouvrent pas.
+                    ...array_fill_keys(NoteModule::CHAMPS_SEQUENCES, null),
                     'moyenne_uea' => $uea,
                     'note_integratrice' => $integratrice,
                 ];
@@ -223,8 +284,7 @@ class NotesClasseurController extends Controller
                         'trimestre' => $trimestre,
                     ],
                     [
-                        'moyenne_uea' => $note['moyenne_uea'],
-                        'note_integratrice' => $note['note_integratrice'],
+                        ...array_diff_key($note, array_flip(['inscription_id', 'classe_module_id'])),
                         'saisie_par' => $saisiePar,
                     ]
                 );
@@ -261,6 +321,24 @@ class NotesClasseurController extends Controller
         $note = (float) $texte;
 
         return $note < 0 || $note > $maximum ? false : $note;
+    }
+
+    /**
+     * L'onglet est-il au format par séquences ? Lu sur sa ligne d'en-tête
+     * (celle dont la première case vaut « matricule ») : la troisième colonne
+     * y commence par `s1`. Sans en-tête, l'ancien format s'applique.
+     *
+     * @param  array<int, array<int, mixed>>  $lignes
+     */
+    private function ongletParSequences(array $lignes): bool
+    {
+        foreach ($lignes as $cellules) {
+            if ($this->normalise((string) ($cellules[0] ?? '')) === 'matricule') {
+                return str_starts_with($this->normalise((string) ($cellules[2] ?? '')), 's1');
+            }
+        }
+
+        return false;
     }
 
     private function normalise(string $valeur): string

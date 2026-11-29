@@ -23,6 +23,7 @@ calcul change, c'est contre eux qu'il faut le vérifier.
 | 4 | Saisie des notes | **fait** — 22 tests |
 | 5 | Calcul des bulletins et conseil de classe | **fait** — 16 tests |
 | 6 | Impression PDF par classe | **fait** — 16 tests, dont les 4 bulletins de référence |
+| 7 | Séquences, attribution des modules, saisie par l'enseignant, relevé de notes | **fait** — 22 tests |
 
 Suite complète au moment d'écrire : **381 tests, 378 passent**. Les trois
 échecs sont antérieurs au chantier (voir §8).
@@ -516,6 +517,86 @@ Les moyennes de classe du modèle (effectif 28) ne sont pas reconstituées.
 
 ---
 
+## 6 bis. Lot 7 — Séquences, attributions, enseignants, relevé *(fait)*
+
+### Séquences
+
+Un trimestre se note en **deux séquences**, chacune en deux volets — UEA
+(/60) et épreuve intégratrice (/40), donc une note sur 100. La note
+trimestrielle est la moyenne des deux séquences.
+
+Migration `2026_11_29_090000` : `seq1_uea`, `seq1_integratrice`,
+`seq2_uea`, `seq2_integratrice` sur `notes_modules`, et
+`saisie_par_enseignant_id` (l'enseignant saisit désormais lui-même ;
+`saisie_par` pointe sur `users`).
+
+**Le moteur des bulletins n'a pas changé.** `NoteModule::booted()` déduit
+`moyenne_uea` et `note_integratrice` des séquences (moyenne de chaque volet,
+`BaremeApc::partTrimestrielle()`, deux décimales), puis `note_finale` comme
+avant. Moyenne des sommes = somme des moyennes : la note trimestrielle est
+bien la moyenne des deux notes de séquence.
+
+- Une séquence manquante ne vaut pas zéro : le trimestre reste incomplet.
+- Une note **sans** séquences (saisie avant le lot 7, ou par l'ancien
+  classeur) garde ses parts telles quelles.
+- `PUT /notes/bulk` : une ligne qui porte une clé `seq*` (même vide) est
+  saisie par séquences et ses parts sont recalculées ; sinon elle est saisie
+  par parts et ses séquences sont effacées. Les écrans renvoient par parts
+  une ligne ancienne non touchée — l'envoyer par séquences vides l'effacerait.
+
+Classeur : l'export écrit `s1_uea_60, s1_integratrice_40, s2_uea_60,
+s2_integratrice_40`. L'import reconnaît le format à l'en-tête de chaque
+onglet (`s1…` en troisième colonne) et lit encore l'ancien format
+`uea_60, integratrice_40`.
+
+### Périmètre de l'enseignant
+
+[`PerimetreNotes`](api/app/Support/PerimetreNotes.php) : un `User` voit tout ;
+un `Enseignant` ne lit, ne saisit et n'imprime que les modules dont il est
+`classe_module.enseignant_id`. Appliqué à la grille, à l'avancement, à
+l'export du classeur et au relevé. `PUT /notes/bulk` sort donc du groupe
+`backoffice` et contrôle module par module ; le réimport du classeur, qui
+écrit toute une classe, y reste.
+
+### Classe ↔ modules
+
+`specialite_id` + `niveau` désignent les modules du référentiel enseignés
+dans la classe. `MaquetteClasse::rattacherAutomatiquement()` initialise une
+maquette **vide** dès que la classe a les deux (création, modification,
+import du classeur des classes — qui rattache aussi `specialite` à
+`specialite_id` par code). Le niveau se compare sans casse ni espaces.
+Une maquette existante n'est jamais refaite automatiquement.
+
+### API
+
+```
+GET  /api/attributions?classe_id=          état par classe, ou modules d'une classe (backoffice)
+GET  /api/attributions/enseignants         modules par enseignant (backoffice)
+PUT  /api/attributions                     {attributions:[{classe_module_id, enseignant_id}]} — n'écrit que l'enseignant
+GET  /api/mes-modules?trimestre=&annee=    modules de l'enseignant connecté, par classe, avec avancement
+GET  /api/notes/releve?classe_id=&trimestre=&annee=&classe_module_id=&vierge=1   PDF
+```
+
+### Relevé de notes
+
+[`ReleveNotes`](api/app/Services/ReleveNotes.php), vue `pdf/releve-notes`,
+A4 portrait, une page par module : N°, matricule, nom, séquence 1 (UEA,
+intégratrice, /100), séquence 2 (idem), note trimestrielle. **Vierge** : la
+liste d'appel, cases vides, à remplir au stylo. **Rempli** : les notes
+saisies et un pied de statistiques. Sans `classe_module_id`, tous les
+modules visibles de la classe. `RELEVE_PDF_DUMP=<dossier>` dépose les PDF de
+test.
+
+### Écrans
+
+- Portail : `/attributions` (par classe / par enseignant), `/notes` (grille
+  par séquences, relevés), `/enseignant/notes` (l'enseignant : ses modules,
+  saisie, relevés ; onglet « Notes » du portail enseignant). Niveau de la
+  classe proposé parmi ceux du référentiel de sa spécialité.
+- Mobile : « Mes notes » côté enseignant (menu et accueil), « Attribution
+  des modules » et « Saisie des notes » côté direction (Pédagogie), relevés
+  partagés en PDF ; spécialité du référentiel sur la fiche classe.
+
 ## 7. Pièges rencontrés — à ne pas redécouvrir
 
 **Le guard Sanctum mémorise l'utilisateur de la première requête d'un test.**
@@ -619,7 +700,7 @@ cd saas/api && ./vendor/bin/phpunit --no-coverage
 Les tests du chantier :
 
 ```bash
-cd saas/api && ./vendor/bin/phpunit --no-coverage --filter 'BaremeApcTest|ReferentielApcTest|MaquetteClasseTest|ElevesEtInscriptionsTest|SaisieNotesTest|ConseilClasseTest|BulletinPdfTest|BulletinsDeReferenceTest'
+cd saas/api && ./vendor/bin/phpunit --no-coverage --filter 'BaremeApcTest|ReferentielApcTest|MaquetteClasseTest|ElevesEtInscriptionsTest|SaisieNotesTest|ConseilClasseTest|BulletinPdfTest|BulletinsDeReferenceTest|NotesEnseignantEtSequencesTest'
 ```
 
 Côté portail :

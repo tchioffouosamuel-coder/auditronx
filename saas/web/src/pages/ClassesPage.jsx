@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import NiveauClasseField from '../components/NiveauClasseField'
 import ResourceTable from '../components/ResourceTable'
 import SpreadsheetActions from '../components/SpreadsheetActions'
 
@@ -17,7 +18,6 @@ export default function ClassesPage() {
         fields={[
           { key: 'nom', label: 'Nom', required: true },
           { key: 'code', label: 'Code', required: true },
-          { key: 'niveau', label: 'Niveau' },
           {
             key: 'specialite_id',
             label: 'Spécialité (référentiel APC)',
@@ -25,6 +25,8 @@ export default function ClassesPage() {
             optionsUrl: '/specialites',
             optionLabel: 'nom',
           },
+          // Après la spécialité : ce sont ses niveaux qui sont proposés.
+          { key: 'niveau', label: 'Niveau', renderInput: (props) => <NiveauClasseField {...props} /> },
           { key: 'effectif', label: 'Effectif', type: 'number' },
         ]}
         columns={[
@@ -47,9 +49,14 @@ export default function ClassesPage() {
           },
         ]}
         extraRowActions={(row) => (
-          <button type="button" onClick={() => navigate(`/classes/${row.id}/maquette`)} className="btn-ghost">
-            Maquette
-          </button>
+          <>
+            <button type="button" onClick={() => navigate(`/classes/${row.id}/maquette`)} className="btn-ghost">
+              Maquette
+            </button>
+            <button type="button" onClick={() => navigate(`/attributions?classe=${row.id}`)} className="btn-ghost">
+              Enseignants
+            </button>
+          </>
         )}
       />
     </div>

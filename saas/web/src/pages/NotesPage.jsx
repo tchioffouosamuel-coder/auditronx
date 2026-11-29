@@ -1,27 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import LoadingState from '../components/LoadingState'
+import GrilleNotes from '../components/notes/GrilleNotes'
+import { messageErreur, telechargerReleve } from '../lib/notes'
 import api from '../lib/api'
 import fetchAllPages from '../lib/fetchAllPages'
 import { notify } from '../lib/swal'
 
-/** Messages de validation Laravel aplatis en une phrase. */
-function messageErreur(error, defaut) {
-  const erreurs = error.response?.data?.errors
-  return erreurs ? Object.values(erreurs).flat().join(' ') : (error.response?.data?.message ?? defaut)
-}
-
 /**
- * Saisie des notes (§bulletins APC).
+ * Saisie des notes (§bulletins APC), côté administration.
  *
  * **Un module à la fois.** Une classe de 40 élèves × 12 modules ne se saisit
- * pas d'un bloc : le tableau complet est ingérable au clavier et fragile sur
- * les connexions des établissements. L'écran s'ouvre donc sur l'avancement —
- * ce qu'il reste à remplir — et on entre dans un module pour le remplir.
+ * pas d'un bloc : l'écran s'ouvre sur l'avancement — ce qu'il reste à
+ * remplir — et on entre dans un module pour le remplir, séquence par
+ * séquence (voir GrilleNotes).
  *
- * La grille se modifie en mémoire et s'enregistre en un envoi. La note finale
- * s'affiche en direct, calculée côté navigateur avec le même barème que le
- * serveur : c'est un confort de saisie, et le chiffre qui fait foi reste celui
- * que l'API renvoie après enregistrement.
+ * L'administration voit tous les modules ; l'enseignant a son propre écran
+ * (/enseignant/notes), limité aux modules qui lui sont attribués.
  */
 export default function NotesPage() {
   const [classes, setClasses] = useState([])
@@ -30,9 +24,6 @@ export default function NotesPage() {
 
   const [avancement, setAvancement] = useState(null)
   const [moduleCourant, setModuleCourant] = useState(null)
-  const [grille, setGrille] = useState(null)
-  const [lignes, setLignes] = useState([])
-  const [modifie, setModifie] = useState(false)
   const [busy, setBusy] = useState(false)
   const fichierRef = useRef(null)
 
@@ -42,11 +33,10 @@ export default function NotesPage() {
   }, [])
 
   const params = useCallback(
-    (extra = {}) => ({
+    () => ({
       classe_id: contexte.classe_id,
       trimestre: contexte.trimestre,
       ...(contexte.annee ? { annee: contexte.annee } : {}),
-      ...extra,
     }),
     [contexte],
   )
@@ -63,53 +53,7 @@ export default function NotesPage() {
   useEffect(() => {
     chargerAvancement()
     setModuleCourant(null)
-    setGrille(null)
   }, [chargerAvancement])
-
-  async function ouvrirModule(module) {
-    setBusy(true)
-    try {
-      const { data } = await api.get('/notes', { params: params({ classe_module_id: module.classe_module_id }) })
-      setModuleCourant(module)
-      setGrille(data)
-      setLignes(data.eleves)
-      setModifie(false)
-    } catch (error) {
-      notify(messageErreur(error, 'Impossible d’ouvrir ce module.'), { icon: 'error' })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  function definir(inscriptionId, champ, valeur) {
-    setLignes((actuelles) =>
-      actuelles.map((l) => (l.inscription_id === inscriptionId ? { ...l, [champ]: valeur } : l)),
-    )
-    setModifie(true)
-  }
-
-  async function enregistrer() {
-    setBusy(true)
-    try {
-      const { data } = await api.put('/notes/bulk', {
-        ...params({ classe_module_id: moduleCourant.classe_module_id }),
-        notes: lignes.map((l) => ({
-          inscription_id: l.inscription_id,
-          moyenne_uea: l.moyenne_uea === '' ? null : l.moyenne_uea,
-          note_integratrice: l.note_integratrice === '' ? null : l.note_integratrice,
-        })),
-      })
-      setGrille(data)
-      setLignes(data.eleves)
-      setModifie(false)
-      chargerAvancement()
-      notify(`${data.bilan.enregistrees} note(s) enregistrée(s).`, { icon: 'success' })
-    } catch (error) {
-      notify(messageErreur(error, 'L’enregistrement a échoué.'), { icon: 'error' })
-    } finally {
-      setBusy(false)
-    }
-  }
 
   async function telechargerClasseur() {
     setBusy(true)
@@ -143,7 +87,6 @@ export default function NotesPage() {
 
       setAvancement(data.avancement)
       setModuleCourant(null)
-      setGrille(null)
 
       const refusees = data.erreurs?.length ?? 0
       notify(
@@ -157,26 +100,13 @@ export default function NotesPage() {
     }
   }
 
-  // Aperçu local de la note finale : la somme des deux parts, arrondie au
-  // dixième comme le fait le barème côté serveur.
-  function noteFinale(ligne) {
-    const uea = ligne.moyenne_uea
-    const integratrice = ligne.note_integratrice
-    if (uea === null || uea === '' || integratrice === null || integratrice === '') return null
-    return Math.round((Number(uea) + Number(integratrice)) * 10) / 10
-  }
-
-  /*
-    La mention est recalculée pendant la frappe, à partir des bornes que
-    l'API envoie avec la grille. Afficher celle du serveur la laisserait
-    périmée dès la première correction, à côté d'une note qui a changé.
-    Les bornes sont des bornes inférieures, parcourues de la plus haute à la
-    plus basse — même règle que BaremeApc.
-  */
-  function mention(note, bornes) {
-    if (note === null) return null
-    const trouvee = Object.entries(bornes ?? {}).find(([, borne]) => note >= borne)
-    return trouvee ? trouvee[0] : null
+  async function releve(options) {
+    setBusy(true)
+    try {
+      await telechargerReleve(contexte, options)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const trimestres = [1, 2, 3]
@@ -233,13 +163,19 @@ export default function NotesPage() {
           </select>
         </label>
 
-        {contexte.classe_id && (
+        {contexte.classe_id && !moduleCourant && (
           <>
             <button type="button" disabled={busy} onClick={telechargerClasseur} className="btn-secondary">
               Classeur de saisie (XLSX)
             </button>
             <button type="button" disabled={busy} onClick={() => fichierRef.current?.click()} className="btn-secondary">
               Réimporter le classeur
+            </button>
+            <button type="button" disabled={busy} onClick={() => releve({ vierge: true })} className="btn-secondary">
+              Relevés vierges de la classe
+            </button>
+            <button type="button" disabled={busy} onClick={() => releve({ vierge: false })} className="btn-secondary">
+              Relevés remplis de la classe
             </button>
             <input
               ref={fichierRef}
@@ -287,14 +223,14 @@ export default function NotesPage() {
             </div>
           ) : (
             <div className="card overflow-x-auto p-0">
-              <table className="w-full min-w-[44rem] text-sm">
+              <table className="w-full min-w-[48rem] text-sm">
                 <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
                   <tr>
                     <th className="px-3 py-2">Code</th>
                     <th className="px-3 py-2">Module</th>
                     <th className="px-3 py-2">Enseignant</th>
                     <th className="px-3 py-2">Crédit</th>
-                    <th className="px-3 py-2">Avancement</th>
+                    <th className="px-3 py-2">Notes trim.</th>
                     <th className="px-3 py-2" />
                   </tr>
                 </thead>
@@ -303,15 +239,28 @@ export default function NotesPage() {
                     <tr key={module.classe_module_id} className="border-t border-ink-100">
                       <td className="px-3 py-2 font-medium">{module.code}</td>
                       <td className="px-3 py-2">{module.intitule}</td>
-                      <td className="px-3 py-2">{module.enseignant ?? '—'}</td>
+                      <td className="px-3 py-2">
+                        {module.enseignant ?? <span className="text-amber-700">non attribué</span>}
+                      </td>
                       <td className="px-3 py-2">{module.credit ?? <span className="text-amber-700">à saisir</span>}</td>
                       <td className="px-3 py-2">
                         <span className={module.complet ? 'text-brand-700' : 'text-amber-700'}>
                           {module.saisies} / {module.attendus}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right">
-                        <button type="button" disabled={busy} onClick={() => ouvrirModule(module)} className="btn-ghost">
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          title="Relevé vierge à imprimer"
+                          onClick={() =>
+                            releve({ classeModuleId: module.classe_module_id, code: module.code, vierge: true })
+                          }
+                          className="btn-ghost"
+                        >
+                          Relevé vierge
+                        </button>
+                        <button type="button" disabled={busy} onClick={() => setModuleCourant(module)} className="btn-ghost">
                           Saisir
                         </button>
                       </td>
@@ -324,110 +273,13 @@ export default function NotesPage() {
         </>
       )}
 
-      {grille && moduleCourant && (
-        <>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-medium text-ink-900">
-                {moduleCourant.code} · {moduleCourant.intitule}
-              </h2>
-              <p className="text-sm text-ink-500">
-                Trimestre {grille.trimestre} · {grille.annee_scolaire} · seuil de réussite{' '}
-                {grille.bareme.seuil_reussite} / 100
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setModuleCourant(null)
-                  setGrille(null)
-                }}
-                className="btn-ghost"
-              >
-                Retour aux modules
-              </button>
-              <button type="button" disabled={busy || !modifie} onClick={enregistrer} className="btn-primary">
-                {busy ? 'Enregistrement…' : 'Enregistrer'}
-              </button>
-            </div>
-          </div>
-
-          {modifie && <p className="mb-2 text-sm text-amber-700">Modifications non enregistrées</p>}
-
-          <div className="card overflow-x-auto p-0">
-            <table className="w-full min-w-[44rem] text-sm">
-              <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
-                <tr>
-                  <th className="px-3 py-2">Matricule</th>
-                  <th className="px-3 py-2">Nom</th>
-                  <th className="w-28 px-3 py-2">UEA / {grille.bareme.uea}</th>
-                  <th className="w-28 px-3 py-2">Intégratrice / {grille.bareme.integratrice}</th>
-                  <th className="w-24 px-3 py-2">Note / 100</th>
-                  <th className="px-3 py-2">Mention</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lignes.map((ligne) => {
-                  const note = noteFinale(ligne)
-                  const sousSeuil = note !== null && note < grille.bareme.seuil_reussite
-
-                  return (
-                    <tr key={ligne.inscription_id} className="border-t border-ink-100">
-                      <td className="px-3 py-2">{ligne.matricule}</td>
-                      <td className="px-3 py-2">{ligne.nom_complet}</td>
-                      <td className="px-3 py-2">
-                        <input
-                          type="number"
-                          min={0}
-                          max={grille.bareme.uea}
-                          step="0.5"
-                          disabled={ligne.verrouillee}
-                          value={ligne.moyenne_uea ?? ''}
-                          onChange={(e) =>
-                            definir(ligne.inscription_id, 'moyenne_uea', e.target.value === '' ? null : Number(e.target.value))
-                          }
-                          className="field w-24 py-1"
-                        />
-                      </td>
-                      <td className="px-3 py-2">
-                        <input
-                          type="number"
-                          min={0}
-                          max={grille.bareme.integratrice}
-                          step="0.5"
-                          disabled={ligne.verrouillee}
-                          value={ligne.note_integratrice ?? ''}
-                          onChange={(e) =>
-                            definir(
-                              ligne.inscription_id,
-                              'note_integratrice',
-                              e.target.value === '' ? null : Number(e.target.value),
-                            )
-                          }
-                          className="field w-24 py-1"
-                        />
-                      </td>
-                      <td className={`px-3 py-2 font-medium ${sousSeuil ? 'text-red-700' : ''}`}>
-                        {note ?? '—'}
-                      </td>
-                      <td className="px-3 py-2">
-                        {ligne.verrouillee && (
-                          <span className="mr-2 rounded bg-ink-100 px-1.5 py-0.5 text-xs text-ink-600">verrouillée</span>
-                        )}
-                        {note === null
-                          ? '—'
-                          : sousSeuil
-                            ? grille.bareme.appreciation_non_acquise
-                            : mention(note, grille.bareme.mentions) ?? ''}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
+      {moduleCourant && (
+        <GrilleNotes
+          contexte={contexte}
+          module={moduleCourant}
+          onRetour={() => setModuleCourant(null)}
+          onEnregistre={chargerAvancement}
+        />
       )}
     </div>
   )

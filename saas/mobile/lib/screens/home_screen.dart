@@ -13,6 +13,7 @@ import 'scan_screen.dart';
 import 'cours_du_jour_screen.dart';
 import 'emploi_du_temps_screen.dart';
 import 'teacher_day_screen.dart';
+import 'notes/mes_notes_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -49,6 +50,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Notes des modules attribués à l'enseignant, et relevés de notes.
+  void _openNotes() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const MesNotesScreen()));
+  }
+
   void _openSchedule(dynamic rawId) {
     final enseignantId = rawId is num
         ? rawId.toInt()
@@ -81,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onHistory: () => setState(() => _tab = 1),
         onCourses: () => setState(() => _tab = 2),
         onSchedule: () => _openSchedule(session.me?['id']),
+        onNotes: _openNotes,
       ),
       const HistoriqueScreen(),
       const CoursDuJourScreen(),
@@ -116,11 +125,21 @@ class _HomeScreenState extends State<HomeScreen> {
               switch (value) {
                 case 'schedule':
                   _openSchedule(session.me?['id']);
+                case 'notes':
+                  _openNotes();
                 case 'password':
                   _openChangePassword();
               }
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'notes',
+                child: ListTile(
+                  leading: Icon(Icons.grading),
+                  title: Text('Mes notes'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
               PopupMenuItem(
                 value: 'schedule',
                 child: ListTile(

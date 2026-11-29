@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AccessPointController;
 use App\Http\Controllers\Api\AccreditationController;
 use App\Http\Controllers\Api\AssiduiteController;
 use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\AttributionModuleController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BulletinPdfController;
@@ -43,6 +44,7 @@ use App\Http\Controllers\Api\ProgrammeController;
 use App\Http\Controllers\Api\QrPointController;
 use App\Http\Controllers\Api\ReferentielApcController;
 use App\Http\Controllers\Api\RelayImportController;
+use App\Http\Controllers\Api\ReleveNotesController;
 use App\Http\Controllers\Api\RelaySyncController;
 use App\Http\Controllers\Api\RetardsController;
 use App\Http\Controllers\Api\SignalementController;
@@ -174,14 +176,34 @@ Route::middleware('auth:sanctum')->group(function () {
      * module — une classe, un trimestre, un module à la fois.
      *
      * Le classeur est la voie hors ligne : export pré-rempli, réimport par
-     * code de module et matricule.
+     * code de module et matricule. Le relevé est la trace papier : vierge à
+     * remplir au stylo, ou rempli des notes saisies.
+     *
+     * Périmètre (PerimetreNotes) : le backoffice voit tout ; un enseignant ne
+     * lit, ne saisit et n'imprime que les modules qui lui sont attribués —
+     * d'où la saisie hors du groupe `backoffice`, contrôlée module par module
+     * dans le contrôleur. Le réimport du classeur, qui écrit sur toute la
+     * classe d'un coup, reste au backoffice.
      */
     Route::get('/notes', [NoteModuleController::class, 'index']);
     Route::get('/notes/avancement', [NoteModuleController::class, 'avancement']);
     Route::get('/notes/classeur/export', [NotesClasseurController::class, 'export']);
+    Route::get('/notes/releve', ReleveNotesController::class);
+    Route::put('/notes/bulk', [NoteModuleController::class, 'bulk']);
     Route::middleware('backoffice')->group(function () {
-        Route::put('/notes/bulk', [NoteModuleController::class, 'bulk']);
         Route::post('/notes/classeur/import', [NotesClasseurController::class, 'import']);
+    });
+
+    /*
+     * Attribution des modules aux enseignants, classe par classe
+     * (`classe_module.enseignant_id`). C'est elle qui fait le périmètre de
+     * saisie d'un enseignant. `mes-modules` est l'entrée de l'enseignant.
+     */
+    Route::get('/mes-modules', [AttributionModuleController::class, 'mesModules']);
+    Route::middleware('backoffice')->group(function () {
+        Route::get('/attributions', [AttributionModuleController::class, 'index']);
+        Route::get('/attributions/enseignants', [AttributionModuleController::class, 'enseignants']);
+        Route::put('/attributions', [AttributionModuleController::class, 'update']);
     });
 
     /*

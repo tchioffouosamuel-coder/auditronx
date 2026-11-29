@@ -99,15 +99,25 @@ class SpreadsheetController extends Controller
                         return 'nom et code requis';
                     }
 
-                    Classe::updateOrCreate(
+                    $specialite = $this->blankToNull($row['specialite'] ?? null);
+                    // La colonne porte le code de la spécialité : on la
+                    // rattache au référentiel quand ce code y existe, pour que
+                    // la classe reçoive ses modules sans repasser par l'écran.
+                    $specialiteId = $specialite === null ? null : \App\Models\Specialite::query()
+                        ->whereRaw('lower(code) = ?', [mb_strtolower(trim($specialite), 'UTF-8')])
+                        ->value('id');
+
+                    $classe = Classe::updateOrCreate(
                         ['code' => $code],
                         [
                             'nom' => $nom,
                             'niveau' => $this->blankToNull($row['niveau'] ?? null),
-                            'specialite' => $this->blankToNull($row['specialite'] ?? null),
+                            'specialite' => $specialite,
+                            ...($specialiteId !== null ? ['specialite_id' => $specialiteId] : []),
                             'effectif' => $row['effectif'] !== '' && $row['effectif'] !== null ? (int) $row['effectif'] : 0,
                         ]
                     );
+                    \App\Services\MaquetteClasse::rattacherAutomatiquement($classe);
 
                     return null;
                 },

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 import { formatDateTime, todayIso } from "../lib/datetime";
@@ -8,6 +9,9 @@ const TABS = [
   ["history", "Historique", "history"],
   ["courses", "Mes cours", "menu_book"],
   ["notifications", "Alertes", "notifications"],
+  // Pas un onglet du cadre : la grille de notes s'ouvre en pleine largeur
+  // (/enseignant/notes), elle ne tient pas sur la largeur d'un téléphone.
+  ["notes", "Notes", "grading"],
 ];
 
 const TITLES = {
@@ -85,7 +89,7 @@ function BottomNav({ value, onChange }) {
       className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-xl bg-brand-950 px-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2 shadow-2xl shadow-ink-900/25"
       aria-label="Navigation enseignant"
     >
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-5 gap-1">
         {TABS.map(([id, label, icon]) => {
           const selected = value === id;
           return (
@@ -193,6 +197,7 @@ function BottomSheet({ children, onClose }) {
 
 export default function TeacherPortalPage() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [tab, setTab] = useState("scan");
   const [date] = useState(todayIso);
   const [data, setData] = useState(null);
@@ -367,6 +372,10 @@ export default function TeacherPortalPage() {
   }
 
   function changeTab(nextTab) {
+    if (nextTab === "notes") {
+      navigate("/enseignant/notes");
+      return;
+    }
     setError("");
     setNotice("");
     setTab(nextTab);

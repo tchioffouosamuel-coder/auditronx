@@ -1,0 +1,362 @@
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import LoadingState from '../components/LoadingState'
+import SearchSelect from '../components/SearchSelect'
+import { messageErreur } from '../lib/notes'
+import api from '../lib/api'
+import fetchAllPages from '../lib/fetchAllPages'
+import { notify } from '../lib/swal'
+
+/**
+ * Attribution des modules aux enseignants, classe par classe.
+ *
+ * L'attribution fait deux choses : elle met les initiales de l'enseignant
+ * dans la colonne « SIGN » du bulletin, et elle ouvre à cet enseignant la
+ * saisie des notes du module — il ne voit que les modules qui lui sont
+ * attribués.
+ *
+ * Deux lectures du même tableau : par classe, pour attribuer ; par
+ * enseignant, pour vérifier la charge de chacun.
+ */
+export default function AttributionsPage() {
+  const [params, setParams] = useSearchParams()
+  const [vue, setVue] = useState(params.get('vue') === 'enseignants' ? 'enseignants' : 'classes')
+
+  function changerVue(nouvelle) {
+    setVue(nouvelle)
+    setParams((p) => {
+      const suivants = new URLSearchParams(p)
+      suivants.set('vue', nouvelle)
+      return suivants
+    })
+  }
+
+  return (
+    <div>
+      <div className="mb-4">
+        <h1 className="page-title">Attribution des modules</h1>
+        <p className="page-subtitle">
+          Qui enseigne quel module dans quelle classe. Un enseignant ne saisit que les notes des modules qui lui sont
+          attribués ici.
+        </p>
+      </div>
+
+      <div className="mb-4 inline-flex rounded-xl border border-ink-100 bg-white p-1 text-sm">
+        {[
+          ['classes', 'Par classe'],
+          ['enseignants', 'Par enseignant'],
+        ].map(([id, libelle]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => changerVue(id)}
+            className={`rounded-lg px-4 py-1.5 font-medium transition ${vue === id ? 'bg-brand-700 text-white' : 'text-ink-600 hover:bg-ink-50'}`}
+          >
+            {libelle}
+          </button>
+        ))}
+      </div>
+
+      {vue === 'classes' ? <ParClasse /> : <ParEnseignant />}
+    </div>
+  )
+}
+
+function ParClasse() {
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const classeId = params.get('classe') ?? ''
+
+  const [resume, setResume] = useState(null)
+  const [enseignants, setEnseignants] = useState([])
+  const [detail, setDetail] = useState(null)
+  const [lignes, setLignes] = useState([])
+  const [busy, setBusy] = useState(false)
+
+  const chargerResume = useCallback(() => {
+    api.get('/attributions').then(({ data }) => setResume(data.classes))
+  }, [])
+
+  useEffect(() => {
+    chargerResume()
+    fetchAllPages('/personnel').then(setEnseignants)
+  }, [chargerResume])
+
+  useEffect(() => {
+    if (!classeId) {
+      setDetail(null)
+      return
+    }
+    let actif = true
+    setDetail(null)
+    api.get('/attributions', { params: { classe_id: classeId } }).then(({ data }) => {
+      if (!actif) return
+      setDetail(data)
+      setLignes(data.lignes)
+    })
+    return () => {
+      actif = false
+    }
+  }, [classeId])
+
+  const options = useMemo(
+    () =>
+      enseignants.map((e) => ({
+        value: e.id,
+        label: [e.nom, e.matricule, e.fonction].filter(Boolean).join(' · '),
+      })),
+    [enseignants],
+  )
+
+  const modifiees = lignes.filter((l) => {
+    const origine = detail?.lignes.find((o) => o.classe_module_id === l.classe_module_id)
+    return origine && (origine.enseignant_id ?? null) !== (l.enseignant_id ?? null)
+  })
+
+  function choisirClasse(id) {
+    setParams((p) => {
+      const suivants = new URLSearchParams(p)
+      if (id) suivants.set('classe', id)
+      else suivants.delete('classe')
+      return suivants
+    })
+  }
+
+  function definir(classeModuleId, enseignantId) {
+    setLignes((actuelles) =>
+      actuelles.map((l) =>
+        l.classe_module_id === classeModuleId ? { ...l, enseignant_id: enseignantId === '' ? null : Number(enseignantId) } : l,
+      ),
+    )
+  }
+
+  /** Un même enseignant pour tous les modules encore sans titulaire — le cas d'un professeur principal. */
+  function completerAvec(enseignantId) {
+    if (!enseignantId) return
+    setLignes((actuelles) =>
+      actuelles.map((l) => (l.enseignant_id ? l : { ...l, enseignant_id: Number(enseignantId) })),
+    )
+  }
+
+  async function enregistrer() {
+    setBusy(true)
+    try {
+      const { data } = await api.put('/attributions', {
+        attributions: modifiees.map((l) => ({ classe_module_id: l.classe_module_id, enseignant_id: l.enseignant_id })),
+      })
+      setDetail(data)
+      setLignes(data.lignes)
+      chargerResume()
+      notify(`${data.modifiees} attribution(s) enregistrée(s).`, { icon: 'success' })
+    } catch (error) {
+      notify(messageErreur(error, 'L’enregistrement a échoué.'), { icon: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!resume) return <LoadingState />
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
+      <aside className="card max-h-[70vh] overflow-y-auto p-0">
+        {resume.length === 0 && <p className="p-4 text-sm text-ink-500">Aucune classe.</p>}
+        {resume.map((c) => {
+          const complet = c.modules > 0 && c.attribues === c.modules
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => choisirClasse(String(c.id))}
+              className={`flex w-full items-center justify-between gap-2 border-b border-ink-100 px-4 py-3 text-left text-sm transition hover:bg-ink-50 ${String(c.id) === classeId ? 'bg-brand-50' : ''}`}
+            >
+              <span className="min-w-0">
+                <span className="block truncate font-medium text-ink-900">{c.code}</span>
+                <span className="block truncate text-xs text-ink-500">
+                  {[c.nom, c.niveau, c.specialite?.code].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                  c.modules === 0 ? 'bg-ink-100 text-ink-500' : complet ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {c.modules === 0 ? 'sans module' : `${c.attribues}/${c.modules}`}
+              </span>
+            </button>
+          )
+        })}
+      </aside>
+
+      <section>
+        {!classeId && <div className="card p-6 text-sm text-ink-500">Choisissez une classe.</div>}
+        {classeId && !detail && <LoadingState />}
+
+        {detail && (
+          <>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-medium text-ink-900">
+                  {detail.classe.code} · {detail.classe.nom}
+                </h2>
+                <p className="text-sm text-ink-500">
+                  {[detail.classe.niveau, detail.classe.specialite && `${detail.classe.specialite.code} — ${detail.classe.specialite.nom}`]
+                    .filter(Boolean)
+                    .join(' · ') || 'Niveau et spécialité à renseigner'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => navigate(`/classes/${detail.classe.id}/maquette`)} className="btn-ghost">
+                  Maquette
+                </button>
+                <button type="button" disabled={busy || modifiees.length === 0} onClick={enregistrer} className="btn-primary">
+                  {busy ? 'Enregistrement…' : `Enregistrer${modifiees.length ? ` (${modifiees.length})` : ''}`}
+                </button>
+              </div>
+            </div>
+
+            {lignes.length === 0 ? (
+              <div className="card border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                Aucun module dans la maquette de cette classe
+                {detail.obstacle ? ` : ${detail.obstacle}.` : '.'} Les modules d’une classe viennent du référentiel de sa
+                spécialité, pour son niveau.
+              </div>
+            ) : (
+              <>
+                <div className="card mb-3 flex flex-wrap items-center gap-3 p-3 text-sm">
+                  <span className="text-ink-600">Compléter les modules sans enseignant avec :</span>
+                  <div className="w-72">
+                    <SearchSelect options={options} value="" onChange={completerAvec} placeholder="Choisir un enseignant…" />
+                  </div>
+                </div>
+
+                <div className="card overflow-x-auto p-0">
+                  <table className="w-full min-w-[44rem] text-sm">
+                    <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
+                      <tr>
+                        <th className="px-3 py-2">Code</th>
+                        <th className="px-3 py-2">Module</th>
+                        <th className="px-3 py-2">Crédit</th>
+                        <th className="px-3 py-2">Trim.</th>
+                        <th className="w-80 px-3 py-2">Enseignant</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lignes.map((ligne, index) => (
+                        <Fragment key={ligne.classe_module_id}>
+                          {ligne.bloc !== lignes[index - 1]?.bloc && (
+                            <tr>
+                              <th
+                                colSpan={5}
+                                className="bg-brand-50 px-3 py-1 text-left text-xs font-semibold uppercase tracking-wide text-brand-800"
+                              >
+                                {ligne.bloc_libelle ?? 'Autres modules'}
+                              </th>
+                            </tr>
+                          )}
+                          <tr className="border-t border-ink-100">
+                            <td className="px-3 py-2 font-medium">{ligne.code}</td>
+                            <td className="px-3 py-2">{ligne.intitule}</td>
+                            <td className="px-3 py-2">{ligne.credit ?? '—'}</td>
+                            <td className="px-3 py-2 text-xs text-ink-500">
+                              {ligne.trimestres.length ? ligne.trimestres.map((t) => `T${t}`).join(' ') : 'non programmé'}
+                            </td>
+                            <td className="px-3 py-2">
+                              <SearchSelect
+                                id={`enseignant-${ligne.classe_module_id}`}
+                                options={options}
+                                value={ligne.enseignant_id ?? ''}
+                                onChange={(valeur) => definir(ligne.classe_module_id, valeur)}
+                                placeholder="Non attribué"
+                              />
+                            </td>
+                          </tr>
+                        </Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function ParEnseignant() {
+  const [donnees, setDonnees] = useState(null)
+  const [filtre, setFiltre] = useState('')
+  const [avecModules, setAvecModules] = useState(true)
+
+  useEffect(() => {
+    api.get('/attributions/enseignants').then(({ data }) => setDonnees(data))
+  }, [])
+
+  if (!donnees) return <LoadingState />
+
+  const recherche = filtre.trim().toLowerCase()
+  const liste = donnees.enseignants.filter(
+    (e) =>
+      (!avecModules || e.modules.length > 0) &&
+      (!recherche ||
+        e.nom.toLowerCase().includes(recherche) ||
+        e.modules.some((m) => `${m.classe_code} ${m.code} ${m.intitule}`.toLowerCase().includes(recherche))),
+  )
+
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap items-center gap-4">
+        <input
+          type="search"
+          value={filtre}
+          onChange={(e) => setFiltre(e.target.value)}
+          placeholder="Enseignant, classe ou module…"
+          className="field w-72"
+        />
+        <label className="flex items-center gap-2 text-sm text-ink-700">
+          <input type="checkbox" checked={avecModules} onChange={(e) => setAvecModules(e.target.checked)} />
+          Seulement ceux qui ont des modules
+        </label>
+        {donnees.non_attribues > 0 && (
+          <span className="text-sm text-amber-700">{donnees.non_attribues} module(s) encore sans enseignant</span>
+        )}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {liste.map((e) => {
+          const heures = e.modules.reduce((total, m) => total + (m.volume_horaire ?? 0), 0)
+          return (
+            <section key={e.id} className="card p-4">
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="truncate font-medium text-ink-900">{e.nom}</h3>
+                  <p className="text-xs text-ink-500">{[e.matricule, e.fonction].filter(Boolean).join(' · ')}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800">
+                  {e.modules.length} module(s){heures ? ` · ${heures} h` : ''}
+                </span>
+              </div>
+              {e.modules.length === 0 ? (
+                <p className="text-sm text-ink-400">Aucun module attribué.</p>
+              ) : (
+                <ul className="space-y-1 text-sm">
+                  {e.modules.map((m) => (
+                    <li key={m.classe_module_id} className="flex gap-2">
+                      <span className="w-16 shrink-0 font-medium text-ink-700">{m.classe_code}</span>
+                      <span className="min-w-0 text-ink-600">
+                        <strong className="font-medium">{m.code}</strong> · {m.intitule}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )
+        })}
+        {liste.length === 0 && <p className="text-sm text-ink-500">Aucun enseignant ne correspond.</p>}
+      </div>
+    </>
+  )
+}

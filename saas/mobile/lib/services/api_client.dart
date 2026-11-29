@@ -203,6 +203,18 @@ class ApiClient {
     return _decode(response, 'PUT $path', headers);
   }
 
+  /// Réponse binaire (relevé de notes PDF) en octets bruts. Une erreur JSON
+  /// de l'API passe par [_decode], qui la convertit en [ApiException].
+  Future<List<int>> getBytes(String path, {Map<String, String>? query}) async {
+    final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
+    final headers = await _headers();
+    final response = await _guarded(() => http.get(uri, headers: headers));
+    if (response.statusCode >= 400) {
+      await _decode(response, 'GET $path', headers);
+    }
+    return response.bodyBytes;
+  }
+
   /// Convertit tout échec réseau bas niveau (pas de DNS/internet, timeout,
   /// TLS...) en [ApiException] — sans ça, ces erreurs remontent comme des
   /// exceptions non gérées (SocketException...) que les écrans n'attrapent

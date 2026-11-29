@@ -7,6 +7,7 @@ use App\Models\ClasseModule;
 use App\Models\Inscription;
 use App\Models\Module;
 use App\Models\NoteModule;
+use App\Support\PerimetreNotes;
 use Illuminate\Support\Collection;
 
 /**
@@ -90,6 +91,7 @@ class SaisieNotes
                 'mentions' => BaremeApc::mentions(),
                 'appreciations' => BaremeApc::APPRECIATIONS,
                 'appreciation_non_acquise' => BaremeApc::APPRECIATION_NON_ACQUISE,
+                'sequences' => NoteModule::SEQUENCES,
             ],
             'eleves' => $inscriptions->map(function (Inscription $inscription) use ($notes) {
                 $note = $notes->get($inscription->id);
@@ -98,6 +100,16 @@ class SaisieNotes
                     'inscription_id' => $inscription->id,
                     'matricule' => $inscription->eleve?->matricule,
                     'nom_complet' => $inscription->eleve?->nom_complet,
+                    'seq1_uea' => $note?->seq1_uea,
+                    'seq1_integratrice' => $note?->seq1_integratrice,
+                    'seq1_note' => $note?->noteSequence(1),
+                    'seq2_uea' => $note?->seq2_uea,
+                    'seq2_integratrice' => $note?->seq2_integratrice,
+                    'seq2_note' => $note?->noteSequence(2),
+                    // Une note saisie sans séquences (avant leur arrivée, ou
+                    // par l'ancien classeur) : l'écran montre alors les parts
+                    // du trimestre, faute de séquences à montrer.
+                    'par_sequences' => (bool) $note?->aDesSequences(),
                     'moyenne_uea' => $note?->moyenne_uea,
                     'note_integratrice' => $note?->note_integratrice,
                     'note_finale' => $note?->note_finale,
@@ -118,9 +130,15 @@ class SaisieNotes
      *
      * @return array<string, mixed>
      */
-    public static function avancement(Classe $classe, int $trimestre, string $anneeScolaire): array
+    public static function avancement(Classe $classe, int $trimestre, string $anneeScolaire, mixed $principal = null): array
     {
         $lignes = self::modulesSaisissables($classe, $trimestre);
+
+        // Un enseignant n'avance que ses propres modules : la liste de ses
+        // collègues ne lui sert à rien, et leurs notes ne le regardent pas.
+        if ($principal !== null) {
+            $lignes = PerimetreNotes::filtre($principal, $lignes);
+        }
         $attendus = self::inscriptions($classe, $anneeScolaire)->count();
 
         // Un seul passage pour toute la classe : une requête par module
@@ -167,6 +185,7 @@ class SaisieNotes
             'bloc' => $ligne->module?->bloc,
             'bloc_libelle' => Module::libelleBloc($ligne->module?->bloc),
             'credit' => $ligne->credit,
+            'enseignant_id' => $ligne->enseignant_id,
             'enseignant' => $ligne->enseignant?->nom,
         ];
     }

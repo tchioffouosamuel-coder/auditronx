@@ -7,6 +7,7 @@ import '../../widgets/sync_status_banner.dart';
 import '../change_password_screen.dart';
 import 'admin_alertes_screen.dart';
 import 'admin_assiduite_screen.dart';
+import 'admin_attributions_screen.dart';
 import 'admin_borne_config_screen.dart';
 import 'admin_bornes_screen.dart';
 import 'admin_cahier_texte_screen.dart';
@@ -19,6 +20,7 @@ import 'admin_emplois_screen.dart';
 import 'admin_feries_screen.dart';
 import 'admin_fiche_progression_screen.dart';
 import 'admin_journal_audit_screen.dart';
+import 'admin_notes_screen.dart';
 import 'admin_personnel_screen.dart';
 import 'admin_ponctualite_screen.dart';
 import 'admin_qr_points_screen.dart';
@@ -185,6 +187,17 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           title: 'Fiche de progression',
           icon: Icons.auto_stories,
           screen: const AdminFicheProgressionScreen(),
+        ),
+        // Après l'index 7 (Retards) : `_primaryIndexes` ne bouge pas.
+        _AdminMenuEntry(
+          title: 'Attribution des modules',
+          icon: Icons.assignment_ind_outlined,
+          screen: const AdminAttributionsScreen(),
+        ),
+        _AdminMenuEntry(
+          title: 'Saisie des notes',
+          icon: Icons.grading,
+          screen: const AdminNotesScreen(),
         ),
       ],
     ),

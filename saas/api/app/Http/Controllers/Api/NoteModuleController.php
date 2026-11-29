@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Classe;
 use App\Models\ClasseModule;
+use App\Models\Enseignant;
 use App\Models\Inscription;
 use App\Models\NoteModule;
 use App\Models\User;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
 use App\Services\SaisieNotes;
+use App\Support\PerimetreNotes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +23,15 @@ use Illuminate\Validation\ValidationException;
  * Une grille = une classe, un trimestre, un module. Les 40 lignes d'une classe
  * s'enregistrent en un envoi : une requête par case saisie rendrait l'écran
  * inutilisable sur les connexions qu'on trouve dans les établissements.
+ *
+ * Périmètre (voir PerimetreNotes) : le backoffice voit tout ; un enseignant
+ * ne voit et ne saisit que les modules qui lui sont attribués.
+ *
+ * Deux façons de saisir un trimestre, selon ce que porte chaque ligne :
+ * - **par séquences** (`seq1_uea`, `seq1_integratrice`, `seq2_…`) — le cas
+ *   normal : la note trimestrielle est la moyenne des deux séquences ;
+ * - **par parts** (`moyenne_uea`, `note_integratrice`) — les deux parts du
+ *   trimestre directement, comme avant les séquences.
  */
 class NoteModuleController extends Controller
 {
@@ -35,10 +46,11 @@ class NoteModuleController extends Controller
         [$classe, $trimestre, $annee] = $this->contexte($request);
 
         if (! $request->filled('classe_module_id')) {
-            return response()->json(SaisieNotes::avancement($classe, $trimestre, $annee));
+            return response()->json(SaisieNotes::avancement($classe, $trimestre, $annee, $request->user()));
         }
 
         $ligne = $this->ligneSaisissable($classe, $trimestre, $request->integer('classe_module_id'));
+        $this->autorise($request, $ligne);
 
         return response()->json(SaisieNotes::grille($classe, $ligne, $trimestre, $annee));
     }
@@ -63,12 +75,17 @@ class NoteModuleController extends Controller
             'classe_module_id' => ['required', 'integer'],
             'notes' => ['required', 'array'],
             'notes.*.inscription_id' => ['required', 'integer', 'distinct'],
+            'notes.*.seq1_uea' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['uea']],
+            'notes.*.seq1_integratrice' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['integratrice']],
+            'notes.*.seq2_uea' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['uea']],
+            'notes.*.seq2_integratrice' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['integratrice']],
             'notes.*.moyenne_uea' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['uea']],
             'notes.*.note_integratrice' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['integratrice']],
             'notes.*.appreciation' => ['nullable', 'string', 'max:255'],
         ]);
 
         $ligne = $this->ligneSaisissable($classe, $trimestre, $data['classe_module_id']);
+        $this->autorise($request, $ligne);
 
         // Les inscriptions recevables sont celles de la classe, pour l'année,
         // et actives : une note posée sur un élève d'une autre classe
@@ -97,22 +114,33 @@ class NoteModuleController extends Controller
         }
 
         $utilisateur = $request->user();
-        $saisiePar = $utilisateur instanceof User ? $utilisateur->id : null;
+        $auteur = [
+            'saisie_par' => $utilisateur instanceof User ? $utilisateur->id : null,
+            'saisie_par_enseignant_id' => $utilisateur instanceof Enseignant ? $utilisateur->id : null,
+        ];
 
-        $bilan = DB::transaction(function () use ($data, $ligne, $trimestre, $saisiePar) {
+        // Le corps validé ne garde pas trace des clés absentes ; c'est la
+        // requête brute qui dit si une ligne arrive par séquences ou par parts.
+        $brut = $request->input('notes', []);
+
+        $bilan = DB::transaction(function () use ($data, $brut, $ligne, $trimestre, $auteur) {
             $enregistrees = 0;
             $effacees = 0;
 
-            foreach ($data['notes'] as $saisie) {
+            foreach ($data['notes'] as $index => $saisie) {
                 $cle = [
                     'inscription_id' => $saisie['inscription_id'],
                     'classe_module_id' => $ligne->id,
                     'trimestre' => $trimestre,
                 ];
 
-                $vide = ($saisie['moyenne_uea'] ?? null) === null
-                    && ($saisie['note_integratrice'] ?? null) === null
-                    && trim((string) ($saisie['appreciation'] ?? '')) === '';
+                $parSequences = $this->parSequences($brut[$index] ?? []);
+                $champs = $parSequences ? NoteModule::CHAMPS_SEQUENCES : ['moyenne_uea', 'note_integratrice'];
+
+                $vide = trim((string) ($saisie['appreciation'] ?? '')) === '';
+                foreach ($champs as $champ) {
+                    $vide = $vide && ($saisie[$champ] ?? null) === null;
+                }
 
                 if ($vide) {
                     $effacees += NoteModule::where($cle)->delete();
@@ -120,11 +148,27 @@ class NoteModuleController extends Controller
                     continue;
                 }
 
+                $valeurs = $parSequences
+                    // Les parts sont remises à vide : le modèle les déduit des
+                    // séquences, et une séquence effacée ne doit pas laisser
+                    // en place la moyenne qu'elle produisait.
+                    ? [
+                        ...array_combine($champs, array_map(fn ($champ) => $saisie[$champ] ?? null, $champs)),
+                        'moyenne_uea' => null,
+                        'note_integratrice' => null,
+                    ]
+                    // Saisie par parts : d'éventuelles séquences antérieures
+                    // l'emporteraient sur les parts saisies, on les efface.
+                    : [
+                        ...array_fill_keys(NoteModule::CHAMPS_SEQUENCES, null),
+                        'moyenne_uea' => $saisie['moyenne_uea'] ?? null,
+                        'note_integratrice' => $saisie['note_integratrice'] ?? null,
+                    ];
+
                 NoteModule::updateOrCreate($cle, [
-                    'moyenne_uea' => $saisie['moyenne_uea'] ?? null,
-                    'note_integratrice' => $saisie['note_integratrice'] ?? null,
+                    ...$valeurs,
                     'appreciation' => $this->appreciationUtile($saisie['appreciation'] ?? null),
-                    'saisie_par' => $saisiePar,
+                    ...$auteur,
                 ]);
                 $enregistrees++;
             }
@@ -143,7 +187,38 @@ class NoteModuleController extends Controller
     {
         [$classe, $trimestre, $annee] = $this->contexte($request);
 
-        return response()->json(SaisieNotes::avancement($classe, $trimestre, $annee));
+        return response()->json(SaisieNotes::avancement($classe, $trimestre, $annee, $request->user()));
+    }
+
+    /** Une ligne arrive par séquences dès qu'elle porte une clé de séquence, même vide. */
+    private function parSequences(mixed $ligne): bool
+    {
+        if (! is_array($ligne)) {
+            return false;
+        }
+
+        foreach (NoteModule::CHAMPS_SEQUENCES as $champ) {
+            if (array_key_exists($champ, $ligne)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Un enseignant ne lit ni ne saisit que ses modules.
+     *
+     * 403 plutôt que 404 : le module existe, il est attribué à quelqu'un
+     * d'autre, et le message doit le dire.
+     */
+    private function autorise(Request $request, ClasseModule $ligne): void
+    {
+        abort_unless(
+            PerimetreNotes::autorise($request->user(), $ligne),
+            403,
+            "Ce module ne vous est pas attribué : seuls l'enseignant du module et l'administration en saisissent les notes."
+        );
     }
 
     /**

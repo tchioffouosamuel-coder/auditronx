@@ -433,7 +433,10 @@ class SaisieNotesTest extends TestCase
         $this->assertSame(['C10', 'C12'], $onglets);
 
         $feuilles = Excel::toArray(new \App\Imports\FeuillesBrutesImport, $fichier);
-        $this->assertSame(['matricule', 'nom', 'uea_60', 'integratrice_40'], $feuilles[0][0]);
+        $this->assertSame(
+            ['matricule', 'nom', 's1_uea_60', 's1_integratrice_40', 's2_uea_60', 's2_integratrice_40'],
+            $feuilles[0][0]
+        );
         $this->assertSame('TPV25-0142', $feuilles[0][1][0]);
         $this->assertSame('NGONO', $feuilles[0][1][1]);
     }
@@ -586,7 +589,12 @@ class SaisieNotesTest extends TestCase
     /* Périmètre                                                           */
     /* ------------------------------------------------------------------ */
 
-    public function test_un_enseignant_lit_les_notes_mais_ne_les_saisit_pas(): void
+    /**
+     * Un enseignant à qui le module n'est pas attribué ne le lit ni ne le
+     * saisit. Le cas de l'enseignant attribué est dans
+     * NotesEnseignantEtSequencesTest.
+     */
+    public function test_un_enseignant_ne_lit_ni_ne_saisit_un_module_qui_ne_lui_est_pas_attribue(): void
     {
         $ligne = $this->module('C10', 10);
         $inscription = $this->eleve('TPV25-0142', 'NGONO');
@@ -602,9 +610,11 @@ class SaisieNotesTest extends TestCase
         $this->withToken($enseignant->createToken('mobile')->plainTextToken);
 
         $this->getJson("/api/notes?classe_id={$this->classe->id}&trimestre=3&classe_module_id={$ligne->id}")
+            ->assertForbidden();
+        // L'avancement reste lisible, mais vide : aucun module n'est à lui.
+        $this->getJson("/api/notes/avancement?classe_id={$this->classe->id}&trimestre=3")
             ->assertOk()
-            ->assertJsonPath('eleves.0.note_finale', 87);
-        $this->getJson("/api/notes/avancement?classe_id={$this->classe->id}&trimestre=3")->assertOk();
+            ->assertJsonCount(0, 'modules');
 
         $this->putJson('/api/notes/bulk', [
             'classe_id' => $this->classe->id,

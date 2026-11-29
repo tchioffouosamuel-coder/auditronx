@@ -26,15 +26,30 @@ class NoteModule extends Model
         'inscription_id',
         'classe_module_id',
         'trimestre',
+        'seq1_uea',
+        'seq1_integratrice',
+        'seq2_uea',
+        'seq2_integratrice',
         'moyenne_uea',
         'note_integratrice',
         'appreciation',
         'saisie_par',
+        'saisie_par_enseignant_id',
         'verrouillee_at',
     ];
 
+    /** Les séquences d'un trimestre, dans l'ordre. */
+    public const SEQUENCES = [1, 2];
+
+    /** Les quatre cases saisies d'un trimestre : deux volets par séquence. */
+    public const CHAMPS_SEQUENCES = ['seq1_uea', 'seq1_integratrice', 'seq2_uea', 'seq2_integratrice'];
+
     protected $casts = [
         'trimestre' => 'integer',
+        'seq1_uea' => 'float',
+        'seq1_integratrice' => 'float',
+        'seq2_uea' => 'float',
+        'seq2_integratrice' => 'float',
         'moyenne_uea' => 'float',
         'note_integratrice' => 'float',
         'note_finale' => 'float',
@@ -44,6 +59,14 @@ class NoteModule extends Model
     protected static function booted(): void
     {
         static::saving(function (NoteModule $note): void {
+            // Des séquences saisies font les deux parts du trimestre. Sans
+            // séquence, les parts saisies directement (notes antérieures aux
+            // séquences, classeur à l'ancien format) restent ce qu'elles sont.
+            if ($note->aDesSequences()) {
+                $note->moyenne_uea = BaremeApc::partTrimestrielle([$note->seq1_uea, $note->seq2_uea]);
+                $note->note_integratrice = BaremeApc::partTrimestrielle([$note->seq1_integratrice, $note->seq2_integratrice]);
+            }
+
             $note->note_finale = BaremeApc::noteFinaleTrimestre(
                 $note->moyenne_uea,
                 $note->note_integratrice,
@@ -59,6 +82,28 @@ class NoteModule extends Model
     public function ligneMaquette(): BelongsTo
     {
         return $this->belongsTo(ClasseModule::class, 'classe_module_id');
+    }
+
+    public function aDesSequences(): bool
+    {
+        foreach (self::CHAMPS_SEQUENCES as $champ) {
+            if ($this->{$champ} !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Note sur 100 d'une séquence ; `null` tant qu'un de ses deux volets manque. */
+    public function noteSequence(int $sequence): ?float
+    {
+        return BaremeApc::noteFinaleTrimestre($this->{"seq{$sequence}_uea"}, $this->{"seq{$sequence}_integratrice"});
+    }
+
+    public function saisieParEnseignant(): BelongsTo
+    {
+        return $this->belongsTo(Enseignant::class, 'saisie_par_enseignant_id');
     }
 
     public function saisiePar(): BelongsTo

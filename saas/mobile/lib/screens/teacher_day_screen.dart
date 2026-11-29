@@ -15,12 +15,16 @@ class TeacherDayScreen extends StatefulWidget {
   final VoidCallback onCourses;
   final VoidCallback onSchedule;
 
+  /// Ouvre « Mes notes » : saisie des notes et relevés de mes modules.
+  final VoidCallback? onNotes;
+
   const TeacherDayScreen({
     super.key,
     required this.onScan,
     required this.onHistory,
     required this.onCourses,
     required this.onSchedule,
+    this.onNotes,
   });
 
   @override
@@ -117,6 +121,17 @@ class _TeacherDayScreenState extends State<TeacherDayScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             ),
           ),
+          if (widget.onNotes != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: widget.onNotes,
+              icon: const Icon(Icons.grading, size: 20),
+              label: const Text('Mes notes et relevés'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
           Row(
             children: [

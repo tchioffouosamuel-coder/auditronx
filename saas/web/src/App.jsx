@@ -10,6 +10,7 @@ import AccreditationsPage from "./pages/AccreditationsPage";
 import AlertesPage from "./pages/AlertesPage";
 import AppareilsPage from "./pages/AppareilsPage";
 import AssiduitePage from "./pages/AssiduitePage";
+import AttributionsPage from "./pages/AttributionsPage";
 import CahierTextePage from "./pages/CahierTextePage";
 import ClassesPage from "./pages/ClassesPage";
 import ConfigurationPage from "./pages/ConfigurationPage";
@@ -17,6 +18,7 @@ import ConseilPage from "./pages/ConseilPage";
 import DashboardPage from "./pages/DashboardPage";
 import DisciplinesPage from "./pages/DisciplinesPage";
 import ElevesPage from "./pages/ElevesPage";
+import EnseignantNotesPage from "./pages/EnseignantNotesPage";
 import EmploisPage from "./pages/EmploisPage";
 import FeriesPage from "./pages/FeriesPage";
 import FicheProgressionPage from "./pages/FicheProgressionPage";
@@ -86,6 +88,14 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/enseignant/notes"
+            element={
+              <ProtectedRoute role="enseignant">
+                <EnseignantNotesPage />
+              </ProtectedRoute>
+            }
+          />
 
           <Route
             element={
@@ -99,6 +109,7 @@ export default function App() {
             <Route path="/classes" element={<ClassesPage />} />
             <Route path="/classes/:id/maquette" element={<MaquettePage />} />
             <Route path="/eleves" element={<ElevesPage />} />
+            <Route path="/attributions" element={<AttributionsPage />} />
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/conseil" element={<ConseilPage />} />
             <Route path="/disciplines" element={<DisciplinesPage />} />

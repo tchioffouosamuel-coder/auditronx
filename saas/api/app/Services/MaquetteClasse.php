@@ -90,6 +90,26 @@ class MaquetteClasse
     }
 
     /**
+     * Relie une classe à ses modules dès qu'elle a une spécialité et un
+     * niveau : c'est ce couple qui désigne, dans le référentiel, les modules
+     * enseignés dans la classe.
+     *
+     * N'agit que sur une maquette **vide** : une maquette déjà travaillée
+     * (modules retirés, programmation détaillée) n'est jamais refaite dans
+     * le dos du censeur, qui garde « Reprendre le référentiel » pour cela.
+     *
+     * @return array{ajoutes: int, completes: int, ignores: int, modules_referentiel: int}|null  `null` si rien n'a été fait
+     */
+    public static function rattacherAutomatiquement(Classe $classe): ?array
+    {
+        if (self::obstacle($classe) !== null || $classe->maquette()->exists()) {
+            return null;
+        }
+
+        return self::initialiser($classe);
+    }
+
+    /**
      * La maquette telle que l'affichent l'écran et, plus tard, le bulletin :
      * dans l'ordre des blocs, module par module.
      *
@@ -148,10 +168,18 @@ class MaquetteClasse
             return collect();
         }
 
+        // Casse et espaces ignorés : « seconde » saisi sur la classe et
+        // « Seconde » lu dans le classeur du référentiel sont un même niveau,
+        // et l'écart ne se voit pas à l'écran.
         return Module::where('specialite_id', $classe->specialite_id)
-            ->where('niveau', $classe->niveau)
+            ->whereRaw('lower(trim(niveau)) = ?', [self::niveauNormalise($classe->niveau)])
             ->ordreBulletin()
             ->get();
+    }
+
+    public static function niveauNormalise(?string $niveau): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', (string) $niveau) ?? ''), 'UTF-8');
     }
 
     /**

@@ -467,7 +467,7 @@ void main() {
         final entries = tester.widgetList<PopupMenuItem<String>>(
           find.byType(PopupMenuItem<String>),
         );
-        expect(entries.map((entry) => entry.value), ['schedule', 'password']);
+        expect(entries.map((entry) => entry.value), ['notes', 'schedule', 'password']);
         expect(find.text('Mon emploi du temps'), findsOneWidget);
         expect(find.text('Modifier le mot de passe'), findsOneWidget);
         expect(find.text('Espace équipe Auditron'), findsNothing);

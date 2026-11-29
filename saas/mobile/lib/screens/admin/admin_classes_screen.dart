@@ -3,6 +3,11 @@ import '../../widgets/admin/admin_crud_screen.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../widgets/admin/spreadsheet_actions.dart';
 
+String _libelleSpecialite(Map<String, dynamic> s) => [
+  s['code'],
+  s['nom'],
+].where((v) => v != null && '$v'.isNotEmpty).toSet().join(' — ');
+
 /// Gestion des classes (§admin-mobile) — équivalent mobile de ClassesPage.jsx.
 class AdminClassesScreen extends StatelessWidget {
   const AdminClassesScreen({super.key});
@@ -17,13 +22,36 @@ class AdminClassesScreen extends StatelessWidget {
       fields: const [
         AdminFieldSpec(key: 'nom', label: 'Nom', required: true),
         AdminFieldSpec(key: 'code', label: 'Code', required: true),
-        AdminFieldSpec(key: 'niveau', label: 'Niveau'),
-        AdminFieldSpec(key: 'specialite', label: 'Spécialité'),
-        AdminFieldSpec(key: 'effectif', label: 'Effectif', type: AdminFieldType.number),
+        // Spécialité et niveau désignent ensemble les modules de la classe
+        // dans le référentiel : une classe qui a les deux reçoit sa maquette.
+        AdminFieldSpec(
+          key: 'specialite_id',
+          label: 'Spécialité (référentiel APC)',
+          type: AdminFieldType.select,
+          optionsEndpoint: '/specialites',
+          optionLabel: _libelleSpecialite,
+        ),
+        AdminFieldSpec(
+          key: 'niveau',
+          label: 'Niveau',
+          helperText: 'Écrit comme dans le référentiel (ex. Seconde, Première)',
+        ),
+        AdminFieldSpec(
+          key: 'effectif',
+          label: 'Effectif',
+          type: AdminFieldType.number,
+        ),
       ],
       itemTitle: (item) => item['nom']?.toString() ?? '—',
       itemSubtitle: (item) => [
         if (item['code'] != null) item['code'],
+        if (item['niveau'] != null) item['niveau'],
+        if (item['specialite_apc'] is Map)
+          item['specialite_apc']['code']
+        else if (item['specialite'] != null)
+          item['specialite'],
+        if ((item['maquette_count'] as num? ?? 0) > 0)
+          '${item['maquette_count']} module(s)',
         if (item['effectif'] != null) '${item['effectif']} élèves',
       ].join(' · '),
       headerActions: (context, refresh) => [
