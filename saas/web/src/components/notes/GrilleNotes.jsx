@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import api from '../../lib/api'
-import { aDesSequences, CHAMPS_SEQUENCES, messageErreur, noteSequence, noteTrimestre, telechargerReleve, vide } from '../../lib/notes'
+import {
+  aDesSequences,
+  CHAMPS_SEQUENCES,
+  erreurNote,
+  erreursLigne,
+  messageErreur,
+  noteSequence,
+  noteTrimestre,
+  telechargerReleve,
+  vide,
+} from '../../lib/notes'
 import { notify } from '../../lib/swal'
 import LoadingState from '../LoadingState'
 
@@ -83,6 +93,12 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
   }
 
   async function enregistrer() {
+    if (nbIncoherences > 0) {
+      notify(`${nbIncoherences} note(s) hors barème : corrigez les champs en rouge avant d’enregistrer.`, {
+        icon: 'warning',
+      })
+      return
+    }
     setBusy(true)
     try {
       const { data } = await api.put('/notes/bulk', {
@@ -110,6 +126,10 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
     }
   }
 
+  const nbIncoherences = grille
+    ? lignes.filter((l) => !l.verrouillee).reduce((n, l) => n + erreursLigne(l, grille.bareme).length, 0)
+    : 0
+
   if (erreur) {
     return (
       <div className="card p-6 text-sm text-red-700">
@@ -126,19 +146,33 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
   const { bareme } = grille
 
   function champNote(ligne, champ, max) {
+    const probleme = erreurNote(ligne[champ], max)
+    const idErreur = `err-${ligne.inscription_id}-${champ}`
     return (
-      <input
-        type="number"
-        inputMode="decimal"
-        min={0}
-        max={max}
-        step="0.25"
-        disabled={ligne.verrouillee}
-        value={ligne[champ] ?? ''}
-        aria-label={`${champ} — ${ligne.nom_complet}`}
-        onChange={(e) => definir(ligne.inscription_id, champ, e.target.value === '' ? null : Number(e.target.value))}
-        className={`field w-16 px-2 py-1 text-center ${!vide(ligne[champ]) && (ligne[champ] < 0 || ligne[champ] > max) ? 'border-red-400' : ''}`}
-      />
+      <div className="inline-flex flex-col items-center">
+        <input
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={max}
+          step="0.25"
+          disabled={ligne.verrouillee}
+          value={ligne[champ] ?? ''}
+          aria-label={`${champ} — ${ligne.nom_complet}`}
+          aria-invalid={probleme ? true : undefined}
+          aria-describedby={probleme ? idErreur : undefined}
+          title={probleme ? `Note hors barème : 0 à ${max}` : undefined}
+          onChange={(e) => definir(ligne.inscription_id, champ, e.target.value === '' ? null : Number(e.target.value))}
+          className={`field w-16 px-2 py-1 text-center ${
+            probleme ? 'border-red-500! bg-red-50 text-red-700 focus:ring-red-300!' : ''
+          }`}
+        />
+        {probleme && (
+          <span id={idErreur} role="alert" className="mt-0.5 text-[11px] leading-none text-red-600">
+            {probleme}
+          </span>
+        )}
+      </div>
     )
   }
 
@@ -164,13 +198,20 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
           <button type="button" disabled={busy} onClick={() => releve(false)} className="btn-secondary">
             Relevé rempli (PDF)
           </button>
-          <button type="button" disabled={busy || !modifie} onClick={enregistrer} className="btn-primary">
+          <button type="button" disabled={busy || !modifie || nbIncoherences > 0} onClick={enregistrer} className="btn-primary">
             {busy ? 'Patientez…' : 'Enregistrer'}
           </button>
         </div>
       </div>
 
-      {modifie && <p className="mb-2 text-sm text-amber-700">Modifications non enregistrées</p>}
+      {nbIncoherences > 0 ? (
+        <p role="alert" className="mb-2 text-sm text-red-700">
+          {nbIncoherences} note(s) hors barème (UEA 0 à {bareme.uea}, intégratrice 0 à {bareme.integratrice}) —
+          enregistrement bloqué tant qu’elles ne sont pas corrigées.
+        </p>
+      ) : (
+        modifie && <p className="mb-2 text-sm text-amber-700">Modifications non enregistrées</p>
+      )}
 
       <div className="card overflow-x-auto p-0">
         <table className="w-full min-w-[58rem] text-sm">
@@ -203,7 +244,7 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
           </thead>
           <tbody>
             {lignes.map((ligne) => {
-              const note = noteTrimestre(ligne)
+              const note = noteTrimestre(ligne, bareme)
               const sousSeuil = note !== null && note < bareme.seuil_reussite
               const parParts = !aDesSequences(ligne) && !vide(ligne.moyenne_uea)
 
@@ -224,7 +265,7 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
                   {[1, 2].map((s) => (
                     <SequenceCellules
                       key={s}
-                      note={noteSequence(ligne[`seq${s}_uea`], ligne[`seq${s}_integratrice`])}
+                      note={noteSequence(ligne[`seq${s}_uea`], ligne[`seq${s}_integratrice`], bareme)}
                       uea={champNote(ligne, `seq${s}_uea`, bareme.uea)}
                       integratrice={champNote(ligne, `seq${s}_integratrice`, bareme.integratrice)}
                       seuil={bareme.seuil_reussite}

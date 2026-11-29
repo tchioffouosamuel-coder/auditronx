@@ -16,12 +16,27 @@ export const CHAMPS_SEQUENCES = ['seq1_uea', 'seq1_integratrice', 'seq2_uea', 's
 
 export const vide = (valeur) => valeur === null || valeur === undefined || valeur === ''
 
+/**
+ * Cohérence d'une note saisie avec son barème — mêmes bornes que la
+ * validation de l'API (numeric, min:0, max:barème). null si la note est
+ * vide ou valide, sinon un message court affichable sous le champ.
+ */
+export function erreurNote(valeur, max) {
+  if (vide(valeur)) return null
+  const note = Number(valeur)
+  if (!Number.isFinite(note)) return 'Nombre attendu'
+  if (note < 0) return 'Min. 0'
+  if (note > max) return `Max. ${max}`
+  return null
+}
+
 /** Arrondi au dixième, comme BaremeApc::arrondir. */
 const arrondir = (note) => Math.round(note * 10) / 10
 
 /** Note sur 100 d'une séquence : ses deux volets, ou rien tant qu'il en manque un. */
-export function noteSequence(uea, integratrice) {
+export function noteSequence(uea, integratrice, bareme) {
   if (vide(uea) || vide(integratrice)) return null
+  if (bareme && (erreurNote(uea, bareme.uea) || erreurNote(integratrice, bareme.integratrice))) return null
   return arrondir(Number(uea) + Number(integratrice))
 }
 
@@ -31,15 +46,23 @@ export function noteSequence(uea, integratrice) {
  * séquence manquante laisse le trimestre incomplet — elle ne vaut pas zéro.
  * Une ligne saisie par parts, sans séquences, garde ses parts.
  */
-export function noteTrimestre(ligne) {
+export function noteTrimestre(ligne, bareme) {
   if (aDesSequences(ligne)) {
     if (CHAMPS_SEQUENCES.some((champ) => vide(ligne[champ]))) return null
+    if (bareme && erreursLigne(ligne, bareme).length) return null
     const uea = Math.round(((Number(ligne.seq1_uea) + Number(ligne.seq2_uea)) / 2) * 100) / 100
     const integratrice =
       Math.round(((Number(ligne.seq1_integratrice) + Number(ligne.seq2_integratrice)) / 2) * 100) / 100
     return arrondir(uea + integratrice)
   }
   return noteSequence(ligne.moyenne_uea, ligne.note_integratrice)
+}
+
+/** Champs de séquence incohérents d'une ligne (hors barème). */
+export function erreursLigne(ligne, bareme) {
+  return CHAMPS_SEQUENCES.filter((champ) =>
+    erreurNote(ligne[champ], champ.endsWith('_uea') ? bareme.uea : bareme.integratrice),
+  )
 }
 
 export function aDesSequences(ligne) {
