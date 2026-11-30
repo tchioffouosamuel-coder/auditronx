@@ -4,6 +4,7 @@ import ResourceTable from '../components/ResourceTable'
 import SpreadsheetActions from '../components/SpreadsheetActions'
 import api from '../lib/api'
 import fetchAllPages from '../lib/fetchAllPages'
+import { confirmAction, notify } from '../lib/swal'
 
 /**
  * Élèves et inscriptions (§bulletins APC).
@@ -24,6 +25,7 @@ export default function ElevesPage() {
   const [filtres, setFiltres] = useState({ classe_id: '', annee: '' })
   const [effectif, setEffectif] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [matriculeEnCours, setMatriculeEnCours] = useState(null)
 
   useEffect(() => {
     fetchAllPages('/classes').then(setClasses)
@@ -50,6 +52,40 @@ export default function ElevesPage() {
 
   function definir(champ, valeur) {
     setFiltres((actuels) => ({ ...actuels, [champ]: valeur }))
+  }
+
+  async function enregistrerMatriculeNational(row, matriculeNational) {
+    await api.put(`/eleves/${row.id}`, {
+      matricule: row.matricule,
+      matricule_national: matriculeNational,
+      nom: row.nom,
+      prenoms: row.prenoms,
+      sexe: row.sexe,
+      date_naissance: row.date_naissance ? String(row.date_naissance).slice(0, 10) : null,
+      lieu_naissance: row.lieu_naissance,
+      telephone: row.telephone,
+    })
+    setRefreshKey((k) => k + 1)
+  }
+
+  async function retirerMatriculeNational(row) {
+    if (
+      !(await confirmAction(`Retirer le matricule national de ${row.nom_complet || row.nom} ? La fiche élève sera conservée.`, {
+        confirmText: 'Retirer',
+      }))
+    ) {
+      return
+    }
+
+    setMatriculeEnCours(row.id)
+    try {
+      await enregistrerMatriculeNational(row, null)
+      notify('Matricule national retiré.', { icon: 'success' })
+    } catch (error) {
+      notify(error.response?.data?.message ?? 'Impossible de retirer le matricule national.', { icon: 'error' })
+    } finally {
+      setMatriculeEnCours(null)
+    }
   }
 
   const onglets = [
@@ -155,24 +191,26 @@ export default function ElevesPage() {
                 searchValue: (row) => row.matricule_national || row.matricule,
                 sortValue: (row) => row.matricule_national || row.matricule,
                 render: (row) => (
-                  <MatriculeNationalField
-                    value={row.matricule_national}
-                    displayOnly
-                    values={{ nom: row.nom, prenoms: row.prenoms }}
-                    setValue={async (matricule_national) => {
-                      await api.put(`/eleves/${row.id}`, {
-                        matricule: row.matricule,
-                        matricule_national,
-                        nom: row.nom,
-                        prenoms: row.prenoms,
-                        sexe: row.sexe,
-                        date_naissance: row.date_naissance ? String(row.date_naissance).slice(0, 10) : null,
-                        lieu_naissance: row.lieu_naissance,
-                        telephone: row.telephone,
-                      })
-                      setRefreshKey((k) => k + 1)
-                    }}
-                  />
+                  <div className="flex items-center gap-2">
+                    <MatriculeNationalField
+                      value={row.matricule_national}
+                      displayOnly
+                      values={{ nom: row.nom, prenoms: row.prenoms }}
+                      setValue={(matricule_national) => enregistrerMatriculeNational(row, matricule_national)}
+                    />
+                    {row.matricule_national && (
+                      <button
+                        type="button"
+                        disabled={matriculeEnCours === row.id}
+                        onClick={() => retirerMatriculeNational(row)}
+                        aria-label="Retirer le matricule national"
+                        title="Retirer le matricule national"
+                        className="btn-ghost shrink-0 px-2 py-1 text-red-600 disabled:opacity-50"
+                      >
+                        {matriculeEnCours === row.id ? 'Retrait…' : 'Retirer'}
+                      </button>
+                    )}
+                  </div>
                 ),
               },
               { key: 'nom_complet', label: 'Nom' },

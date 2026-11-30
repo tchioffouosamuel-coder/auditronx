@@ -29,8 +29,8 @@ class AdminBorneConfigScreen extends StatefulWidget {
 }
 
 class _AdminBorneConfigScreenState extends State<AdminBorneConfigScreen> {
-  final _ssid = TextEditingController();
-  final _motDePasse = TextEditingController();
+  final _ssids = List.generate(5, (_) => TextEditingController());
+  final _motsDePasseWifi = List.generate(5, (_) => TextEditingController());
   final _tenant = TextEditingController();
   final _token = TextEditingController();
   final _label = TextEditingController();
@@ -160,23 +160,28 @@ class _AdminBorneConfigScreenState extends State<AdminBorneConfigScreen> {
   }
 
   Future<void> _envoyer() async {
-    final ssid = _ssid.text.trim();
-    final motDePasse = _motDePasse.text;
+    final ssids = _ssids.map((controller) => controller.text.trim()).toList();
+    final motsDePasseWifi = _motsDePasseWifi
+        .map((controller) => controller.text)
+        .toList();
 
-    if (ssid.isEmpty != motDePasse.isEmpty) {
-      setState(
-        () => _erreur =
-            'Renseignez le réseau et le mot de passe ensemble : changer l’un '
-            'sans l’autre laisse la borne incapable de se connecter.',
-      );
-      return;
+    for (var index = 0; index < ssids.length; index++) {
+      if (ssids[index].isEmpty != motsDePasseWifi[index].isEmpty) {
+        setState(
+          () => _erreur =
+              'Renseignez le réseau et le mot de passe ensemble pour chaque '
+              'réseau WiFi configuré.',
+        );
+        return;
+      }
     }
+    final wifiChange = ssids.any((ssid) => ssid.isNotEmpty);
 
     final tenant = _niveauAuditron ? _tenant.text.trim() : '';
     final token = _niveauAuditron ? _token.text.trim() : '';
     final tenantChange = tenant.isNotEmpty && tenant != (_etat?.tenant ?? '');
 
-    if (ssid.isEmpty &&
+    if (!wifiChange &&
         !tenantChange &&
         token.isEmpty &&
         _label.text.trim().isEmpty) {
@@ -193,8 +198,8 @@ class _AdminBorneConfigScreenState extends State<AdminBorneConfigScreen> {
 
     try {
       final champs = await BorneConfigClient.instance.ecrire(
-        ssid: ssid.isEmpty ? null : ssid,
-        motDePasseWifi: motDePasse.isEmpty ? null : motDePasse,
+        ssids: ssids,
+        motsDePasseWifi: motsDePasseWifi,
         tenant: tenantChange ? tenant : null,
         token: token.isEmpty ? null : token,
         label: _label.text.trim().isEmpty ? null : _label.text.trim(),
@@ -216,8 +221,12 @@ class _AdminBorneConfigScreenState extends State<AdminBorneConfigScreen> {
       setState(() {
         _etat = null;
         _token.clear();
-        _motDePasse.clear();
-        _ssid.clear();
+        for (final controller in _motsDePasseWifi) {
+          controller.clear();
+        }
+        for (final controller in _ssids) {
+          controller.clear();
+        }
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _erreur = e.message);
@@ -228,8 +237,12 @@ class _AdminBorneConfigScreenState extends State<AdminBorneConfigScreen> {
 
   @override
   void dispose() {
-    _ssid.dispose();
-    _motDePasse.dispose();
+    for (final controller in _ssids) {
+      controller.dispose();
+    }
+    for (final controller in _motsDePasseWifi) {
+      controller.dispose();
+    }
     _tenant.dispose();
     _token.dispose();
     _label.dispose();
@@ -293,24 +306,39 @@ class _AdminBorneConfigScreenState extends State<AdminBorneConfigScreen> {
             const SizedBox(height: 16),
 
             const Text(
-              'Réseau WiFi du site',
+              'Réseaux WiFi du site',
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: _ssid,
-              decoration: const InputDecoration(
-                labelText: 'Nouveau réseau',
-                hintText: 'laisser vide = inchangé',
+            ...List.generate(
+              5,
+              (index) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: _ssids[index],
+                      decoration: InputDecoration(
+                        labelText: 'Réseau WiFi ${index + 1}',
+                        hintText: 'laisser vide = inchangé',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _motsDePasseWifi[index],
+                      decoration: InputDecoration(
+                        labelText: 'Mot de passe WiFi ${index + 1}',
+                        hintText: 'laisser vide = inchangé',
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _motDePasse,
-              decoration: const InputDecoration(
-                labelText: 'Mot de passe',
-                hintText: 'laisser vide = inchangé',
-              ),
+            const Text(
+              'Laissez un réseau vide pour le conserver. La borne utilisera '
+              'un des réseaux configurés qu’elle détecte.',
+              style: TextStyle(color: AuditronColors.ink500, fontSize: 12),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -420,7 +448,12 @@ class _FicheEtat extends StatelessWidget {
             const Divider(height: 18),
             _Ligne('Établissement', etat.tenant.isEmpty ? '—' : etat.tenant),
             _Ligne('Token', etat.tokenMasque),
-            _Ligne('Réseau WiFi', etat.ssid.isEmpty ? '—' : etat.ssid),
+            _Ligne(
+              'Réseaux WiFi',
+              etat.ssids.where((ssid) => ssid.isNotEmpty).join(', ').isEmpty
+                  ? '—'
+                  : etat.ssids.where((ssid) => ssid.isNotEmpty).join(', '),
+            ),
             _Ligne('Libellé', etat.label),
             _Ligne('Adresse Bluetooth', etat.adresseBle),
             _Ligne('Firmware', etat.firmware),

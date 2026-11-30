@@ -96,6 +96,7 @@ inline constexpr uint8_t BUZZER_GPIO = 25;
 inline constexpr char API_BASE_URL[] = "https://api.auditronx.com";
 inline constexpr char API_RELAY_SYNC_PATH[] = "/api/relay/sync";
 inline constexpr char API_RELAY_HEARTBEAT_PATH[] = "/api/relay/heartbeat";
+inline constexpr char API_RELAY_WIFI_CONFIG_PATH[] = "/api/relay/wifi-config";
 
 inline constexpr char TENANT_HEADER[] = "X-Tenant";
 
@@ -110,7 +111,7 @@ inline constexpr char TENANT_HEADER[] = "X-Tenant";
 //   token    token Sanctum du device `relay_gateway`, obtenu une fois via
 //            POST /api/devices/provision-relay — chaque borne a le sien,
 //            puisque chaque device relais est identifié individuellement ;
-//   ssid     + mot de passe du WiFi du site ;
+//   WiFi     jusqu'à cinq paires SSID/mot de passe du site ;
 //   label    nom BLE annoncé (cosmétique).
 //
 // Elles vivaient ici, donc dans le binaire. Conséquence : un `.bin` ne
@@ -128,24 +129,32 @@ inline constexpr char TENANT_HEADER[] = "X-Tenant";
 //     set token 167|xxxxxxxx…
 //     set ssid Mon Reseau
 //     set wifi motdepasse
+//     set ssid2 Reseau Secours
+//     set wifi2 motdepasse2
 //     set label AUDITRON-BORNE-02
 //     show
 //     reboot
 //
-// Tant que tenant, token et ssid ne sont pas tous renseignés, la borne reste
-// en « état d'usine » : ni BLE ni réseau, et elle le dit sur le port série.
+// Tant que tenant, token et au moins un SSID ne sont pas renseignés, la borne
+// reste en « état d'usine » : ni BLE ni réseau, et elle le dit sur le port
+// série. Les commandes `ssid`/`wifi` configurent le premier réseau ; `ssid2`
+// à `ssid5` et `wifi2` à `wifi5` configurent les réseaux de secours.
 // Une borne muette se remarque et se répare ; une borne qui écrit dans la
 // mauvaise base, non.
 //
-// `clear` efface l'identité (à faire avant de déplacer une borne d'un
-// établissement à un autre), `help` liste les commandes.
+// `clear wifi<N>` retire un réseau ; `clear` efface l'identité (à faire avant
+// de déplacer une borne d'un établissement à un autre), `help` liste les
+// commandes.
 
 inline constexpr char NVS_IDENTITY_NAMESPACE[] = "borne";
 inline constexpr char NVS_KEY_TENANT[] = "tenant";
 inline constexpr char NVS_KEY_TOKEN[] = "token";
-inline constexpr char NVS_KEY_SSID[] = "ssid";
-inline constexpr char NVS_KEY_WIFI_PASSWORD[] = "wifipass";
 inline constexpr char NVS_KEY_LABEL[] = "label";
+inline constexpr size_t WIFI_NETWORK_COUNT = 5;
+inline constexpr const char *NVS_WIFI_SSID_KEYS[WIFI_NETWORK_COUNT] = {
+    "ssid", "ssid2", "ssid3", "ssid4", "ssid5"};
+inline constexpr const char *NVS_WIFI_PASSWORD_KEYS[WIFI_NETWORK_COUNT] = {
+    "wifipass", "wifipass2", "wifipass3", "wifipass4", "wifipass5"};
 
 // Cadence du rappel imprimé sur le port série en état d'usine.
 inline constexpr uint32_t PROVISION_PROMPT_INTERVAL_MS = 15000;
@@ -278,12 +287,13 @@ inline constexpr char NTP_SERVER[] = "pool.ntp.org";
 // destiné à l'OTA et à saisir à l'identique dans le backoffice lors de
 // l'upload : la borne flashe dès que la version active côté serveur diffère
 // de celle-ci (activer une version plus ancienne fait donc un rollback).
-inline constexpr char FIRMWARE_VERSION[] = "1.1.1";
+inline constexpr char FIRMWARE_VERSION[] = "1.1.3";
 inline constexpr char API_RELAY_FIRMWARE_MANIFEST_PATH[] = "/api/relay/firmware/manifest";
 // Cadence de vérification du manifest (en plus d'une vérification dès la
 // première connexion WiFi). Pas de canal push ici, contrairement au MQTT de
 // campuspass : c'est le délai max entre l'activation et la mise à jour.
 inline constexpr uint32_t OTA_CHECK_INTERVAL_MS = 10UL * 60UL * 1000UL;
+inline constexpr uint32_t WIFI_CONFIG_CHECK_INTERVAL_MS = 5UL * 60UL * 1000UL;
 inline constexpr uint32_t OTA_CONNECT_TIMEOUT_MS = 6000;
 // Timeout d'INACTIVITÉ du téléchargement (le chrono repart à chaque paquet
 // reçu), pas un timeout global : un lien lent mais vivant va au bout.

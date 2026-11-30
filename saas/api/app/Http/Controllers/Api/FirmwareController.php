@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\Firmware;
+use App\Models\BorneWifiConfig;
 use App\Services\FirmwareService;
 use Illuminate\Http\Request;
 
@@ -103,6 +104,27 @@ class FirmwareController extends Controller
             'url' => url("/api/relay/firmware/{$firmware->id}/download"),
             'sha256' => $firmware->sha256,
             'size_bytes' => $firmware->size_bytes,
+        ]);
+    }
+
+    /**
+     * GET /api/relay/wifi-config — réseaux chiffrés en base, livrés au seul
+     * relais authentifié de l'établissement courant.
+     */
+    public function wifiConfig(Request $request)
+    {
+        $this->relayDevice($request);
+        $config = BorneWifiConfig::query()->first();
+
+        return response()->json([
+            'revision' => $config?->updated_at?->timestamp ?? 0,
+            'reseaux' => array_values(array_map(
+                fn (array $reseau) => [
+                    'ssid' => $reseau['ssid'],
+                    'mot_de_passe' => $reseau['mot_de_passe'],
+                ],
+                $config?->reseaux ?? [],
+            )),
         ]);
     }
 

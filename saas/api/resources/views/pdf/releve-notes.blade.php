@@ -1,9 +1,9 @@
 {{--
-    Relevé de notes trimestriel (§bulletins APC), A4 portrait, une page par
+    Relevé de notes annuel (§bulletins APC), A4 paysage, une page par
     module.
 
-    Vierge : la liste d'appel et des cases vides, assez hautes pour être
-    remplies au stylo. Rempli : les notes saisies, et un pied de statistiques.
+    Vierge : la liste d'appel et des cases vides. Rempli : les notes saisies,
+    et un pied de statistiques.
     La vue ne calcule rien — voir App\Services\ReleveNotes.
 --}}
 <!DOCTYPE html>
@@ -18,7 +18,7 @@
         table { width: 100%; border-collapse: collapse; }
         .grille th, .grille td { border: 0.6px solid #333; padding: 2px 3px; }
         .grille th { background: #e4e8ee; font-size: 7.6px; }
-        .grille td { height: {{ $vierge ? '15px' : '12px' }}; }
+        .grille td { height: 4mm; line-height: 3mm; padding: 0 2px; }
         .grille .seq { background: #f4f6f9; }
         .grille .trim { background: #fdf3dc; font-weight: bold; }
         .c { text-align: center; }
@@ -58,28 +58,22 @@
             </table>
 
             <div class="bareme">
-                Chaque séquence : moyenne des UEA sur {{ $bareme['uea'] }} + épreuve intégratrice sur
-                {{ $bareme['integratrice'] }} = note sur 100. Note trimestrielle = moyenne des deux séquences.
+                Chaque évaluation correspond à une séquence : moyenne des UEA sur {{ $bareme['uea'] }} +
+                épreuve intégratrice sur {{ $bareme['integratrice'] }} = note sur 100. Moyenne annuelle =
+                moyenne des évaluations complètes renseignées.
                 Seuil de réussite : {{ $bareme['seuil'] }} / 100.
             </div>
 
             <table class="grille">
                 <thead>
                     <tr>
-                        <th rowspan="2" style="width:4%">N°</th>
-                        <th rowspan="2" style="width:13%">Matricule</th>
-                        <th rowspan="2">Noms et prénoms</th>
-                        <th colspan="3" class="seq">Séquence 1</th>
-                        <th colspan="3" class="seq">Séquence 2</th>
-                        <th rowspan="2" class="trim" style="width:9%">Note trim.<br>/ 100</th>
-                    </tr>
-                    <tr>
-                        <th class="seq" style="width:6.5%">UEA<br>/ {{ $bareme['uea'] }}</th>
-                        <th class="seq" style="width:6.5%">Intég.<br>/ {{ $bareme['integratrice'] }}</th>
-                        <th class="seq" style="width:6.5%">Note<br>/ 100</th>
-                        <th class="seq" style="width:6.5%">UEA<br>/ {{ $bareme['uea'] }}</th>
-                        <th class="seq" style="width:6.5%">Intég.<br>/ {{ $bareme['integratrice'] }}</th>
-                        <th class="seq" style="width:6.5%">Note<br>/ 100</th>
+                        <th style="width:4%">N°</th>
+                        <th style="width:12%">Matricule</th>
+                        <th style="width:31%">Noms et prénoms</th>
+                        @foreach (range(1, 6) as $evaluation)
+                            <th class="seq" style="width:7.5%">Évaluation {{ $evaluation }}<br>/ 100</th>
+                        @endforeach
+                        <th class="trim" style="width:8%">Moyenne annuelle<br>/ 100</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -88,13 +82,10 @@
                             <td class="c">{{ $eleve['numero'] }}</td>
                             <td>{{ $eleve['matricule'] }}</td>
                             <td>{{ $eleve['nom'] }}</td>
-                            <td class="c">{{ $eleve['seq1_uea'] }}</td>
-                            <td class="c">{{ $eleve['seq1_integratrice'] }}</td>
-                            <td class="c b">{{ $eleve['seq1_note'] }}</td>
-                            <td class="c">{{ $eleve['seq2_uea'] }}</td>
-                            <td class="c">{{ $eleve['seq2_integratrice'] }}</td>
-                            <td class="c b">{{ $eleve['seq2_note'] }}</td>
-                            <td class="c trim {{ $eleve['sous_seuil'] ? 'rouge' : '' }}">{{ $eleve['note_trimestre'] }}</td>
+                            @foreach ($eleve['evaluations'] as $evaluation)
+                                <td class="c">{{ $evaluation }}</td>
+                            @endforeach
+                            <td class="c trim {{ $eleve['sous_seuil'] ? 'rouge' : '' }}">{{ $eleve['moyenne_annuelle'] }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -107,9 +98,9 @@
             @if ($page['statistiques'])
                 <table class="resume" style="margin-top:5px">
                     <tr>
-                        <td>Notes trimestrielles complètes : <span class="b">{{ $page['statistiques']['notes'] }} / {{ $effectif }}</span></td>
+                        <td>Moyennes annuelles calculées : <span class="b">{{ $page['statistiques']['notes'] }} / {{ $effectif }}</span></td>
                         <td>Moyenne du module : <span class="b">{{ $page['statistiques']['moyenne'] ?: '—' }}</span></td>
-                        <td>Compétences validées : <span class="b">{{ $page['statistiques']['validees'] }}</span></td>
+                        <td>Élèves ayant atteint le seuil : <span class="b">{{ $page['statistiques']['validees'] }}</span></td>
                         <td>Plus haute : {{ $page['statistiques']['plus_haute'] ?: '—' }}</td>
                         <td>Plus basse : {{ $page['statistiques']['plus_basse'] ?: '—' }}</td>
                     </tr>
@@ -124,7 +115,7 @@
                 </tr>
             </table>
             <div style="font-size:7px;text-align:right">
-                {{ $vierge ? 'Relevé vierge' : 'Relevé des notes saisies' }} — édité le {{ $edite_le }}
+                {{ $vierge ? 'Relevé annuel vierge' : 'Relevé annuel des notes saisies' }} — édité le {{ $edite_le }}
             </div>
         </div>
     @endforeach

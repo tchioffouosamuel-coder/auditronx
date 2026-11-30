@@ -193,10 +193,10 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
             Retour aux modules
           </button>
           <button type="button" disabled={busy} onClick={() => releve(true)} className="btn-secondary">
-            Relevé vierge (PDF)
+            Relevé annuel vierge (PDF)
           </button>
           <button type="button" disabled={busy} onClick={() => releve(false)} className="btn-secondary">
-            Relevé rempli (PDF)
+            Relevé annuel rempli (PDF)
           </button>
           <button type="button" disabled={busy || !modifie || nbIncoherences > 0} onClick={enregistrer} className="btn-primary">
             {busy ? 'Patientez…' : 'Enregistrer'}

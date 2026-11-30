@@ -13,13 +13,13 @@ use App\Support\PerimetreNotes;
 use Illuminate\Http\Request;
 
 /**
- * Relevé de notes trimestriel en PDF, vierge ou rempli (voir ReleveNotes).
+ * Relevé de notes annuel en PDF, vierge ou rempli (voir ReleveNotes).
  *
- * GET /api/notes/releve?classe_id=&trimestre=&annee=&classe_module_id=&vierge=1
+ * GET /api/notes/releve?classe_id=&annee=&classe_module_id=&vierge=1
  *
- * Avec `classe_module_id`, un module ; sans, tous les modules programmés au
- * trimestre que le demandeur peut voir — pour un enseignant, ses modules de
- * la classe, une page chacun.
+ * Avec `classe_module_id`, un module ; sans, tous les modules programmés dans
+ * l'année que le demandeur peut voir — pour un enseignant, ses modules de la
+ * classe, une page chacun.
  */
 class ReleveNotesController extends Controller
 {
@@ -27,14 +27,12 @@ class ReleveNotesController extends Controller
     {
         $request->validate([
             'classe_id' => ['required', 'integer', 'exists:classes,id'],
-            'trimestre' => ['required', 'integer', 'between:1,'.BaremeApc::nombreTrimestres()],
             'annee' => ['nullable', 'string', 'max:'.AnneeScolaire::LONGUEUR_MAX],
             'classe_module_id' => ['nullable', 'integer'],
             'vierge' => ['nullable', 'boolean'],
         ]);
 
         $classe = Classe::findOrFail($request->integer('classe_id'));
-        $trimestre = $request->integer('trimestre');
         $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
         $vierge = $request->boolean('vierge');
         $principal = $request->user();
@@ -51,16 +49,20 @@ class ReleveNotesController extends Controller
 
             $lignes = collect([$ligne]);
         } else {
-            $lignes = PerimetreNotes::filtre($principal, SaisieNotes::modulesSaisissables($classe, $trimestre));
+            $lignes = collect(range(1, BaremeApc::nombreTrimestres()))
+                ->flatMap(fn (int $trimestre) => SaisieNotes::modulesSaisissables($classe, $trimestre))
+                ->unique('id')
+                ->values();
+            $lignes = PerimetreNotes::filtre($principal, $lignes);
         }
 
         if ($lignes->isEmpty()) {
             return response()->json([
-                'message' => "Aucun module à imprimer pour la classe {$classe->code} au trimestre {$trimestre}.",
+                'message' => "Aucun module à imprimer pour la classe {$classe->code} durant cette année scolaire.",
             ], 422);
         }
 
-        return ReleveNotes::pdf($classe, $lignes, $trimestre, $annee, $vierge)
-            ->download(ReleveNotes::nomFichier($classe, $ligne, $trimestre, $annee, $vierge));
+        return ReleveNotes::pdf($classe, $lignes, $annee, $vierge)
+            ->download(ReleveNotes::nomFichier($classe, $ligne, $annee, $vierge));
     }
 }

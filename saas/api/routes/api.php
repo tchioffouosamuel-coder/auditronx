@@ -101,6 +101,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Passerelle offline ESP1/ESP2 (§hardware) : lots de pointages relayés en différé.
     Route::post('/relay/sync', [RelaySyncController::class, 'sync']);
     Route::post('/relay/heartbeat', [DeviceLogController::class, 'heartbeat']);
+    Route::get('/relay/wifi-config', [FirmwareController::class, 'wifiConfig']);
     // Moniteur série à distance de la borne (§hardware, diagnostic).
     Route::post('/relay/logs', [DeviceLogController::class, 'store']);
 
@@ -366,6 +367,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Configuration (§4.2) — grille horaire : durée d'une période.
     Route::get('/parametres/grille-horaire', [ParametreController::class, 'grilleHoraire']);
     Route::put('/parametres/grille-horaire', [ParametreController::class, 'definirGrilleHoraire'])->middleware('backoffice');
+    Route::get('/parametres/reseaux-borne', [ParametreController::class, 'reseauxBorne'])->middleware('backoffice');
+    Route::put('/parametres/reseaux-borne', [ParametreController::class, 'definirReseauxBorne'])->middleware('backoffice');
 
     // Configuration (§4.2) — horaire fixe du personnel administratif.
     Route::get('/parametres/horaires-administratifs', [ParametreController::class, 'horairesAdministratifs']);

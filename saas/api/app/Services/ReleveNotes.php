@@ -12,70 +12,84 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Relevé de notes trimestriel d'un module : la trace écrite que l'enseignant
- * garde de ses notes.
+ * Relevé de notes annuel d'un module : la trace écrite que l'enseignant garde
+ * de ses notes.
  *
- * Une page par module : N°, matricule, nom, puis pour chaque séquence ses deux
- * volets (UEA, épreuve intégratrice) et sa note sur 100, et enfin la note
- * trimestrielle. Deux versions du même document :
+ * Une page par module : N°, matricule, nom, les six notes de séquence de
+ * l'année et leur moyenne annuelle. Deux versions du même document :
  *
  * - **vierge** : la liste d'appel seule, cases vides, à imprimer et remplir à
- *   la main pendant le trimestre ;
+ *   la main pendant l'année ;
  * - **rempli** : les notes saisies dans l'application, à signer et classer.
  *
- * Comme le bulletin, la vue ne calcule rien : les notes de séquence et la
- * note trimestrielle sont celles du modèle, mises en forme ici.
+ * Comme le bulletin, la vue ne calcule rien : les notes de séquence viennent
+ * du modèle, et la moyenne est celle des évaluations complètes disponibles.
  */
 class ReleveNotes
 {
     /**
      * @param  Collection<int, ClasseModule>  $lignes
      */
-    public static function pdf(Classe $classe, Collection $lignes, int $trimestre, string $anneeScolaire, bool $vierge): DocumentPdf
+    public static function pdf(Classe $classe, Collection $lignes, string $anneeScolaire, bool $vierge): DocumentPdf
     {
-        return Pdf::loadView('pdf.releve-notes', self::donnees($classe, $lignes, $trimestre, $anneeScolaire, $vierge))
-            ->setPaper('a4', 'portrait');
+        return Pdf::loadView('pdf.releve-notes', self::donnees($classe, $lignes, $anneeScolaire, $vierge))
+            ->setPaper('a4', 'landscape');
     }
 
     /**
      * @param  Collection<int, ClasseModule>  $lignes
      * @return array<string, mixed>
      */
-    public static function donnees(Classe $classe, Collection $lignes, int $trimestre, string $anneeScolaire, bool $vierge): array
+    public static function donnees(Classe $classe, Collection $lignes, string $anneeScolaire, bool $vierge): array
     {
         $classe->loadMissing('specialiteApc:id,code,nom');
         $inscriptions = SaisieNotes::inscriptions($classe, $anneeScolaire);
         $repartition = BaremeApc::repartition();
+        $trimestres = range(1, BaremeApc::nombreTrimestres());
 
         $notes = $vierge ? collect() : NoteModule::query()
             ->whereIn('classe_module_id', $lignes->pluck('id'))
-            ->where('trimestre', $trimestre)
+            ->whereIn('trimestre', $trimestres)
             ->whereIn('inscription_id', $inscriptions->pluck('id'))
             ->get()
             ->groupBy('classe_module_id');
 
-        $pages = $lignes->map(function (ClasseModule $ligne) use ($inscriptions, $notes, $vierge) {
-            $parInscription = ($notes[$ligne->id] ?? collect())->keyBy('inscription_id');
+        $pages = $lignes->map(function (ClasseModule $ligne) use ($inscriptions, $notes, $vierge, $trimestres) {
+            $parInscription = ($notes[$ligne->id] ?? collect())->groupBy('inscription_id');
 
-            $eleves = $inscriptions->values()->map(function (Inscription $inscription, int $rang) use ($parInscription) {
-                $note = $parInscription->get($inscription->id);
+            $eleves = $inscriptions->values()->map(function (Inscription $inscription, int $rang) use ($parInscription, $trimestres) {
+                $notesParTrimestre = ($parInscription[$inscription->id] ?? collect())->keyBy('trimestre');
+                $evaluations = [];
+
+                foreach ($trimestres as $trimestre) {
+                    $note = $notesParTrimestre->get($trimestre);
+                    foreach (NoteModule::SEQUENCES as $sequence) {
+                        $evaluations[] = $note?->noteSequence($sequence);
+                    }
+                }
+
+                $evaluationsCompletes = collect($evaluations)->filter(fn ($note) => $note !== null);
+                $moyenneAnnuelle = $evaluationsCompletes->isEmpty()
+                    ? null
+                    : BaremeApc::arrondir($evaluationsCompletes->avg());
 
                 return [
                     'numero' => $rang + 1,
                     'matricule' => $inscription->eleve?->matricule,
                     'nom' => $inscription->eleve?->nom_complet,
-                    'seq1_uea' => self::format($note?->seq1_uea),
-                    'seq1_integratrice' => self::format($note?->seq1_integratrice),
-                    'seq1_note' => self::format($note?->noteSequence(1)),
-                    'seq2_uea' => self::format($note?->seq2_uea),
-                    'seq2_integratrice' => self::format($note?->seq2_integratrice),
-                    'seq2_note' => self::format($note?->noteSequence(2)),
-                    'note_trimestre' => self::format($note?->note_finale),
-                    'sous_seuil' => $note?->note_finale !== null && ! BaremeApc::estValidee($note->note_finale),
+                    'evaluations' => array_map(fn ($note) => self::format($note), $evaluations),
+                    'moyenne_annuelle' => self::format($moyenneAnnuelle),
+                    'moyenne_annuelle_brute' => $moyenneAnnuelle,
+                    'sous_seuil' => $moyenneAnnuelle !== null && ! BaremeApc::estValidee($moyenneAnnuelle),
                 ];
             });
 
-            $finales = $parInscription->pluck('note_finale')->filter(fn ($note) => $note !== null);
+            $moyennesAnnuelles = $eleves->pluck('moyenne_annuelle_brute')->filter(fn ($note) => $note !== null);
+            $eleves = $eleves->map(function (array $eleve) {
+                unset($eleve['moyenne_annuelle_brute']);
+
+                return $eleve;
+            });
 
             return [
                 'code' => $ligne->module?->code,
@@ -84,17 +98,17 @@ class ReleveNotes
                 'enseignant' => $ligne->enseignant?->nom,
                 'eleves' => $eleves->all(),
                 'statistiques' => $vierge ? null : [
-                    'notes' => $finales->count(),
-                    'moyenne' => self::format($finales->isEmpty() ? null : BaremeApc::arrondir($finales->avg())),
-                    'validees' => $finales->filter(fn ($note) => BaremeApc::estValidee($note))->count(),
-                    'plus_haute' => self::format($finales->max()),
-                    'plus_basse' => self::format($finales->min()),
+                    'notes' => $moyennesAnnuelles->count(),
+                    'moyenne' => self::format($moyennesAnnuelles->isEmpty() ? null : BaremeApc::arrondir($moyennesAnnuelles->avg())),
+                    'validees' => $moyennesAnnuelles->filter(fn ($note) => BaremeApc::estValidee($note))->count(),
+                    'plus_haute' => self::format($moyennesAnnuelles->max()),
+                    'plus_basse' => self::format($moyennesAnnuelles->min()),
                 ],
             ];
         })->values()->all();
 
         return [
-            'titre' => 'Relevé de notes — Trimestre '.$trimestre,
+            'titre' => 'Relevé de notes annuel',
             'vierge' => $vierge,
             'classe' => [
                 'code' => $classe->code,
@@ -102,7 +116,6 @@ class ReleveNotes
                 'niveau' => $classe->niveau,
                 'specialite' => $classe->specialiteApc?->nom ?: ($classe->specialiteApc?->code ?? $classe->specialite),
             ],
-            'trimestre' => $trimestre,
             'annee' => AnneeScolaire::affichage($anneeScolaire),
             'effectif' => $inscriptions->count(),
             'bareme' => [
@@ -115,13 +128,13 @@ class ReleveNotes
         ];
     }
 
-    public static function nomFichier(Classe $classe, ?ClasseModule $ligne, int $trimestre, string $anneeScolaire, bool $vierge): string
+    public static function nomFichier(Classe $classe, ?ClasseModule $ligne, string $anneeScolaire, bool $vierge): string
     {
         return Str::slug(implode('-', array_filter([
             $vierge ? 'releve-vierge' : 'releve-notes',
             $classe->code,
             $ligne?->module?->code,
-            'T'.$trimestre,
+            'annuel',
             AnneeScolaire::affichage($anneeScolaire),
         ]))).'.pdf';
     }

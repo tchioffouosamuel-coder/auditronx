@@ -6,35 +6,47 @@ import BlocCommandes from "./BlocCommandes";
  * Modifier les données enregistrées dans la mémoire d'une borne déjà en
  * service : réseau WiFi, libellé, ou remise à l'état d'usine.
  *
- * Ce que cet écran ne fait pas, et pourquoi : il n'écrit rien dans la borne.
- * Sa mémoire (NVS) n'est accessible que par le port série — le firmware
- * n'interroge l'API que pour le manifest des mises à jour, il n'a aucun canal
- * de configuration à distance. L'écran compose donc les commandes exactes, ce
- * qui supprime la recopie à la main et l'erreur de code d'établissement.
+ * Cet écran ne change pas la configuration serveur partagée des réseaux WiFi :
+ * il compose des commandes série pour les valeurs propres à la borne. La liste
+ * gérée dans Configuration > WiFi des bornes est, elle, récupérée par le
+ * firmware dès qu'il est connecté.
  *
  * Le code de l'établissement n'est volontairement pas modifiable ici : voir
  * l'avertissement rendu en bas de ce composant.
  */
 export default function ReconfigurationBorne({ device }) {
   const { code } = useTenant();
-  const [ssid, setSsid] = useState("");
-  const [motDePasse, setMotDePasse] = useState("");
+  const [reseaux, setReseaux] = useState(() =>
+    Array.from({ length: 5 }, () => ({ ssid: "", motDePasse: "" })),
+  );
   const [label, setLabel] = useState(device?.label ?? "");
   const [effacer, setEffacer] = useState(false);
 
   const labelInitial = device?.label ?? "";
 
+  const modifierReseau = (index, champ, valeur) => {
+    setReseaux((actuels) =>
+      actuels.map((reseau, i) =>
+        i === index ? { ...reseau, [champ]: valeur } : reseau,
+      ),
+    );
+  };
+
   /*
-    Seules les lignes correspondant à un champ réellement rempli sont émises :
-    un `set` écrase, donc envoyer `set ssid` vide ou inchangé ferait réécrire
-    pour rien — et un mot de passe WiFi laissé vide par distraction couperait
-    la borne du réseau.
+    Seuls les réseaux dont le SSID et le mot de passe sont tous deux renseignés
+    sont émis. Les champs vides gardent la configuration actuelle de la borne.
   */
   const lignes = effacer
     ? ["clear", "reboot"]
     : [
-        ssid.trim() ? `set ssid ${ssid.trim()}` : null,
-        motDePasse ? `set wifi ${motDePasse}` : null,
+        ...reseaux.flatMap((reseau, index) => {
+          if (!reseau.ssid.trim() || !reseau.motDePasse) return [];
+          const suffixe = index === 0 ? "" : index + 1;
+          return [
+            `set ssid${suffixe} ${reseau.ssid.trim()}`,
+            `set wifi${suffixe} ${reseau.motDePasse}`,
+          ];
+        }),
         label.trim() && label.trim() !== labelInitial
           ? `set label ${label.trim()}`
           : null,
@@ -44,7 +56,11 @@ export default function ReconfigurationBorne({ device }) {
     lignes.length > 0 && !effacer ? [...lignes, "show", "reboot"] : lignes;
 
   const wifiIncomplet =
-    !effacer && Boolean(ssid.trim()) !== Boolean(motDePasse);
+    !effacer &&
+    reseaux.some(
+      ({ ssid, motDePasse }) =>
+        Boolean(ssid.trim()) !== Boolean(motDePasse),
+    );
 
   return (
     <div className="space-y-4">
@@ -58,27 +74,39 @@ export default function ReconfigurationBorne({ device }) {
         disabled={effacer}
         className="space-y-3 disabled:opacity-50"
       >
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm">
-            <span className="field-label">Nouveau réseau WiFi</span>
-            <input
-              type="text"
-              value={ssid}
-              onChange={(e) => setSsid(e.target.value)}
-              placeholder="laisser vide = inchangé"
-              className="field w-full"
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="field-label">Mot de passe WiFi</span>
-            <input
-              type="text"
-              value={motDePasse}
-              onChange={(e) => setMotDePasse(e.target.value)}
-              placeholder="laisser vide = inchangé"
-              className="field w-full"
-            />
-          </label>
+        <div className="space-y-3">
+          {reseaux.map((reseau, index) => (
+            <div key={index} className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm">
+                <span className="field-label">
+                  Nouveau réseau WiFi {index + 1}
+                </span>
+                <input
+                  type="text"
+                  value={reseau.ssid}
+                  onChange={(e) =>
+                    modifierReseau(index, "ssid", e.target.value)
+                  }
+                  placeholder="laisser vide = inchangé"
+                  className="field w-full"
+                />
+              </label>
+              <label className="block text-sm">
+                <span className="field-label">
+                  Mot de passe WiFi {index + 1}
+                </span>
+                <input
+                  type="text"
+                  value={reseau.motDePasse}
+                  onChange={(e) =>
+                    modifierReseau(index, "motDePasse", e.target.value)
+                  }
+                  placeholder="laisser vide = inchangé"
+                  className="field w-full"
+                />
+              </label>
+            </div>
+          ))}
         </div>
 
         {/*

@@ -20,22 +20,54 @@ import BlocCommandes from "./BlocCommandes";
  */
 export default function MiseEnServiceBorne({ device, token }) {
   const { code } = useTenant();
-  const [ssid, setSsid] = useState("");
-  const [motDePasse, setMotDePasse] = useState("");
+  const [reseaux, setReseaux] = useState(() =>
+    Array.from({ length: 5 }, () => ({ ssid: "", motDePasse: "" })),
+  );
 
   const label = device?.label || device?.device_uuid || "";
+
+  const modifierReseau = (index, champ, valeur) => {
+    setReseaux((actuels) =>
+      actuels.map((reseau, i) =>
+        i === index ? { ...reseau, [champ]: valeur } : reseau,
+      ),
+    );
+  };
+
+  const commandesWifi = reseaux.flatMap((reseau, index) => {
+    const numero = index + 1;
+    const suffixe = index === 0 ? "" : numero;
+    if (index === 0) {
+      return [
+        reseau.ssid.trim()
+          ? `set ssid ${reseau.ssid.trim()}`
+          : "set ssid VOTRE_RESEAU_WIFI",
+        reseau.motDePasse
+          ? `set wifi ${reseau.motDePasse}`
+          : "set wifi VOTRE_MOT_DE_PASSE_WIFI",
+      ];
+    }
+
+    return reseau.ssid.trim() && reseau.motDePasse
+      ? [
+          `set ssid${suffixe} ${reseau.ssid.trim()}`,
+          `set wifi${suffixe} ${reseau.motDePasse}`,
+        ]
+      : [];
+  });
 
   const lignes = [
     `set tenant ${code}`,
     `set token ${token}`,
-    ssid ? `set ssid ${ssid}` : "set ssid VOTRE_RESEAU_WIFI",
-    motDePasse ? `set wifi ${motDePasse}` : "set wifi VOTRE_MOT_DE_PASSE_WIFI",
+    ...commandesWifi,
     label ? `set label ${label}` : null,
     "show",
     "reboot",
   ].filter(Boolean);
 
-  const complet = Boolean(ssid && motDePasse);
+  const complet = reseaux.every(
+    ({ ssid, motDePasse }) => Boolean(ssid.trim()) === Boolean(motDePasse),
+  ) && Boolean(reseaux[0].ssid.trim() && reseaux[0].motDePasse);
 
   return (
     <div className="space-y-4">
@@ -60,31 +92,48 @@ export default function MiseEnServiceBorne({ device, token }) {
         </code>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm">
-          <span className="field-label">Réseau WiFi du site</span>
-          <input
-            type="text"
-            value={ssid}
-            onChange={(e) => setSsid(e.target.value)}
-            placeholder="ex. Auditron"
-            className="field w-full"
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="field-label">Mot de passe WiFi</span>
-          <input
-            type="text"
-            value={motDePasse}
-            onChange={(e) => setMotDePasse(e.target.value)}
-            placeholder="laissé en clair : à recopier dans la borne"
-            className="field w-full"
-          />
-        </label>
+      <div className="space-y-3">
+        {reseaux.map((reseau, index) => (
+          <div key={index} className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm">
+              <span className="field-label">
+                Réseau WiFi {index + 1}{index === 0 ? " (principal)" : ""}
+              </span>
+              <input
+                type="text"
+                value={reseau.ssid}
+                onChange={(e) =>
+                  modifierReseau(index, "ssid", e.target.value)
+                }
+                placeholder={index === 0 ? "ex. Auditron" : "facultatif"}
+                className="field w-full"
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="field-label">
+                Mot de passe WiFi {index + 1}
+              </span>
+              <input
+                type="text"
+                value={reseau.motDePasse}
+                onChange={(e) =>
+                  modifierReseau(index, "motDePasse", e.target.value)
+                }
+                placeholder={
+                  index === 0
+                    ? "à recopier dans la borne"
+                    : "facultatif"
+                }
+                className="field w-full"
+              />
+            </label>
+          </div>
+        ))}
       </div>
       <p className="-mt-2 text-xs text-ink-400">
-        Ces deux champs ne quittent pas votre navigateur : ils servent
-        uniquement à compléter le bloc ci-dessous.
+        Ces informations ne quittent pas votre navigateur : elles servent
+        uniquement à compléter le bloc ci-dessous. La borne se connectera à un
+        réseau configuré disponible.
       </p>
 
       <BlocCommandes
@@ -94,7 +143,8 @@ export default function MiseEnServiceBorne({ device, token }) {
         {!complet && (
           <p className="mt-1.5 text-xs font-medium text-gold-700">
             Renseignez le WiFi ci-dessus, ou remplacez les deux valeurs en
-            majuscules avant de coller.
+            majuscules avant de coller. Chaque réseau secondaire doit avoir son
+            SSID et son mot de passe.
           </p>
         )}
       </BlocCommandes>

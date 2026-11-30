@@ -94,10 +94,16 @@ d'enrôlement, code, ou son numéro de téléphone).
 
 ### Borne
 
-Un seul firmware. Par borne, à la mise en service dans
-[`hardware/borne/include/config.h`](hardware/borne/include/config.h) :
-`TENANT_CODE` (code de l'établissement), `RELAY_API_TOKEN` (token du device
-relais, créé dans la base de cet établissement), `STA_SSID` / `STA_PASSWORD`.
+Un seul firmware pour toutes les bornes. À la mise en service, le code de
+l'établissement et le token du relais sont enregistrés en NVS depuis le
+moniteur série ; les commandes `set ssid` / `set wifi` puis `set ssid2` /
+`set wifi2` jusqu'à `set ssid5` / `set wifi5` configurent jusqu'à cinq réseaux
+WiFi. La borne rejoint automatiquement un réseau configuré disponible.
+Les administrateurs les définissent dans Configuration > WiFi des bornes
+(web ou mobile) ; les relais authentifiés interrogent le serveur toutes les
+cinq minutes et redémarrent seulement si la liste a changé. Les mots de passe
+sont chiffrés en base et transmis uniquement au relais authentifié. La
+configuration locale par le point d'accès temporaire reste disponible.
 
 ## Exploitation
 

@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\BorneWifiConfig;
 use App\Services\BaremeApc;
 use App\Services\EnteteEtablissement;
 use App\Services\GrilleHoraire;
 use App\Services\HoraireAttendu;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Configuration (§4.2) — grille horaire, horaire fixe du personnel
@@ -15,6 +17,92 @@ use Illuminate\Http\Request;
  */
 class ParametreController extends Controller
 {
+    /** GET /api/parametres/reseaux-borne */
+    public function reseauxBorne()
+    {
+        $config = BorneWifiConfig::query()->first();
+        $reseaux = $config?->reseaux ?? [];
+
+        return response()->json([
+            'reseaux' => array_map(
+                fn (int $index) => [
+                    'ssid' => $reseaux[$index]['ssid'] ?? '',
+                    'mot_de_passe_configure' => ! empty($reseaux[$index]['mot_de_passe']),
+                ],
+                range(0, 4),
+            ),
+            'updated_at' => $config?->updated_at,
+        ]);
+    }
+
+    /** PUT /api/parametres/reseaux-borne */
+    public function definirReseauxBorne(Request $request)
+    {
+        $data = $request->validate([
+            'reseaux' => ['required', 'array', 'size:5'],
+            'reseaux.*' => ['required', 'array:ssid,mot_de_passe'],
+            'reseaux.*.ssid' => ['present', 'nullable', 'string', 'max:31'],
+            'reseaux.*.mot_de_passe' => ['sometimes', 'nullable', 'string', 'max:64'],
+        ]);
+
+        $config = BorneWifiConfig::query()->first();
+        $reseauxExistants = $config?->reseaux ?? [];
+        $reseaux = [];
+
+        foreach (array_values($data['reseaux']) as $index => $reseau) {
+            $ssid = trim($reseau['ssid'] ?? '');
+            if ($ssid === '') {
+                continue;
+            }
+
+            $motDePasse = $reseau['mot_de_passe'] ?? '';
+            if ($motDePasse === '') {
+                if (($reseauxExistants[$index]['ssid'] ?? null) !== $ssid
+                    || empty($reseauxExistants[$index]['mot_de_passe'])) {
+                    throw ValidationException::withMessages([
+                        "reseaux.{$index}.mot_de_passe" => [
+                            'Un mot de passe est requis pour chaque nouveau réseau WiFi.',
+                        ],
+                    ]);
+                }
+                $motDePasse = $reseauxExistants[$index]['mot_de_passe'];
+            } elseif (strlen($motDePasse) < 8) {
+                throw ValidationException::withMessages([
+                    "reseaux.{$index}.mot_de_passe" => [
+                        'Le mot de passe WiFi doit contenir au moins 8 caractères.',
+                    ],
+                ]);
+            }
+
+            $reseaux[$index] = [
+                'ssid' => $ssid,
+                'mot_de_passe' => $motDePasse,
+            ];
+        }
+
+        if ($reseaux === []) {
+            throw ValidationException::withMessages([
+                'reseaux' => ['Configurez au moins un réseau WiFi.'],
+            ]);
+        }
+
+        $config = BorneWifiConfig::query()->updateOrCreate(
+            ['id' => 1],
+            ['reseaux' => $reseaux],
+        );
+
+        return response()->json([
+            'reseaux' => array_map(
+                fn (int $index) => [
+                    'ssid' => $reseaux[$index]['ssid'] ?? '',
+                    'mot_de_passe_configure' => ! empty($reseaux[$index]['mot_de_passe']),
+                ],
+                range(0, 4),
+            ),
+            'updated_at' => $config->updated_at,
+        ]);
+    }
+
     /**
      * GET /api/parametres/grille-horaire
      *

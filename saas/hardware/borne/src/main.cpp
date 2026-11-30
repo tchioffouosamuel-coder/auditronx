@@ -15,6 +15,7 @@
  */
 #include <Arduino.h>
 #include <WiFi.h>
+#include <WiFiMulti.h>
 #include <WebServer.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
@@ -85,6 +86,7 @@ enum class OtaResult
 };
 
 static WebServer server(80);
+static WiFiMulti g_wifiMulti;
 static uint32_t g_local_id_counter = 0;
 static bool g_time_ready = false;
 static String g_ble_address;
@@ -251,8 +253,8 @@ struct BorneIdentity
 {
     String tenant;
     String token;
-    String ssid;
-    String wifiPassword;
+    String ssids[WIFI_NETWORK_COUNT];
+    String wifiPasswords[WIFI_NETWORK_COUNT];
     String label;
 };
 
@@ -277,7 +279,11 @@ static String maskedToken(const String &token)
 
 static bool identityIsComplete(const BorneIdentity &identity)
 {
-    return !identity.tenant.isEmpty() && !identity.token.isEmpty() && !identity.ssid.isEmpty();
+    bool hasWifiNetwork = false;
+    for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
+        hasWifiNetwork = hasWifiNetwork || !identity.ssids[i].isEmpty();
+
+    return !identity.tenant.isEmpty() && !identity.token.isEmpty() && hasWifiNetwork;
 }
 
 static BorneIdentity identityRead()
@@ -292,8 +298,11 @@ static BorneIdentity identityRead()
 
     identity.tenant = prefs.getString(NVS_KEY_TENANT, "");
     identity.token = prefs.getString(NVS_KEY_TOKEN, "");
-    identity.ssid = prefs.getString(NVS_KEY_SSID, "");
-    identity.wifiPassword = prefs.getString(NVS_KEY_WIFI_PASSWORD, "");
+    for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
+    {
+        identity.ssids[i] = prefs.getString(NVS_WIFI_SSID_KEYS[i], "");
+        identity.wifiPasswords[i] = prefs.getString(NVS_WIFI_PASSWORD_KEYS[i], "");
+    }
     identity.label = prefs.getString(NVS_KEY_LABEL, "");
     prefs.end();
 
@@ -342,16 +351,16 @@ static bool identitySeedIfEmpty(BorneIdentity &identity)
     BorneIdentity seed;
     seed.tenant = PROVISION_SEED_TENANT;
     seed.token = PROVISION_SEED_TOKEN;
-    seed.ssid = PROVISION_SEED_SSID;
-    seed.wifiPassword = PROVISION_SEED_WIFI_PASSWORD;
+    seed.ssids[0] = PROVISION_SEED_SSID;
+    seed.wifiPasswords[0] = PROVISION_SEED_WIFI_PASSWORD;
 
     if (!identityIsComplete(seed))
         return false;
 
     identityWriteField(NVS_KEY_TENANT, seed.tenant);
     identityWriteField(NVS_KEY_TOKEN, seed.token);
-    identityWriteField(NVS_KEY_SSID, seed.ssid);
-    identityWriteField(NVS_KEY_WIFI_PASSWORD, seed.wifiPassword);
+    identityWriteField(NVS_WIFI_SSID_KEYS[0], seed.ssids[0]);
+    identityWriteField(NVS_WIFI_PASSWORD_KEYS[0], seed.wifiPasswords[0]);
 
     identity = identityRead();
     g_log.printf("[identite] graines de config.h recopiees en NVS (etablissement %s)\n", identity.tenant.c_str());
@@ -400,9 +409,10 @@ static void printProvisioningHelp()
     Serial.println(F("[console] commandes :"));
     Serial.println(F("  set tenant <CODE>     code de l'etablissement (en-tete X-Tenant)"));
     Serial.println(F("  set token <TOKEN>     token Sanctum du device relay_gateway"));
-    Serial.println(F("  set ssid <SSID>       reseau WiFi du site"));
-    Serial.println(F("  set wifi <MOTDEPASSE> mot de passe du reseau"));
+    Serial.println(F("  set ssid <SSID>       reseau WiFi 1 (reseaux 2 a 5 : ssid2...ssid5)"));
+    Serial.println(F("  set wifi <MOTDEPASSE> mot de passe reseau 1 (wifi2...wifi5)"));
     Serial.println(F("  set label <NOM>       nom BLE annonce (facultatif)"));
+    Serial.println(F("  clear wifi<N>         efface le reseau WiFi N (1 a 5)"));
     Serial.println(F("  show                  identite enregistree (token masque)"));
     Serial.println(F("  clear                 efface l'identite (avant de deplacer la borne)"));
     Serial.println(F("  reboot                redemarre pour appliquer"));
@@ -415,10 +425,15 @@ static void printProvisioningState()
     Serial.println(F("[console] identite enregistree :"));
     Serial.printf("  tenant : %s\n", stored.tenant.isEmpty() ? "(vide)" : stored.tenant.c_str());
     Serial.printf("  token  : %s\n", maskedToken(stored.token).c_str());
-    Serial.printf("  ssid   : %s\n", stored.ssid.isEmpty() ? "(vide)" : stored.ssid.c_str());
-    Serial.printf("  wifi   : %s\n", stored.wifiPassword.isEmpty() ? "(vide)" : "(renseigne)");
+    for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
+    {
+        Serial.printf("  ssid%u  : %s\n", (unsigned)(i + 1),
+                      stored.ssids[i].isEmpty() ? "(vide)" : stored.ssids[i].c_str());
+        Serial.printf("  wifi%u  : %s\n", (unsigned)(i + 1),
+                      stored.wifiPasswords[i].isEmpty() ? "(vide)" : "(renseigne)");
+    }
     Serial.printf("  label  : %s\n", stored.label.isEmpty() ? BLE_DEFAULT_LABEL : stored.label.c_str());
-    Serial.printf("  etat   : %s\n", identityIsComplete(stored) ? "complete" : "INCOMPLETE (tenant, token et ssid sont requis)");
+    Serial.printf("  etat   : %s\n", identityIsComplete(stored) ? "complete" : "INCOMPLETE (tenant, token et un reseau WiFi sont requis)");
 
     if (identityIsComplete(stored) && !g_provisioned)
         Serial.println(F("  (identite complete mais pas encore active : faites 'reboot')"));
@@ -433,7 +448,7 @@ static void executeSetCommand(const String &arguments)
     const int separator = arguments.indexOf(' ');
     if (separator <= 0)
     {
-        Serial.println(F("[console] usage : set <tenant|token|ssid|wifi|label> <valeur>"));
+        Serial.println(F("[console] usage : set <tenant|token|ssid[2-5]|wifi[2-5]|label> <valeur>"));
         return;
     }
 
@@ -452,12 +467,21 @@ static void executeSetCommand(const String &arguments)
         nvsKey = NVS_KEY_TENANT;
     else if (key == "token")
         nvsKey = NVS_KEY_TOKEN;
-    else if (key == "ssid")
-        nvsKey = NVS_KEY_SSID;
-    else if (key == "wifi")
-        nvsKey = NVS_KEY_WIFI_PASSWORD;
     else if (key == "label")
         nvsKey = NVS_KEY_LABEL;
+    else
+    {
+        for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
+        {
+            String suffix;
+            if (i > 0)
+                suffix = String(i + 1);
+            if (key == String("ssid") + suffix)
+                nvsKey = NVS_WIFI_SSID_KEYS[i];
+            else if (key == String("wifi") + suffix)
+                nvsKey = NVS_WIFI_PASSWORD_KEYS[i];
+        }
+    }
 
     if (!nvsKey)
     {
@@ -475,7 +499,7 @@ static void executeSetCommand(const String &arguments)
     // Ni le token ni le mot de passe ne sont réimprimés, même en
     // confirmation de saisie : la ligne resterait dans le scrollback du
     // terminal de celui qui provisionne.
-    const bool secret = (key == "token" || key == "wifi");
+    const bool secret = key == "token" || key.startsWith("wifi");
     Serial.printf("[console] %s enregistre : %s\n", key.c_str(), secret ? "(valeur masquee)" : value.c_str());
     Serial.println(F("[console] 'reboot' pour appliquer"));
 }
@@ -496,6 +520,32 @@ static void executeProvisioningCommand(String line)
         printProvisioningState();
     else if (command == "help" || command == "?")
         printProvisioningHelp();
+    else if (command == "clear" && arguments.startsWith("wifi"))
+    {
+        const String indexText = arguments.substring(4);
+        const int index = indexText.toInt();
+        if (index < 1 || index > (int)WIFI_NETWORK_COUNT || String(index) != indexText)
+        {
+            Serial.println(F("[console] usage : clear wifi<N> (N de 1 a 5)"));
+            return;
+        }
+
+        const size_t slot = (size_t)(index - 1);
+        Preferences prefs;
+        if (!prefs.begin(NVS_IDENTITY_NAMESPACE, false))
+        {
+            Serial.println(F("[console] ECHEC d'ouverture de la NVS"));
+            return;
+        }
+        bool ok = true;
+        if (prefs.isKey(NVS_WIFI_SSID_KEYS[slot]))
+            ok = prefs.remove(NVS_WIFI_SSID_KEYS[slot]) && ok;
+        if (prefs.isKey(NVS_WIFI_PASSWORD_KEYS[slot]))
+            ok = prefs.remove(NVS_WIFI_PASSWORD_KEYS[slot]) && ok;
+        prefs.end();
+        Serial.println(ok ? "[console] reseau WiFi efface, 'reboot' pour appliquer"
+                          : "[console] ECHEC d'effacement du reseau WiFi");
+    }
     else if (command == "clear")
     {
         identityClear();
@@ -1177,7 +1227,13 @@ static void handleConfigGet()
     // Jamais le token en clair : il sort une fois du backoffice, il ne doit
     // pas pouvoir être relu depuis un réseau WiFi ouvert à portée.
     doc["token_masque"] = maskedToken(g_identity.token);
-    doc["ssid"] = g_identity.ssid;
+    for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
+    {
+        String key = "ssid";
+        if (i > 0)
+            key += String(i + 1);
+        doc[key] = g_identity.ssids[i];
+    }
     doc["label"] = bleDeviceName();
     doc["adresse_ble"] = g_ble_address;
     // La file en attente commande la procédure de changement d'établissement :
@@ -1205,19 +1261,20 @@ static void handleConfigPost()
         return;
     }
 
-    StaticJsonDocument<768> recu;
+    StaticJsonDocument<1536> recu;
     if (deserializeJson(recu, server.arg("plain")) != DeserializationError::Ok)
     {
         server.send(400, "application/json", "{\"erreur\":\"JSON illisible\"}");
         return;
     }
 
-    const String ssid = recu["ssid"] | "";
-    const String wifi = recu["wifi"] | "";
     const String tenant = recu["tenant"] | "";
     const String token = recu["token"] | "";
     const String label = recu["label"] | "";
     const bool confirme = recu["confirme_sensible"] | false;
+    String ssids[WIFI_NETWORK_COUNT];
+    String wifiPasswords[WIFI_NETWORK_COUNT];
+    bool wifiProvided[WIFI_NETWORK_COUNT] = {};
 
     // Changer d'établissement ou de token exige une confirmation explicite du
     // client. Les deux ne se corrigent pas tout seuls : un tenant erroné écrit
@@ -1230,24 +1287,56 @@ static void handleConfigPost()
         return;
     }
 
-    // Le WiFi se change par paire : garder une moitié de l'ancienne
-    // configuration laisserait la borne incapable de se connecter.
-    if (ssid.isEmpty() != wifi.isEmpty())
+    // Chaque réseau se change par paire : garder une moitié de l'ancienne
+    // configuration laisserait la borne incapable de s'y connecter.
+    for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
     {
-        server.send(422, "application/json",
-                    "{\"erreur\":\"ssid et wifi doivent etre fournis ensemble\"}");
-        return;
+        String ssidKey = "ssid";
+        String wifiKey = "wifi";
+        if (i > 0)
+        {
+            ssidKey += String(i + 1);
+            wifiKey += String(i + 1);
+        }
+        const bool hasSsid = recu.containsKey(ssidKey);
+        const bool hasWifi = recu.containsKey(wifiKey);
+        if (hasSsid != hasWifi)
+        {
+            server.send(422, "application/json",
+                        "{\"erreur\":\"chaque reseau WiFi exige son ssid et son mot de passe\"}");
+            return;
+        }
+
+        if (hasSsid)
+        {
+            ssids[i] = recu[ssidKey] | "";
+            wifiPasswords[i] = recu[wifiKey] | "";
+            if (ssids[i].isEmpty() || wifiPasswords[i].isEmpty())
+            {
+                server.send(422, "application/json",
+                            "{\"erreur\":\"le ssid et le mot de passe WiFi ne peuvent pas etre vides\"}");
+                return;
+            }
+            wifiProvided[i] = true;
+        }
     }
 
     StaticJsonDocument<256> applique;
     JsonArray champs = applique.createNestedArray("champs");
 
-    if (!ssid.isEmpty())
+    for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
     {
-        identityWriteField(NVS_KEY_SSID, ssid);
-        identityWriteField(NVS_KEY_WIFI_PASSWORD, wifi);
-        champs.add("ssid");
-        champs.add("wifi");
+        if (!wifiProvided[i])
+            continue;
+
+        if (!identityWriteField(NVS_WIFI_SSID_KEYS[i], ssids[i]) ||
+            !identityWriteField(NVS_WIFI_PASSWORD_KEYS[i], wifiPasswords[i]))
+        {
+            server.send(500, "application/json",
+                        "{\"erreur\":\"echec d'ecriture du reseau WiFi en memoire\"}");
+            return;
+        }
+        champs.add(i == 0 ? "wifi" : String("wifi") + String(i + 1));
     }
     if (!tenant.isEmpty())
     {
@@ -1859,6 +1948,111 @@ static bool fetchOtaManifest(OtaManifest &out)
     return true;
 }
 
+/** Récupère les réseaux distants et renvoie true si un redémarrage est requis. */
+static bool fetchWifiConfig()
+{
+    const uint32_t startedAt = millis();
+    TlsSessionScope tlsSession;
+    HTTPClient http;
+    http.setConnectTimeout(HTTPS_CONNECT_TIMEOUT_MS);
+    http.setTimeout(10000);
+    http.begin(apiClient(), String(API_BASE_URL) + API_RELAY_WIFI_CONFIG_PATH);
+    http.setReuse(false);
+    http.addHeader("Accept", "application/json");
+    http.addHeader("Authorization", String("Bearer ") + g_identity.token);
+    http.addHeader(TENANT_HEADER, g_identity.tenant);
+
+    const int status = http.GET();
+    noteTlsResult(status, startedAt, g_log);
+    if (status != 200)
+    {
+        g_log.printf("[wifi] lecture de la configuration serveur échouée (HTTP %d)\n", status);
+        http.end();
+        return false;
+    }
+
+    StaticJsonDocument<1024> doc;
+    const DeserializationError error = deserializeJson(doc, http.getString());
+    http.end();
+    if (error || !doc["reseaux"].is<JsonArray>())
+    {
+        g_log.println("[wifi] réponse de configuration serveur invalide");
+        return false;
+    }
+
+    const JsonArray reseaux = doc["reseaux"].as<JsonArray>();
+    if (reseaux.size() == 0)
+    {
+        g_log.println("[wifi] aucun réseau serveur : configuration locale conservée");
+        return false;
+    }
+    if (reseaux.size() > WIFI_NETWORK_COUNT)
+    {
+        g_log.println("[wifi] trop de réseaux dans la configuration serveur");
+        return false;
+    }
+
+    String ssids[WIFI_NETWORK_COUNT];
+    String wifiPasswords[WIFI_NETWORK_COUNT];
+    for (size_t i = 0; i < reseaux.size(); ++i)
+    {
+        if (!reseaux[i].is<JsonObject>() ||
+            !reseaux[i]["ssid"].is<const char *>() ||
+            !reseaux[i]["mot_de_passe"].is<const char *>())
+        {
+            g_log.println("[wifi] entrée de réseau invalide");
+            return false;
+        }
+
+        ssids[i] = reseaux[i]["ssid"].as<String>();
+        wifiPasswords[i] = reseaux[i]["mot_de_passe"].as<String>();
+        if (ssids[i].isEmpty() || ssids[i].length() > 31 ||
+            wifiPasswords[i].length() < 8 || wifiPasswords[i].length() > 64)
+        {
+            g_log.println("[wifi] SSID ou mot de passe serveur invalide");
+            return false;
+        }
+    }
+
+    bool changed = false;
+    for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
+    {
+        const String ssid = i < reseaux.size() ? ssids[i] : "";
+        const String password = i < reseaux.size() ? wifiPasswords[i] : "";
+        if (ssid != g_identity.ssids[i] || password != g_identity.wifiPasswords[i])
+            changed = true;
+    }
+    if (!changed)
+        return false;
+
+    Preferences prefs;
+    if (!prefs.begin(NVS_IDENTITY_NAMESPACE, false))
+    {
+        g_log.println("[wifi] impossible d'ouvrir la NVS");
+        return false;
+    }
+
+    bool saved = true;
+    for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
+    {
+        const String ssid = i < reseaux.size() ? ssids[i] : "";
+        const String password = i < reseaux.size() ? wifiPasswords[i] : "";
+        saved = (prefs.putString(NVS_WIFI_SSID_KEYS[i], ssid) > 0 || ssid.isEmpty()) && saved;
+        saved = (prefs.putString(NVS_WIFI_PASSWORD_KEYS[i], password) > 0 || password.isEmpty()) && saved;
+    }
+    prefs.end();
+
+    if (!saved)
+    {
+        g_log.println("[wifi] échec d'écriture de la configuration en NVS");
+        return false;
+    }
+
+    g_log.printf("[wifi] %u réseau(x) actualisé(s), redémarrage pour appliquer\n",
+                 (unsigned)reseaux.size());
+    return true;
+}
+
 static OtaResult downloadAndFlash(const OtaManifest &m)
 {
     TlsSessionScope tlsSession;
@@ -2212,6 +2406,8 @@ static void diagnoseConnectivity()
  * connexion) gardent chacune leur propre minuterie. Les trois s'enchaînent
  * dans cette seule tâche : jamais deux connexions TLS simultanées.
  */
+static void connectWifiIfNeeded();
+
 static void syncTask(void *)
 {
     const uint32_t tickMs = REMOTE_LOG_ENABLED ? std::min(SYNC_INTERVAL_MS, LOG_FLUSH_INTERVAL_MS) : SYNC_INTERVAL_MS;
@@ -2223,13 +2419,31 @@ static void syncTask(void *)
     uint32_t lastDiagnostic = 0;
     uint32_t lastOtaCheck = 0;
     uint32_t lastHeartbeat = 0;
+    uint32_t lastWifiConfigCheck = 0;
     bool otaCheckedOnce = false;
+    bool wifiConfigCheckedOnce = false;
+    connectWifiIfNeeded();
     for (;;)
     {
         vTaskDelay(pdMS_TO_TICKS(tickMs));
         superviseStorage();
         if (WiFi.status() != WL_CONNECTED)
+        {
+            connectWifiIfNeeded();
             continue;
+        }
+
+        if (!apiInBackoff() &&
+            (!wifiConfigCheckedOnce || millis() - lastWifiConfigCheck >= WIFI_CONFIG_CHECK_INTERVAL_MS))
+        {
+            wifiConfigCheckedOnce = true;
+            lastWifiConfigCheck = millis();
+            if (fetchWifiConfig())
+            {
+                delay(250);
+                ESP.restart();
+            }
+        }
 
         // Après un échec, la tentative suivante attend SYNC_RETRY_INTERVAL_MS
         // (compté à partir de la FIN de la tentative ratée, qui peut elle-même
@@ -2696,17 +2910,20 @@ static void connectWifiIfNeeded()
         return;
 
     static uint32_t lastAttempt = 0;
-    if (millis() - lastAttempt < 10000)
+    static bool hasAttempted = false;
+    if (hasAttempted && millis() - lastAttempt < 10000)
         return;
+    hasAttempted = true;
     lastAttempt = millis();
 
-    g_log.println("[wifi] tentative de connexion au modem...");
-    WiFi.begin(g_identity.ssid.c_str(), g_identity.wifiPassword.c_str());
+    g_log.println("[wifi] recherche d'un reseau configure...");
+    g_wifiMulti.run();
 }
 
 static void onWifiConnected()
 {
-    g_log.printf("[wifi] connecté au modem, IP=%s\n", WiFi.localIP().toString().c_str());
+    g_log.printf("[wifi] connecté au réseau %s, IP=%s\n",
+                 WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
 
     configTime(0, 0, NTP_SERVER);
     struct tm timeinfo;
@@ -2785,24 +3002,29 @@ void setup()
 
     // WiFi en client uniquement : le téléphone parle en BLE, plus besoin du
     // rôle AP (voir setupBle() ci-dessous). Mode réglé ici (pas encore de
-    // trafic radio significatif) mais WiFi.begin() est décalé après l'init
-    // BLE (voir plus bas) pour étaler les pics de courant plutôt que de les
-    // cumuler, même précaution que sur esp32_borne/.
+    // trafic radio significatif) mais la recherche WiFi est décalée après
+    // l'init BLE (voir plus bas) pour étaler les pics de courant plutôt que
+    // de les cumuler, même précaution que sur esp32_borne/.
     WiFi.mode(WIFI_STA);
 
     setupBle();
 
     delay(1500);
 
-    // Avant WiFi.begin() : startConfigAp() bascule la radio en AP+STA, et la
-    // connexion au modem démarre ensuite dans ce mode. L'inverse couperait la
-    // tentative de connexion en cours.
+    // startConfigAp() bascule la radio en AP+STA avant le scan et la connexion
+    // au modem ; le mode AP reste ainsi disponible pour l'admin.
     startConfigAp();
 
-    g_log.println("[wifi] tentative de connexion au modem...");
-    WiFi.begin(g_identity.ssid.c_str(), g_identity.wifiPassword.c_str());
-    // Conservée par le pilote pour les reconnexions (connectWifiIfNeeded()).
     WiFi.setTxPower(STA_TX_POWER);
+    for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
+    {
+        if (g_identity.ssids[i].isEmpty())
+            continue;
+        if (!g_wifiMulti.addAP(g_identity.ssids[i].c_str(), g_identity.wifiPasswords[i].c_str()))
+            g_log.printf("[wifi] configuration du reseau %u invalide\n", (unsigned)(i + 1));
+    }
+
+    g_log.println(F("[wifi] reseaux configures, connexion geree par la tache reseau"));
 
     // Cœur 1 (APP_CPU), comme loopTask par défaut sur Arduino-ESP32 — la pile
     // dédiée de 16 Ko est la partie qui compte ici, pas l'affinité de cœur.
@@ -2838,9 +3060,6 @@ void loop()
     if (isConnected && !wasConnected)
         onWifiConnected();
     wasConnected = isConnected;
-
-    if (!isConnected)
-        connectWifiIfNeeded();
 
     // La synchro périodique tourne dans sa propre tâche (syncTask, voir
     // setup()) — pile dédiée assez grande pour la poignée de main TLS.

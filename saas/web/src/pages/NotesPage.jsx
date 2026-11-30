@@ -172,10 +172,10 @@ export default function NotesPage() {
               Réimporter le classeur
             </button>
             <button type="button" disabled={busy} onClick={() => releve({ vierge: true })} className="btn-secondary">
-              Relevés vierges de la classe
+              Relevés annuels vierges de la classe
             </button>
             <button type="button" disabled={busy} onClick={() => releve({ vierge: false })} className="btn-secondary">
-              Relevés remplis de la classe
+              Relevés annuels remplis de la classe
             </button>
             <input
               ref={fichierRef}
@@ -252,13 +252,13 @@ export default function NotesPage() {
                         <button
                           type="button"
                           disabled={busy}
-                          title="Relevé vierge à imprimer"
+                          title="Relevé annuel vierge à imprimer"
                           onClick={() =>
                             releve({ classeModuleId: module.classe_module_id, code: module.code, vierge: true })
                           }
                           className="btn-ghost"
                         >
-                          Relevé vierge
+                          Relevé annuel vierge
                         </button>
                         <button type="button" disabled={busy} onClick={() => setModuleCourant(module)} className="btn-ghost">
                           Saisir

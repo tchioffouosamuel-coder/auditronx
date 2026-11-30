@@ -72,7 +72,7 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: Column(
         children: [
           TabBar(
@@ -101,6 +101,10 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
                 icon: Icon(Icons.description_outlined, size: 20),
                 text: 'En-tête de l’établissement',
               ),
+              Tab(
+                icon: Icon(Icons.wifi_outlined, size: 20),
+                text: 'WiFi des bornes',
+              ),
             ],
           ),
           const Expanded(
@@ -111,11 +115,199 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
                 _EmploisSpeciauxTab(),
                 _HorairesAdministratifsTab(),
                 _EnteteTab(),
+                _ReseauxBorneTab(),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ReseauxBorneTab extends StatefulWidget {
+  const _ReseauxBorneTab();
+
+  @override
+  State<_ReseauxBorneTab> createState() => _ReseauxBorneTabState();
+}
+
+class _ReseauxBorneTabState extends State<_ReseauxBorneTab> {
+  static const _path = '/parametres/reseaux-borne';
+  final _ssids = List.generate(5, (_) => TextEditingController());
+  final _motsDePasse = List.generate(5, (_) => TextEditingController());
+  final _motsDePasseConfigures = List.filled(5, false);
+  bool _chargement = true;
+  bool _enregistrement = false;
+  String? _erreur;
+
+  @override
+  void initState() {
+    super.initState();
+    _charger();
+  }
+
+  Future<void> _charger() async {
+    setState(() {
+      _chargement = true;
+      _erreur = null;
+    });
+    try {
+      final data = await AdminApiClient.instance.get(_path);
+      if (data is! Map || data['reseaux'] is! List) {
+        throw ApiException('Réponse de configuration WiFi invalide.', 0);
+      }
+      final reseaux = data['reseaux'] as List;
+      if (reseaux.length != 5) {
+        throw ApiException('La configuration doit contenir cinq réseaux.', 0);
+      }
+      for (var index = 0; index < 5; index++) {
+        final reseau = reseaux[index];
+        if (reseau is! Map) {
+          throw ApiException('Réseau WiFi ${index + 1} invalide.', 0);
+        }
+        _ssids[index].text = reseau['ssid']?.toString() ?? '';
+        _motsDePasseConfigures[index] =
+            reseau['mot_de_passe_configure'] == true;
+      }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _erreur = e.message);
+    } finally {
+      if (mounted) setState(() => _chargement = false);
+    }
+  }
+
+  Future<void> _enregistrer() async {
+    final reseaux = List.generate(5, (index) {
+      return {
+        'ssid': _ssids[index].text.trim(),
+        'mot_de_passe': _motsDePasse[index].text,
+      };
+    });
+    final actifs = reseaux.where(
+      (reseau) => (reseau['ssid'] as String).isNotEmpty,
+    );
+    if (actifs.isEmpty) {
+      setState(() => _erreur = 'Configurez au moins un réseau WiFi.');
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _enregistrement = true;
+      _erreur = null;
+    });
+    try {
+      final data = await AdminApiClient.instance.put(_path, {
+        'reseaux': reseaux,
+      });
+      if (!mounted) return;
+      final reseauxEnregistres = data is Map && data['reseaux'] is List
+          ? data['reseaux'] as List
+          : const [];
+      for (var index = 0; index < 5; index++) {
+        _motsDePasse[index].clear();
+        _motsDePasseConfigures[index] =
+            index < reseauxEnregistres.length &&
+            reseauxEnregistres[index] is Map &&
+            reseauxEnregistres[index]['mot_de_passe_configure'] == true;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Réseaux enregistrés. Les bornes les récupéreront à leur prochaine synchronisation.',
+          ),
+        ),
+      );
+      setState(() {});
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _erreur = e.message);
+    } finally {
+      if (mounted) setState(() => _enregistrement = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _ssids) {
+      controller.dispose();
+    }
+    for (final controller in _motsDePasse) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_chargement) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'Cette liste est partagée par les bornes de l’établissement. '
+          'Les mots de passe sont chiffrés sur le serveur et ne sont pas '
+          'renvoyés à l’application.',
+          style: TextStyle(color: AuditronColors.ink500),
+        ),
+        const SizedBox(height: 12),
+        for (var index = 0; index < 5; index++) ...[
+          TextField(
+            controller: _ssids[index],
+            maxLength: 31,
+            decoration: InputDecoration(
+              labelText: 'Réseau WiFi ${index + 1}',
+              hintText: 'laisser vide pour supprimer ce réseau',
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _motsDePasse[index],
+            obscureText: true,
+            maxLength: 64,
+            decoration: InputDecoration(
+              labelText: 'Mot de passe WiFi ${index + 1}',
+              hintText: _motsDePasseConfigures[index]
+                  ? 'laisser vide pour conserver le mot de passe'
+                  : '8 à 64 caractères',
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        const Text(
+          'Un nouveau SSID nécessite son mot de passe. Laissez le champ vide '
+          'pour conserver le secret si le SSID ne change pas. Au moins un '
+          'réseau doit rester configuré.',
+          style: TextStyle(color: AuditronColors.ink500, fontSize: 12),
+        ),
+        if (_erreur != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            _erreur!,
+            style: TextStyle(
+              color: Colors.red.shade700,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: _enregistrement ? null : _enregistrer,
+          icon: const Icon(Icons.save_outlined),
+          label: Text(
+            _enregistrement ? 'Enregistrement…' : 'Enregistrer les réseaux',
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: _enregistrement ? null : _charger,
+          icon: const Icon(Icons.refresh),
+          label: const Text('Recharger la configuration'),
+        ),
+      ],
     );
   }
 }
@@ -253,9 +445,10 @@ class _DureePeriodeCardState extends State<_DureePeriodeCard> {
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     try {
-      final data = await AdminApiClient.instance.put(GrillePauses.endpointDuree, {
-        'duree_periode_minutes': minutes,
-      });
+      final data = await AdminApiClient.instance.put(
+        GrillePauses.endpointDuree,
+        {'duree_periode_minutes': minutes},
+      );
       // Les formulaires d'emploi du temps déjà ouverts suivent la nouvelle
       // valeur sans attendre un redémarrage de l'application.
       GrillePauses.definirDureePeriode(minutes);
@@ -709,7 +902,10 @@ class _LigneEntete {
   final String? cle;
   final TextEditingController controller;
 
-  Map<String, dynamic> get json => {'cle': cle, 'texte': controller.text.trim()};
+  Map<String, dynamic> get json => {
+    'cle': cle,
+    'texte': controller.text.trim(),
+  };
 }
 
 class _EnteteTabState extends State<_EnteteTab> {
@@ -787,7 +983,8 @@ class _EnteteTabState extends State<_EnteteTab> {
         ligne.controller.dispose();
       }
       _lignes[colonne] = [
-        for (final brut in (lignes is Map ? lignes[colonne] : null) as List? ?? const [])
+        for (final brut
+            in (lignes is Map ? lignes[colonne] : null) as List? ?? const [])
           if (brut is Map)
             _LigneEntete(
               cle: brut['cle'] as String?,
@@ -830,15 +1027,19 @@ class _EnteteTabState extends State<_EnteteTab> {
         filename: picked.name,
       );
       if (!mounted) return;
-      setState(() => _logoUrl = data is Map ? data['logo_url'] as String? : null);
+      setState(
+        () => _logoUrl = data is Map ? data['logo_url'] as String? : null,
+      );
       _showMessage('Logo enregistré.');
       // Le cache de l'en-tête porte l'ancienne URL : sans cette relecture,
       // rouvrir l'écran hors ligne réafficherait le logo précédent.
       await _refresh();
     } on ApiException catch (e) {
-      _showMessage(e.statusCode == 0
-          ? 'Le logo ne peut pas être envoyé hors ligne.'
-          : e.message);
+      _showMessage(
+        e.statusCode == 0
+            ? 'Le logo ne peut pas être envoyé hors ligne.'
+            : e.message,
+      );
     } finally {
       if (mounted) setState(() => _logoEnCours = false);
     }
@@ -870,9 +1071,11 @@ class _EnteteTabState extends State<_EnteteTab> {
       setState(() => _logoUrl = null);
       await _refresh();
     } on ApiException catch (e) {
-      _showMessage(e.statusCode == 0
-          ? 'Le logo ne peut pas être retiré hors ligne.'
-          : e.message);
+      _showMessage(
+        e.statusCode == 0
+            ? 'Le logo ne peut pas être retiré hors ligne.'
+            : e.message,
+      );
     } finally {
       if (mounted) setState(() => _logoEnCours = false);
     }
@@ -885,7 +1088,8 @@ class _EnteteTabState extends State<_EnteteTab> {
   }
 
   Map<String, dynamic> get _valeurs => {
-    for (final entry in _controllers.entries) entry.key: entry.value.text.trim(),
+    for (final entry in _controllers.entries)
+      entry.key: entry.value.text.trim(),
     'lignes': {
       for (final (colonne, _) in _colonnes)
         colonne: [
@@ -1038,7 +1242,9 @@ class _EnteteTabState extends State<_EnteteTab> {
                   OutlinedButton.icon(
                     onPressed: _logoEnCours ? null : _choisirLogo,
                     icon: const Icon(Icons.image_outlined),
-                    label: Text(_logoUrl == null ? 'Choisir un logo' : 'Remplacer'),
+                    label: Text(
+                      _logoUrl == null ? 'Choisir un logo' : 'Remplacer',
+                    ),
                   ),
                   if (_logoUrl != null) ...[
                     const SizedBox(width: 8),
@@ -1102,7 +1308,9 @@ class _EnteteTabState extends State<_EnteteTab> {
           ),
           IconButton(
             tooltip: 'Monter',
-            onPressed: index == 0 ? null : () => _deplacerLigne(colonne, index, -1),
+            onPressed: index == 0
+                ? null
+                : () => _deplacerLigne(colonne, index, -1),
             icon: const Icon(Icons.arrow_upward, size: 20),
           ),
           IconButton(

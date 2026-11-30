@@ -71,7 +71,7 @@ export function aDesSequences(ligne) {
 
 /** Paramètres du relevé PDF, vierge ou rempli. */
 export function urlReleve(contexte, { classeModuleId, vierge }) {
-  const params = new URLSearchParams({ classe_id: contexte.classe_id, trimestre: contexte.trimestre })
+  const params = new URLSearchParams({ classe_id: contexte.classe_id })
   if (contexte.annee) params.set('annee', contexte.annee)
   if (classeModuleId) params.set('classe_module_id', classeModuleId)
   if (vierge) params.set('vierge', '1')
@@ -82,7 +82,7 @@ export async function telechargerReleve(contexte, { classeModuleId, code, vierge
   try {
     await downloadFile(
       urlReleve(contexte, { classeModuleId, vierge }),
-      `${vierge ? 'releve-vierge' : 'releve-notes'}${code ? `-${code}` : ''}-T${contexte.trimestre}.pdf`,
+      `${vierge ? 'releve-vierge' : 'releve-notes'}${code ? `-${code}` : ''}-annuel.pdf`,
     )
   } catch (error) {
     // La réponse d'erreur arrive en Blob (responseType) : on la relit.

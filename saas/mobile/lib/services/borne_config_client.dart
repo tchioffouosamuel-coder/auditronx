@@ -12,7 +12,7 @@ class BorneEtat {
   final bool provisionne;
   final String tenant;
   final String tokenMasque;
-  final String ssid;
+  final List<String> ssids;
   final String label;
   final String adresseBle;
   final int fileEnAttente;
@@ -23,7 +23,7 @@ class BorneEtat {
     required this.provisionne,
     required this.tenant,
     required this.tokenMasque,
-    required this.ssid,
+    required this.ssids,
     required this.label,
     required this.adresseBle,
     required this.fileEnAttente,
@@ -35,7 +35,10 @@ class BorneEtat {
     provisionne: j['provisionne'] as bool? ?? false,
     tenant: j['tenant'] as String? ?? '',
     tokenMasque: j['token_masque'] as String? ?? '',
-    ssid: j['ssid'] as String? ?? '',
+    ssids: List.generate(
+      5,
+      (index) => (j[index == 0 ? 'ssid' : 'ssid${index + 1}'] as String?) ?? '',
+    ),
     label: j['label'] as String? ?? '',
     adresseBle: j['adresse_ble'] as String? ?? '',
     fileEnAttente: (j['file_en_attente'] as num?)?.toInt() ?? 0,
@@ -92,22 +95,31 @@ class BorneConfigClient {
   /// un garde-fou contre un client fautif, pas une autorisation — la borne est
   /// hors ligne sur son propre réseau et ne peut vérifier aucun compte.
   Future<List<String>> ecrire({
-    String? ssid,
-    String? motDePasseWifi,
+    List<String>? ssids,
+    List<String>? motsDePasseWifi,
     String? tenant,
     String? token,
     String? label,
     bool confirmeSensible = false,
   }) async {
     final charge = <String, dynamic>{
-      if (ssid != null && ssid.isNotEmpty) 'ssid': ssid,
-      if (motDePasseWifi != null && motDePasseWifi.isNotEmpty)
-        'wifi': motDePasseWifi,
       if (tenant != null && tenant.isNotEmpty) 'tenant': tenant,
       if (token != null && token.isNotEmpty) 'token': token,
       if (label != null && label.isNotEmpty) 'label': label,
       if (confirmeSensible) 'confirme_sensible': true,
     };
+    for (var index = 0; index < 5; index++) {
+      final ssid = ssids != null && index < ssids.length ? ssids[index] : '';
+      final motDePasse =
+          motsDePasseWifi != null && index < motsDePasseWifi.length
+          ? motsDePasseWifi[index]
+          : '';
+      if (ssid.isEmpty && motDePasse.isEmpty) continue;
+
+      final suffixe = index == 0 ? '' : '${index + 1}';
+      charge['ssid$suffixe'] = ssid;
+      charge['wifi$suffixe'] = motDePasse;
+    }
 
     final reponse = await _protege(
       () => http.post(

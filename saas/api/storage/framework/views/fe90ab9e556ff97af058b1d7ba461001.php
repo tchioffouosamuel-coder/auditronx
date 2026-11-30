@@ -11,7 +11,7 @@
         table { width: 100%; border-collapse: collapse; }
         .grille th, .grille td { border: 0.6px solid #333; padding: 2px 3px; }
         .grille th { background: #e4e8ee; font-size: 7.6px; }
-        .grille td { height: <?php echo e($vierge ? '15px' : '12px'); ?>; }
+        .grille td { height: 4mm; line-height: 3mm; padding: 0 2px; }
         .grille .seq { background: #f4f6f9; }
         .grille .trim { background: #fdf3dc; font-weight: bold; }
         .c { text-align: center; }
@@ -51,28 +51,22 @@
             </table>
 
             <div class="bareme">
-                Chaque séquence : moyenne des UEA sur <?php echo e($bareme['uea']); ?> + épreuve intégratrice sur
-                <?php echo e($bareme['integratrice']); ?> = note sur 100. Note trimestrielle = moyenne des deux séquences.
+                Chaque évaluation correspond à une séquence : moyenne des UEA sur <?php echo e($bareme['uea']); ?> +
+                épreuve intégratrice sur <?php echo e($bareme['integratrice']); ?> = note sur 100. Moyenne annuelle =
+                moyenne des évaluations complètes renseignées.
                 Seuil de réussite : <?php echo e($bareme['seuil']); ?> / 100.
             </div>
 
             <table class="grille">
                 <thead>
                     <tr>
-                        <th rowspan="2" style="width:4%">N°</th>
-                        <th rowspan="2" style="width:13%">Matricule</th>
-                        <th rowspan="2">Noms et prénoms</th>
-                        <th colspan="3" class="seq">Séquence 1</th>
-                        <th colspan="3" class="seq">Séquence 2</th>
-                        <th rowspan="2" class="trim" style="width:9%">Note trim.<br>/ 100</th>
-                    </tr>
-                    <tr>
-                        <th class="seq" style="width:6.5%">UEA<br>/ <?php echo e($bareme['uea']); ?></th>
-                        <th class="seq" style="width:6.5%">Intég.<br>/ <?php echo e($bareme['integratrice']); ?></th>
-                        <th class="seq" style="width:6.5%">Note<br>/ 100</th>
-                        <th class="seq" style="width:6.5%">UEA<br>/ <?php echo e($bareme['uea']); ?></th>
-                        <th class="seq" style="width:6.5%">Intég.<br>/ <?php echo e($bareme['integratrice']); ?></th>
-                        <th class="seq" style="width:6.5%">Note<br>/ 100</th>
+                        <th style="width:4%">N°</th>
+                        <th style="width:12%">Matricule</th>
+                        <th style="width:31%">Noms et prénoms</th>
+                        <?php $__currentLoopData = range(1, 6); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $evaluation): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                            <th class="seq" style="width:7.5%">Évaluation <?php echo e($evaluation); ?><br>/ 100</th>
+                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                        <th class="trim" style="width:8%">Moyenne annuelle<br>/ 100</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -81,13 +75,10 @@
                             <td class="c"><?php echo e($eleve['numero']); ?></td>
                             <td><?php echo e($eleve['matricule']); ?></td>
                             <td><?php echo e($eleve['nom']); ?></td>
-                            <td class="c"><?php echo e($eleve['seq1_uea']); ?></td>
-                            <td class="c"><?php echo e($eleve['seq1_integratrice']); ?></td>
-                            <td class="c b"><?php echo e($eleve['seq1_note']); ?></td>
-                            <td class="c"><?php echo e($eleve['seq2_uea']); ?></td>
-                            <td class="c"><?php echo e($eleve['seq2_integratrice']); ?></td>
-                            <td class="c b"><?php echo e($eleve['seq2_note']); ?></td>
-                            <td class="c trim <?php echo e($eleve['sous_seuil'] ? 'rouge' : ''); ?>"><?php echo e($eleve['note_trimestre']); ?></td>
+                            <?php $__currentLoopData = $eleve['evaluations']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $evaluation): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                <td class="c"><?php echo e($evaluation); ?></td>
+                            <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                            <td class="c trim <?php echo e($eleve['sous_seuil'] ? 'rouge' : ''); ?>"><?php echo e($eleve['moyenne_annuelle']); ?></td>
                         </tr>
                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
                         <tr>
@@ -100,9 +91,9 @@
             <?php if($page['statistiques']): ?>
                 <table class="resume" style="margin-top:5px">
                     <tr>
-                        <td>Notes trimestrielles complètes : <span class="b"><?php echo e($page['statistiques']['notes']); ?> / <?php echo e($effectif); ?></span></td>
+                        <td>Moyennes annuelles calculées : <span class="b"><?php echo e($page['statistiques']['notes']); ?> / <?php echo e($effectif); ?></span></td>
                         <td>Moyenne du module : <span class="b"><?php echo e($page['statistiques']['moyenne'] ?: '—'); ?></span></td>
-                        <td>Compétences validées : <span class="b"><?php echo e($page['statistiques']['validees']); ?></span></td>
+                        <td>Élèves ayant atteint le seuil : <span class="b"><?php echo e($page['statistiques']['validees']); ?></span></td>
                         <td>Plus haute : <?php echo e($page['statistiques']['plus_haute'] ?: '—'); ?></td>
                         <td>Plus basse : <?php echo e($page['statistiques']['plus_basse'] ?: '—'); ?></td>
                     </tr>
@@ -117,7 +108,7 @@
                 </tr>
             </table>
             <div style="font-size:7px;text-align:right">
-                <?php echo e($vierge ? 'Relevé vierge' : 'Relevé des notes saisies'); ?> — édité le <?php echo e($edite_le); ?>
+                <?php echo e($vierge ? 'Relevé annuel vierge' : 'Relevé annuel des notes saisies'); ?> — édité le <?php echo e($edite_le); ?>
 
             </div>
         </div>

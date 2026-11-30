@@ -15,6 +15,105 @@ function messageErreur(error, defaut) {
 
 const CARTE = 'card p-4 sm:p-6'
 
+function ReseauxBorne() {
+  const [reseaux, setReseaux] = useState(() =>
+    Array.from({ length: 5 }, () => ({ ssid: '', mot_de_passe: '', mot_de_passe_configure: false })),
+  )
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.get('/parametres/reseaux-borne').then(({ data }) => {
+      setReseaux(
+        data.reseaux.map((reseau) => ({
+          ...reseau,
+          mot_de_passe: '',
+        })),
+      )
+      setLoading(false)
+    }).catch((error) => {
+      notify(messageErreur(error, 'Impossible de charger les réseaux WiFi.'), { icon: 'error' })
+      setLoading(false)
+    })
+  }, [])
+
+  function modifier(index, champ, valeur) {
+    setReseaux((actuels) =>
+      actuels.map((reseau, i) => (i === index ? { ...reseau, [champ]: valeur } : reseau)),
+    )
+  }
+
+  async function enregistrer(e) {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      const { data } = await api.put('/parametres/reseaux-borne', {
+        reseaux: reseaux.map(({ ssid, mot_de_passe }) => ({ ssid, mot_de_passe })),
+      })
+      setReseaux(data.reseaux.map((reseau) => ({ ...reseau, mot_de_passe: '' })))
+      notify('Réseaux des bornes enregistrés. Les boîtiers les récupéreront à leur prochaine synchronisation.', {
+        icon: 'success',
+      })
+    } catch (error) {
+      notify(messageErreur(error, "L'enregistrement des réseaux a échoué."), { icon: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) return <LoadingState />
+
+  return (
+    <form onSubmit={enregistrer} className={`max-w-3xl ${CARTE}`}>
+      <h2 className="text-sm font-medium text-ink-900">Réseaux WiFi des bornes</h2>
+      <p className="mt-1 mb-4 text-sm text-ink-500">
+        Cette liste est commune aux bornes de l’établissement. Un boîtier connecté à Internet la vérifie
+        périodiquement et actualise sa configuration. Les mots de passe sont chiffrés sur le serveur et ne sont
+        jamais relus dans cet écran.
+      </p>
+      <div className="space-y-3">
+        {reseaux.map((reseau, index) => (
+          <div key={index} className="grid gap-3 rounded-xl border border-ink-100 p-3 sm:grid-cols-2">
+            <label className="block text-sm">
+              <span className="field-label">Réseau WiFi {index + 1}</span>
+              <input
+                type="text"
+                maxLength={31}
+                value={reseau.ssid}
+                onChange={(e) => modifier(index, 'ssid', e.target.value)}
+                placeholder="laisser vide pour supprimer ce réseau"
+                className="field w-full"
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="field-label">Mot de passe WiFi {index + 1}</span>
+              <input
+                type="password"
+                maxLength={64}
+                value={reseau.mot_de_passe}
+                onChange={(e) => modifier(index, 'mot_de_passe', e.target.value)}
+                placeholder={
+                  reseau.mot_de_passe_configure && reseau.ssid
+                    ? 'laisser vide pour conserver le mot de passe'
+                    : '8 à 64 caractères'
+                }
+                className="field w-full"
+              />
+            </label>
+          </div>
+        ))}
+      </div>
+      <p className="my-4 text-xs text-ink-500">
+        Laisser le mot de passe vide conserve le secret actuel si le SSID ne change pas. Un nouveau SSID nécessite
+        son mot de passe. Au moins un réseau doit rester configuré.
+      </p>
+      <button type="submit" disabled={saving} className="btn-primary">
+        {saving ? 'Enregistrement…' : 'Enregistrer les réseaux'}
+      </button>
+    </form>
+  )
+}
+
 /* -------------------------------------------------------------------------- */
 /* Horaires du personnel administratif                                         */
 /* -------------------------------------------------------------------------- */
@@ -1327,6 +1426,7 @@ export default function ConfigurationPage() {
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
     ['matricule-national', 'Matricule national'],
+    ['wifi-borne', 'WiFi des bornes'],
   ]
 
   return (
@@ -1354,6 +1454,7 @@ export default function ConfigurationPage() {
       {tab === 'entete' && <EnteteEtablissement />}
       {tab === 'bareme-apc' && <BaremeApc />}
       {tab === 'matricule-national' && <MatriculeNationalParametres />}
+      {tab === 'wifi-borne' && <ReseauxBorne />}
     </div>
   )
 }

@@ -163,10 +163,10 @@ export default function EnseignantNotesPage() {
                         {module.programme && (
                           <div className="flex flex-wrap gap-2">
                             <button type="button" disabled={busy} onClick={() => releve(classe, module, true)} className="btn-ghost">
-                              Relevé vierge
+                              Relevé annuel vierge
                             </button>
                             <button type="button" disabled={busy} onClick={() => releve(classe, module, false)} className="btn-ghost">
-                              Relevé rempli
+                              Relevé annuel rempli
                             </button>
                             <button type="button" onClick={() => setCourant({ classe, module })} className="btn-primary">
                               Saisir

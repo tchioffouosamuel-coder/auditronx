@@ -399,7 +399,7 @@ class NotesEnseignantEtSequencesTest extends TestCase
     /* Relevé de notes                                                     */
     /* ------------------------------------------------------------------ */
 
-    public function test_le_releve_rempli_porte_les_notes_de_sequences_et_du_trimestre(): void
+    public function test_le_releve_annuel_porte_six_evaluations_et_leur_moyenne(): void
     {
         $ligne = $this->module('C10');
         $a = $this->eleve('TPV25-0142', 'NGONO');
@@ -408,17 +408,24 @@ class NotesEnseignantEtSequencesTest extends TestCase
             'inscription_id' => $a->id, 'classe_module_id' => $ligne->id, 'trimestre' => 1,
             'seq1_uea' => 52.5, 'seq1_integratrice' => 35, 'seq2_uea' => 50, 'seq2_integratrice' => 33,
         ]);
+        NoteModule::create([
+            'inscription_id' => $a->id, 'classe_module_id' => $ligne->id, 'trimestre' => 2,
+            'seq1_uea' => 50, 'seq1_integratrice' => 30, 'seq2_uea' => 45, 'seq2_integratrice' => 25,
+        ]);
+        NoteModule::create([
+            'inscription_id' => $a->id, 'classe_module_id' => $ligne->id, 'trimestre' => 3,
+            'seq1_uea' => 55, 'seq1_integratrice' => 35, 'seq2_uea' => 40,
+        ]);
 
-        $donnees = ReleveNotes::donnees($this->classe, collect([$ligne->load('module')]), 1, AnneeScolaire::courante(), vierge: false);
+        $donnees = ReleveNotes::donnees($this->classe, collect([$ligne->load('module')]), AnneeScolaire::courante(), vierge: false);
         $eleve = $donnees['pages'][0]['eleves'][0];
 
         $this->assertSame('NGONO', $eleve['nom']);
-        $this->assertSame('52,5', $eleve['seq1_uea']);
-        $this->assertSame('87,5', $eleve['seq1_note']);
-        $this->assertSame('83', $eleve['seq2_note']);
-        $this->assertSame('85,3', $eleve['note_trimestre']);
+        $this->assertSame(['87,5', '83', '80', '70', '90', ''], $eleve['evaluations']);
+        $this->assertSame('82,1', $eleve['moyenne_annuelle']);
         // L'élève sans note a une ligne, cases vides.
-        $this->assertSame('', $donnees['pages'][0]['eleves'][1]['note_trimestre']);
+        $this->assertSame(['', '', '', '', '', ''], $donnees['pages'][0]['eleves'][1]['evaluations']);
+        $this->assertSame('', $donnees['pages'][0]['eleves'][1]['moyenne_annuelle']);
         $this->assertSame(1, $donnees['pages'][0]['statistiques']['notes']);
     }
 
@@ -431,10 +438,11 @@ class NotesEnseignantEtSequencesTest extends TestCase
             'moyenne_uea' => 52, 'note_integratrice' => 35,
         ]);
 
-        $donnees = ReleveNotes::donnees($this->classe, collect([$ligne]), 1, AnneeScolaire::courante(), vierge: true);
+        $donnees = ReleveNotes::donnees($this->classe, collect([$ligne]), AnneeScolaire::courante(), vierge: true);
 
         $this->assertSame('TPV25-0142', $donnees['pages'][0]['eleves'][0]['matricule']);
-        $this->assertSame('', $donnees['pages'][0]['eleves'][0]['note_trimestre']);
+        $this->assertSame(['', '', '', '', '', ''], $donnees['pages'][0]['eleves'][0]['evaluations']);
+        $this->assertSame('', $donnees['pages'][0]['eleves'][0]['moyenne_annuelle']);
         $this->assertNull($donnees['pages'][0]['statistiques']);
     }
 
@@ -446,7 +454,7 @@ class NotesEnseignantEtSequencesTest extends TestCase
         $this->enEnseignant($enseignant);
 
         foreach ([1, 0] as $vierge) {
-            $reponse = $this->get("/api/notes/releve?classe_id={$this->classe->id}&trimestre=1&classe_module_id={$ligne->id}&vierge={$vierge}");
+            $reponse = $this->get("/api/notes/releve?classe_id={$this->classe->id}&classe_module_id={$ligne->id}&vierge={$vierge}");
             $reponse->assertOk();
             $this->assertStringStartsWith('%PDF', $reponse->getContent());
         }
@@ -457,10 +465,10 @@ class NotesEnseignantEtSequencesTest extends TestCase
         $ligne = $this->module('C10', Enseignant::factory()->create());
         $this->enEnseignant(Enseignant::factory()->create());
 
-        $this->getJson("/api/notes/releve?classe_id={$this->classe->id}&trimestre=1&classe_module_id={$ligne->id}")
+        $this->getJson("/api/notes/releve?classe_id={$this->classe->id}&classe_module_id={$ligne->id}")
             ->assertForbidden();
         // Sans module précisé : aucun module à lui dans la classe.
-        $this->getJson("/api/notes/releve?classe_id={$this->classe->id}&trimestre=1")
+        $this->getJson("/api/notes/releve?classe_id={$this->classe->id}")
             ->assertUnprocessable();
     }
 
@@ -476,11 +484,11 @@ class NotesEnseignantEtSequencesTest extends TestCase
             'seq1_uea' => 52.5, 'seq1_integratrice' => 35, 'seq2_uea' => 50, 'seq2_integratrice' => 33,
         ]);
 
-        $reponse = $this->get("/api/notes/releve?classe_id={$this->classe->id}&trimestre=1&vierge=1");
+        $reponse = $this->get("/api/notes/releve?classe_id={$this->classe->id}&vierge=1");
         $reponse->assertOk();
-        $this->assertStringContainsString('releve-vierge-1tpv-t1', $reponse->headers->get('content-disposition'));
+        $this->assertStringContainsString('releve-vierge-1tpv-annuel', $reponse->headers->get('content-disposition'));
 
-        $rempli = $this->get("/api/notes/releve?classe_id={$this->classe->id}&trimestre=1")->assertOk();
+        $rempli = $this->get("/api/notes/releve?classe_id={$this->classe->id}")->assertOk();
 
         // RELEVE_PDF_DUMP=<dossier> dépose les deux PDF pour les regarder
         // (pdftoppm -png), comme BULLETIN_PDF_DUMP pour les bulletins.
