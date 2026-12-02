@@ -81,6 +81,13 @@ class ReferentielApcController extends Controller
                     $specialite['modules'],
                     fn (array $module) => $module['volume_horaire'] === null,
                 )),
+                // Un classeur sans colonne « CRÉDIT » les compte tous
+                // manquants : c'est l'information utile avant d'appliquer —
+                // les crédits resteront à saisir à l'écran.
+                'credits_manquants' => count(array_filter(
+                    $specialite['modules'],
+                    fn (array $module) => $module['credit'] === null,
+                )),
             ], $lecture['specialites']),
             'erreurs' => $lecture['erreurs'],
             'avertissements' => $lecture['avertissements'],
@@ -143,6 +150,7 @@ class ReferentielApcController extends Controller
                     'code' => $module->code,
                     'intitule' => $module->intitule,
                     'volume_horaire' => $module->volume_horaire,
+                    'credit' => $module->credit,
                 ])->values()->all(),
             ])
             ->values()

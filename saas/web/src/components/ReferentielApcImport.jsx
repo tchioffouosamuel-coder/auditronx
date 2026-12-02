@@ -80,7 +80,8 @@ function Diagnostic({ resultat }) {
                 <th className="py-1 pr-3">Modules</th>
                 <th className="py-1 pr-3">Heures</th>
                 <th className="py-1 pr-3">Codes fabriqués</th>
-                <th className="py-1">VH à compléter</th>
+                <th className="py-1 pr-3">VH à compléter</th>
+                <th className="py-1">Crédits à compléter</th>
               </tr>
             </thead>
             <tbody>
@@ -91,7 +92,8 @@ function Diagnostic({ resultat }) {
                   <td className="py-1 pr-3">{s.modules}</td>
                   <td className="py-1 pr-3">{s.total_volume_horaire} h</td>
                   <td className="py-1 pr-3">{s.codes_fabriques || '—'}</td>
-                  <td className="py-1">{s.volumes_horaires_manquants || '—'}</td>
+                  <td className="py-1 pr-3">{s.volumes_horaires_manquants || '—'}</td>
+                  <td className="py-1">{s.credits_manquants || '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -174,7 +176,8 @@ export default function ReferentielApcImport({ onImported }) {
       <h2 className="text-sm font-medium text-ink-900">Importer le référentiel APC</h2>
       <p className="mt-1 mb-4 text-sm text-ink-500">
         Le classeur de l’organisation pédagogique : un onglet par spécialité, les modules rangés dans la colonne de
-        leur bloc, le volume horaire en regard. Le niveau est lu dans la ligne « TOTAL … (h) » de chaque onglet ;
+        leur bloc, le volume horaire et le crédit en regard — une colonne « CRÉDIT » est lue si l’onglet en porte une,
+        sinon les crédits restent à saisir. Le niveau est lu dans la ligne « TOTAL … (h) » de chaque onglet ;
         le champ ci-dessous ne sert qu’aux classeurs qui n’en portent pas. Rien n’est supprimé : un module absent du
         fichier reste en place.
       </p>

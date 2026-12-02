@@ -9,8 +9,8 @@ use Illuminate\Support\Str;
 /**
  * Lecture du classeur « organisation pédagogique » d'où sort le référentiel
  * APC : un onglet par spécialité, les modules rangés en quatre colonnes — une
- * par bloc du bulletin — et le volume horaire dans une cinquième, aligné sur
- * la ligne.
+ * par bloc du bulletin — puis le volume horaire et le crédit, alignés sur la
+ * ligne.
  *
  * Cette disposition n'est pas celle d'un tableau de données : la colonne ne
  * dit pas *quoi* (nom, code, crédit) mais *dans quel bloc*. C'est la mise en
@@ -26,7 +26,8 @@ use Illuminate\Support\Str;
  * n'est tranché en silence :
  *
  * - **deux blocs sur une ligne** → les deux modules sont importés, le volume
- *   horaire laissé vide sur les deux, et un avertissement nomme la ligne ;
+ *   horaire et le crédit laissés vides sur les deux, et un avertissement
+ *   nomme la ligne ;
  * - **code déjà vu dans l'onglet** → la seconde occurrence est rejetée, avec
  *   son numéro de ligne ;
  * - **module sans code** → un code est fabriqué à partir de l'intitulé et
@@ -163,9 +164,16 @@ class ReferentielApc
                 ]);
 
                 // Un volume horaire déjà connu ne doit pas être effacé par une
-                // ligne ambiguë du classeur, qui n'en porte aucun.
+                // ligne ambiguë du classeur, qui n'en porte aucun. Même règle
+                // pour le crédit : un classeur sans colonne « CRÉDIT » — le
+                // document d'organisation pédagogique n'en a longtemps pas eu
+                // — ne doit pas effacer les crédits saisis à l'écran.
                 if ($module['volume_horaire'] !== null) {
                     $existant->volume_horaire = $module['volume_horaire'];
+                }
+
+                if ($module['credit'] !== null) {
+                    $existant->credit = $module['credit'];
                 }
 
                 $existant->save();
@@ -221,6 +229,9 @@ class ReferentielApc
             }
 
             $volumeHoraire = self::entierOuNull($ligne[$entete['colonne_vh']] ?? null);
+            $credit = $entete['colonne_credit'] === null
+                ? null
+                : self::entierOuNull($ligne[$entete['colonne_credit']] ?? null);
 
             if (self::estLigneTotal($ligne)) {
                 // « TOTAL SECONDE (h) » : le niveau du référentiel est écrit
@@ -246,8 +257,8 @@ class ReferentielApc
                 $totalFeuille += $volumeHoraire;
             }
 
-            // Deux modules sur une même ligne : la colonne des heures n'en
-            // porte qu'une, et rien ne dit à laquelle elle se rapporte.
+            // Deux modules sur une même ligne : les colonnes des heures et du
+            // crédit n'en portent qu'un, et rien ne dit auquel il se rapporte.
             $ambigu = count($cellules) > 1;
 
             if ($ambigu) {
@@ -255,8 +266,9 @@ class ReferentielApc
                     'feuille' => $nomFeuille,
                     'ligne' => $numeroLigne,
                     'avertissement' => 'deux blocs renseignés sur la même ligne : les modules sont importés '
-                        .'mais leur volume horaire reste à compléter'
-                        .($volumeHoraire === null ? '' : " (les {$volumeHoraire} h de la ligne ne sont attribuées à aucun des deux)"),
+                        .'mais leur volume horaire et leur crédit restent à compléter'
+                        .($volumeHoraire === null ? '' : " (les {$volumeHoraire} h de la ligne ne sont attribuées à aucun des deux)")
+                        .($credit === null ? '' : " (le crédit {$credit} de la ligne n'est attribué à aucun des deux)"),
                     'valeurs' => array_map(fn (array $c) => $c['intitule'], $cellules),
                 ];
             }
@@ -292,6 +304,7 @@ class ReferentielApc
                     'intitule' => $decoupe['intitule'],
                     'bloc' => $cellule['bloc'],
                     'volume_horaire' => $ambigu ? null : $volumeHoraire,
+                    'credit' => $ambigu ? null : $credit,
                     'ordre' => $ordre++,
                     'code_fabrique' => $decoupe['code_fabrique'],
                     'ligne' => $numeroLigne,
@@ -348,13 +361,14 @@ class ReferentielApc
      * titre ou une ligne vide.
      *
      * @param  array<int, array<int, mixed>>  $lignes
-     * @return array{ligne: int, blocs: array<int, string>, colonne_vh: int}|null
+     * @return array{ligne: int, blocs: array<int, string>, colonne_vh: int, colonne_credit: ?int}|null
      */
     private static function trouveEntete(array $lignes): ?array
     {
         foreach ($lignes as $index => $ligne) {
             $blocs = [];
             $colonneVh = null;
+            $colonneCredit = null;
 
             foreach ($ligne as $colonne => $valeur) {
                 $bloc = self::blocDepuisEntete((string) $valeur);
@@ -366,6 +380,12 @@ class ReferentielApc
 
                 if ($colonneVh === null && self::estEnteteVolumeHoraire((string) $valeur)) {
                     $colonneVh = $colonne;
+
+                    continue;
+                }
+
+                if ($colonneCredit === null && self::estEnteteCredit((string) $valeur)) {
+                    $colonneCredit = $colonne;
                 }
             }
 
@@ -376,6 +396,12 @@ class ReferentielApc
                     // Sans colonne « VH », les modules s'importent quand même :
                     // les heures se saisissent à l'écran.
                     'colonne_vh' => $colonneVh ?? max(array_keys($blocs)) + 1,
+                    // Le crédit, lui, n'est jamais deviné à la position : les
+                    // classeurs diffusés mettent aussi « SPÉCIALITÉ » ou
+                    // « OBSERVATION » après les heures, et lire l'une d'elles
+                    // comme un crédit écrirait un chiffre faux dans la moyenne
+                    // générale. Pas d'en-tête « CRÉDIT », pas de crédit lu.
+                    'colonne_credit' => $colonneCredit,
                 ];
             }
         }
@@ -414,6 +440,18 @@ class ReferentielApc
         $texte = self::normalise($valeur);
 
         return $texte === 'vh' || str_contains($texte, 'volume horaire');
+    }
+
+    /**
+     * En-tête de la colonne des crédits. Reconnue sur le mot seul : une
+     * colonne « OBSERVATION » qui parlerait de crédits dans son texte ne doit
+     * pas être prise pour elle.
+     */
+    private static function estEnteteCredit(string $valeur): bool
+    {
+        $texte = self::normalise($valeur);
+
+        return $texte === 'credit' || $texte === 'credits';
     }
 
     /** @param array<int, mixed> $ligne */

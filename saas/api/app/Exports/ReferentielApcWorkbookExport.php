@@ -12,8 +12,8 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 /**
  * Classeur du référentiel APC, dans la disposition du document diffusé par
  * l'organisation pédagogique : un onglet par spécialité et par niveau, les
- * modules rangés dans la colonne de leur bloc, le volume horaire en regard,
- * et une ligne « TOTAL <niveau> (h) » en bas.
+ * modules rangés dans la colonne de leur bloc, le volume horaire et le
+ * crédit en regard, et une ligne « TOTAL <niveau> (h) » en bas.
  *
  * C'est délibérément la même mise en page que celle attendue à l'import : le
  * circuit modèle → remplissage → import boucle sans conversion intermédiaire,
@@ -24,14 +24,18 @@ use Maatwebsite\Excel\Concerns\WithTitle;
  */
 class ReferentielApcWorkbookExport implements Export, WithMultipleSheets
 {
-    /** En-têtes des colonnes, dans l'ordre des blocs du bulletin, puis le volume horaire. */
+    /** En-têtes : les blocs du bulletin dans l'ordre, puis les heures et le crédit. */
     public const ENTETES = [
         'MODULES DES COMPÉTENCES PARTICULIÈRES',
         'MODULES DES COMPÉTENCES GÉNÉRALES',
         'MODULES DES ENSEIGNEMENTS GÉNÉRAUX',
         'MODULES DES ENSEIGNEMENTS COMPLÉMENTAIRES',
         'VH',
+        'CRÉDIT',
     ];
+
+    /** Rang de la colonne du crédit, après les quatre blocs et les heures. */
+    public const COLONNE_CREDIT = 5;
 
     public const ENTETES_CONTROLE = [
         'Spécialité',
@@ -47,7 +51,7 @@ class ReferentielApcWorkbookExport implements Export, WithMultipleSheets
     private const NIVEAU_VIERGE = 'Seconde';
 
     /**
-     * @param  array<int, array{code: string, niveau: string, modules: array<int, array{bloc: string, code: ?string, intitule: string, volume_horaire: ?int}>}>  $groupes
+     * @param  array<int, array{code: string, niveau: string, modules: array<int, array{bloc: string, code: ?string, intitule: string, volume_horaire: ?int, credit: ?int}>}>  $groupes
      */
     public function __construct(private readonly array $groupes) {}
 
@@ -127,7 +131,7 @@ class ReferentielApcFeuilleExport implements Export, FromArray, WithHeadings, Wi
     private const LIGNES_VIERGES = 20;
 
     /**
-     * @param  array<int, array{bloc: string, code: ?string, intitule: string, volume_horaire: ?int}>  $modules
+     * @param  array<int, array{bloc: string, code: ?string, intitule: string, volume_horaire: ?int, credit: ?int}>  $modules
      */
     public function __construct(
         private readonly string $titre,
@@ -141,7 +145,7 @@ class ReferentielApcFeuilleExport implements Export, FromArray, WithHeadings, Wi
         $lignes = [];
 
         foreach ($this->modules as $module) {
-            $ligne = array_fill(0, count(Module::BLOCS) + 1, null);
+            $ligne = array_fill(0, count(ReferentielApcWorkbookExport::ENTETES), null);
             $colonne = $colonnes[$module['bloc']] ?? 0;
 
             // Le code est réécrit entre parenthèses à la fin de l'intitulé :
@@ -151,12 +155,17 @@ class ReferentielApcFeuilleExport implements Export, FromArray, WithHeadings, Wi
                 ? $module['intitule']
                 : "{$module['intitule']} ({$module['code']})";
             $ligne[count(Module::BLOCS)] = $module['volume_horaire'];
+            $ligne[ReferentielApcWorkbookExport::COLONNE_CREDIT] = $module['credit'] ?? null;
 
             $lignes[] = $ligne;
         }
 
         if ($lignes === []) {
-            $lignes = array_fill(0, self::LIGNES_VIERGES, array_fill(0, count(Module::BLOCS) + 1, null));
+            $lignes = array_fill(
+                0,
+                self::LIGNES_VIERGES,
+                array_fill(0, count(ReferentielApcWorkbookExport::ENTETES), null),
+            );
         }
 
         $total = array_sum(array_map(
@@ -166,9 +175,12 @@ class ReferentielApcFeuilleExport implements Export, FromArray, WithHeadings, Wi
 
         // La ligne TOTAL n'est pas décorative : c'est d'elle que l'import tire
         // le niveau du référentiel.
-        $totalLigne = array_fill(0, count(Module::BLOCS) + 1, null);
+        $totalLigne = array_fill(0, count(ReferentielApcWorkbookExport::ENTETES), null);
         $totalLigne[0] = 'TOTAL '.mb_strtoupper($this->niveau, 'UTF-8').' (h)';
         $totalLigne[count(Module::BLOCS)] = $this->modules === [] ? null : $total;
+        // La colonne crédit de la ligne TOTAL reste vide : le total des
+        // crédits n'est pas une valeur du document officiel, et l'écrire
+        // reviendrait à l'inventer.
 
         $lignes[] = $totalLigne;
 

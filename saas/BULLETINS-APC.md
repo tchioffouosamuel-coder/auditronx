@@ -91,17 +91,28 @@ facultatif, nullable, pour le jour où relier un module à son cours servira.
 
 [`app/Services/ReferentielApc.php`](api/app/Services/ReferentielApc.php) lit le
 classeur d'organisation pédagogique dans sa disposition d'origine : un onglet
-par spécialité, une colonne par bloc, le volume horaire en regard. `lire()`
+par spécialité, une colonne par bloc, le volume horaire et le crédit en
+regard. `lire()`
 n'écrit rien, `appliquer()` écrit — c'est ce qui permet le bouton « Analyser »
 avant « Importer ».
 
 Ce qu'il refuse de deviner, et qu'il nomme ligne par ligne : deux blocs sur une
-même ligne (VH laissé vide sur les deux), code déjà vu dans l'onglet (rejeté en
-citant la première ligne), module sans code (code fabriqué et signalé), écart
-entre les heures lues et l'onglet « Contrôle ».
+même ligne (VH et crédit laissés vides sur les deux), code déjà vu dans
+l'onglet (rejeté en citant la première ligne), module sans code (code fabriqué
+et signalé), écart entre les heures lues et l'onglet « Contrôle ».
 
-Le fichier réel est en fixture :
-`tests/Fixtures/referentiel-apc-op.xlsx`.
+**Crédit** : lu dans une colonne d'en-tête « CRÉDIT », quand l'onglet en porte
+une. Sa position n'est jamais devinée — les classeurs diffusés mettent aussi
+« SPÉCIALITÉ » ou « OBSERVATION » après les heures, et lire l'une d'elles
+comme un crédit écrirait un chiffre faux dans la moyenne générale. Pas de
+colonne, pas de crédit lu : les crédits déjà saisis restent en place, et
+l'aperçu annonce combien restent à compléter. L'export et le modèle écrivent
+la colonne, le circuit modèle → remplissage → import boucle donc crédits
+compris.
+
+Deux fichiers réels en fixture : `tests/Fixtures/referentiel-apc-op.xlsx`
+(sans crédits) et `tests/Fixtures/referentiel-apc-credits.xlsx` (onglet MVT
+avec colonne « CRÉDIT »).
 
 **L'import n'est jamais destructif** : un module absent du classeur n'est pas
 supprimé, un volume horaire connu n'est pas effacé par une ligne ambiguë.

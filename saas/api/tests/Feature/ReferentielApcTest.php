@@ -46,6 +46,22 @@ class ReferentielApcTest extends TestCase
         );
     }
 
+    /**
+     * Un classeur réel portant une colonne « CRÉDIT » (un onglet MVT, les
+     * crédits renseignés sur les modules professionnels seulement), à côté
+     * de colonnes « SPÉCIALITÉ » et « OBSERVATION » que le lecteur doit
+     * ignorer.
+     */
+    private function classeurAvecCredits(): UploadedFile
+    {
+        return new UploadedFile(
+            base_path('tests/Fixtures/referentiel-apc-credits.xlsx'),
+            'referentiel-apc-credits.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            test: true,
+        );
+    }
+
     /** @return array<string, mixed> */
     private function importe(array $extra = []): array
     {
@@ -286,6 +302,65 @@ class ReferentielApcTest extends TestCase
         $this->assertSame($modules, $second['bilan']['modules_mis_a_jour']);
     }
 
+    /* ------------------------------------------------------------------ */
+    /* Colonne CRÉDIT                                                      */
+    /* ------------------------------------------------------------------ */
+
+    /** La colonne « CRÉDIT » du classeur est lue et écrite sur le module. */
+    public function test_la_colonne_credit_est_importee(): void
+    {
+        $this->actingAsBackoffice();
+
+        $this->post('/api/spreadsheet/referentiel/import', [
+            'file' => $this->classeurAvecCredits(),
+        ])->assertOk();
+
+        $mvt = Specialite::where('code', 'MVT')->firstOrFail();
+        $modules = Module::where('specialite_id', $mvt->id)->get()->keyBy('intitule');
+
+        $this->assertSame(10, $modules['Maintenance des Moteurs à Combustion interne']->credit);
+        $this->assertSame(75, $modules['Maintenance des Moteurs à Combustion interne']->volume_horaire);
+        $this->assertSame(2, $modules['Métier et formation']->credit);
+        $this->assertSame(6, $modules['Technologie des Systèmes Mécaniques']->credit);
+
+        // Les enseignements généraux n'ont pas de crédit dans ce classeur :
+        // la cellule vide laisse le module sans crédit, elle ne vaut pas 0.
+        $this->assertNull($modules['Français']->credit);
+    }
+
+    /** L'aperçu annonce combien de crédits restent à saisir. */
+    public function test_lapercu_compte_les_credits_manquants(): void
+    {
+        $this->actingAsBackoffice();
+
+        $reponse = $this->post('/api/spreadsheet/referentiel/import', [
+            'file' => $this->classeurAvecCredits(),
+            'apercu' => 1,
+        ])->assertOk()->json();
+
+        $this->assertFalse($reponse['applique']);
+        $mvt = collect($reponse['specialites'])->firstWhere('code', 'MVT');
+
+        // 17 modules, 10 crédités : 7 restent à compléter.
+        $this->assertSame(17, $mvt['modules']);
+        $this->assertSame(7, $mvt['credits_manquants']);
+        $this->assertSame(0, Module::count());
+    }
+
+    /**
+     * Un classeur **sans** colonne « CRÉDIT » n'efface pas les crédits déjà
+     * saisis, et n'en invente aucun : la colonne qui suit les heures peut
+     * être « SPÉCIALITÉ », et la lire comme un crédit écrirait un chiffre
+     * faux dans la moyenne générale.
+     */
+    public function test_un_classeur_sans_colonne_credit_ne_pose_aucun_credit(): void
+    {
+        $this->actingAsBackoffice();
+        $this->importe();
+
+        $this->assertSame(0, Module::whereNotNull('credit')->count());
+    }
+
     /**
      * Un crédit saisi à la main — le classeur n'en porte pas — survit au
      * réimport du même document.
@@ -312,9 +387,12 @@ class ReferentielApcTest extends TestCase
     {
         $this->actingAsBackoffice();
         $this->importe();
+        // Un crédit saisi à l'écran doit lui aussi faire l'aller-retour :
+        // l'export écrit la colonne « CRÉDIT », l'import la relit.
+        Module::where('code', 'C2')->update(['credit' => 8]);
 
         $avant = Module::orderBy('specialite_id')->orderBy('code')
-            ->get(['specialite_id', 'niveau', 'code', 'intitule', 'bloc', 'volume_horaire'])
+            ->get(['specialite_id', 'niveau', 'code', 'intitule', 'bloc', 'volume_horaire', 'credit'])
             ->toArray();
 
         $binaire = $this->get('/api/spreadsheet/referentiel/export')->assertOk()->streamedContent();
@@ -326,7 +404,7 @@ class ReferentielApcTest extends TestCase
         $this->assertSame([], $reponse['erreurs'], 'un export propre ne doit plus porter d\'anomalie');
 
         $apres = Module::orderBy('specialite_id')->orderBy('code')
-            ->get(['specialite_id', 'niveau', 'code', 'intitule', 'bloc', 'volume_horaire'])
+            ->get(['specialite_id', 'niveau', 'code', 'intitule', 'bloc', 'volume_horaire', 'credit'])
             ->toArray();
 
         $this->assertEquals($avant, $apres);
