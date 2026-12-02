@@ -23,7 +23,7 @@ calcul change, c'est contre eux qu'il faut le vérifier.
 | 4 | Saisie des notes | **fait** — 22 tests |
 | 5 | Calcul des bulletins et conseil de classe | **fait** — 16 tests |
 | 6 | Impression PDF par classe | **fait** — 16 tests, dont les 4 bulletins de référence |
-| 7 | Séquences, attribution des modules, saisie par l'enseignant, relevé de notes | **fait** — 22 tests |
+| 7 | Attribution des modules, saisie par l'enseignant, relevé de notes | **fait** — 21 tests |
 
 Suite complète au moment d'écrire : **381 tests, 378 passent**. Les trois
 échecs sont antérieurs au chantier (voir §8).
@@ -517,37 +517,37 @@ Les moyennes de classe du modèle (effectif 28) ne sont pas reconstituées.
 
 ---
 
-## 6 bis. Lot 7 — Séquences, attributions, enseignants, relevé *(fait)*
+## 6 bis. Lot 7 — Attributions, enseignants, relevé *(fait)*
 
-### Séquences
+### Deux évaluations par trimestre
 
-Un trimestre se note en **deux séquences**, chacune en deux volets — UEA
-(/60) et épreuve intégratrice (/40), donc une note sur 100. La note
-trimestrielle est la moyenne des deux séquences.
+Un trimestre porte **deux notes** : la moyenne des UEA (/60) et l'épreuve
+intégratrice (/40), dont la somme fait la **note sur 100**. Il n'y a pas de
+séquences — l'établissement n'évalue pas par séquence.
 
-Migration `2026_11_29_090000` : `seq1_uea`, `seq1_integratrice`,
-`seq2_uea`, `seq2_integratrice` sur `notes_modules`, et
-`saisie_par_enseignant_id` (l'enseignant saisit désormais lui-même ;
-`saisie_par` pointe sur `users`).
+Les séquences, introduites le 29/11 (`seq1_uea`, `seq1_integratrice`,
+`seq2_…`), demandaient quatre saisies pour deux évaluations réelles : la
+migration `2026_12_02_090000` supprime ces quatre colonnes. Rien n'est perdu,
+`moyenne_uea` et `note_integratrice` portaient déjà la valeur consolidée et
+restent les seules colonnes que lisent les bulletins.
 
-**Le moteur des bulletins n'a pas changé.** `NoteModule::booted()` déduit
-`moyenne_uea` et `note_integratrice` des séquences (moyenne de chaque volet,
-`BaremeApc::partTrimestrielle()`, deux décimales), puis `note_finale` comme
-avant. Moyenne des sommes = somme des moyennes : la note trimestrielle est
-bien la moyenne des deux notes de séquence.
+`saisie_par_enseignant_id` reste (l'enseignant saisit lui-même ; `saisie_par`
+pointe sur `users`).
 
-- Une séquence manquante ne vaut pas zéro : le trimestre reste incomplet.
-- Une note **sans** séquences (saisie avant le lot 7, ou par l'ancien
-  classeur) garde ses parts telles quelles.
-- `PUT /notes/bulk` : une ligne qui porte une clé `seq*` (même vide) est
-  saisie par séquences et ses parts sont recalculées ; sinon elle est saisie
-  par parts et ses séquences sont effacées. Les écrans renvoient par parts
-  une ligne ancienne non touchée — l'envoyer par séquences vides l'effacerait.
+**Le moteur des bulletins n'a pas changé.** `NoteModule::booted()` pose
+`note_finale = moyenne_uea + note_integratrice` à chaque enregistrement.
 
-Classeur : l'export écrit `s1_uea_60, s1_integratrice_40, s2_uea_60,
-s2_integratrice_40`. L'import reconnaît le format à l'en-tête de chaque
-onglet (`s1…` en troisième colonne) et lit encore l'ancien format
-`uea_60, integratrice_40`.
+- Une évaluation manquante ne vaut pas zéro : le trimestre reste incomplet,
+  et l'avancement ne le compte pas.
+- `PUT /notes/bulk` : chaque ligne porte `moyenne_uea` et
+  `note_integratrice`. Une ligne dont les deux sont vides, sans
+  appréciation, est **supprimée**.
+
+Classeur : l'export écrit `matricule, nom, uea_60, integratrice_40`. Un
+classeur à l'ancien format par séquences (`s1…` en troisième colonne) est
+**refusé onglet par onglet** : ses colonnes 3 et 4 sont la première séquence,
+et les lire comme les notes du trimestre écrirait des notes fausses sans rien
+signaler.
 
 ### Périmètre de l'enseignant
 
@@ -580,8 +580,9 @@ GET  /api/notes/releve?classe_id=&trimestre=&annee=&classe_module_id=&vierge=1  
 ### Relevé de notes
 
 [`ReleveNotes`](api/app/Services/ReleveNotes.php), vue `pdf/releve-notes`,
-A4 portrait, une page par module : N°, matricule, nom, séquence 1 (UEA,
-intégratrice, /100), séquence 2 (idem), note trimestrielle. **Vierge** : la
+A4 paysage, une page par module : N°, matricule, nom, puis pour chaque
+trimestre ses deux évaluations (UEA, intégratrice) et la note sur 100, enfin
+la moyenne annuelle — moyenne des trimestres complets. **Vierge** : la
 liste d'appel, cases vides, à remplir au stylo. **Rempli** : les notes
 saisies et un pied de statistiques. Sans `classe_module_id`, tous les
 modules visibles de la classe. `RELEVE_PDF_DUMP=<dossier>` dépose les PDF de
@@ -590,7 +591,7 @@ test.
 ### Écrans
 
 - Portail : `/attributions` (par classe / par enseignant), `/notes` (grille
-  par séquences, relevés), `/enseignant/notes` (l'enseignant : ses modules,
+  des deux évaluations du trimestre, relevés), `/enseignant/notes` (l'enseignant : ses modules,
   saisie, relevés ; onglet « Notes » du portail enseignant). Niveau de la
   classe proposé parmi ceux du référentiel de sa spécialité.
 - Mobile : « Mes notes » côté enseignant (menu et accueil), « Attribution

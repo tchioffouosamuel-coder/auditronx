@@ -27,11 +27,9 @@ use Illuminate\Validation\ValidationException;
  * Périmètre (voir PerimetreNotes) : le backoffice voit tout ; un enseignant
  * ne voit et ne saisit que les modules qui lui sont attribués.
  *
- * Deux façons de saisir un trimestre, selon ce que porte chaque ligne :
- * - **par séquences** (`seq1_uea`, `seq1_integratrice`, `seq2_…`) — le cas
- *   normal : la note trimestrielle est la moyenne des deux séquences ;
- * - **par parts** (`moyenne_uea`, `note_integratrice`) — les deux parts du
- *   trimestre directement, comme avant les séquences.
+ * Un trimestre porte **deux évaluations** : la moyenne des UEA
+ * (`moyenne_uea`, /60) et l'épreuve intégratrice (`note_integratrice`, /40).
+ * Leur somme est la note sur 100, posée par le modèle à l'enregistrement.
  */
 class NoteModuleController extends Controller
 {
@@ -61,7 +59,7 @@ class NoteModuleController extends Controller
      * Enregistre la grille d'un module.
      *
      * Une note absente du corps n'est pas touchée ; une note dont les deux
-     * champs sont vides est **supprimée** plutôt que laissée à null —
+     * évaluations sont vides est **supprimée** plutôt que laissée à null —
      * autrement une saisie effacée par erreur resterait indistinguable d'une
      * case jamais remplie dans les décomptes d'avancement.
      */
@@ -75,10 +73,6 @@ class NoteModuleController extends Controller
             'classe_module_id' => ['required', 'integer'],
             'notes' => ['required', 'array'],
             'notes.*.inscription_id' => ['required', 'integer', 'distinct'],
-            'notes.*.seq1_uea' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['uea']],
-            'notes.*.seq1_integratrice' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['integratrice']],
-            'notes.*.seq2_uea' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['uea']],
-            'notes.*.seq2_integratrice' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['integratrice']],
             'notes.*.moyenne_uea' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['uea']],
             'notes.*.note_integratrice' => ['nullable', 'numeric', 'min:0', 'max:'.$repartition['integratrice']],
             'notes.*.appreciation' => ['nullable', 'string', 'max:255'],
@@ -119,26 +113,19 @@ class NoteModuleController extends Controller
             'saisie_par_enseignant_id' => $utilisateur instanceof Enseignant ? $utilisateur->id : null,
         ];
 
-        // Le corps validé ne garde pas trace des clés absentes ; c'est la
-        // requête brute qui dit si une ligne arrive par séquences ou par parts.
-        $brut = $request->input('notes', []);
-
-        $bilan = DB::transaction(function () use ($data, $brut, $ligne, $trimestre, $auteur) {
+        $bilan = DB::transaction(function () use ($data, $ligne, $trimestre, $auteur) {
             $enregistrees = 0;
             $effacees = 0;
 
-            foreach ($data['notes'] as $index => $saisie) {
+            foreach ($data['notes'] as $saisie) {
                 $cle = [
                     'inscription_id' => $saisie['inscription_id'],
                     'classe_module_id' => $ligne->id,
                     'trimestre' => $trimestre,
                 ];
 
-                $parSequences = $this->parSequences($brut[$index] ?? []);
-                $champs = $parSequences ? NoteModule::CHAMPS_SEQUENCES : ['moyenne_uea', 'note_integratrice'];
-
                 $vide = trim((string) ($saisie['appreciation'] ?? '')) === '';
-                foreach ($champs as $champ) {
+                foreach (NoteModule::CHAMPS_EVALUATIONS as $champ) {
                     $vide = $vide && ($saisie[$champ] ?? null) === null;
                 }
 
@@ -148,25 +135,9 @@ class NoteModuleController extends Controller
                     continue;
                 }
 
-                $valeurs = $parSequences
-                    // Les parts sont remises à vide : le modèle les déduit des
-                    // séquences, et une séquence effacée ne doit pas laisser
-                    // en place la moyenne qu'elle produisait.
-                    ? [
-                        ...array_combine($champs, array_map(fn ($champ) => $saisie[$champ] ?? null, $champs)),
-                        'moyenne_uea' => null,
-                        'note_integratrice' => null,
-                    ]
-                    // Saisie par parts : d'éventuelles séquences antérieures
-                    // l'emporteraient sur les parts saisies, on les efface.
-                    : [
-                        ...array_fill_keys(NoteModule::CHAMPS_SEQUENCES, null),
-                        'moyenne_uea' => $saisie['moyenne_uea'] ?? null,
-                        'note_integratrice' => $saisie['note_integratrice'] ?? null,
-                    ];
-
                 NoteModule::updateOrCreate($cle, [
-                    ...$valeurs,
+                    'moyenne_uea' => $saisie['moyenne_uea'] ?? null,
+                    'note_integratrice' => $saisie['note_integratrice'] ?? null,
                     'appreciation' => $this->appreciationUtile($saisie['appreciation'] ?? null),
                     ...$auteur,
                 ]);
@@ -188,22 +159,6 @@ class NoteModuleController extends Controller
         [$classe, $trimestre, $annee] = $this->contexte($request);
 
         return response()->json(SaisieNotes::avancement($classe, $trimestre, $annee, $request->user()));
-    }
-
-    /** Une ligne arrive par séquences dès qu'elle porte une clé de séquence, même vide. */
-    private function parSequences(mixed $ligne): bool
-    {
-        if (! is_array($ligne)) {
-            return false;
-        }
-
-        foreach (NoteModule::CHAMPS_SEQUENCES as $champ) {
-            if (array_key_exists($champ, $ligne)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

@@ -19,13 +19,13 @@ use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 /**
- * Séquences, attribution des modules, saisie par l'enseignant et relevé de
- * notes trimestriel.
+ * Les deux évaluations d'un trimestre, attribution des modules, saisie par
+ * l'enseignant et relevé de notes annuel.
  *
  * Rappel du piège Sanctum (BULLETINS-APC.md §7) : un test ne connaît qu'une
  * identité ; les données des autres se posent par Eloquent.
  */
-class NotesEnseignantEtSequencesTest extends TestCase
+class NotesEnseignantEtReleveTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -112,11 +112,11 @@ class NotesEnseignantEtSequencesTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
-    /* Séquences                                                           */
+    /* Les deux évaluations du trimestre                                   */
     /* ------------------------------------------------------------------ */
 
-    /** Séquence 1 : 52 + 35 = 87 ; séquence 2 : 50 + 33 = 83 ; trimestre : 85. */
-    public function test_la_note_trimestrielle_est_la_moyenne_des_deux_sequences(): void
+    /** Moyenne des UEA 52 + épreuve intégratrice 35 = 87 sur 100. */
+    public function test_la_note_du_trimestre_est_la_somme_de_ses_deux_evaluations(): void
     {
         $this->enAdmin();
         $ligne = $this->module('C10');
@@ -124,22 +124,19 @@ class NotesEnseignantEtSequencesTest extends TestCase
 
         $grille = $this->enregistre($ligne, [[
             'inscription_id' => $inscription->id,
-            'seq1_uea' => 52, 'seq1_integratrice' => 35,
-            'seq2_uea' => 50, 'seq2_integratrice' => 33,
+            'moyenne_uea' => 52, 'note_integratrice' => 35,
         ]])->assertOk()->json();
 
         $note = NoteModule::firstOrFail();
-        $this->assertSame(51.0, $note->moyenne_uea);
-        $this->assertSame(34.0, $note->note_integratrice);
-        $this->assertSame(85.0, $note->note_finale);
+        $this->assertSame(52.0, $note->moyenne_uea);
+        $this->assertSame(35.0, $note->note_integratrice);
+        $this->assertSame(87.0, $note->note_finale);
 
-        $this->assertEquals(87, $grille['eleves'][0]['seq1_note']);
-        $this->assertEquals(83, $grille['eleves'][0]['seq2_note']);
-        $this->assertTrue($grille['eleves'][0]['par_sequences']);
+        $this->assertEquals(87, $grille['eleves'][0]['note_finale']);
     }
 
-    /** Une séquence manquante ne vaut pas zéro : le trimestre reste incomplet. */
-    public function test_une_seule_sequence_ne_fait_pas_de_note_trimestrielle(): void
+    /** Une évaluation manquante ne vaut pas zéro : le trimestre reste incomplet. */
+    public function test_une_seule_evaluation_ne_fait_pas_de_note_du_trimestre(): void
     {
         $this->enAdmin();
         $ligne = $this->module('C10');
@@ -147,72 +144,55 @@ class NotesEnseignantEtSequencesTest extends TestCase
 
         $grille = $this->enregistre($ligne, [[
             'inscription_id' => $inscription->id,
-            'seq1_uea' => 52, 'seq1_integratrice' => 35,
-            'seq2_uea' => null, 'seq2_integratrice' => null,
+            'moyenne_uea' => 52, 'note_integratrice' => null,
         ]])->assertOk()->json();
 
         $this->assertNull(NoteModule::firstOrFail()->note_finale);
-        $this->assertEquals(87, $grille['eleves'][0]['seq1_note']);
-        $this->assertNull($grille['eleves'][0]['seq2_note']);
+        $this->assertNull($grille['eleves'][0]['note_finale']);
 
         // Et l'avancement ne la compte pas.
         $this->getJson("/api/notes/avancement?classe_id={$this->classe->id}&trimestre=1")
             ->assertJsonPath('modules.0.saisies', 0);
     }
 
-    /** Effacer une séquence efface aussi la moyenne qu'elle produisait. */
-    public function test_effacer_une_sequence_rend_le_trimestre_incomplet(): void
+    /** Effacer une évaluation efface la note sur 100 qu'elle faisait. */
+    public function test_effacer_une_evaluation_rend_le_trimestre_incomplet(): void
     {
         $this->enAdmin();
         $ligne = $this->module('C10');
         $inscription = $this->eleve('TPV25-0142', 'NGONO');
-        $complet = ['inscription_id' => $inscription->id, 'seq1_uea' => 52, 'seq1_integratrice' => 35, 'seq2_uea' => 50, 'seq2_integratrice' => 33];
+        $complet = ['inscription_id' => $inscription->id, 'moyenne_uea' => 52, 'note_integratrice' => 35];
 
         $this->enregistre($ligne, [$complet])->assertOk();
-        $this->enregistre($ligne, [[...$complet, 'seq2_uea' => null, 'seq2_integratrice' => null]])->assertOk();
+        $this->enregistre($ligne, [[...$complet, 'note_integratrice' => null]])->assertOk();
 
         $note = NoteModule::firstOrFail();
-        $this->assertNull($note->moyenne_uea);
+        $this->assertSame(52.0, $note->moyenne_uea);
         $this->assertNull($note->note_finale);
     }
 
-    public function test_une_note_de_sequence_hors_bareme_est_refusee(): void
+    public function test_une_evaluation_hors_bareme_est_refusee(): void
     {
         $this->enAdmin();
         $ligne = $this->module('C10');
         $inscription = $this->eleve('TPV25-0142', 'NGONO');
 
-        $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'seq2_integratrice' => 41]])
+        $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'note_integratrice' => 41]])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('notes.0.seq2_integratrice');
+            ->assertJsonValidationErrors('notes.0.note_integratrice');
     }
 
-    /** La saisie par parts, sans séquences, reste possible et efface les séquences. */
-    public function test_la_saisie_par_parts_remplace_les_sequences(): void
+    /* ------------------------------------------------------------------ */
+    /* Classeur                                                            */
+    /* ------------------------------------------------------------------ */
+
+    public function test_le_classeur_fait_laller_retour_sans_rien_changer(): void
     {
         $this->enAdmin();
         $ligne = $this->module('C10');
         $inscription = $this->eleve('TPV25-0142', 'NGONO');
-
-        $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'seq1_uea' => 52, 'seq1_integratrice' => 35, 'seq2_uea' => 50, 'seq2_integratrice' => 33]]);
-        $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'moyenne_uea' => 54, 'note_integratrice' => 36]]);
-
-        $note = NoteModule::firstOrFail();
-        $this->assertNull($note->seq1_uea);
-        $this->assertSame(90.0, $note->note_finale);
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Classeur par séquences                                              */
-    /* ------------------------------------------------------------------ */
-
-    public function test_le_classeur_par_sequences_fait_laller_retour_sans_rien_changer(): void
-    {
-        $this->enAdmin();
-        $ligne = $this->module('C10');
-        $inscription = $this->eleve('TPV25-0142', 'NGONO');
-        $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'seq1_uea' => 52.5, 'seq1_integratrice' => 35, 'seq2_uea' => 50, 'seq2_integratrice' => 33]]);
-        $avant = NoteModule::firstOrFail()->only([...NoteModule::CHAMPS_SEQUENCES, 'note_finale']);
+        $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'moyenne_uea' => 52.5, 'note_integratrice' => 35]]);
+        $avant = NoteModule::firstOrFail()->only([...NoteModule::CHAMPS_EVALUATIONS, 'note_finale']);
 
         $binaire = $this->get("/api/notes/classeur/export?classe_id={$this->classe->id}&trimestre=1")
             ->assertOk()->streamedContent();
@@ -225,8 +205,8 @@ class NotesEnseignantEtSequencesTest extends TestCase
 
         $this->assertSame(1, $resultat['lues']);
         $this->assertSame([], $resultat['erreurs']);
-        $this->assertEquals($avant, NoteModule::firstOrFail()->only([...NoteModule::CHAMPS_SEQUENCES, 'note_finale']));
-        $this->assertSame(85.3, NoteModule::firstOrFail()->note_finale);
+        $this->assertEquals($avant, NoteModule::firstOrFail()->only([...NoteModule::CHAMPS_EVALUATIONS, 'note_finale']));
+        $this->assertSame(87.5, NoteModule::firstOrFail()->note_finale);
     }
 
     /* ------------------------------------------------------------------ */
@@ -246,8 +226,7 @@ class NotesEnseignantEtSequencesTest extends TestCase
 
         $this->enregistre($ligne, [[
             'inscription_id' => $inscription->id,
-            'seq1_uea' => 52, 'seq1_integratrice' => 35,
-            'seq2_uea' => 50, 'seq2_integratrice' => 33,
+            'moyenne_uea' => 51, 'note_integratrice' => 34,
         ]])->assertOk();
 
         $note = NoteModule::firstOrFail();
@@ -263,7 +242,7 @@ class NotesEnseignantEtSequencesTest extends TestCase
         $inscription = $this->eleve('TPV25-0142', 'NGONO');
         $this->enEnseignant(Enseignant::factory()->create());
 
-        $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'seq1_uea' => 10]])->assertForbidden();
+        $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'moyenne_uea' => 10]])->assertForbidden();
         $this->assertSame(0, NoteModule::count());
     }
 
@@ -322,7 +301,7 @@ class NotesEnseignantEtSequencesTest extends TestCase
         $this->eleve('TPV25-0157', 'TCHAMBA');
         NoteModule::create([
             'inscription_id' => $inscription->id, 'classe_module_id' => $c10->id, 'trimestre' => 1,
-            'seq1_uea' => 52, 'seq1_integratrice' => 35, 'seq2_uea' => 50, 'seq2_integratrice' => 33,
+            'moyenne_uea' => 51, 'note_integratrice' => 34,
         ]);
         $this->enEnseignant($enseignant);
 
@@ -399,32 +378,41 @@ class NotesEnseignantEtSequencesTest extends TestCase
     /* Relevé de notes                                                     */
     /* ------------------------------------------------------------------ */
 
-    public function test_le_releve_annuel_porte_six_evaluations_et_leur_moyenne(): void
+    public function test_le_releve_annuel_porte_les_deux_evaluations_de_chaque_trimestre(): void
     {
         $ligne = $this->module('C10');
         $a = $this->eleve('TPV25-0142', 'NGONO');
         $this->eleve('TPV25-0157', 'TCHAMBA');
         NoteModule::create([
             'inscription_id' => $a->id, 'classe_module_id' => $ligne->id, 'trimestre' => 1,
-            'seq1_uea' => 52.5, 'seq1_integratrice' => 35, 'seq2_uea' => 50, 'seq2_integratrice' => 33,
+            'moyenne_uea' => 52.5, 'note_integratrice' => 35,
         ]);
         NoteModule::create([
             'inscription_id' => $a->id, 'classe_module_id' => $ligne->id, 'trimestre' => 2,
-            'seq1_uea' => 50, 'seq1_integratrice' => 30, 'seq2_uea' => 45, 'seq2_integratrice' => 25,
+            'moyenne_uea' => 50, 'note_integratrice' => 30,
         ]);
+        // Trimestre 3 : l'épreuve intégratrice n'a pas eu lieu — pas de note.
         NoteModule::create([
             'inscription_id' => $a->id, 'classe_module_id' => $ligne->id, 'trimestre' => 3,
-            'seq1_uea' => 55, 'seq1_integratrice' => 35, 'seq2_uea' => 40,
+            'moyenne_uea' => 55,
         ]);
 
         $donnees = ReleveNotes::donnees($this->classe, collect([$ligne->load('module')]), AnneeScolaire::courante(), vierge: false);
         $eleve = $donnees['pages'][0]['eleves'][0];
 
         $this->assertSame('NGONO', $eleve['nom']);
-        $this->assertSame(['87,5', '83', '80', '70', '90', ''], $eleve['evaluations']);
-        $this->assertSame('82,1', $eleve['moyenne_annuelle']);
+        $this->assertSame([1, 2, 3], $donnees['trimestres']);
+        $this->assertSame(
+            [['52,5', '35', '87,5'], ['50', '30', '80'], ['55', '', '']],
+            array_map(fn (array $e) => [$e['uea'], $e['integratrice'], $e['note']], $eleve['evaluations']),
+        );
+        // Moyenne des trimestres complets : (87,5 + 80) / 2.
+        $this->assertSame('83,8', $eleve['moyenne_annuelle']);
         // L'élève sans note a une ligne, cases vides.
-        $this->assertSame(['', '', '', '', '', ''], $donnees['pages'][0]['eleves'][1]['evaluations']);
+        $this->assertSame(
+            [['', '', ''], ['', '', ''], ['', '', '']],
+            array_map(fn (array $e) => [$e['uea'], $e['integratrice'], $e['note']], $donnees['pages'][0]['eleves'][1]['evaluations']),
+        );
         $this->assertSame('', $donnees['pages'][0]['eleves'][1]['moyenne_annuelle']);
         $this->assertSame(1, $donnees['pages'][0]['statistiques']['notes']);
     }
@@ -441,7 +429,13 @@ class NotesEnseignantEtSequencesTest extends TestCase
         $donnees = ReleveNotes::donnees($this->classe, collect([$ligne]), AnneeScolaire::courante(), vierge: true);
 
         $this->assertSame('TPV25-0142', $donnees['pages'][0]['eleves'][0]['matricule']);
-        $this->assertSame(['', '', '', '', '', ''], $donnees['pages'][0]['eleves'][0]['evaluations']);
+        $this->assertSame(
+            [['', '', ''], ['', '', ''], ['', '', '']],
+            array_map(
+                fn (array $e) => [$e['uea'], $e['integratrice'], $e['note']],
+                $donnees['pages'][0]['eleves'][0]['evaluations'],
+            ),
+        );
         $this->assertSame('', $donnees['pages'][0]['eleves'][0]['moyenne_annuelle']);
         $this->assertNull($donnees['pages'][0]['statistiques']);
     }
@@ -481,7 +475,7 @@ class NotesEnseignantEtSequencesTest extends TestCase
         $this->eleve('TPV25-0157', 'TCHAMBA Kevin Arnaud');
         NoteModule::create([
             'inscription_id' => $a->id, 'classe_module_id' => $c10->id, 'trimestre' => 1,
-            'seq1_uea' => 52.5, 'seq1_integratrice' => 35, 'seq2_uea' => 50, 'seq2_integratrice' => 33,
+            'moyenne_uea' => 51.25, 'note_integratrice' => 34,
         ]);
 
         $reponse = $this->get("/api/notes/releve?classe_id={$this->classe->id}&vierge=1");

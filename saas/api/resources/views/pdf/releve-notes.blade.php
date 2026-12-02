@@ -58,22 +58,29 @@
             </table>
 
             <div class="bareme">
-                Chaque évaluation correspond à une séquence : moyenne des UEA sur {{ $bareme['uea'] }} +
+                Deux évaluations par trimestre : moyenne des UEA sur {{ $bareme['uea'] }} +
                 épreuve intégratrice sur {{ $bareme['integratrice'] }} = note sur 100. Moyenne annuelle =
-                moyenne des évaluations complètes renseignées.
+                moyenne des trimestres complets.
                 Seuil de réussite : {{ $bareme['seuil'] }} / 100.
             </div>
 
             <table class="grille">
                 <thead>
                     <tr>
-                        <th style="width:4%">N°</th>
-                        <th style="width:12%">Matricule</th>
-                        <th style="width:31%">Noms et prénoms</th>
-                        @foreach (range(1, 6) as $evaluation)
-                            <th class="seq" style="width:7.5%">Évaluation {{ $evaluation }}<br>/ 100</th>
+                        <th rowspan="2" style="width:4%">N°</th>
+                        <th rowspan="2" style="width:11%">Matricule</th>
+                        <th rowspan="2" style="width:26%">Noms et prénoms</th>
+                        @foreach ($trimestres as $trimestre)
+                            <th class="seq" colspan="3" style="width:17.5%">Trimestre {{ $trimestre }}</th>
                         @endforeach
-                        <th class="trim" style="width:8%">Moyenne annuelle<br>/ 100</th>
+                        <th class="trim" rowspan="2" style="width:6.5%">Moyenne annuelle<br>/ 100</th>
+                    </tr>
+                    <tr>
+                        @foreach ($trimestres as $trimestre)
+                            <th class="seq">UEA<br>/ {{ $bareme['uea'] }}</th>
+                            <th>Intég.<br>/ {{ $bareme['integratrice'] }}</th>
+                            <th class="trim">Note<br>/ 100</th>
+                        @endforeach
                     </tr>
                 </thead>
                 <tbody>
@@ -83,13 +90,15 @@
                             <td>{{ $eleve['matricule'] }}</td>
                             <td>{{ $eleve['nom'] }}</td>
                             @foreach ($eleve['evaluations'] as $evaluation)
-                                <td class="c">{{ $evaluation }}</td>
+                                <td class="c seq">{{ $evaluation['uea'] }}</td>
+                                <td class="c">{{ $evaluation['integratrice'] }}</td>
+                                <td class="c trim {{ $evaluation['sous_seuil'] ? 'rouge' : '' }}">{{ $evaluation['note'] }}</td>
                             @endforeach
                             <td class="c trim {{ $eleve['sous_seuil'] ? 'rouge' : '' }}">{{ $eleve['moyenne_annuelle'] }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="c">Aucun élève inscrit dans la classe pour cette année.</td>
+                            <td colspan="{{ 4 + 3 * count($trimestres) }}" class="c">Aucun élève inscrit dans la classe pour cette année.</td>
                         </tr>
                     @endforelse
                 </tbody>

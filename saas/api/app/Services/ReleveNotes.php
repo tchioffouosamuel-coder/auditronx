@@ -15,15 +15,17 @@ use Illuminate\Support\Str;
  * Relevé de notes annuel d'un module : la trace écrite que l'enseignant garde
  * de ses notes.
  *
- * Une page par module : N°, matricule, nom, les six notes de séquence de
- * l'année et leur moyenne annuelle. Deux versions du même document :
+ * Une page par module : N°, matricule, nom, puis pour chacun des trois
+ * trimestres ses deux évaluations et la note sur 100 qu'elles font, enfin la
+ * moyenne annuelle. Deux versions du même document :
  *
  * - **vierge** : la liste d'appel seule, cases vides, à imprimer et remplir à
  *   la main pendant l'année ;
  * - **rempli** : les notes saisies dans l'application, à signer et classer.
  *
- * Comme le bulletin, la vue ne calcule rien : les notes de séquence viennent
- * du modèle, et la moyenne est celle des évaluations complètes disponibles.
+ * Comme le bulletin, la vue ne calcule rien : chaque trimestre apporte ses
+ * deux évaluations et la note sur 100 qu'elles font, et la moyenne annuelle
+ * est celle des trimestres complets.
  */
 class ReleveNotes
 {
@@ -60,24 +62,31 @@ class ReleveNotes
             $eleves = $inscriptions->values()->map(function (Inscription $inscription, int $rang) use ($parInscription, $trimestres) {
                 $notesParTrimestre = ($parInscription[$inscription->id] ?? collect())->keyBy('trimestre');
                 $evaluations = [];
+                $notesTrimestres = [];
 
                 foreach ($trimestres as $trimestre) {
                     $note = $notesParTrimestre->get($trimestre);
-                    foreach (NoteModule::SEQUENCES as $sequence) {
-                        $evaluations[] = $note?->noteSequence($sequence);
-                    }
+                    // Les deux évaluations du trimestre, puis la note sur 100
+                    // qu'elles font : c'est la colonne que lit le conseil.
+                    $evaluations[] = [
+                        'uea' => self::format($note?->moyenne_uea),
+                        'integratrice' => self::format($note?->note_integratrice),
+                        'note' => self::format($note?->note_finale),
+                        'sous_seuil' => $note?->note_finale !== null && ! BaremeApc::estValidee($note->note_finale),
+                    ];
+                    $notesTrimestres[] = $note?->note_finale;
                 }
 
-                $evaluationsCompletes = collect($evaluations)->filter(fn ($note) => $note !== null);
-                $moyenneAnnuelle = $evaluationsCompletes->isEmpty()
+                $trimestresNotes = collect($notesTrimestres)->filter(fn ($note) => $note !== null);
+                $moyenneAnnuelle = $trimestresNotes->isEmpty()
                     ? null
-                    : BaremeApc::arrondir($evaluationsCompletes->avg());
+                    : BaremeApc::arrondir($trimestresNotes->avg());
 
                 return [
                     'numero' => $rang + 1,
                     'matricule' => $inscription->eleve?->matricule,
                     'nom' => $inscription->eleve?->nom_complet,
-                    'evaluations' => array_map(fn ($note) => self::format($note), $evaluations),
+                    'evaluations' => $evaluations,
                     'moyenne_annuelle' => self::format($moyenneAnnuelle),
                     'moyenne_annuelle_brute' => $moyenneAnnuelle,
                     'sous_seuil' => $moyenneAnnuelle !== null && ! BaremeApc::estValidee($moyenneAnnuelle),
@@ -118,6 +127,7 @@ class ReleveNotes
             ],
             'annee' => AnneeScolaire::affichage($anneeScolaire),
             'effectif' => $inscriptions->count(),
+            'trimestres' => $trimestres,
             'bareme' => [
                 'uea' => $repartition['uea'],
                 'integratrice' => $repartition['integratrice'],

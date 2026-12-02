@@ -12,7 +12,7 @@ export function messageErreur(error, defaut) {
   return erreurs ? Object.values(erreurs).flat().join(' ') : (error.response?.data?.message ?? defaut)
 }
 
-export const CHAMPS_SEQUENCES = ['seq1_uea', 'seq1_integratrice', 'seq2_uea', 'seq2_integratrice']
+export const CHAMPS_EVALUATIONS = ['moyenne_uea', 'note_integratrice']
 
 export const vide = (valeur) => valeur === null || valeur === undefined || valeur === ''
 
@@ -33,40 +33,23 @@ export function erreurNote(valeur, max) {
 /** Arrondi au dixième, comme BaremeApc::arrondir. */
 const arrondir = (note) => Math.round(note * 10) / 10
 
-/** Note sur 100 d'une séquence : ses deux volets, ou rien tant qu'il en manque un. */
-export function noteSequence(uea, integratrice, bareme) {
+/**
+ * Note sur 100 du trimestre : la somme de ses deux évaluations, ou rien tant
+ * qu'il en manque une. Une épreuve intégratrice absente ne vaut pas zéro —
+ * elle n'a pas encore eu lieu.
+ */
+export function noteTrimestre(ligne, bareme) {
+  const { moyenne_uea: uea, note_integratrice: integratrice } = ligne
   if (vide(uea) || vide(integratrice)) return null
-  if (bareme && (erreurNote(uea, bareme.uea) || erreurNote(integratrice, bareme.integratrice))) return null
+  if (bareme && erreursLigne(ligne, bareme).length) return null
   return arrondir(Number(uea) + Number(integratrice))
 }
 
-/**
- * Note trimestrielle d'une ligne, telle que le serveur la calculera : la
- * moyenne de chaque volet sur les deux séquences, puis leur somme. Une
- * séquence manquante laisse le trimestre incomplet — elle ne vaut pas zéro.
- * Une ligne saisie par parts, sans séquences, garde ses parts.
- */
-export function noteTrimestre(ligne, bareme) {
-  if (aDesSequences(ligne)) {
-    if (CHAMPS_SEQUENCES.some((champ) => vide(ligne[champ]))) return null
-    if (bareme && erreursLigne(ligne, bareme).length) return null
-    const uea = Math.round(((Number(ligne.seq1_uea) + Number(ligne.seq2_uea)) / 2) * 100) / 100
-    const integratrice =
-      Math.round(((Number(ligne.seq1_integratrice) + Number(ligne.seq2_integratrice)) / 2) * 100) / 100
-    return arrondir(uea + integratrice)
-  }
-  return noteSequence(ligne.moyenne_uea, ligne.note_integratrice)
-}
-
-/** Champs de séquence incohérents d'une ligne (hors barème). */
+/** Champs hors barème d'une ligne. */
 export function erreursLigne(ligne, bareme) {
-  return CHAMPS_SEQUENCES.filter((champ) =>
-    erreurNote(ligne[champ], champ.endsWith('_uea') ? bareme.uea : bareme.integratrice),
+  return CHAMPS_EVALUATIONS.filter((champ) =>
+    erreurNote(ligne[champ], champ === 'moyenne_uea' ? bareme.uea : bareme.integratrice),
   )
-}
-
-export function aDesSequences(ligne) {
-  return ligne.par_sequences || CHAMPS_SEQUENCES.some((champ) => !vide(ligne[champ]))
 }
 
 /** Paramètres du relevé PDF, vierge ou rempli. */

@@ -7,9 +7,10 @@ import '../../theme.dart';
 
 /// Grille de saisie d'un module pour un trimestre, en version téléphone.
 ///
-/// Un élève par carte plutôt qu'un tableau : deux séquences de deux volets
-/// ne tiennent pas en colonnes sur la largeur d'un écran. La note de chaque
-/// séquence et la note trimestrielle se recalculent pendant la frappe.
+/// Un élève par carte plutôt qu'un tableau : les colonnes d'une grille ne
+/// tiennent pas sur la largeur d'un écran. Les deux évaluations du trimestre
+/// — UEA et épreuve intégratrice — font la note sur 100, recalculée pendant
+/// la frappe.
 ///
 /// Partagée par l'enseignant et par la direction ([NotesApi]) ; l'API refuse
 /// à un enseignant un module qui ne lui est pas attribué.
@@ -77,7 +78,7 @@ class _SaisieNotesScreenState extends State<SaisieNotesScreen> {
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
     for (final ligne in lignes) {
-      for (final champ in CalculNotes.champsSequences) {
+      for (final champ in CalculNotes.champsEvaluations) {
         final controleur = _champs.putIfAbsent(
           '${ligne['inscription_id']}:$champ',
           TextEditingController.new,
@@ -103,24 +104,11 @@ class _SaisieNotesScreenState extends State<SaisieNotesScreen> {
     });
   }
 
-  /// Une ligne saisie par parts et non touchée repart par parts : l'envoyer
-  /// par séquences — vides — la ferait effacer.
-  Map<String, dynamic> _corps(Map<String, dynamic> ligne) {
-    final parParts =
-        !CalculNotes.aDesSequences(ligne) &&
-        (ligne['moyenne_uea'] != null || ligne['note_integratrice'] != null);
-    if (parParts) {
-      return {
-        'inscription_id': ligne['inscription_id'],
-        'moyenne_uea': ligne['moyenne_uea'],
-        'note_integratrice': ligne['note_integratrice'],
-      };
-    }
-    return {
-      'inscription_id': ligne['inscription_id'],
-      for (final champ in CalculNotes.champsSequences) champ: ligne[champ],
-    };
-  }
+  /// Ce qu'envoie chaque ligne : ses deux évaluations du trimestre.
+  Map<String, dynamic> _corps(Map<String, dynamic> ligne) => {
+    'inscription_id': ligne['inscription_id'],
+    for (final champ in CalculNotes.champsEvaluations) champ: ligne[champ],
+  };
 
   Future<void> _enregistrer() async {
     FocusScope.of(context).unfocus();
@@ -288,8 +276,8 @@ class _SaisieNotesScreenState extends State<SaisieNotesScreen> {
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
                   children: [
                     Text(
-                      'Chaque séquence : UEA / ${bareme?['uea']} + intégratrice / ${bareme?['integratrice']}. '
-                      'Note trimestrielle = moyenne des deux séquences. Seuil ${CalculNotes.format(bareme?['seuil_reussite'] as num?)} / 100.',
+                      'Deux évaluations par trimestre : UEA / ${bareme?['uea']} + intégratrice / ${bareme?['integratrice']} '
+                      '= note sur 100. Seuil ${CalculNotes.format(bareme?['seuil_reussite'] as num?)} / 100.',
                       style: const TextStyle(
                         fontSize: 12,
                         color: AuditronColors.ink500,
@@ -339,8 +327,6 @@ class _CarteEleve extends StatelessWidget {
     final seuil = (bareme['seuil_reussite'] as num?) ?? 70;
     final trimestre = CalculNotes.noteTrimestre(ligne);
     final verrouillee = ligne['verrouillee'] == true;
-    final parParts =
-        !CalculNotes.aDesSequences(ligne) && ligne['moyenne_uea'] != null;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -363,7 +349,6 @@ class _CarteEleve extends StatelessWidget {
                         [
                           '${ligne['matricule'] ?? ''}',
                           if (verrouillee) 'verrouillée',
-                          if (parParts) 'saisie par parts',
                         ].join(' · '),
                         style: const TextStyle(
                           fontSize: 12,
@@ -374,7 +359,7 @@ class _CarteEleve extends StatelessWidget {
                   ),
                 ),
                 _Pastille(
-                  libelle: 'Trim.',
+                  libelle: '/100',
                   note: trimestre,
                   rouge: trimestre != null && trimestre < seuil,
                   fort: true,
@@ -382,57 +367,32 @@ class _CarteEleve extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            for (final s in [1, 2])
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 52,
-                      child: Text(
-                        'Séq. $s',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AuditronColors.ink700,
-                        ),
-                      ),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _ChampNote(
+                      controleur: controleur('moyenne_uea'),
+                      libelle: 'UEA /${bareme['uea'] ?? 60}',
+                      maximum: (bareme['uea'] as num?) ?? 60,
+                      actif: !verrouillee,
+                      onChanged: (t) => onChanged('moyenne_uea', t),
                     ),
-                    Expanded(
-                      child: _ChampNote(
-                        controleur: controleur('seq${s}_uea'),
-                        libelle: 'UEA /${bareme['uea'] ?? 60}',
-                        maximum: (bareme['uea'] as num?) ?? 60,
-                        actif: !verrouillee,
-                        onChanged: (t) => onChanged('seq${s}_uea', t),
-                      ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ChampNote(
+                      controleur: controleur('note_integratrice'),
+                      libelle: 'Intég. /${bareme['integratrice'] ?? 40}',
+                      maximum: (bareme['integratrice'] as num?) ?? 40,
+                      actif: !verrouillee,
+                      onChanged: (t) => onChanged('note_integratrice', t),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _ChampNote(
-                        controleur: controleur('seq${s}_integratrice'),
-                        libelle: 'Intég. /${bareme['integratrice'] ?? 40}',
-                        maximum: (bareme['integratrice'] as num?) ?? 40,
-                        actif: !verrouillee,
-                        onChanged: (t) => onChanged('seq${s}_integratrice', t),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Builder(
-                      builder: (context) {
-                        final note = CalculNotes.noteSequence(
-                          ligne['seq${s}_uea'] as num?,
-                          ligne['seq${s}_integratrice'] as num?,
-                        );
-                        return _Pastille(
-                          libelle: '/100',
-                          note: note,
-                          rouge: note != null && note < seuil,
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
           ],
         ),
       ),

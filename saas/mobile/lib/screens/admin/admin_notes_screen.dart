@@ -9,7 +9,8 @@ import '../notes/saisie_notes_screen.dart';
 
 /// Saisie des notes (§bulletins APC) côté direction — équivalent mobile de
 /// `NotesPage.jsx` : l'avancement d'une classe au trimestre, puis la grille
-/// d'un module (séquences), et les relevés vierges ou remplis.
+/// d'un module (les deux évaluations du trimestre), et les relevés vierges
+/// ou remplis.
 class AdminNotesScreen extends StatefulWidget {
   const AdminNotesScreen({super.key});
 

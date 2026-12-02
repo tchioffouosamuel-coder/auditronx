@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import api from '../../lib/api'
-import {
-  aDesSequences,
-  CHAMPS_SEQUENCES,
-  erreurNote,
-  erreursLigne,
-  messageErreur,
-  noteSequence,
-  noteTrimestre,
-  telechargerReleve,
-  vide,
-} from '../../lib/notes'
+import { erreurNote, erreursLigne, messageErreur, noteTrimestre, telechargerReleve } from '../../lib/notes'
 import { notify } from '../../lib/swal'
 import LoadingState from '../LoadingState'
 
@@ -22,9 +12,9 @@ function mention(note, bornes) {
 }
 
 /**
- * Grille de saisie d'un module pour un trimestre : un élève par ligne, deux
- * séquences de deux volets (UEA, épreuve intégratrice), la note de chaque
- * séquence et la note trimestrielle calculées pendant la frappe.
+ * Grille de saisie d'un module pour un trimestre : un élève par ligne, les
+ * deux évaluations du trimestre (moyenne des UEA, épreuve intégratrice) et la
+ * note sur 100 calculée pendant la frappe.
  *
  * Partagée par l'écran de l'administration (/notes) et celui de l'enseignant
  * (/enseignant/notes) : l'API applique le périmètre, l'écran est le même.
@@ -74,17 +64,8 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
     setModifie(true)
   }
 
-  /**
-   * Ce qu'envoie chaque ligne. Une ligne saisie par parts et non touchée
-   * repart par parts : l'envoyer par séquences — vides — la ferait effacer.
-   */
+  /** Ce qu'envoie chaque ligne : ses deux évaluations du trimestre. */
   function corps(ligne) {
-    if (aDesSequences(ligne) || (vide(ligne.moyenne_uea) && vide(ligne.note_integratrice))) {
-      return Object.fromEntries([
-        ['inscription_id', ligne.inscription_id],
-        ...CHAMPS_SEQUENCES.map((champ) => [champ, vide(ligne[champ]) ? null : Number(ligne[champ])]),
-      ])
-    }
     return {
       inscription_id: ligne.inscription_id,
       moyenne_uea: ligne.moyenne_uea,
@@ -184,7 +165,7 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
             {module.code} · {module.intitule}
           </h2>
           <p className="text-sm text-ink-500">
-            Trimestre {grille.trimestre} · {grille.annee_scolaire} · chaque séquence : UEA / {bareme.uea} +
+            Trimestre {grille.trimestre} · {grille.annee_scolaire} · deux évaluations : UEA / {bareme.uea} +
             intégratrice / {bareme.integratrice} · seuil {bareme.seuil_reussite} / 100
           </p>
         </div>
@@ -214,7 +195,7 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
       )}
 
       <div className="card overflow-x-auto p-0">
-        <table className="w-full min-w-[58rem] text-sm">
+        <table className="w-full min-w-[44rem] text-sm">
           <thead className="bg-ink-50 text-xs uppercase tracking-wide text-ink-500">
             <tr>
               <th rowSpan={2} className="px-3 py-2 text-left">
@@ -223,54 +204,38 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
               <th rowSpan={2} className="px-3 py-2 text-left">
                 Nom
               </th>
-              <th colSpan={3} className="border-l border-ink-100 px-2 py-1 text-center">
-                Séquence 1
-              </th>
-              <th colSpan={3} className="border-l border-ink-100 px-2 py-1 text-center">
-                Séquence 2
+              <th colSpan={2} className="border-l border-ink-100 px-2 py-1 text-center">
+                Évaluations du trimestre
               </th>
               <th rowSpan={2} className="border-l border-ink-100 bg-gold-100 px-2 py-2 text-center">
-                Note trim. / 100
+                Note / 100
               </th>
               <th rowSpan={2} className="px-3 py-2 text-left">
                 Mention
               </th>
             </tr>
             <tr>
-              {[1, 2].map((s) => (
-                <SousEntetes key={s} bareme={bareme} />
-              ))}
+              <th className="border-l border-ink-100 px-2 py-1 text-center font-medium normal-case">
+                UEA / {bareme.uea}
+              </th>
+              <th className="px-2 py-1 text-center font-medium normal-case">Intég. / {bareme.integratrice}</th>
             </tr>
           </thead>
           <tbody>
             {lignes.map((ligne) => {
               const note = noteTrimestre(ligne, bareme)
               const sousSeuil = note !== null && note < bareme.seuil_reussite
-              const parParts = !aDesSequences(ligne) && !vide(ligne.moyenne_uea)
 
               return (
                 <tr key={ligne.inscription_id} className="border-t border-ink-100">
                   <td className="px-3 py-2 whitespace-nowrap">{ligne.matricule}</td>
-                  <td className="px-3 py-2">
-                    {ligne.nom_complet}
-                    {parParts && (
-                      <span
-                        className="ml-2 rounded bg-ink-100 px-1.5 py-0.5 text-xs text-ink-600"
-                        title={`Saisie sans séquences : UEA ${ligne.moyenne_uea} + intégratrice ${ligne.note_integratrice ?? '—'}. Saisir les séquences la remplace.`}
-                      >
-                        saisie par parts
-                      </span>
-                    )}
+                  <td className="px-3 py-2">{ligne.nom_complet}</td>
+                  <td className="border-l border-ink-100 px-1 py-2 text-center">
+                    {champNote(ligne, 'moyenne_uea', bareme.uea)}
                   </td>
-                  {[1, 2].map((s) => (
-                    <SequenceCellules
-                      key={s}
-                      note={noteSequence(ligne[`seq${s}_uea`], ligne[`seq${s}_integratrice`], bareme)}
-                      uea={champNote(ligne, `seq${s}_uea`, bareme.uea)}
-                      integratrice={champNote(ligne, `seq${s}_integratrice`, bareme.integratrice)}
-                      seuil={bareme.seuil_reussite}
-                    />
-                  ))}
+                  <td className="px-1 py-2 text-center">
+                    {champNote(ligne, 'note_integratrice', bareme.integratrice)}
+                  </td>
                   <td
                     className={`border-l border-ink-100 bg-gold-100/60 px-2 py-2 text-center font-semibold ${sousSeuil ? 'text-red-700' : ''}`}
                   >
@@ -288,28 +253,6 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
           </tbody>
         </table>
       </div>
-    </>
-  )
-}
-
-function SousEntetes({ bareme }) {
-  return (
-    <>
-      <th className="border-l border-ink-100 px-2 py-1 text-center font-medium normal-case">UEA / {bareme.uea}</th>
-      <th className="px-2 py-1 text-center font-medium normal-case">Intég. / {bareme.integratrice}</th>
-      <th className="px-2 py-1 text-center font-medium normal-case">/ 100</th>
-    </>
-  )
-}
-
-function SequenceCellules({ uea, integratrice, note, seuil }) {
-  return (
-    <>
-      <td className="border-l border-ink-100 px-1 py-2 text-center">{uea}</td>
-      <td className="px-1 py-2 text-center">{integratrice}</td>
-      <td className={`px-2 py-2 text-center font-medium ${note !== null && note < seuil ? 'text-red-700' : 'text-ink-700'}`}>
-        {note ?? '—'}
-      </td>
     </>
   )
 }

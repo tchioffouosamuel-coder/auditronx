@@ -51,22 +51,29 @@
             </table>
 
             <div class="bareme">
-                Chaque évaluation correspond à une séquence : moyenne des UEA sur <?php echo e($bareme['uea']); ?> +
+                Deux évaluations par trimestre : moyenne des UEA sur <?php echo e($bareme['uea']); ?> +
                 épreuve intégratrice sur <?php echo e($bareme['integratrice']); ?> = note sur 100. Moyenne annuelle =
-                moyenne des évaluations complètes renseignées.
+                moyenne des trimestres complets.
                 Seuil de réussite : <?php echo e($bareme['seuil']); ?> / 100.
             </div>
 
             <table class="grille">
                 <thead>
                     <tr>
-                        <th style="width:4%">N°</th>
-                        <th style="width:12%">Matricule</th>
-                        <th style="width:31%">Noms et prénoms</th>
-                        <?php $__currentLoopData = range(1, 6); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $evaluation): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                            <th class="seq" style="width:7.5%">Évaluation <?php echo e($evaluation); ?><br>/ 100</th>
+                        <th rowspan="2" style="width:4%">N°</th>
+                        <th rowspan="2" style="width:11%">Matricule</th>
+                        <th rowspan="2" style="width:26%">Noms et prénoms</th>
+                        <?php $__currentLoopData = $trimestres; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $trimestre): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                            <th class="seq" colspan="3" style="width:17.5%">Trimestre <?php echo e($trimestre); ?></th>
                         <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                        <th class="trim" style="width:8%">Moyenne annuelle<br>/ 100</th>
+                        <th class="trim" rowspan="2" style="width:6.5%">Moyenne annuelle<br>/ 100</th>
+                    </tr>
+                    <tr>
+                        <?php $__currentLoopData = $trimestres; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $trimestre): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                            <th class="seq">UEA<br>/ <?php echo e($bareme['uea']); ?></th>
+                            <th>Intég.<br>/ <?php echo e($bareme['integratrice']); ?></th>
+                            <th class="trim">Note<br>/ 100</th>
+                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -76,13 +83,15 @@
                             <td><?php echo e($eleve['matricule']); ?></td>
                             <td><?php echo e($eleve['nom']); ?></td>
                             <?php $__currentLoopData = $eleve['evaluations']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $evaluation): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                <td class="c"><?php echo e($evaluation); ?></td>
+                                <td class="c seq"><?php echo e($evaluation['uea']); ?></td>
+                                <td class="c"><?php echo e($evaluation['integratrice']); ?></td>
+                                <td class="c trim <?php echo e($evaluation['sous_seuil'] ? 'rouge' : ''); ?>"><?php echo e($evaluation['note']); ?></td>
                             <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                             <td class="c trim <?php echo e($eleve['sous_seuil'] ? 'rouge' : ''); ?>"><?php echo e($eleve['moyenne_annuelle']); ?></td>
                         </tr>
                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
                         <tr>
-                            <td colspan="10" class="c">Aucun élève inscrit dans la classe pour cette année.</td>
+                            <td colspan="<?php echo e(4 + 3 * count($trimestres)); ?>" class="c">Aucun élève inscrit dans la classe pour cette année.</td>
                         </tr>
                     <?php endif; ?>
                 </tbody>

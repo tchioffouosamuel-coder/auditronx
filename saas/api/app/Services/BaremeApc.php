@@ -286,26 +286,6 @@ class BaremeApc
     }
 
     /**
-     * Une part du trimestre (UEA ou épreuve intégratrice) à partir des
-     * séquences : leur moyenne, si **toutes** sont saisies.
-     *
-     * Une séquence manquante ne vaut pas zéro : la seconde n'a peut-être pas
-     * encore eu lieu. Le trimestre reste alors incomplet, comme une épreuve
-     * intégratrice absente. Deux décimales sont gardées (52,5 et 53 donnent
-     * 52,75) : arrondir ici au dixième déplacerait la note finale.
-     *
-     * @param  array<int, float|int|null>  $sequences
-     */
-    public static function partTrimestrielle(array $sequences): ?float
-    {
-        if ($sequences === [] || in_array(null, $sequences, true)) {
-            return null;
-        }
-
-        return round(array_sum(array_map('floatval', $sequences)) / count($sequences), 2);
-    }
-
-    /**
      * Note finale annuelle d'un module : moyenne des trimestres **où il est
      * programmé**. Les trimestres sans note sortent du dénominateur — c'est le
      * tiret du bulletin, pas un zéro.

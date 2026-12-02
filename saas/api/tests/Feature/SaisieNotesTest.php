@@ -433,23 +433,42 @@ class SaisieNotesTest extends TestCase
         $this->assertSame(['C10', 'C12'], $onglets);
 
         $feuilles = Excel::toArray(new \App\Imports\FeuillesBrutesImport, $fichier);
-        $this->assertSame(
-            ['matricule', 'nom', 's1_uea_60', 's1_integratrice_40', 's2_uea_60', 's2_integratrice_40'],
-            $feuilles[0][0]
-        );
+        $this->assertSame(['matricule', 'nom', 'uea_60', 'integratrice_40'], $feuilles[0][0]);
         $this->assertSame('TPV25-0142', $feuilles[0][1][0]);
         $this->assertSame('NGONO', $feuilles[0][1][1]);
     }
 
+    /**
+     * Un classeur à l'ancien format par séquences est refusé onglet par
+     * onglet : ses colonnes 3 et 4 sont la première séquence, et les lire
+     * comme les deux évaluations du trimestre écrirait des notes fausses
+     * sans rien signaler.
+     */
+    public function test_un_classeur_a_lancien_format_par_sequences_est_refuse(): void
+    {
+        $this->actingAsBackoffice();
+        $this->module('C10', 10);
+        $this->eleve('TPV25-0142', 'NGONO');
+
+        $resultat = $this->importeClasseur(
+            ['C10' => [['TPV25-0142', 'NGONO', 52, 35, 50, 33]]],
+            entetes: ['matricule', 'nom', 's1_uea_60', 's1_integratrice_40', 's2_uea_60', 's2_integratrice_40'],
+        );
+
+        $this->assertSame(0, $resultat['lues']);
+        $this->assertStringContainsString('ancien format par séquences', $resultat['erreurs'][0]['erreur']);
+        $this->assertSame(0, NoteModule::count());
+    }
+
     /** @param array<string, array<int, array<int, mixed>>> $parOnglet */
-    private function importeClasseur(array $parOnglet, array $extra = []): array
+    private function importeClasseur(array $parOnglet, array $extra = [], ?array $entetes = null): array
     {
         $feuilles = [];
         foreach ($parOnglet as $code => $lignes) {
             $feuilles[] = new \App\Exports\NotesModuleSheetExport(
                 $code,
                 $lignes,
-                ['matricule', 'nom', 'uea_60', 'integratrice_40'],
+                $entetes ?? ['matricule', 'nom', 'uea_60', 'integratrice_40'],
             );
         }
 
@@ -592,7 +611,7 @@ class SaisieNotesTest extends TestCase
     /**
      * Un enseignant à qui le module n'est pas attribué ne le lit ni ne le
      * saisit. Le cas de l'enseignant attribué est dans
-     * NotesEnseignantEtSequencesTest.
+     * NotesEnseignantEtReleveTest.
      */
     public function test_un_enseignant_ne_lit_ni_ne_saisit_un_module_qui_ne_lui_est_pas_attribue(): void
     {

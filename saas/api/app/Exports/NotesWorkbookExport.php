@@ -55,11 +55,10 @@ class NotesWorkbookExport implements Export, WithMultipleSheets
 
     /**
      * Les barèmes sont écrits dans l'en-tête des colonnes de notes
-     * (« s1_uea_60 ») : un classeur rempli six mois plus tard, alors que la
+     * (« uea_60 ») : un classeur rempli six mois plus tard, alors que la
      * répartition a changé, doit dire sur quoi il a été rempli.
      *
-     * Deux séquences, deux volets chacune — c'est le préfixe `s1` de la
-     * troisième colonne qui fait reconnaître ce format à l'import.
+     * Deux colonnes de notes, les deux évaluations du trimestre.
      *
      * @return array<int, string>
      */
@@ -68,15 +67,13 @@ class NotesWorkbookExport implements Export, WithMultipleSheets
         return [
             'matricule',
             'nom',
-            's1_uea_'.$this->baremeUea,
-            's1_integratrice_'.$this->baremeIntegratrice,
-            's2_uea_'.$this->baremeUea,
-            's2_integratrice_'.$this->baremeIntegratrice,
+            'uea_'.$this->baremeUea,
+            'integratrice_'.$this->baremeIntegratrice,
         ];
     }
 }
 
-/** Un onglet : les élèves d'une classe et leurs notes de séquences pour un module. */
+/** Un onglet : les élèves d'une classe et leurs deux notes du trimestre pour un module. */
 class NotesModuleSheetExport implements Export, FromArray, WithHeadings, WithTitle
 {
     /**

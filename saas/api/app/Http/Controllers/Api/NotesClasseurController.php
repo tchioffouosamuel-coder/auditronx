@@ -63,10 +63,8 @@ class NotesClasseurController extends Controller
                 'lignes' => $inscriptions->map(fn (Inscription $inscription) => [
                     $inscription->eleve?->matricule,
                     $inscription->eleve?->nom_complet,
-                    $parInscription->get($inscription->id)?->seq1_uea,
-                    $parInscription->get($inscription->id)?->seq1_integratrice,
-                    $parInscription->get($inscription->id)?->seq2_uea,
-                    $parInscription->get($inscription->id)?->seq2_integratrice,
+                    $parInscription->get($inscription->id)?->moyenne_uea,
+                    $parInscription->get($inscription->id)?->note_integratrice,
                 ])->all(),
             ];
         })->all();
@@ -89,10 +87,12 @@ class NotesClasseurController extends Controller
      *
      * `apercu=1` lit sans rien écrire.
      *
-     * Deux formats, reconnus à l'en-tête de chaque onglet : le classeur par
-     * séquences (`s1_uea_60`, `s1_integratrice_40`, `s2_…`), que produit
-     * l'export, et l'ancien classeur à deux colonnes (`uea_60`,
-     * `integratrice_40`), qui écrit directement les parts du trimestre.
+     * Deux colonnes de notes par onglet : `uea_60` et `integratrice_40`, les
+     * deux évaluations du trimestre. Un classeur à l'ancien format par
+     * séquences (`s1_uea_60`, `s2_…`) est **refusé onglet par onglet** plutôt
+     * que lu de travers : ses colonnes 3 et 4 sont la première séquence, pas
+     * les notes du trimestre, et les importer silencieusement écrirait des
+     * notes fausses.
      */
     public function import(Request $request): JsonResponse
     {
@@ -144,7 +144,18 @@ class NotesClasseurController extends Controller
                 continue;
             }
 
-            $parSequences = $this->ongletParSequences($lignes);
+            if ($this->ongletParSequences($lignes)) {
+                $erreurs[] = [
+                    'feuille' => $nomOnglet,
+                    'ligne' => 1,
+                    'erreur' => 'classeur à l’ancien format par séquences (colonne « s1_… ») : '
+                        .'téléchargez le classeur à jour, qui attend les deux notes du trimestre '
+                        .'(uea_'.$repartition['uea'].', integratrice_'.$repartition['integratrice'].') : onglet ignoré',
+                    'valeurs' => [],
+                ];
+
+                continue;
+            }
 
             foreach ($lignes as $numero => $cellules) {
                 $numeroLigne = $numero + 1;
@@ -163,53 +174,6 @@ class NotesClasseurController extends Controller
                         'ligne' => $numeroLigne,
                         'erreur' => "aucun élève de matricule « {$cellules[0]} » inscrit en {$classe->code} pour {$annee}",
                         'valeurs' => ['nom' => $cellules[1] ?? null],
-                    ];
-
-                    continue;
-                }
-
-                if ($parSequences) {
-                    $maxima = [$repartition['uea'], $repartition['integratrice'], $repartition['uea'], $repartition['integratrice']];
-                    $sequences = [];
-                    foreach (NoteModule::CHAMPS_SEQUENCES as $rang => $champ) {
-                        $sequences[$champ] = $this->note($cellules[2 + $rang] ?? null, $maxima[$rang]);
-                    }
-
-                    if (in_array(false, $sequences, true)) {
-                        $erreurs[] = [
-                            'feuille' => $nomOnglet,
-                            'ligne' => $numeroLigne,
-                            'erreur' => 'note hors barème ou illisible (attendu : 0 à '.$repartition['uea']
-                                .' pour les UEA, 0 à '.$repartition['integratrice'].' pour l\'épreuve intégratrice, à chaque séquence)',
-                            'valeurs' => array_slice($cellules, 2, 4),
-                        ];
-
-                        continue;
-                    }
-
-                    if (isset($verrouillees[$ligneMaquette->id.':'.$inscription->id])) {
-                        $erreurs[] = [
-                            'feuille' => $nomOnglet,
-                            'ligne' => $numeroLigne,
-                            'erreur' => 'note verrouillée par un bulletin validé : ligne ignorée',
-                            'valeurs' => ['matricule' => $cellules[0] ?? null],
-                        ];
-
-                        continue;
-                    }
-
-                    if (array_filter($sequences, fn ($note) => $note !== null) === []) {
-                        $ignorees++;
-
-                        continue;
-                    }
-
-                    $aEcrire[] = [
-                        'inscription_id' => $inscription->id,
-                        'classe_module_id' => $ligneMaquette->id,
-                        ...$sequences,
-                        'moyenne_uea' => null,
-                        'note_integratrice' => null,
                     ];
 
                     continue;
@@ -250,9 +214,6 @@ class NotesClasseurController extends Controller
                 $aEcrire[] = [
                     'inscription_id' => $inscription->id,
                     'classe_module_id' => $ligneMaquette->id,
-                    // Ancien format : les parts du trimestre directement, et
-                    // les séquences effacées pour qu'elles ne les recouvrent pas.
-                    ...array_fill_keys(NoteModule::CHAMPS_SEQUENCES, null),
                     'moyenne_uea' => $uea,
                     'note_integratrice' => $integratrice,
                 ];
@@ -324,9 +285,10 @@ class NotesClasseurController extends Controller
     }
 
     /**
-     * L'onglet est-il au format par séquences ? Lu sur sa ligne d'en-tête
-     * (celle dont la première case vaut « matricule ») : la troisième colonne
-     * y commence par `s1`. Sans en-tête, l'ancien format s'applique.
+     * L'onglet vient-il d'un classeur par séquences, désormais refusé ? Lu sur
+     * sa ligne d'en-tête (celle dont la première case vaut « matricule ») : la
+     * troisième colonne y commence par `s1`. Sans en-tête, l'onglet est lu au
+     * format courant.
      *
      * @param  array<int, array<int, mixed>>  $lignes
      */

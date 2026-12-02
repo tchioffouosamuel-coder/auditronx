@@ -14,8 +14,8 @@ import api from '../lib/api'
  * « Attribution des modules » de l'administration) ; c'est l'API qui fait le
  * tri, l'écran n'a rien à cacher.
  *
- * Pleine largeur, hors du cadre mobile du portail : une grille de deux
- * séquences ne tient pas sur la largeur d'un téléphone.
+ * Pleine largeur, hors du cadre mobile du portail : la grille et ses
+ * colonnes de notes ne tiennent pas sur la largeur d'un téléphone.
  */
 export default function EnseignantNotesPage() {
   const navigate = useNavigate()

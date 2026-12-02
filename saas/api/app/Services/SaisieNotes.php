@@ -55,8 +55,9 @@ class SaisieNotes
     }
 
     /**
-     * La grille d'un module : un élève par ligne, les notes déjà saisies en
-     * regard.
+     * La grille d'un module : un élève par ligne, ses **deux évaluations** du
+     * trimestre — moyenne des UEA et épreuve intégratrice — et la note sur 100
+     * qu'elles font.
      *
      * Les élèves sans note apparaissent avec des cases vides plutôt que d'être
      * absents de la liste — c'est une grille à remplir, pas un relevé de ce
@@ -91,7 +92,6 @@ class SaisieNotes
                 'mentions' => BaremeApc::mentions(),
                 'appreciations' => BaremeApc::APPRECIATIONS,
                 'appreciation_non_acquise' => BaremeApc::APPRECIATION_NON_ACQUISE,
-                'sequences' => NoteModule::SEQUENCES,
             ],
             'eleves' => $inscriptions->map(function (Inscription $inscription) use ($notes) {
                 $note = $notes->get($inscription->id);
@@ -100,16 +100,6 @@ class SaisieNotes
                     'inscription_id' => $inscription->id,
                     'matricule' => $inscription->eleve?->matricule,
                     'nom_complet' => $inscription->eleve?->nom_complet,
-                    'seq1_uea' => $note?->seq1_uea,
-                    'seq1_integratrice' => $note?->seq1_integratrice,
-                    'seq1_note' => $note?->noteSequence(1),
-                    'seq2_uea' => $note?->seq2_uea,
-                    'seq2_integratrice' => $note?->seq2_integratrice,
-                    'seq2_note' => $note?->noteSequence(2),
-                    // Une note saisie sans séquences (avant leur arrivée, ou
-                    // par l'ancien classeur) : l'écran montre alors les parts
-                    // du trimestre, faute de séquences à montrer.
-                    'par_sequences' => (bool) $note?->aDesSequences(),
                     'moyenne_uea' => $note?->moyenne_uea,
                     'note_integratrice' => $note?->note_integratrice,
                     'note_finale' => $note?->note_finale,

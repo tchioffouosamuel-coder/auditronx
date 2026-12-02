@@ -93,42 +93,18 @@ class NotesContexte {
 /// Calculs d'affichage, mêmes règles que `BaremeApc` côté serveur. Le
 /// chiffre qui fait foi reste celui que l'API renvoie après enregistrement.
 class CalculNotes {
-  static const champsSequences = [
-    'seq1_uea',
-    'seq1_integratrice',
-    'seq2_uea',
-    'seq2_integratrice',
-  ];
+  /// Les deux évaluations d'un trimestre : les cases saisies de la grille.
+  static const champsEvaluations = ['moyenne_uea', 'note_integratrice'];
 
   static double _arrondir(double note) => (note * 10).roundToDouble() / 10;
 
-  /// Note sur 100 d'une séquence, ou `null` tant qu'un volet manque.
-  static double? noteSequence(num? uea, num? integratrice) {
+  /// Note sur 100 du trimestre : la somme de ses deux évaluations, ou `null`
+  /// tant qu'il en manque une — une épreuve absente ne vaut pas zéro.
+  static double? noteTrimestre(Map<String, dynamic> ligne) {
+    final uea = ligne['moyenne_uea'] as num?;
+    final integratrice = ligne['note_integratrice'] as num?;
     if (uea == null || integratrice == null) return null;
     return _arrondir(uea.toDouble() + integratrice.toDouble());
-  }
-
-  static bool aDesSequences(Map<String, dynamic> ligne) =>
-      ligne['par_sequences'] == true ||
-      champsSequences.any((champ) => ligne[champ] != null);
-
-  /// Note trimestrielle : moyenne de chaque volet sur les deux séquences,
-  /// puis leur somme. Une séquence manquante laisse le trimestre incomplet.
-  static double? noteTrimestre(Map<String, dynamic> ligne) {
-    if (!aDesSequences(ligne)) {
-      return noteSequence(
-        ligne['moyenne_uea'] as num?,
-        ligne['note_integratrice'] as num?,
-      );
-    }
-    if (champsSequences.any((champ) => ligne[champ] == null)) return null;
-    double moyenne(String a, String b) =>
-        (((ligne[a] as num) + (ligne[b] as num)) / 2 * 100).roundToDouble() /
-        100;
-    return _arrondir(
-      moyenne('seq1_uea', 'seq2_uea') +
-          moyenne('seq1_integratrice', 'seq2_integratrice'),
-    );
   }
 
   /// « 87 », « 86,5 » : la virgule décimale du bulletin, sans zéro inutile.

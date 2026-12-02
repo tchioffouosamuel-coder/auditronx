@@ -11,8 +11,8 @@ import { notify } from '../lib/swal'
  *
  * **Un module à la fois.** Une classe de 40 élèves × 12 modules ne se saisit
  * pas d'un bloc : l'écran s'ouvre sur l'avancement — ce qu'il reste à
- * remplir — et on entre dans un module pour le remplir, séquence par
- * séquence (voir GrilleNotes).
+ * remplir — et on entre dans un module pour saisir ses deux évaluations du
+ * trimestre (voir GrilleNotes).
  *
  * L'administration voit tous les modules ; l'enseignant a son propre écran
  * (/enseignant/notes), limité aux modules qui lui sont attribués.
