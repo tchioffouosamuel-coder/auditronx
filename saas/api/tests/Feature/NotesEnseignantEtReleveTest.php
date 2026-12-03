@@ -90,9 +90,13 @@ class NotesEnseignantEtReleveTest extends TestCase
         ]);
     }
 
-    private function eleve(string $matricule, string $nom, ?Classe $classe = null): Inscription
+    private function eleve(string $matricule, string $nom, ?Classe $classe = null, ?string $matriculeNational = null): Inscription
     {
-        $eleve = Eleve::create(['matricule' => $matricule, 'nom' => $nom]);
+        $eleve = Eleve::create([
+            'matricule' => $matricule,
+            'matricule_national' => $matriculeNational,
+            'nom' => $nom,
+        ]);
 
         return Inscription::create([
             'eleve_id' => $eleve->id,
@@ -381,7 +385,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     public function test_le_releve_annuel_porte_les_deux_evaluations_de_chaque_trimestre(): void
     {
         $ligne = $this->module('C10');
-        $a = $this->eleve('TPV25-0142', 'NGONO');
+        $a = $this->eleve('TPV25-0142', 'NGONO', matriculeNational: '2026-CMR-004218');
         $this->eleve('TPV25-0157', 'TCHAMBA');
         NoteModule::create([
             'inscription_id' => $a->id, 'classe_module_id' => $ligne->id, 'trimestre' => 1,
@@ -401,6 +405,8 @@ class NotesEnseignantEtReleveTest extends TestCase
         $eleve = $donnees['pages'][0]['eleves'][0];
 
         $this->assertSame('NGONO', $eleve['nom']);
+        // La colonne d'identité est le matricule **national**, pas l'interne.
+        $this->assertSame('2026-CMR-004218', $eleve['matricule']);
         $this->assertSame([1, 2, 3], $donnees['trimestres']);
         $this->assertSame(
             [['52,5', '35', '87,5'], ['50', '30', '80'], ['55', '', '']],
@@ -417,10 +423,26 @@ class NotesEnseignantEtReleveTest extends TestCase
         $this->assertSame(1, $donnees['pages'][0]['statistiques']['notes']);
     }
 
+    /**
+     * Pas encore immatriculé : la case reste vide. Y écrire le matricule
+     * interne le ferait lire comme un numéro national faux ; le nom suffit à
+     * reconnaître la ligne en attendant.
+     */
+    public function test_un_eleve_sans_matricule_national_laisse_la_case_vide(): void
+    {
+        $ligne = $this->module('C10');
+        $this->eleve('TPV25-0157', 'TCHAMBA');
+
+        $donnees = ReleveNotes::donnees($this->classe, collect([$ligne]), AnneeScolaire::courante(), vierge: false);
+
+        $this->assertSame('', $donnees['pages'][0]['eleves'][0]['matricule']);
+        $this->assertSame('TCHAMBA', $donnees['pages'][0]['eleves'][0]['nom']);
+    }
+
     public function test_le_releve_vierge_a_la_liste_dappel_mais_aucune_note(): void
     {
         $ligne = $this->module('C10');
-        $a = $this->eleve('TPV25-0142', 'NGONO');
+        $a = $this->eleve('TPV25-0142', 'NGONO', matriculeNational: '2026-CMR-004218');
         NoteModule::create([
             'inscription_id' => $a->id, 'classe_module_id' => $ligne->id, 'trimestre' => 1,
             'moyenne_uea' => 52, 'note_integratrice' => 35,
@@ -428,7 +450,7 @@ class NotesEnseignantEtReleveTest extends TestCase
 
         $donnees = ReleveNotes::donnees($this->classe, collect([$ligne]), AnneeScolaire::courante(), vierge: true);
 
-        $this->assertSame('TPV25-0142', $donnees['pages'][0]['eleves'][0]['matricule']);
+        $this->assertSame('2026-CMR-004218', $donnees['pages'][0]['eleves'][0]['matricule']);
         $this->assertSame(
             [['', '', ''], ['', '', ''], ['', '', '']],
             array_map(
@@ -471,7 +493,9 @@ class NotesEnseignantEtReleveTest extends TestCase
         $this->enAdmin();
         $c10 = $this->module('C10');
         $this->module('C12');
-        $a = $this->eleve('TPV25-0142', 'NGONO Aline Carine');
+        // Un élève immatriculé, un qui ne l'est pas encore : le document
+        // déposé par RELEVE_PDF_DUMP montre les deux cas de la colonne.
+        $a = $this->eleve('TPV25-0142', 'NGONO Aline Carine', matriculeNational: '2026-CMR-004218');
         $this->eleve('TPV25-0157', 'TCHAMBA Kevin Arnaud');
         NoteModule::create([
             'inscription_id' => $a->id, 'classe_module_id' => $c10->id, 'trimestre' => 1,

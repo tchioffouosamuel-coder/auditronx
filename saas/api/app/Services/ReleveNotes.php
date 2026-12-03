@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  * Relevé de notes annuel d'un module : la trace écrite que l'enseignant garde
  * de ses notes.
  *
- * Une page par module : N°, matricule, nom, puis pour chacun des trois
+ * Une page par module : N°, matricule national, nom, puis pour chacun des trois
  * trimestres ses deux évaluations et la note sur 100 qu'elles font, enfin la
  * moyenne annuelle. Deux versions du même document :
  *
@@ -84,7 +84,14 @@ class ReleveNotes
 
                 return [
                     'numero' => $rang + 1,
-                    'matricule' => $inscription->eleve?->matricule,
+                    // Le matricule **national** : c'est celui qui suit l'élève
+                    // hors de l'établissement, et le relevé est la pièce qu'on
+                    // joint à un dossier. Il manque sur une part des listes
+                    // (élèves pas encore immatriculés) : la case reste alors
+                    // vide plutôt que de recevoir le matricule interne, qui se
+                    // lirait comme un numéro national faux. Le nom identifie
+                    // la ligne entre-temps.
+                    'matricule' => $inscription->eleve?->matricule_national ?? '',
                     'nom' => $inscription->eleve?->nom_complet,
                     'evaluations' => $evaluations,
                     'moyenne_annuelle' => self::format($moyenneAnnuelle),

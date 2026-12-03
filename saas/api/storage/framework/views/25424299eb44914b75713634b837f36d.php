@@ -56,7 +56,7 @@
         <thead>
             <tr>
                 <th style="width:6%">Rang</th>
-                <th style="width:9%">Matricule</th>
+                <th style="width:11%">Matricule national</th>
                 <th style="width:20%">Nom et prénoms</th>
                 <th style="width:7%">Statut</th>
                 <th style="width:6%">Moyenne</th>
@@ -65,7 +65,7 @@
                 <th style="width:6%">Comp. non val.</th>
                 <th style="width:10%">Décision proposée</th>
                 <th style="width:10%">Décision retenue</th>
-                <th style="width:16%">Observation</th>
+                <th style="width:14%">Observation</th>
             </tr>
         </thead>
         <tbody>

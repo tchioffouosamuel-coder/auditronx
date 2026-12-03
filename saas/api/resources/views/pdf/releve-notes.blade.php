@@ -68,8 +68,8 @@
                 <thead>
                     <tr>
                         <th rowspan="2" style="width:4%">N°</th>
-                        <th rowspan="2" style="width:11%">Matricule</th>
-                        <th rowspan="2" style="width:26%">Noms et prénoms</th>
+                        <th rowspan="2" style="width:13%">Matricule national</th>
+                        <th rowspan="2" style="width:24%">Noms et prénoms</th>
                         @foreach ($trimestres as $trimestre)
                             <th class="seq" colspan="3" style="width:17.5%">Trimestre {{ $trimestre }}</th>
                         @endforeach

@@ -113,7 +113,11 @@ class ImpressionBulletin
             'filigrane' => self::filigrane($bulletin),
             'eleve' => [
                 'nom_complet' => $eleve?->nom_complet ?? '',
-                'matricule' => $eleve?->matricule ?? '',
+                // Le matricule **national** : le bulletin sort de
+                // l'établissement. Vide tant que l'élève n'est pas
+                // immatriculé — y mettre le matricule interne le ferait lire
+                // comme un numéro national faux.
+                'matricule' => $eleve?->matricule_national ?? '',
                 'sexe' => $eleve?->sexe ?? '',
                 'date_naissance' => $eleve?->date_naissance?->format('d/m/Y') ?? '',
                 'lieu_naissance' => $eleve?->lieu_naissance ?? '',
@@ -197,7 +201,7 @@ class ImpressionBulletin
             ->sortBy(fn (Bulletin $b) => sprintf('%05d-%s', $b->rang ?? 99999, mb_strtolower($b->inscription?->eleve?->nom_complet ?? '', 'UTF-8')))
             ->map(fn (Bulletin $b) => [
                 'rang' => self::rang($b->rang, $b->ex_aequo),
-                'matricule' => $b->inscription?->eleve?->matricule,
+                'matricule' => $b->inscription?->eleve?->matricule_national,
                 'nom_complet' => $b->inscription?->eleve?->nom_complet,
                 'statut' => Inscription::LIBELLES_STATUTS[$b->statut_inscription] ?? '',
                 'moyenne' => self::note($b->moyenne_generale),

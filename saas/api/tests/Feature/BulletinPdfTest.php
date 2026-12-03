@@ -105,6 +105,8 @@ class BulletinPdfTest extends TestCase
     {
         $eleve = Eleve::create([
             'matricule' => $matricule, 'nom' => $nom, 'prenoms' => $prenoms, 'sexe' => $sexe,
+            // Bulletin et PV portent le matricule national, pas l'interne.
+            'matricule_national' => 'N-'.$matricule,
             'date_naissance' => '2008-03-14', 'lieu_naissance' => 'Yaoundé',
         ]);
         $inscription = $this->inscriptions[$matricule] = Inscription::create([
@@ -285,7 +287,7 @@ class BulletinPdfTest extends TestCase
         $this->assertStringContainsString('Reprendre C11', $html);
 
         $pv = ImpressionBulletin::pv($this->classe, AnneeScolaire::courante(), '3', Bulletin::duConseil($this->classe->id, AnneeScolaire::courante(), '3')->courants()->get());
-        $ligne = collect($pv['eleves'])->firstWhere('matricule', 'TPV25-0157');
+        $ligne = collect($pv['eleves'])->firstWhere('matricule', 'N-TPV25-0157');
         $this->assertTrue($ligne['modifiee']);
         $this->assertSame('Échec', $ligne['decision']);
         $this->assertSame('Remédiation', $ligne['decision_proposee']);

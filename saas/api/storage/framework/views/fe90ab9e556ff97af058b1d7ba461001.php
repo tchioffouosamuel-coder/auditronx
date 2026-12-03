@@ -61,8 +61,8 @@
                 <thead>
                     <tr>
                         <th rowspan="2" style="width:4%">N°</th>
-                        <th rowspan="2" style="width:11%">Matricule</th>
-                        <th rowspan="2" style="width:26%">Noms et prénoms</th>
+                        <th rowspan="2" style="width:13%">Matricule national</th>
+                        <th rowspan="2" style="width:24%">Noms et prénoms</th>
                         <?php $__currentLoopData = $trimestres; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $trimestre): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                             <th class="seq" colspan="3" style="width:17.5%">Trimestre <?php echo e($trimestre); ?></th>
                         <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>

@@ -7,9 +7,9 @@
         <td colspan="2" class="r" style="white-space:nowrap"><span class="b">Année Scolaire :</span> <?php echo e($page['annee']); ?></td>
     </tr>
     <tr>
-        <td style="width:42%"><span class="b">Nom de l'Élève :</span> <u><?php echo e($page['eleve']['nom_complet']); ?></u></td>
-        <td style="width:22%"><span class="b">Classe :</span> <u><?php echo e($page['classe']['nom'] ?: $page['classe']['code']); ?></u></td>
-        <td style="width:22%"><span class="b">Matricule :</span> <u><?php echo e($page['eleve']['matricule']); ?></u></td>
+        <td style="width:38%"><span class="b">Nom de l'Élève :</span> <u><?php echo e($page['eleve']['nom_complet']); ?></u></td>
+        <td style="width:20%"><span class="b">Classe :</span> <u><?php echo e($page['classe']['nom'] ?: $page['classe']['code']); ?></u></td>
+        <td style="width:28%"><span class="b">Matricule national :</span> <u><?php echo e($page['eleve']['matricule']); ?></u></td>
         <td style="width:14%" class="r"><span class="b">Effectif :</span> <u><?php echo e($page['effectif']); ?></u></td>
     </tr>
     <tr>

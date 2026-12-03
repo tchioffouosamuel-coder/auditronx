@@ -118,6 +118,7 @@ class BulletinsDeReferenceTest extends TestCase
     {
         $eleve = Eleve::create([
             'matricule' => $matricule, 'nom' => $nom, 'prenoms' => $prenoms, 'sexe' => $sexe,
+            'matricule_national' => 'N-'.$matricule,
             'date_naissance' => $naissance, 'lieu_naissance' => $lieu,
         ]);
         $inscription = $this->inscriptions[$matricule] = Inscription::create([
