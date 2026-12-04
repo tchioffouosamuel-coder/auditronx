@@ -1,6 +1,22 @@
+import 'package:flutter/widgets.dart';
+
 /// Type de champ pour un formulaire généré par [AdminCrudScreen] — miroir
 /// simplifié des `type` supportés par `ResourceTable.jsx` côté web.
-enum AdminFieldType { text, number, date, time, select, checkbox, password }
+enum AdminFieldType {
+  text,
+  number,
+  date,
+  time,
+  select,
+  checkbox,
+  password,
+
+  /// Champ dessiné par [AdminFieldSpec.customBuilder] — pendant du
+  /// `renderInput` de `ResourceTable.jsx` côté web, pour les saisies qui ne
+  /// se ramènent pas à un type générique (ex. le matricule national, qui
+  /// s'accompagne d'une recherche au registre).
+  custom,
+}
 
 /// Une option statique pour un champ [AdminFieldType.select].
 class AdminFieldOption {
@@ -43,6 +59,21 @@ class AdminFieldSpec {
   /// Aide affichée sous le champ (ex: "laisser vide pour ne pas changer").
   final String? helperText;
 
+  /// Constructeur d'un champ [AdminFieldType.custom] : reçoit la valeur
+  /// courante, le rappel qui la met à jour, et un lecteur des valeurs texte
+  /// des autres champs du formulaire. Ce dernier est une fonction, pas une
+  /// Map : le formulaire ne se reconstruit pas à chaque frappe, et un
+  /// instantané pris à la construction serait périmé au moment où l'on
+  /// appuie (ex. la recherche au registre national, qui a besoin du nom tel
+  /// qu'il vient d'être tapé).
+  final Widget Function(
+    BuildContext context,
+    dynamic value,
+    ValueChanged<dynamic> onChanged,
+    Map<String, String> Function() lireValeurs,
+  )?
+  customBuilder;
+
   /// Éclate la valeur choisie en plusieurs clés JSON au lieu de la seule
   /// [key]. Une période de cours est un couple début/fin : la choisir doit
   /// renseigner `heure_debut` et `heure_fin` d'un coup, deux listes
@@ -80,6 +111,7 @@ class AdminFieldSpec {
     this.optionLabel,
     this.unknownOptionLabel,
     this.helperText,
+    this.customBuilder,
     this.expandValue,
     this.valueFrom,
     this.defaultValue,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import DataTable from '../components/DataTable'
 import api from '../lib/api'
 import { downloadFile } from '../lib/download'
@@ -10,6 +10,7 @@ export default function RetardsPage() {
   const [tolerance, setTolerance] = useState(10)
   const [lignes, setLignes] = useState([])
   const [loading, setLoading] = useState(true)
+  const [section, setSection] = useState('Administration')
 
   function load() {
     setLoading(true)
@@ -33,6 +34,25 @@ export default function RetardsPage() {
   function downloadBilanCumule() {
     downloadFile(`/retards/bilan-cumule?debut=${debut}&fin=${fin}`, `bilan-retards-${debut}-${fin}.pdf`)
   }
+
+  function downloadBilanSection() {
+    downloadFile(
+      `/retards/bilan-cumule?debut=${debut}&fin=${fin}&section=${encodeURIComponent(section)}`,
+      `bilan-retards-${section.toLowerCase()}-${debut}-${fin}.pdf`,
+    )
+  }
+
+  /*
+   * Les sections viennent des fiches chargées plutôt que d'une liste figée :
+   * un établissement qui renomme une section la voit ici sans livraison.
+   * « Administration » est toujours proposée — le personnel administratif est
+   * écarté des autres fiches par l'API, et sa section est la seule qui le
+   * liste en entier.
+   */
+  const sections = useMemo(() => {
+    const trouvees = lignes.map((l) => (l.section ?? '').trim()).filter(Boolean)
+    return [...new Set(['Administration', ...trouvees])].sort((a, b) => a.localeCompare(b, 'fr'))
+  }, [lignes])
 
   return (
     <div>
@@ -64,6 +84,28 @@ export default function RetardsPage() {
         <button onClick={downloadBilanCumule} className="btn-primary ml-auto">
           Télécharger le bilan cumulé (PDF)
         </button>
+      </div>
+
+      <div className="card mb-6 p-4">
+        <h2 className="text-sm font-medium text-ink-900">Bilan par section</h2>
+        <p className="mt-1 mb-3 text-sm text-ink-500">
+          Jours et minutes de retard cumulés sur la période, pour une seule section.
+        </p>
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="text-sm">
+            <span className="mb-1 block text-ink-700">Section du bilan</span>
+            <select value={section} onChange={(e) => setSection(e.target.value)} className="field py-2">
+              {sections.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button onClick={downloadBilanSection} className="btn-secondary">
+            Bilan PDF de la section
+          </button>
+        </div>
       </div>
 
       <DataTable

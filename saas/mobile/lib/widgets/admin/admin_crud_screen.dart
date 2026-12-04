@@ -525,7 +525,8 @@ class _AdminCrudFormState extends State<_AdminCrudForm> {
           ? (initialValue == true)
           : initialValue;
       if (f.type != AdminFieldType.select &&
-          f.type != AdminFieldType.checkbox) {
+          f.type != AdminFieldType.checkbox &&
+          f.type != AdminFieldType.custom) {
         // Une colonne SQL `time` revient en « 08:10:00 » alors que l'API
         // n'accepte que « 08:10 » : sans cette coupe, rouvrir une fiche pour
         // la modifier la renvoyait en 422 sans y avoir touché.
@@ -597,6 +598,7 @@ class _AdminCrudFormState extends State<_AdminCrudForm> {
       switch (f.type) {
         case AdminFieldType.select:
         case AdminFieldType.checkbox:
+        case AdminFieldType.custom:
           if (_values[f.key] != null) {
             if (f.expandValue != null) {
               body.addAll(f.expandValue!(_values[f.key]));
@@ -711,6 +713,16 @@ class _AdminCrudFormState extends State<_AdminCrudForm> {
 
   Widget _buildField(AdminFieldSpec f) {
     switch (f.type) {
+      case AdminFieldType.custom:
+        return f.customBuilder!(
+          context,
+          _values[f.key],
+          (v) {
+            setState(() => _values[f.key] = v);
+            _onFieldChanged(f.key);
+          },
+          _texteValeurs,
+        );
       case AdminFieldType.select:
         return AdminSelectField(
           field: f,

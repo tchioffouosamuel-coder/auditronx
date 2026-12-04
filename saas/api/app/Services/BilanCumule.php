@@ -10,6 +10,10 @@ use Illuminate\Support\Collection;
  * Bilan cumulé d'une personne sur une période : retards, départs anticipés,
  * absences, périodes à rattraper et score de ponctualité.
  *
+ * L'assiduité garantie de la direction (voir HoraireAttendu) s'applique ici
+ * comme ailleurs : un proviseur en mission n'est pas un absent, et le bilan
+ * remis en conseil ne doit pas le compter comme tel.
+ *
  * Ce calcul vivait dans `RetardsController` ; il sert désormais aussi aux
  * bilans mensuels (`AssiduiteController`), qui classent le personnel par
  * ponctualité. Un seul calcul, donc un seul classement : deux implémentations
@@ -47,7 +51,8 @@ class BilanCumule
         $emplois = $enseignant->emploiDuTemps()->get();
         $presences = $enseignant->presences()->whereBetween('date', [$debut->toDateString(), $fin->toDateString()])->get()->keyBy(fn ($presence) => $presence->date->toDateString());
         $signalements = $enseignant->signalements()->whereDate('date', '<=', $fin->toDateString())->get();
-        $result = ['enseignant_id' => $enseignant->id, 'nom' => $enseignant->nom, 'tel' => $enseignant->tel, 'matricule' => $enseignant->matricule, 'specialite' => $enseignant->section, 'section' => $enseignant->section, 'fonction' => $enseignant->fonction, 'nb_jours_retard' => 0, 'total_retard_minutes' => 0, 'nb_jours_anticipation' => 0, 'total_anticipation_minutes' => 0, 'nb_jours_absence' => 0, 'periodes_absence' => 0, 'periodes_presence' => 0, 'periodes_totales' => 0];
+        $garantie = $this->horaires->assiduiteGarantie($enseignant);
+        $result = ['enseignant_id' => $enseignant->id, 'nom' => $enseignant->nom, 'tel' => $enseignant->tel, 'matricule' => $enseignant->matricule, 'specialite' => $enseignant->section, 'section' => $enseignant->section, 'fonction' => $enseignant->fonction, 'assiduite_garantie' => $garantie, 'nb_jours_retard' => 0, 'total_retard_minutes' => 0, 'nb_jours_anticipation' => 0, 'total_anticipation_minutes' => 0, 'nb_jours_absence' => 0, 'periodes_absence' => 0, 'periodes_presence' => 0, 'periodes_totales' => 0];
         $joursAttendus = $joursValides = $joursPonctuels = 0;
 
         for ($date = $debut->copy()->startOfDay(); $date->lte($fin) && ! $this->horaires->estAVenir($date); $date->addDay()) {
@@ -63,7 +68,9 @@ class BilanCumule
             $signale = $signalements->contains(fn ($item) => $item->couvre($date));
             $joursAttendus++;
 
-            if ($signale || $presence?->heure_arrivee || $presence?->heure_depart) {
+            // L'assiduité garantie prime sur tout le reste : le jour est
+            // assuré même sans pointage et même sans signalement.
+            if ($garantie || $signale || $presence?->heure_arrivee || $presence?->heure_depart) {
                 $joursValides++;
             }
 
@@ -71,7 +78,7 @@ class BilanCumule
             $finPrevue = Carbon::parse($date->toDateString().' '.$plage['heure_fin']);
             $retard = $presence?->heure_arrivee ? ($this->retards->minutesDeRetard($enseignant, $presence) ?? 0) : 0;
             $anticipation = $presence?->heure_depart ? max(0, (int) floor(($finPrevue->timestamp - $presence->heure_depart->timestamp) / 60)) : 0;
-            $absent = ! $signale && (! $presence || (! $presence->heure_arrivee && ! $presence->heure_depart));
+            $absent = ! $garantie && ! $signale && (! $presence || (! $presence->heure_arrivee && ! $presence->heure_depart));
 
             if (! $absent && $retard === 0) {
                 $joursPonctuels++;

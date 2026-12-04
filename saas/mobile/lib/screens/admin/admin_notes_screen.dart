@@ -1,7 +1,10 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/admin_api_client.dart';
 import '../../services/api_client.dart';
 import '../../services/notes_api.dart';
+import '../../services/offline/offline_cache.dart';
 import '../../theme.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../widgets/admin/admin_select_field.dart';
@@ -30,13 +33,37 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
   final _api = NotesApi.direction;
   dynamic _classeId;
   int _trimestre = 1;
+  String _annee = '';
+  List<String> _annees = const [];
   Future<Map<String, dynamic>>? _future;
   bool _busy = false;
 
   NotesContexte get _contexte => NotesContexte(
     classeId: _classeId is int ? _classeId as int : int.parse('$_classeId'),
     trimestre: _trimestre,
+    annee: _annee.isEmpty ? null : _annee,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerAnnees();
+  }
+
+  Future<void> _chargerAnnees() async {
+    try {
+      final data = await OfflineCache.instance.readThrough(
+        'admin_eleves_annees',
+        () => AdminApiClient.instance.get('/eleves/annees'),
+      );
+      final liste = data is Map && data['data'] is List
+          ? data['data'] as List
+          : (data is List ? data : const []);
+      if (mounted) setState(() => _annees = liste.map((a) => '$a').toList());
+    } catch (_) {
+      // Liste d'années indisponible : la saisie porte sur l'année en cours.
+    }
+  }
 
   Future<Map<String, dynamic>> _charger() async {
     final data = await _api.get('/notes/avancement', query: _contexte.query);
@@ -65,6 +92,74 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Classeur de saisie : l'export part en partage, le réimport remplace les
+  /// notes de toute la classe pour ce trimestre — d'où le compte rendu des
+  /// lignes refusées, qui dit lesquelles n'ont pas été reprises.
+  Future<void> _exporterClasseur() async {
+    setState(() => _busy = true);
+    try {
+      await _api.partagerClasseur(_contexte);
+    } on ApiException catch (e) {
+      _signaler(e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _importerClasseur() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['xlsx', 'xls', 'csv'],
+      withData: true,
+    );
+    final picked = result?.files.single;
+    if (picked?.bytes == null) return;
+
+    setState(() => _busy = true);
+    try {
+      final response = await AdminApiClient.instance.sendMultipart(
+        '/notes/classeur/import',
+        fileField: 'file',
+        fileBytes: picked!.bytes!,
+        filename: picked.name,
+        fields: {
+          'classe_id': '$_classeId',
+          'trimestre': '$_trimestre',
+          if (_annee.isNotEmpty) 'annee': _annee,
+        },
+      );
+      final lues = response is Map ? response['lues'] : null;
+      final erreurs = response is Map && response['erreurs'] is List
+          ? (response['erreurs'] as List)
+          : const [];
+      final premiere = erreurs.isEmpty
+          ? null
+          : (erreurs.first is Map ? erreurs.first['erreur'] : erreurs.first);
+      _signaler(
+        '$lues note(s) importée(s)'
+        '${erreurs.isEmpty ? '.' : ', ${erreurs.length} ligne(s) refusée(s) : $premiere'}',
+        succes: erreurs.isEmpty,
+      );
+      _recharger();
+    } on ApiException catch (e) {
+      _signaler(e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _signaler(String message, {bool succes = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: succes ? AuditronColors.brand700 : null,
+        ),
+      );
   }
 
   Future<void> _ouvrir(Map module, Map? classe) async {
@@ -113,11 +208,34 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
           },
         ),
         const SizedBox(height: 12),
+        AdminSearchableSelect(
+          label: 'Année',
+          value: _annee,
+          options: [
+            const AdminFieldOption('', 'En cours'),
+            for (final a in _annees) AdminFieldOption(a, a),
+          ],
+          onChanged: (v) {
+            _annee = v == null ? '' : '$v';
+            _recharger();
+          },
+        ),
+        const SizedBox(height: 12),
         if (_classeId != null)
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _exporterClasseur,
+                icon: const Icon(Icons.table_view_outlined, size: 18),
+                label: const Text('Classeur de saisie'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _importerClasseur,
+                icon: const Icon(Icons.file_upload_outlined, size: 18),
+                label: const Text('Réimporter le classeur'),
+              ),
               OutlinedButton.icon(
                 onPressed: _busy ? null : () => _releve(vierge: true),
                 icon: const Icon(Icons.print_outlined, size: 18),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../widgets/admin/admin_crud_screen.dart';
+import 'admin_maquette_screen.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../widgets/admin/spreadsheet_actions.dart';
 
@@ -57,6 +58,17 @@ class AdminClassesScreen extends StatelessWidget {
       headerActions: (context, refresh) => [
         SpreadsheetActionsBar(entity: 'classes', onImported: refresh),
       ],
+      // Toucher une classe ouvre sa maquette : les modules qu'elle suit, leurs
+      // crédits et les trimestres où chacun est programmé (§bulletins APC).
+      // L'édition de la fiche reste accessible par l'icône crayon.
+      onItemTap: (context, item) => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AdminMaquetteScreen(
+            classeId: (item['id'] as num).toInt(),
+            classeLibelle: item['code']?.toString(),
+          ),
+        ),
+      ),
     );
   }
 }

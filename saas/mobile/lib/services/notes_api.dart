@@ -42,6 +42,22 @@ class NotesApi {
     getBytes: AdminApiClient.instance.getBytes,
   );
 
+  /// Télécharge le classeur de saisie pré-rempli et ouvre la feuille de
+  /// partage. C'est la voie hors ligne : on remplit le classeur sur un poste
+  /// sans réseau, puis on le réimporte depuis l'écran de direction — le
+  /// réimport écrit sur toute la classe d'un coup, l'API le réserve au
+  /// backoffice.
+  Future<void> partagerClasseur(NotesContexte contexte) async {
+    final bytes = await getBytes(
+      '/notes/classeur/export',
+      query: contexte.query,
+    );
+    final directory = await getTemporaryDirectory();
+    final file = File('${directory.path}/notes-T${contexte.trimestre}.xlsx');
+    await file.writeAsBytes(bytes, flush: true);
+    await Share.shareXFiles([XFile(file.path)]);
+  }
+
   /// Télécharge le relevé de notes trimestriel (vierge ou rempli) et ouvre
   /// la feuille de partage : l'enseignant l'imprime, l'enregistre ou
   /// l'envoie d'ici.

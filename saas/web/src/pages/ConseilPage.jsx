@@ -348,7 +348,15 @@ export default function ConseilPage() {
                       </td>
                       <td className="px-3 py-2">
                         <div>{eleve.nom_complet}</div>
-                        <div className="text-xs text-ink-500">{eleve.matricule}</div>
+                        {/* Le matricule national, celui du relevé, du bulletin
+                            et du PV. Vide tant qu'il n'est pas renseigné sur la
+                            fiche élève : l'annoncer est plus utile qu'un tiret
+                            muet, puisque les documents sortiront sans. */}
+                        <div className="text-xs text-ink-500">
+                          {eleve.matricule_national || (
+                            <span className="text-amber-700">Matricule national absent</span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-3 py-2">
                         {b ? nombre(b.moyenne_generale) : '—'}

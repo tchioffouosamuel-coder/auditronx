@@ -46,7 +46,11 @@ String _nomJour(dynamic jour) =>
 ///   rattraper et un créneau les enjambe sans les facturer ;
 /// - les **emplois du temps spéciaux**, pour un personnel dont l'activité est
 ///   générale et ne se découpe pas en cours ;
-/// - l'**en-tête officiel** repris en haut des documents exportés.
+/// - l'**en-tête officiel** repris en haut des documents exportés ;
+/// - le **barème des bulletins de compétences**, qui décide de la note finale
+///   d'un module, de sa mention et de la décision proposée au conseil ;
+/// - le **code de l'établissement au registre national**, sans lequel la
+///   recherche de matricule national reste indisponible.
 class AdminConfigurationScreen extends StatefulWidget {
   const AdminConfigurationScreen({super.key});
 
@@ -72,7 +76,7 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 6,
+      length: 8,
       child: Column(
         children: [
           TabBar(
@@ -105,6 +109,14 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
                 icon: Icon(Icons.wifi_outlined, size: 20),
                 text: 'WiFi des bornes',
               ),
+              Tab(
+                icon: Icon(Icons.rule_outlined, size: 20),
+                text: 'Barème des bulletins',
+              ),
+              Tab(
+                icon: Icon(Icons.badge_outlined, size: 20),
+                text: 'Registre national',
+              ),
             ],
           ),
           const Expanded(
@@ -116,6 +128,8 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
                 _HorairesAdministratifsTab(),
                 _EnteteTab(),
                 _ReseauxBorneTab(),
+                _BaremeApcTab(),
+                _MatriculeNationalTab(),
               ],
             ),
           ),
@@ -1452,4 +1466,535 @@ class _Apercu extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lettres de mention, de la plus haute à la plus basse. L'ordre est celui que
+/// l'API attend pour vérifier que les bornes décroissent (ParametreController).
+const _lettresMention = ['A', 'B', 'C', 'D', 'E'];
+
+/// Barème des bulletins de compétences, modèle APC — équivalent mobile de
+/// l'onglet « Barème des bulletins de compétences » de `ConfigurationPage.jsx`.
+///
+/// Les bornes de mention sont des bornes **inférieures** : 85 en face de B se
+/// lit « B à partir de 85 ». Le tableau officiel les écrit en intervalles
+/// fermés (85-89), ce qui laisserait 84,5 sans mention alors que les notes
+/// finales ont un dixième.
+///
+/// Modifier ce barème ne retouche aucun bulletin déjà généré : ceux-ci portent
+/// leurs propres lignes figées. Seuls les calculs à venir suivent.
+class _BaremeApcTab extends StatefulWidget {
+  const _BaremeApcTab();
+
+  @override
+  State<_BaremeApcTab> createState() => _BaremeApcTabState();
+}
+
+class _BaremeApcTabState extends State<_BaremeApcTab> {
+  static const _cacheKey = 'admin_bareme_apc';
+  static const _path = '/parametres/bareme-apc';
+
+  final _ueaController = TextEditingController();
+  final _seuilController = TextEditingController();
+  final _trimestresController = TextEditingController();
+  final _mentionControllers = {
+    for (final lettre in _lettresMention) lettre: TextEditingController(),
+  };
+
+  /// Libellés des mentions et note maximale : décidés par l'API, affichés ici
+  /// mais jamais modifiables.
+  Map<String, dynamic> _appreciations = const {};
+  num _noteMaximale = 100;
+  bool _saving = false;
+  late Future<void> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  @override
+  void dispose() {
+    _ueaController.dispose();
+    _seuilController.dispose();
+    _trimestresController.dispose();
+    for (final controller in _mentionControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final data = await OfflineCache.instance.readThrough(
+      _cacheKey,
+      () => AdminApiClient.instance.get(_path),
+    );
+    if (data is! Map) return;
+    _ueaController.text = '${data['bareme_uea'] ?? 60}';
+    _seuilController.text = _nombre(data['seuil_reussite'] ?? 70);
+    _trimestresController.text = '${data['nombre_trimestres'] ?? 3}';
+    final mentions = data['mentions'];
+    if (mentions is Map) {
+      for (final lettre in _lettresMention) {
+        if (mentions[lettre] != null) {
+          _mentionControllers[lettre]!.text = _nombre(mentions[lettre]);
+        }
+      }
+    }
+    if (data['appreciations'] is Map) {
+      _appreciations = Map<String, dynamic>.from(data['appreciations'] as Map);
+    }
+    _noteMaximale = (data['note_maximale'] as num?) ?? _noteMaximale;
+  }
+
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    setState(() => _future = _load());
+    await _future;
+  }
+
+  /// Un entier s'affiche sans décimale : « 70 » plutôt que « 70.0 », sinon le
+  /// champ propose une forme que personne n'a saisie.
+  static String _nombre(dynamic valeur) {
+    final n = valeur is num ? valeur : num.tryParse('$valeur');
+    if (n == null) return '$valeur';
+    return n == n.roundToDouble() ? '${n.round()}' : '$n';
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Les règles sont celles de `ParametreController@definirBaremeApc`. Elles
+  /// sont rejouées ici parce que le barème se modifie aussi hors ligne : une
+  /// saisie incohérente mise en file ne reviendrait en erreur qu'à la
+  /// synchronisation, longtemps après qu'on l'ait oubliée.
+  String? _probleme(num? uea, num? seuil, int? trimestres, List<num?> bornes) {
+    if (uea == null || uea < 1 || uea > _noteMaximale - 1) {
+      return 'La moyenne des UEA doit être entre 1 et ${_noteMaximale - 1}.';
+    }
+    if (seuil == null || seuil < 0 || seuil > _noteMaximale) {
+      return 'Le seuil de réussite doit être entre 0 et $_noteMaximale.';
+    }
+    if (trimestres == null || trimestres < 1 || trimestres > 6) {
+      return 'Le nombre de trimestres doit être entre 1 et 6.';
+    }
+    for (final borne in bornes) {
+      if (borne == null || borne < 0 || borne > _noteMaximale) {
+        return 'Chaque borne de mention doit être entre 0 et $_noteMaximale.';
+      }
+    }
+    for (var i = 1; i < bornes.length; i++) {
+      if (bornes[i]! >= bornes[i - 1]!) {
+        return 'Les bornes des mentions doivent décroître de A vers E.';
+      }
+    }
+    return null;
+  }
+
+  Future<void> _save() async {
+    final uea = num.tryParse(_ueaController.text.trim());
+    final seuil = num.tryParse(_seuilController.text.trim());
+    final trimestres = int.tryParse(_trimestresController.text.trim());
+    final bornes = [
+      for (final lettre in _lettresMention)
+        num.tryParse(_mentionControllers[lettre]!.text.trim()),
+    ];
+
+    final probleme = _probleme(uea, seuil, trimestres, bornes);
+    if (probleme != null) {
+      _showMessage(probleme);
+      return;
+    }
+
+    final body = {
+      'seuil_reussite': seuil,
+      'bareme_uea': uea!.toInt(),
+      'nombre_trimestres': trimestres,
+      'mentions': {
+        for (var i = 0; i < _lettresMention.length; i++)
+          _lettresMention[i]: bornes[i],
+      },
+    };
+
+    FocusScope.of(context).unfocus();
+    setState(() => _saving = true);
+    try {
+      final data = await AdminApiClient.instance.put(_path, body);
+      await OfflineCache.instance.overwrite(_cacheKey, data);
+      _showMessage('Barème des bulletins enregistré.');
+      await _refresh();
+    } on ApiException catch (e) {
+      if (e.statusCode == 0) {
+        // Le cache garde la forme complète de la réponse : les libellés et la
+        // note maximale viennent de l'API et ne sont pas dans la requête.
+        await OfflineCache.instance.overwrite(_cacheKey, {
+          ...body,
+          'bareme_integratrice': _noteMaximale - uea.toInt(),
+          'appreciations': _appreciations,
+          'note_maximale': _noteMaximale,
+        });
+        await PendingActionsQueue.instance.enqueue(
+          authMode: AuthMode.admin,
+          method: 'PUT',
+          path: _path,
+          body: body,
+          label: 'Mettre à jour le barème des bulletins',
+        );
+        await SyncEngine.instance.notifyEnqueued();
+        _showMessage('Barème enregistré hors ligne.');
+      } else {
+        _showMessage(e.message);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return _ErreurTab(message: '${snapshot.error}', onRetry: _refresh);
+        }
+        final uea = num.tryParse(_ueaController.text.trim());
+        final integratrice = uea == null ? null : _noteMaximale - uea;
+
+        return RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            children: [
+              Text(
+                'Barème des bulletins de compétences',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Ce barème décide de la note finale d’un module, de sa mention '
+                'et de sa sanction, de la moyenne générale pondérée par les '
+                'crédits et de la décision proposée au conseil de classe. Le '
+                'modifier ne retouche aucun bulletin déjà généré — ceux-ci '
+                'gardent les valeurs figées le jour de leur édition — seuls '
+                'les calculs à venir suivent.',
+                style: TextStyle(color: AuditronColors.ink500),
+              ),
+              const SizedBox(height: 16),
+              const _TitreBloc('Composition de la note'),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 120,
+                    child: TextField(
+                      controller: _ueaController,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Moyenne des UEA',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Text(
+                        integratrice == null
+                            ? '+ épreuve intégratrice = $_noteMaximale'
+                            : '+ épreuve intégratrice '
+                                  '${_nombre(integratrice)} = $_noteMaximale',
+                        style: const TextStyle(color: AuditronColors.ink500),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              const _TitreBloc('Réussite et découpage de l’année'),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _seuilController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Seuil de réussite',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _trimestresController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Nombre de trimestres',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              const _TitreBloc('Mentions'),
+              const Text(
+                'Note minimale ouvrant droit à chaque mention. Les valeurs '
+                'doivent décroître de A vers E ; sous le seuil de réussite, le '
+                'bulletin n’imprime aucune mention.',
+                style: TextStyle(fontSize: 12, color: AuditronColors.ink500),
+              ),
+              const SizedBox(height: 12),
+              for (final lettre in _lettresMention)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 100,
+                        child: TextField(
+                          controller: _mentionControllers[lettre],
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: lettre,
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          '${_appreciations[lettre] ?? ''}',
+                          style: const TextStyle(color: AuditronColors.ink500),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Code de l'établissement au registre national des élèves — équivalent mobile
+/// de l'onglet « Registre national des élèves » de `ConfigurationPage.jsx`.
+///
+/// C'est lui qui restreint la recherche de matricule national (fiche élève) aux
+/// élèves de l'établissement : sans lui, le registre répondrait pour tous les
+/// homonymes du pays. Il est distinct du code de l'établissement sur la
+/// plateforme — celui de l'en-tête `X-Tenant` — et se lit sur les documents du
+/// ministère.
+///
+/// Laissé vide, la recherche est simplement indisponible et le matricule se
+/// saisit à la main, ce qui reste la seule voie pour un élève pas encore
+/// référencé.
+class _MatriculeNationalTab extends StatefulWidget {
+  const _MatriculeNationalTab();
+
+  @override
+  State<_MatriculeNationalTab> createState() => _MatriculeNationalTabState();
+}
+
+class _MatriculeNationalTabState extends State<_MatriculeNationalTab> {
+  static const _cacheKey = 'admin_matricule_national_parametres';
+  static const _path = '/matricule-national/parametres';
+
+  final _codeController = TextEditingController();
+  bool _saving = false;
+  late Future<void> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final data = await OfflineCache.instance.readThrough(
+      _cacheKey,
+      () => AdminApiClient.instance.get(_path),
+    );
+    if (data is Map) {
+      _codeController.text = '${data['code_etablissement'] ?? ''}';
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    setState(() => _future = _load());
+    await _future;
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _save() async {
+    final code = _codeController.text.trim();
+    if (code.length > 50) {
+      _showMessage('Le code ne peut pas dépasser 50 caractères.');
+      return;
+    }
+    // `present` côté API : la clé doit être envoyée même vide — c'est ainsi
+    // qu'on désactive la recherche.
+    final body = {'code_etablissement': code};
+
+    FocusScope.of(context).unfocus();
+    setState(() => _saving = true);
+    try {
+      final data = await AdminApiClient.instance.put(_path, body);
+      await OfflineCache.instance.overwrite(_cacheKey, data);
+      if (data is Map) {
+        _codeController.text = '${data['code_etablissement'] ?? ''}';
+      }
+      _showMessage(
+        code.isEmpty
+            ? 'Code retiré : la recherche au registre est désactivée.'
+            : 'Code de l’établissement enregistré.',
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 0) {
+        await OfflineCache.instance.overwrite(_cacheKey, body);
+        await PendingActionsQueue.instance.enqueue(
+          authMode: AuthMode.admin,
+          method: 'PUT',
+          path: _path,
+          body: body,
+          label: 'Mettre à jour le code au registre national',
+        );
+        await SyncEngine.instance.notifyEnqueued();
+        _showMessage('Code enregistré hors ligne.');
+      } else {
+        _showMessage(e.message);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return _ErreurTab(message: '${snapshot.error}', onRetry: _refresh);
+        }
+        return RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            children: [
+              Text(
+                'Registre national des élèves',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Le code de l’établissement au registre national. Renseigné, '
+                'la fiche élève propose de rechercher le matricule national '
+                'par le nom plutôt que de le recopier à la main. Vide, la '
+                'recherche est désactivée et le matricule reste saisissable '
+                'directement.',
+                style: TextStyle(color: AuditronColors.ink500),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _codeController,
+                maxLength: 50,
+                style: const TextStyle(fontFamily: 'monospace'),
+                decoration: const InputDecoration(
+                  labelText: 'Code de l’établissement',
+                  hintText: 'ex. 0123456789',
+                ),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Un onglet de configuration dont la lecture a échoué : le message de l'API
+/// plutôt qu'un écran vide, et de quoi réessayer sans quitter la rubrique.
+class _ErreurTab extends StatelessWidget {
+  const _ErreurTab({required this.message, required this.onRetry});
+
+  final String message;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('Réessayer'),
+          ),
+        ],
+      ),
+    ),
+  );
 }

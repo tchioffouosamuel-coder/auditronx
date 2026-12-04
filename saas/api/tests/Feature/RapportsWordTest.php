@@ -181,6 +181,108 @@ class RapportsWordTest extends TestCase
         $this->assertStringContainsString('Synth', $xml);
     }
 
+    /**
+     * Le bilan mensuel du personnel, dans ses trois rendus (JSON, Word, PDF).
+     *
+     * La fonction est écrite « Proviseur » tout court, telle qu'elle est
+     * saisie sur une fiche : c'est le libellé courant au Cameroun, et il doit
+     * suffire sans réglage — il est dans la liste par défaut de
+     * HoraireAttendu::DEFAUT_FONCTIONS_DIRECTION.
+     */
+    public function test_le_proviseur_est_a_cent_pour_cent_sur_le_bilan_mensuel(): void
+    {
+        $proviseur = Enseignant::factory()->create([
+            'nom' => 'ATANGANA Paul',
+            'section' => 'Industrielle',
+            'fonction' => 'Proviseur',
+        ]);
+        $collegue = Enseignant::factory()->create([
+            'nom' => 'MBALLA Jean',
+            'section' => 'Industrielle',
+            'fonction' => 'Enseignant',
+        ]);
+
+        // Les deux sont attendus toute la semaine et aucun des deux ne pointe :
+        // sans la garantie, les deux tomberaient à 0 %.
+        foreach ([$proviseur, $collegue] as $personne) {
+            foreach ([0, 1, 2, 3, 4] as $decalage) {
+                $this->coursLe($personne, $this->lundi->copy()->addDays($decalage));
+            }
+        }
+
+        $this->actingAsBackoffice();
+
+        $bilan = $this->getJson('/api/assiduite/bilan-mensuel?mois=2026-10&categorie=enseignant')
+            ->assertOk()->json();
+        $lignes = collect($bilan['sections'])->firstWhere('section', 'Industrielle')['lignes'];
+
+        $ligneProviseur = collect($lignes)->firstWhere('nom', 'ATANGANA Paul');
+        $this->assertEqualsWithDelta(100.0, $ligneProviseur['taux_assiduite'], 0.01);
+        $this->assertTrue($ligneProviseur['assiduite_garantie']);
+        $this->assertSame($ligneProviseur['jours_attendus'], $ligneProviseur['jours_presents']);
+
+        // Le collègue, lui, garde son taux réel : la garantie ne déteint pas
+        // sur la section.
+        $this->assertEqualsWithDelta(0.0, collect($lignes)->firstWhere('nom', 'MBALLA Jean')['taux_assiduite'], 0.01);
+
+        // Le document que la direction présente en conseil porte le même taux.
+        $xml = $this->documentXml(
+            $this->get('/api/assiduite/bilan-mensuel/word?mois=2026-10&categorie=enseignant&volet=assiduite')
+                ->assertOk()->streamedContent(),
+        );
+        $this->assertStringContainsString('ATANGANA Paul', $xml);
+        $this->assertStringContainsString('preserve">100 %<', $xml);
+
+        $this->get('/api/assiduite/bilan-mensuel/pdf?mois=2026-10&categorie=enseignant&volet=assiduite')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    /**
+     * Le bilan cumulé PDF — celui que l'app mobile télécharge, en entier ou
+     * section par section — passe par BilanCumule, qui calculait son propre
+     * taux sans consulter la garantie. Le proviseur y apparaissait absent.
+     */
+    public function test_le_proviseur_reste_a_cent_pour_cent_sur_le_bilan_cumule(): void
+    {
+        $proviseur = Enseignant::factory()->create([
+            'nom' => 'ATANGANA Paul',
+            'section' => 'Administration',
+            'fonction' => 'Proviseur',
+        ]);
+        $collegue = Enseignant::factory()->create([
+            'nom' => 'MBALLA Jean',
+            'section' => 'Administration',
+            'fonction' => 'Intendant',
+        ]);
+
+        $this->actingAsBackoffice();
+        $bilans = app(\App\Services\BilanCumule::class);
+        $debut = $this->lundi->copy();
+        $fin = $this->lundi->copy()->addDays(4);
+
+        // Personnel administratif : journée de travail fixe, pas d'emploi du
+        // temps. Aucun des deux ne pointe de la semaine.
+        $ligneProviseur = $bilans->ligne($proviseur, $debut, $fin);
+        $ligneCollegue = $bilans->ligne($collegue, $debut, $fin);
+
+        $this->assertTrue($ligneProviseur['assiduite_garantie']);
+        $this->assertEqualsWithDelta(100.0, $ligneProviseur['taux_assiduite'], 0.01);
+        // Un taux de 100 % en face de jours d'absence serait incohérent.
+        $this->assertSame(0, $ligneProviseur['nb_jours_absence']);
+
+        // Le collègue garde son taux réel : la garantie ne déteint pas.
+        $this->assertFalse($ligneCollegue['assiduite_garantie']);
+        $this->assertEqualsWithDelta(0.0, $ligneCollegue['taux_assiduite'], 0.01);
+        $this->assertGreaterThan(0, $ligneCollegue['nb_jours_absence']);
+
+        // Et le PDF par section, tel que l'app mobile l'appelle.
+        $this->get('/api/retards/bilan-cumule?debut='.$debut->toDateString()
+            .'&fin='.$fin->toDateString().'&section=Administration')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
     public function test_le_chef_detablissement_reste_a_cent_pour_cent(): void
     {
         $chef = Enseignant::factory()->create([

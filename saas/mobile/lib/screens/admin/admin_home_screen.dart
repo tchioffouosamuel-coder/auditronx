@@ -5,6 +5,7 @@ import '../../theme.dart';
 import '../../widgets/auditron_app_bar.dart';
 import '../../widgets/sync_status_banner.dart';
 import '../change_password_screen.dart';
+import 'admin_accreditations_screen.dart';
 import 'admin_alertes_screen.dart';
 import 'admin_assiduite_screen.dart';
 import 'admin_attributions_screen.dart';
@@ -13,21 +14,26 @@ import 'admin_bornes_screen.dart';
 import 'admin_cahier_texte_screen.dart';
 import 'admin_classes_screen.dart';
 import 'admin_configuration_screen.dart';
+import 'admin_conseil_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'admin_devices_screen.dart';
 import 'admin_disciplines_screen.dart';
+import 'admin_eleves_screen.dart';
 import 'admin_emplois_screen.dart';
 import 'admin_feries_screen.dart';
 import 'admin_fiche_progression_screen.dart';
+import 'admin_firmwares_screen.dart';
 import 'admin_journal_audit_screen.dart';
 import 'admin_notes_screen.dart';
 import 'admin_personnel_screen.dart';
 import 'admin_ponctualite_screen.dart';
 import 'admin_qr_points_screen.dart';
+import 'admin_referentiel_screen.dart';
 import 'admin_retards_screen.dart';
 import 'admin_sans_presence_screen.dart';
 import 'admin_scan_screen.dart';
 import 'admin_signalements_screen.dart';
+import 'admin_structure_screen.dart';
 import 'admin_validation_screen.dart';
 
 class _AdminMenuEntry {
@@ -119,9 +125,24 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           screen: const AdminClassesScreen(),
         ),
         _AdminMenuEntry(
+          title: 'Élèves',
+          icon: Icons.groups_outlined,
+          screen: const AdminElevesScreen(),
+        ),
+        _AdminMenuEntry(
           title: 'Disciplines',
           icon: Icons.menu_book,
           screen: const AdminDisciplinesScreen(),
+        ),
+        _AdminMenuEntry(
+          title: 'Structure',
+          icon: Icons.account_tree_outlined,
+          screen: const AdminStructureScreen(),
+        ),
+        _AdminMenuEntry(
+          title: 'Référentiel APC',
+          icon: Icons.view_module_outlined,
+          screen: const AdminReferentielScreen(),
         ),
         _AdminMenuEntry(
           title: 'Emplois du temps',
@@ -188,7 +209,6 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           icon: Icons.auto_stories,
           screen: const AdminFicheProgressionScreen(),
         ),
-        // Après l'index 7 (Retards) : `_primaryIndexes` ne bouge pas.
         _AdminMenuEntry(
           title: 'Attribution des modules',
           icon: Icons.assignment_ind_outlined,
@@ -198,6 +218,11 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           title: 'Saisie des notes',
           icon: Icons.grading,
           screen: const AdminNotesScreen(),
+        ),
+        _AdminMenuEntry(
+          title: 'Conseil de classe',
+          icon: Icons.how_to_vote_outlined,
+          screen: const AdminConseilScreen(),
         ),
       ],
     ),
@@ -219,8 +244,16 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           icon: Icons.qr_code,
           screen: const AdminQrPointsScreen(),
         ),
-        // Ajouté en dernier, donc sans effet sur `_primaryIndexes`, qui vise
-        // des positions fixes dans la liste à plat.
+        _AdminMenuEntry(
+          title: 'Firmwares (OTA)',
+          icon: Icons.system_update_alt,
+          screen: const AdminFirmwaresScreen(),
+        ),
+        _AdminMenuEntry(
+          title: 'Accréditations',
+          icon: Icons.verified_user_outlined,
+          screen: const AdminAccreditationsScreen(),
+        ),
         if (accesTotal)
           _AdminMenuEntry(
             title: "Journal d'audit",
@@ -232,8 +265,6 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           icon: Icons.tune,
           screen: const AdminConfigurationScreen(),
         ),
-        // Même précaution : en fin de liste, pour ne pas décaler
-        // `_primaryIndexes`.
         _AdminMenuEntry(
           title: 'Configurer une borne',
           icon: Icons.settings_input_antenna,
@@ -245,7 +276,21 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
 
   List<_AdminMenuGroup> _groups = _groupesPour(accesTotal: false);
   List<_AdminMenuEntry> _flatEntries = const [];
-  static const _primaryIndexes = [0, 1, 7, 2];
+
+  /// Les quatre destinations de la barre basse, désignées par leur titre et
+  /// non par leur position : une rubrique insérée au milieu d'un groupe
+  /// décalerait des index codés en dur, et la barre pointerait ailleurs.
+  static const _primaryTitles = [
+    'Tableau de bord',
+    'Scanner',
+    'Retards',
+    'Personnel',
+  ];
+
+  List<int> get _primaryIndexes => [
+    for (final titre in _primaryTitles)
+      _flatEntries.indexWhere((entry) => entry.title == titre),
+  ];
 
   int _index = 0;
 
@@ -394,7 +439,8 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
             if (index == 4) {
               _showMore();
             } else {
-              _select(_primaryIndexes[index]);
+              final cible = _primaryIndexes[index];
+              if (cible >= 0) _select(cible);
             }
           },
           destinations: const [
