@@ -111,10 +111,22 @@ class ListeElevesController extends Controller
      * arrivent parfois avant les affectations. Une classe inconnue, elle,
      * refuse l'onglet entier — inscrire quarante élèves nulle part sur une
      * faute de frappe du titre ne se verrait pas.
+     *
+     * `classe_id` force la classe : fourni, il inscrit TOUTES les lignes de
+     * TOUS les onglets dans cette classe, sans lire le titre. C'est la voie
+     * du web quand on importe une liste d'une seule classe qui ne suit pas la
+     * convention de titrage — plutôt que de deviner, on désigne. Absent, le
+     * comportement par onglet est conservé (l'app mobile et l'API ne passent
+     * pas ce champ). L'année, elle, reste lue dans le titre.
      */
     public function import(Request $request): JsonResponse
     {
-        $request->validate(['file' => ['required', 'file', 'mimes:xlsx,xls']]);
+        $data = $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls'],
+            'classe_id' => ['nullable', 'integer', 'exists:classes,id'],
+        ]);
+
+        $classeForcee = isset($data['classe_id']) ? Classe::find($data['classe_id']) : null;
 
         $feuilles = ListeEleves::lire($request->file('file')->getRealPath());
 
@@ -133,19 +145,26 @@ class ListeElevesController extends Controller
                 'feuille_nom' => $feuille['onglet'],
             ];
 
-            $libelle = $feuille['classe'] ?? $feuille['onglet'];
-            $sansClasse = $this->cle($libelle) === $this->cle(ListeEleves::SANS_CLASSE);
-            $classe = $sansClasse ? null : $this->classe($libelle);
+            if ($classeForcee !== null) {
+                // Classe imposée : le titre de l'onglet n'est plus consulté,
+                // donc ni « classe introuvable » ni « SANS CLASSE » ne peuvent
+                // survenir — toutes les lignes vont dans la classe choisie.
+                $classe = $classeForcee;
+            } else {
+                $libelle = $feuille['classe'] ?? $feuille['onglet'];
+                $sansClasse = $this->cle($libelle) === $this->cle(ListeEleves::SANS_CLASSE);
+                $classe = $sansClasse ? null : $this->classe($libelle);
 
-            if (! $sansClasse && ! $classe) {
-                $erreurs[] = [
-                    ...$situer($feuille['ligne_titre']),
-                    'erreur' => "classe « {$libelle} » introuvable : le titre doit nommer la classe par son code ou son nom"
-                        .' (« '.ListeEleves::titre('2nde F4-BA', '2026-2027').' »)',
-                    'valeurs' => [],
-                ];
+                if (! $sansClasse && ! $classe) {
+                    $erreurs[] = [
+                        ...$situer($feuille['ligne_titre']),
+                        'erreur' => "classe « {$libelle} » introuvable : le titre doit nommer la classe par son code ou son nom"
+                            .' (« '.ListeEleves::titre('2nde F4-BA', '2026-2027').' »)',
+                        'valeurs' => [],
+                    ];
 
-                continue;
+                    continue;
+                }
             }
 
             $annee = AnneeScolaire::normalise($feuille['annee']) ?? AnneeScolaire::courante();

@@ -1,10 +1,63 @@
 import { useEffect, useMemo, useState } from 'react'
 import MatriculeNationalField from '../components/MatriculeNationalField'
+import Modal from '../components/Modal'
 import ResourceTable from '../components/ResourceTable'
 import SpreadsheetActions from '../components/SpreadsheetActions'
 import api from '../lib/api'
 import fetchAllPages from '../lib/fetchAllPages'
 import { confirmAction, notify } from '../lib/swal'
+
+/**
+ * Étape de l'import des élèves : on désigne la classe cible plutôt que de la
+ * laisser deviner au titre des onglets. Toutes les lignes du fichier, tous
+ * onglets confondus, iront dans la classe choisie (mode « forcer » côté API).
+ */
+function ImportElevesModal({ fichier, classes, busy, onConfirm, onCancel }) {
+  const [classeId, setClasseId] = useState('')
+
+  return (
+    <Modal title="Importer dans quelle classe ?" onClose={busy ? () => {} : onCancel}>
+      <div className="space-y-4">
+        <p className="text-sm text-ink-600">
+          Fichier : <span className="font-medium text-ink-900">{fichier?.name}</span>
+        </p>
+        <p className="text-sm text-ink-600">
+          Toutes les lignes du fichier seront inscrites dans la classe choisie, sans tenir
+          compte du titre des onglets.
+        </p>
+        <label className="block text-sm">
+          <span className="mb-1 block text-ink-700">Classe</span>
+          <select
+            value={classeId}
+            onChange={(e) => setClasseId(e.target.value)}
+            disabled={busy}
+            className="field w-full"
+          >
+            <option value="">Choisir une classe…</option>
+            {classes.map((classe) => (
+              <option key={classe.id} value={classe.id}>
+                {classe.nom} ({classe.code})
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onCancel} disabled={busy} className="btn-secondary">
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={() => onConfirm({ classe_id: classeId })}
+            disabled={busy || !classeId}
+            className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy ? 'Import…' : 'Importer dans cette classe'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
 
 /**
  * Élèves et inscriptions (§bulletins APC).
@@ -110,8 +163,11 @@ export default function ElevesPage() {
           <SpreadsheetActions
             entity="eleves"
             label="élèves"
-            hint="Format de la liste de classe : un onglet par classe, titré « LISTE DES ÉLÈVES — classe — année », un élève par ligne à partir de la ligne 4. Statut N (nouveau) ou R (redoublant). Un onglet titré « SANS CLASSE » enregistre l’identité sans inscription."
+            hint="Choisissez la classe au moment de l’import : toutes les lignes du fichier y seront inscrites. Un élève par ligne à partir de la ligne 4, en-têtes en ligne 3. Statut N (nouveau) ou R (redoublant)."
             onImported={() => setRefreshKey((k) => k + 1)}
+            renderImportModal={(props) => (
+              <ImportElevesModal {...props} classes={classes} />
+            )}
           />
 
           <div className="mb-4 flex flex-wrap items-end gap-3">

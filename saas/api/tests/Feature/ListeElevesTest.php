@@ -239,6 +239,52 @@ class ListeElevesTest extends TestCase
         $this->assertSame(0, Eleve::count());
     }
 
+    /**
+     * `classe_id` force la classe : même un titre d'onglet qui ne désigne
+     * aucune classe connue n'empêche l'inscription — toutes les lignes vont
+     * dans la classe choisie. C'est la voie du web, où l'on désigne la classe
+     * dans une modale plutôt que de la deviner au titre.
+     */
+    public function test_classe_id_force_la_classe_malgre_un_titre_inconnu(): void
+    {
+        $this->actingAsBackoffice();
+
+        $binaire = $this->classeur('2nde F9-ZZ', '2026-2027', [
+            ['NGONO ALINE', '', 'M1', '', '', '', 'F', 'N'],
+        ]);
+
+        $resultat = $this->post('/api/spreadsheet/eleves/import', [
+            'file' => UploadedFile::fake()->createWithContent('liste.xlsx', $binaire),
+            'classe_id' => $this->classe->id,
+        ], ['Accept' => 'application/json'])->assertOk()->json();
+
+        $this->assertSame(1, $resultat['importes']);
+        $this->assertSame([], $resultat['erreurs']);
+        // L'année reste lue dans le titre et normalisée comme d'habitude
+        // (« 2026-2027 » → « 2026/2027 ») ; seule la classe est imposée.
+        $this->assertDatabaseHas('inscriptions', [
+            'classe_id' => $this->classe->id,
+            'annee_scolaire' => '2026/2027',
+        ]);
+    }
+
+    /** Un `classe_id` qui ne correspond à aucune classe est refusé net. */
+    public function test_classe_id_inconnu_est_rejete(): void
+    {
+        $this->actingAsBackoffice();
+
+        $binaire = $this->classeur('2nde F4-BA', '2026-2027', [
+            ['NGONO ALINE', '', 'M1', '', '', '', 'F', 'N'],
+        ]);
+
+        $this->post('/api/spreadsheet/eleves/import', [
+            'file' => UploadedFile::fake()->createWithContent('liste.xlsx', $binaire),
+            'classe_id' => 999999,
+        ], ['Accept' => 'application/json'])->assertStatus(422);
+
+        $this->assertSame(0, Eleve::count());
+    }
+
     /** Les listes arrivent parfois avant les affectations. */
     public function test_un_onglet_sans_classe_enregistre_lidentite_seule(): void
     {
