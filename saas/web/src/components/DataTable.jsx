@@ -21,6 +21,14 @@ export default function DataTable({
   pageSize = 10,
   renderActions,
   actionsLabel = "",
+  /*
+    Sélection multiple, optionnelle. Fournie, une colonne de cases à cocher
+    apparaît ; la case d'en-tête porte sur TOUTES les lignes filtrées (pas la
+    seule page affichée), pour que « rechercher CMA puis tout cocher » agisse
+    sur les 149 résultats et non sur les 10 visibles.
+    { selectedIds: Set, onToggleRow: (id) => void, onToggleFiltered: (ids, coché) => void }
+  */
+  selection,
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: null, dir: "asc" });
@@ -90,7 +98,18 @@ export default function DataTable({
     );
   }
 
-  const colSpan = columns.length + (renderActions ? 1 : 0);
+  const colSpan =
+    columns.length + (renderActions ? 1 : 0) + (selection ? 1 : 0);
+
+  const filteredIds = selection ? filtered.map((row) => row[idKey]) : [];
+  const toutFiltreCoche =
+    selection &&
+    filteredIds.length > 0 &&
+    filteredIds.every((id) => selection.selectedIds.has(id));
+  const partielFiltreCoche =
+    selection &&
+    !toutFiltreCoche &&
+    filteredIds.some((id) => selection.selectedIds.has(id));
 
   return (
     <div>
@@ -135,6 +154,22 @@ export default function DataTable({
             */}
             <thead className="sticky top-0 z-10 bg-brand-50/95 backdrop-blur-sm">
               <tr>
+                {selection && (
+                  <th scope="col" className="w-10 px-4 py-2.5">
+                    <input
+                      type="checkbox"
+                      aria-label="Tout sélectionner"
+                      checked={toutFiltreCoche}
+                      ref={(el) => {
+                        if (el) el.indeterminate = partielFiltreCoche;
+                      }}
+                      onChange={(e) =>
+                        selection.onToggleFiltered(filteredIds, e.target.checked)
+                      }
+                      className="h-4 w-4 rounded border-brand-200 accent-brand-700"
+                    />
+                  </th>
+                )}
                 {columns.map((c) => {
                   const triable = c.sortable !== false;
                   const actif = sort.key === c.key;
@@ -238,8 +273,23 @@ export default function DataTable({
                 pageRows.map((row, i) => (
                   <tr
                     key={getRowKey ? getRowKey(row, i) : (row[idKey] ?? i)}
-                    className="transition-colors hover:bg-brand-50/60"
+                    className={`transition-colors hover:bg-brand-50/60 ${
+                      selection && selection.selectedIds.has(row[idKey])
+                        ? "bg-brand-50/80"
+                        : ""
+                    }`}
                   >
+                    {selection && (
+                      <td className="w-10 px-4 py-2.5">
+                        <input
+                          type="checkbox"
+                          aria-label="Sélectionner la ligne"
+                          checked={selection.selectedIds.has(row[idKey])}
+                          onChange={() => selection.onToggleRow(row[idKey])}
+                          className="h-4 w-4 rounded border-brand-200 accent-brand-700"
+                        />
+                      </td>
+                    )}
                     {columns.map((c) => (
                       <td
                         key={c.key}

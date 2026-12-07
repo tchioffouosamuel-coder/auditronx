@@ -104,6 +104,13 @@ export default function ResourceTable({
   idKey = 'id',
   extraRowActions,
   pollIntervalMs = 0,
+  /*
+    Actions groupées, optionnelles. Fourni, une colonne de sélection et une
+    barre d'actions apparaissent (supprimer en lot, poser une même valeur de
+    colonne sur toute la sélection).
+    { deleteEndpoint, updateEndpoint, champs: [clés de `fields` modifiables en lot] }
+  */
+  bulkConfig,
 }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
@@ -113,6 +120,10 @@ export default function ResourceTable({
   const [formErrors, setFormErrors] = useState({})
   const [enregistrement, setEnregistrement] = useState(false)
   const [optionsByField, setOptionsByField] = useState({})
+  // Sélection multiple (ids), et l'état de la modale « définir une valeur ».
+  const [selectedIds, setSelectedIds] = useState(() => new Set())
+  const [bulkEdition, setBulkEdition] = useState(null) // null = fermé, { champ, valeur }
+  const [bulkBusy, setBulkBusy] = useState(false)
 
   const displayColumns = columns ?? fields.map((f) => ({ key: f.key, label: f.label }))
 
@@ -135,6 +146,18 @@ export default function ResourceTable({
     return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resource, pollIntervalMs])
+
+  // Les lignes rechargées (après suppression, filtre, création) peuvent ne
+  // plus contenir des ids cochés : on purge la sélection de ce qui a disparu,
+  // sinon un bulk porterait sur des ids fantômes.
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      if (prev.size === 0) return prev
+      const presents = new Set(rows.map((r) => r[idKey]))
+      const next = new Set([...prev].filter((id) => presents.has(id)))
+      return next.size === prev.size ? prev : next
+    })
+  }, [rows, idKey])
 
   useEffect(() => {
     fields
@@ -183,6 +206,78 @@ export default function ResourceTable({
     }
 
     load()
+  }
+
+  /* -------- Sélection multiple et actions groupées -------- */
+
+  function toggleRow(id) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  function toggleFiltered(ids, coche) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      ids.forEach((id) => (coche ? next.add(id) : next.delete(id)))
+      return next
+    })
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set())
+  }
+
+  async function bulkDelete() {
+    const ids = [...selectedIds]
+    if (
+      !(await confirmAction(`Supprimer ${ids.length} ligne(s) ?`, {
+        confirmText: 'Supprimer',
+      }))
+    )
+      return
+
+    setBulkBusy(true)
+    try {
+      await api.post(bulkConfig.deleteEndpoint, { ids })
+      clearSelection()
+      notify(`${ids.length} ligne(s) supprimée(s).`, { icon: 'success' })
+      load()
+    } catch (err) {
+      notify(err.response?.data?.message ?? 'Suppression groupée impossible.', {
+        title: 'Échec',
+        icon: 'error',
+      })
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  async function bulkUpdateSubmit(e) {
+    e.preventDefault()
+    const ids = [...selectedIds]
+    setBulkBusy(true)
+    try {
+      await api.post(bulkConfig.updateEndpoint, {
+        ids,
+        champ: bulkEdition.champ,
+        valeur: bulkEdition.valeur === '' ? null : bulkEdition.valeur,
+      })
+      setBulkEdition(null)
+      clearSelection()
+      notify(`${ids.length} ligne(s) mise(s) à jour.`, { icon: 'success' })
+      load()
+    } catch (err) {
+      notify(err.response?.data?.message ?? 'Mise à jour groupée impossible.', {
+        title: 'Échec',
+        icon: 'error',
+      })
+    } finally {
+      setBulkBusy(false)
+    }
   }
 
   async function handleSubmit(e) {
@@ -246,11 +341,52 @@ export default function ResourceTable({
         </div>
       )}
 
+      {bulkConfig && selectedIds.size > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm">
+          <span className="font-semibold text-brand-900">
+            {selectedIds.size} sélectionné{selectedIds.size > 1 ? 's' : ''}
+          </span>
+          <span className="mx-1 h-4 w-px bg-brand-200" aria-hidden="true" />
+          <button
+            type="button"
+            disabled={bulkBusy}
+            onClick={() => setBulkEdition({ champ: bulkConfig.champs[0], valeur: '' })}
+            className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-50"
+          >
+            Définir une valeur…
+          </button>
+          <button
+            type="button"
+            disabled={bulkBusy}
+            onClick={bulkDelete}
+            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+          >
+            Supprimer
+          </button>
+          <button
+            type="button"
+            onClick={clearSelection}
+            className="ml-auto text-xs text-ink-500 hover:underline"
+          >
+            Tout désélectionner
+          </button>
+        </div>
+      )}
+
       <DataTable
         columns={displayColumns}
         rows={rows}
         idKey={idKey}
         loading={loading}
+        selection={
+          bulkConfig
+            ? {
+                selectedIds,
+                onToggleRow: toggleRow,
+                onToggleFiltered: toggleFiltered,
+              }
+            : undefined
+        }
         renderActions={(row) => (
           <span className="inline-flex items-center gap-1">
             {extraRowActions?.(row)}
@@ -407,6 +543,80 @@ export default function ResourceTable({
           </form>
         </Modal>
       )}
+
+      {bulkEdition &&
+        (() => {
+          const champ = fields.find((f) => f.key === bulkEdition.champ)
+          const rawOptions = champ?.options ?? optionsByField[bulkEdition.champ] ?? []
+          const selectOptions = rawOptions.map((opt) => ({
+            value: opt.id ?? opt.value,
+            label: opt.label ?? (champ?.optionLabel ? opt[champ.optionLabel] : (opt.nom ?? opt.label)),
+          }))
+          const selected =
+            selectOptions.find((o) => String(o.value) === String(bulkEdition.valeur)) ?? null
+          const setValeur = (valeur) => setBulkEdition((b) => ({ ...b, valeur }))
+
+          return (
+            <Modal title={`Définir une valeur · ${selectedIds.size} ligne(s)`} onClose={() => setBulkEdition(null)}>
+              <form onSubmit={bulkUpdateSubmit}>
+                <label className="mb-3 block text-sm">
+                  <span className="field-label">Colonne</span>
+                  <select
+                    value={bulkEdition.champ}
+                    onChange={(e) => setBulkEdition({ champ: e.target.value, valeur: '' })}
+                    className="field w-full"
+                  >
+                    {bulkConfig.champs.map((cle) => (
+                      <option key={cle} value={cle}>
+                        {fields.find((f) => f.key === cle)?.label ?? cle}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="mb-3 block text-sm">
+                  <span className="field-label">Nouvelle valeur</span>
+                  {champ?.type === 'select' ? (
+                    <Select
+                      inputId="bulk-valeur"
+                      styles={SELECT_STYLES}
+                      isClearable
+                      placeholder="Rechercher…"
+                      noOptionsMessage={() => 'Aucun résultat'}
+                      options={selectOptions}
+                      value={selected}
+                      onChange={(opt) => setValeur(opt?.value ?? '')}
+                    />
+                  ) : (
+                    <input
+                      type={champ?.type ?? 'text'}
+                      value={bulkEdition.valeur}
+                      onChange={(e) => setValeur(e.target.value)}
+                      placeholder="laisser vide = effacer la valeur"
+                      className="field w-full"
+                    />
+                  )}
+                  <span className="mt-1 block text-xs text-ink-400">
+                    Appliquée telle quelle aux {selectedIds.size} ligne(s) sélectionnée(s).
+                  </span>
+                </label>
+
+                <div className="mt-5 flex gap-2 border-t border-ink-100 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setBulkEdition(null)}
+                    className="btn-secondary flex-1"
+                  >
+                    Annuler
+                  </button>
+                  <button type="submit" disabled={bulkBusy} className="btn-primary flex-1">
+                    {bulkBusy ? 'Application…' : 'Appliquer'}
+                  </button>
+                </div>
+              </form>
+            </Modal>
+          )
+        })()}
     </div>
   )
 }

@@ -128,6 +128,14 @@ export default function ReferentielPage() {
         createLabel="Nouveau module"
         resource={resource}
         fields={champs}
+        bulkConfig={{
+          deleteEndpoint: '/modules/bulk-delete',
+          updateEndpoint: '/modules/bulk-update',
+          // Code et intitulé exclus : ils identifient le module, les poser en
+          // lot ferait quarante doublons. Les colonnes partagées, elles, se
+          // définissent en masse — un crédit, un niveau, une spécialité.
+          champs: ['specialite_id', 'niveau', 'bloc', 'volume_horaire', 'credit', 'ordre'],
+        }}
         columns={[
           { key: 'code', label: 'Code' },
           { key: 'intitule', label: 'Intitulé' },

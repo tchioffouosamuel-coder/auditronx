@@ -258,8 +258,13 @@ Route::middleware('auth:sanctum')->group(function () {
         ->except(['index', 'show'])
         ->middleware('backoffice');
 
-    // Avant l'apiResource : `modules/{module}` capterait sinon « blocs ».
+    // Avant l'apiResource : `modules/{module}` capterait sinon « blocs »
+    // (idem pour les routes bulk, dont le segment serait pris pour un {module}).
     Route::get('/modules/blocs', [ModuleController::class, 'blocs']);
+    Route::post('/modules/bulk-delete', [ModuleController::class, 'bulkDelete'])
+        ->middleware('backoffice');
+    Route::post('/modules/bulk-update', [ModuleController::class, 'bulkUpdate'])
+        ->middleware('backoffice');
     Route::apiResource('modules', ModuleController::class)
         ->only(['index', 'show']);
     Route::apiResource('modules', ModuleController::class)
