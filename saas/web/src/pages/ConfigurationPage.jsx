@@ -1414,6 +1414,116 @@ function MatriculeNationalParametres() {
   )
 }
 
+/**
+ * Ouverture / fermeture des trimestres à la saisie des notes.
+ *
+ * Un enseignant ne saisit que dans un trimestre ouvert ; la Direction décide
+ * ici, par année. Par défaut, seul le premier trimestre est ouvert — les
+ * suivants s'ouvrent le moment venu. Le verrou est appliqué côté serveur :
+ * ce réglage ne fait que l'exposer et le piloter.
+ */
+function TrimestresSaisie() {
+  const [annees, setAnnees] = useState([])
+  const [annee, setAnnee] = useState('')
+  const [nombre, setNombre] = useState(3)
+  const [ouverts, setOuverts] = useState([1])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.get('/eleves/annees').then(({ data }) => setAnnees(data)).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    setLoading(true)
+    api
+      .get('/parametres/trimestres', { params: annee ? { annee } : {} })
+      .then(({ data }) => {
+        setNombre(data.nombre_trimestres)
+        setOuverts(data.ouverts)
+      })
+      .catch((error) => notify(messageErreur(error, 'Chargement impossible.'), { icon: 'error' }))
+      .finally(() => setLoading(false))
+  }, [annee])
+
+  function bascule(trimestre) {
+    setOuverts((actuels) =>
+      actuels.includes(trimestre)
+        ? actuels.filter((t) => t !== trimestre)
+        : [...actuels, trimestre].sort((a, b) => a - b),
+    )
+  }
+
+  async function enregistrer(e) {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      const { data } = await api.put('/parametres/trimestres', {
+        annee: annee || undefined,
+        ouverts,
+      })
+      setOuverts(data.ouverts)
+      notify('Trimestres enregistrés.', { icon: 'success' })
+    } catch (error) {
+      notify(messageErreur(error, "L'enregistrement a échoué."), { icon: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) return <LoadingState />
+
+  const trimestres = Array.from({ length: nombre }, (_, i) => i + 1)
+
+  return (
+    <form onSubmit={enregistrer} className={`max-w-2xl ${CARTE}`}>
+      <h2 className="text-sm font-medium text-ink-900">Trimestres ouverts à la saisie</h2>
+      <p className="mt-1 mb-4 text-sm text-ink-500">
+        Un enseignant ne peut saisir ses notes que dans un trimestre ouvert. Fermez un trimestre
+        une fois la saisie terminée pour la verrouiller. La Direction, elle, garde la main pour
+        corriger après coup.
+      </p>
+
+      <label className="mb-4 block text-sm">
+        <span className="field-label">Année scolaire</span>
+        <select value={annee} onChange={(e) => setAnnee(e.target.value)} className="field w-full max-w-xs">
+          <option value="">En cours</option>
+          {annees.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="flex flex-wrap gap-3">
+        {trimestres.map((t) => (
+          <label
+            key={t}
+            className={`flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-sm ${
+              ouverts.includes(t) ? 'border-brand-300 bg-brand-50 text-brand-900' : 'border-ink-100 text-ink-600'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={ouverts.includes(t)}
+              onChange={() => bascule(t)}
+              className="h-4 w-4 rounded border-brand-200 accent-brand-700"
+            />
+            <span className="font-medium">
+              Trimestre {t} — {ouverts.includes(t) ? 'ouvert' : 'fermé'}
+            </span>
+          </label>
+        ))}
+      </div>
+
+      <button type="submit" disabled={saving} className="btn-primary mt-5">
+        {saving ? 'Enregistrement…' : 'Enregistrer'}
+      </button>
+    </form>
+  )
+}
+
 /* -------------------------------------------------------------------------- */
 
 export default function ConfigurationPage() {
@@ -1432,6 +1542,7 @@ export default function ConfigurationPage() {
     ['administratif', 'Horaires administratifs'],
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
+    ['trimestres', 'Trimestres'],
     ['matricule-national', 'Matricule national'],
     ...(aAccesTechnique ? [['wifi-borne', 'WiFi des bornes']] : []),
   ]
@@ -1460,6 +1571,7 @@ export default function ConfigurationPage() {
       {tab === 'administratif' && <HorairesAdministratifs />}
       {tab === 'entete' && <EnteteEtablissement />}
       {tab === 'bareme-apc' && <BaremeApc />}
+      {tab === 'trimestres' && <TrimestresSaisie />}
       {tab === 'matricule-national' && <MatriculeNationalParametres />}
       {tab === 'wifi-borne' && <ReseauxBorne />}
     </div>

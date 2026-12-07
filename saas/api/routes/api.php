@@ -391,6 +391,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // seuil de réussite, répartition UEA / épreuve intégratrice, mentions.
     Route::get('/parametres/bareme-apc', [ParametreController::class, 'baremeApc']);
     Route::put('/parametres/bareme-apc', [ParametreController::class, 'definirBaremeApc'])->middleware('backoffice');
+    // Trimestres ouverts à la saisie : lecture ouverte (les écrans de saisie la
+    // lisent pour griser un trimestre fermé), écriture réservée à la Direction.
+    Route::get('/parametres/trimestres', [ParametreController::class, 'trimestres']);
+    Route::put('/parametres/trimestres', [ParametreController::class, 'definirTrimestres'])->middleware('backoffice');
 
     /*
      * Matricule national des élèves — le code de l'établissement au registre

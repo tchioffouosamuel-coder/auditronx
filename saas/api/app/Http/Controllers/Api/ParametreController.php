@@ -7,7 +7,9 @@ use App\Models\BorneWifiConfig;
 use App\Services\BaremeApc;
 use App\Services\EnteteEtablissement;
 use App\Services\GrilleHoraire;
+use App\Services\AnneeScolaire;
 use App\Services\HoraireAttendu;
+use App\Services\TrimestresOuverts;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -291,5 +293,45 @@ class ParametreController extends Controller
         }
 
         return response()->json(BaremeApc::definir($data));
+    }
+
+    /**
+     * GET /api/parametres/trimestres?annee=
+     *
+     * Les trimestres ouverts à la saisie pour une année (la courante par
+     * défaut). Par défaut, seul le premier l'est.
+     */
+    public function trimestres(Request $request)
+    {
+        $annee = AnneeScolaire::normalise($request->query('annee')) ?? AnneeScolaire::courante();
+
+        return response()->json([
+            'annee' => $annee,
+            'nombre_trimestres' => BaremeApc::nombreTrimestres(),
+            'ouverts' => TrimestresOuverts::ouverts($annee),
+        ]);
+    }
+
+    /**
+     * PUT /api/parametres/trimestres
+     *
+     * Fixe les trimestres ouverts d'une année. Un enseignant ne saisit de notes
+     * que dans un trimestre ouvert (NoteModuleController).
+     */
+    public function definirTrimestres(Request $request)
+    {
+        $data = $request->validate([
+            'annee' => ['nullable', 'string', 'max:'.AnneeScolaire::LONGUEUR_MAX],
+            'ouverts' => ['present', 'array'],
+            'ouverts.*' => ['integer', 'between:1,'.BaremeApc::nombreTrimestres()],
+        ]);
+
+        $annee = AnneeScolaire::normalise($data['annee'] ?? null) ?? AnneeScolaire::courante();
+
+        return response()->json([
+            'annee' => $annee,
+            'nombre_trimestres' => BaremeApc::nombreTrimestres(),
+            'ouverts' => TrimestresOuverts::definir($annee, $data['ouverts']),
+        ]);
     }
 }

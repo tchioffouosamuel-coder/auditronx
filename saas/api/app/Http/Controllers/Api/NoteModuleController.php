@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
 use App\Services\SaisieNotes;
+use App\Services\TrimestresOuverts;
 use App\Support\PerimetreNotes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,10 @@ class NoteModuleController extends Controller
         [$classe, $trimestre, $annee] = $this->contexte($request);
 
         if (! $request->filled('classe_module_id')) {
-            return response()->json(SaisieNotes::avancement($classe, $trimestre, $annee, $request->user()));
+            return response()->json([
+                ...SaisieNotes::avancement($classe, $trimestre, $annee, $request->user()),
+                'trimestre_ouvert' => TrimestresOuverts::estOuvert($annee, $trimestre),
+            ]);
         }
 
         $ligne = $this->ligneSaisissable($classe, $trimestre, $request->integer('classe_module_id'));
@@ -80,6 +84,18 @@ class NoteModuleController extends Controller
 
         $ligne = $this->ligneSaisissable($classe, $trimestre, $data['classe_module_id']);
         $this->autorise($request, $ligne);
+
+        // Trimestre fermé : la saisie est interdite à l'enseignant, pas à la
+        // Direction (compte User) qui ouvre, ferme et corrige après coup. Placé
+        // après `autorise` : « ce n'est pas votre module » (403) prime sur
+        // « le trimestre est fermé ». Le verrou est côté serveur — griser un
+        // champ à l'écran n'empêche pas un appel direct à l'API.
+        if ($request->user() instanceof Enseignant
+            && ! TrimestresOuverts::estOuvert($annee, $trimestre)) {
+            throw ValidationException::withMessages([
+                'trimestre' => "Le trimestre {$trimestre} est fermé : la saisie des notes n'y est pas autorisée.",
+            ]);
+        }
 
         // Les inscriptions recevables sont celles de la classe, pour l'année,
         // et actives : une note posée sur un élève d'une autre classe
@@ -158,7 +174,10 @@ class NoteModuleController extends Controller
     {
         [$classe, $trimestre, $annee] = $this->contexte($request);
 
-        return response()->json(SaisieNotes::avancement($classe, $trimestre, $annee, $request->user()));
+        return response()->json([
+            ...SaisieNotes::avancement($classe, $trimestre, $annee, $request->user()),
+            'trimestre_ouvert' => TrimestresOuverts::estOuvert($annee, $trimestre),
+        ]);
     }
 
     /**
