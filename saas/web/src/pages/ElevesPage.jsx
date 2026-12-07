@@ -318,6 +318,16 @@ export default function ElevesPage() {
               { key: 'nom', label: 'Nom', required: true },
               { key: 'prenoms', label: 'Prénoms' },
               {
+                // Inscription immédiate dans une classe (année en cours),
+                // proposée seulement à la création — après, c'est l'action
+                // « Transférer » ou l'onglet Inscriptions.
+                key: 'classe_id',
+                label: 'Classe (inscription à la création)',
+                type: 'select',
+                createOnly: true,
+                options: classes.map((c) => ({ value: c.id, label: `${c.code} · ${c.nom}` })),
+              },
+              {
                 key: 'matricule_national',
                 label: 'Matricule national',
                 // Attribué par le ministère : on le cherche au registre

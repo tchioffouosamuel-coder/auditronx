@@ -181,6 +181,37 @@ class ElevesInscriptionsBulkTest extends TestCase
         $this->assertSame(2, Inscription::where('classe_id', $cible->id)->count());
     }
 
+    public function test_creation_avec_classe_inscrit_leleve(): void
+    {
+        $this->actingAsBackoffice();
+
+        $this->postJson('/api/eleves', [
+            'matricule' => 'N1',
+            'nom' => 'NOUVEL ELEVE',
+            'classe_id' => $this->classe->id,
+        ])->assertCreated();
+
+        $eleve = Eleve::where('matricule', 'N1')->firstOrFail();
+        $this->assertDatabaseHas('inscriptions', [
+            'eleve_id' => $eleve->id,
+            'classe_id' => $this->classe->id,
+            'annee_scolaire' => AnneeScolaire::courante(),
+            'statut' => Inscription::STATUT_REGULIER,
+        ]);
+    }
+
+    public function test_creation_sans_classe_ne_cree_pas_dinscription(): void
+    {
+        $this->actingAsBackoffice();
+
+        $this->postJson('/api/eleves', [
+            'matricule' => 'N2',
+            'nom' => 'SANS CLASSE',
+        ])->assertCreated();
+
+        $this->assertSame(0, Inscription::count());
+    }
+
     public function test_un_enseignant_ne_peut_pas_agir_en_lot(): void
     {
         $a = $this->eleve('M1');

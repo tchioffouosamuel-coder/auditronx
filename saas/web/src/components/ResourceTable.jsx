@@ -449,7 +449,12 @@ export default function ResourceTable({
           onClose={() => setEditing(null)}
         >
           <form onSubmit={handleSubmit}>
-            {fields.map((f) =>
+            {/* `createOnly` : un champ qui n'a de sens qu'à la création (ex. la
+                classe d'inscription d'un nouvel élève) et qu'on masque à
+                l'édition de la fiche, où il relève d'un autre geste. */}
+            {fields
+              .filter((f) => !f.createOnly || !editing[idKey])
+              .map((f) =>
               f.type === 'checkbox' ? (
                 <label
                   key={f.key}

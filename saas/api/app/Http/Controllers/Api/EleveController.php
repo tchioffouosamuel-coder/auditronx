@@ -93,7 +93,24 @@ class EleveController extends Controller
 
     public function store(Request $request)
     {
-        return response()->json(Eleve::create($this->valide($request)), 201);
+        $eleve = Eleve::create($this->valide($request));
+
+        // Classe facultative à la création : si elle est fournie, on inscrit
+        // d'emblée l'élève pour l'année en cours. Absente, on ne crée que la
+        // fiche (l'identité peut arriver avant l'affectation).
+        $data = $request->validate([
+            'classe_id' => ['nullable', 'integer', 'exists:classes,id'],
+        ]);
+        if (! empty($data['classe_id'])) {
+            Inscription::create([
+                'eleve_id' => $eleve->id,
+                'classe_id' => $data['classe_id'],
+                'annee_scolaire' => AnneeScolaire::courante(),
+                'statut' => Inscription::STATUT_REGULIER,
+            ]);
+        }
+
+        return response()->json($eleve, 201);
     }
 
     public function show(Eleve $eleve)
