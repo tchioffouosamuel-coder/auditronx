@@ -16,12 +16,12 @@
     <title>Bulletins de compétences</title>
     <style>
         @page { margin: 9mm 9mm 8mm 9mm; }
-        body { font-family: "DejaVu Sans", sans-serif; font-size: 8.4px; color: #111; }
+        body { font-family: "DejaVu Sans", sans-serif; font-size: 9.4px; line-height: 1.3; color: #111; }
         .page { position: relative; }
         .saut { page-break-after: always; }
         table { width: 100%; border-collapse: collapse; }
-        .grille th, .grille td { border: 0.6px solid #222; padding: 2.4px 3px; }
-        .grille th { font-weight: normal; font-size: 7.6px; text-align: center; vertical-align: top; }
+        .grille th, .grille td { border: 0.6px solid #222; padding: 3.2px 3px; }
+        .grille th { font-weight: normal; font-size: 8.6px; text-align: center; vertical-align: top; }
         .grille th.g { text-align: left; }
         .c { text-align: center; }
         .r { text-align: right; }

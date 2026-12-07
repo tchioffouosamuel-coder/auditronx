@@ -7,7 +7,8 @@
     <style>
         body {
             font-family: Arial, sans-serif;
-            font-size: 10px;
+            font-size: 11px;
+            line-height: 1.3;
             margin: 18px;
         }
 
@@ -31,7 +32,7 @@
         th,
         td {
             border: 1px solid #333;
-            padding: 3px 4px;
+            padding: 4px 4px;
             text-align: center;
         }
 

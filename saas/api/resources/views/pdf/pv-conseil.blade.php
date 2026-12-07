@@ -13,10 +13,10 @@
     <title>{{ $titre }}</title>
     <style>
         @page { margin: 9mm; }
-        body { font-family: "DejaVu Sans", sans-serif; font-size: 8px; color: #111; }
+        body { font-family: "DejaVu Sans", sans-serif; font-size: 9px; line-height: 1.3; color: #111; }
         table { width: 100%; border-collapse: collapse; }
-        .grille th, .grille td { border: 0.6px solid #333; padding: 2px 3px; }
-        .grille th { background: #e4e8ee; font-size: 7.4px; }
+        .grille th, .grille td { border: 0.6px solid #333; padding: 2.8px 3px; }
+        .grille th { background: #e4e8ee; font-size: 8.4px; }
         .c { text-align: center; }
         .b { font-weight: bold; }
         h1 { font-size: 13px; text-align: center; margin: 2px 0; }

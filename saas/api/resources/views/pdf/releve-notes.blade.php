@@ -14,11 +14,11 @@
     <title>{{ $titre }}</title>
     <style>
         @page { margin: 9mm 9mm 11mm; }
-        body { font-family: "DejaVu Sans", sans-serif; font-size: 8.4px; color: #111; }
+        body { font-family: "DejaVu Sans", sans-serif; font-size: 9.4px; line-height: 1.3; color: #111; }
         table { width: 100%; border-collapse: collapse; }
         .grille th, .grille td { border: 0.6px solid #333; padding: 2px 3px; }
-        .grille th { background: #e4e8ee; font-size: 7.6px; }
-        .grille td { height: 4mm; line-height: 3mm; padding: 0 2px; }
+        .grille th { background: #e4e8ee; font-size: 8.6px; }
+        .grille td { height: 4.8mm; line-height: 3.8mm; padding: 0 2px; }
         .grille .seq { background: #f4f6f9; }
         .grille .trim { background: #fdf3dc; font-weight: bold; }
         .c { text-align: center; }
