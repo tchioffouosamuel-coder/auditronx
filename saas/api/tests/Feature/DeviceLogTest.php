@@ -80,7 +80,7 @@ class DeviceLogTest extends TestCase
         foreach (['a', 'b', 'c'] as $i => $message) {
             DeviceLog::create(['device_id' => $relay->id, 'message' => $message, 'logged_at' => now(), 'uptime_ms' => $i]);
         }
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->userTechnique());
 
         $all = $this->getJson("/api/devices/{$relay->id}/logs")->assertOk();
         $this->assertSame(['a', 'b', 'c'], array_column($all->json('data'), 'message'));

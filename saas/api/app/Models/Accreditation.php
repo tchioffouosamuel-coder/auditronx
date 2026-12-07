@@ -21,9 +21,12 @@ class Accreditation extends Model
      */
     public const PREFIXE_SECTION_ADMINISTRATIVE = 'admin';
 
-    protected $fillable = ['label', 'groupe', 'niveau', 'exclut_administration'];
+    protected $fillable = ['label', 'groupe', 'niveau', 'exclut_administration', 'acces_technique'];
 
-    protected $casts = ['exclut_administration' => 'boolean'];
+    protected $casts = [
+        'exclut_administration' => 'boolean',
+        'acces_technique' => 'boolean',
+    ];
 
     public function users(): HasMany
     {
@@ -45,6 +48,19 @@ class Accreditation extends Model
     public function exclutAdministration(): bool
     {
         return (bool) $this->exclut_administration;
+    }
+
+    /**
+     * L'accréditation ouvre-t-elle les détails techniques (appareils, bornes,
+     * points QR, firmwares, WiFi des bornes) ?
+     *
+     * Volontairement indépendant de l'accès total : la Direction (`groupe` '*')
+     * ne les voit pas sans ce drapeau. Seule l'accréditation « Conception » le
+     * porte — c'est la décision produit, pas un oubli de câblage.
+     */
+    public function aAccesTechnique(): bool
+    {
+        return (bool) $this->acces_technique;
     }
 
     /** Une section donnée relève-t-elle de l'administration ? */

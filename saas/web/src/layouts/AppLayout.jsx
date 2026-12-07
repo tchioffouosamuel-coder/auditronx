@@ -18,6 +18,19 @@ function aAccesTotal(user) {
 }
 
 /**
+ * Détails techniques (appareils, bornes, points QR, firmwares, WiFi des
+ * bornes) : réservés à l'accréditation « Conception » qui porte
+ * `acces_technique`. À l'inverse d'`aAccesTotal`, un compte sans accréditation
+ * n'y a PAS droit par défaut — l'absence du drapeau ferme l'accès, pour que la
+ * restriction tienne même si une accréditation est mal renseignée. L'API
+ * (middleware `technique`) fait foi ; on masque les liens pour ne pas proposer
+ * une page qui répondrait 403.
+ */
+function aAccesTechnique(user) {
+  return user?.accreditation?.acces_technique === true;
+}
+
+/**
  * Chaque lien porte une icône Material Symbols : la police était déjà chargée
  * mais la navigation restait une liste de vingt libellés texte, où l'on relit
  * tout pour retrouver un écran. L'icône donne un point d'ancrage visuel stable
@@ -85,9 +98,20 @@ const NAV_SECTIONS = [
         to: "/appareils",
         label: "Appareils & points d’accès",
         icon: "qr_code_scanner",
+        visible: aAccesTechnique,
       },
-      { to: "/moniteur-bornes", label: "Moniteur des bornes", icon: "sensors" },
-      { to: "/firmwares", label: "Mises à jour firmware", icon: "memory" },
+      {
+        to: "/moniteur-bornes",
+        label: "Moniteur des bornes",
+        icon: "sensors",
+        visible: aAccesTechnique,
+      },
+      {
+        to: "/firmwares",
+        label: "Mises à jour firmware",
+        icon: "memory",
+        visible: aAccesTechnique,
+      },
       {
         to: "/journal-audit",
         label: "Journal d’audit",

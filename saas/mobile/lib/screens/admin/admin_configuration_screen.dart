@@ -1,7 +1,9 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../services/admin_api_client.dart';
+import '../../services/admin_session.dart';
 import '../../services/api_client.dart';
 import '../../services/offline/offline_cache.dart';
 import '../../services/offline/pending_action.dart';
@@ -75,8 +77,61 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Le WiFi des bornes est un détail technique : réservé à l'accréditation
+    // « Conception » (acces_technique). L'onglet disparaît pour les autres, et
+    // l'API refuse /parametres/reseaux-borne sans ce droit de toute façon.
+    final accreditation = context.watch<AdminSession>().user?['accreditation'];
+    final accesTechnique =
+        accreditation is Map && accreditation['acces_technique'] == true;
+
+    const tabWifi = Tab(
+      icon: Icon(Icons.wifi_outlined, size: 20),
+      text: 'WiFi des bornes',
+    );
+    final tabs = <Widget>[
+      const Tab(
+        icon: Icon(Icons.schedule_outlined, size: 20),
+        text: 'Périodes de cours',
+      ),
+      const Tab(
+        icon: Icon(Icons.free_breakfast_outlined, size: 20),
+        text: 'Pauses',
+      ),
+      const Tab(
+        icon: Icon(Icons.work_outline, size: 20),
+        text: 'Emplois du temps spéciaux',
+      ),
+      const Tab(
+        icon: Icon(Icons.badge_outlined, size: 20),
+        text: 'Horaires administratifs',
+      ),
+      const Tab(
+        icon: Icon(Icons.description_outlined, size: 20),
+        text: 'En-tête de l’établissement',
+      ),
+      if (accesTechnique) tabWifi,
+      const Tab(
+        icon: Icon(Icons.rule_outlined, size: 20),
+        text: 'Barème des bulletins',
+      ),
+      const Tab(
+        icon: Icon(Icons.badge_outlined, size: 20),
+        text: 'Registre national',
+      ),
+    ];
+    final vues = <Widget>[
+      const _PeriodesTab(),
+      const _PausesTab(),
+      const _EmploisSpeciauxTab(),
+      const _HorairesAdministratifsTab(),
+      const _EnteteTab(),
+      if (accesTechnique) const _ReseauxBorneTab(),
+      const _BaremeApcTab(),
+      const _MatriculeNationalTab(),
+    ];
+
     return DefaultTabController(
-      length: 8,
+      length: tabs.length,
       child: Column(
         children: [
           TabBar(
@@ -84,55 +139,9 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
             indicatorColor: AuditronColors.brand700,
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            tabs: const [
-              Tab(
-                icon: Icon(Icons.schedule_outlined, size: 20),
-                text: 'Périodes de cours',
-              ),
-              Tab(
-                icon: Icon(Icons.free_breakfast_outlined, size: 20),
-                text: 'Pauses',
-              ),
-              Tab(
-                icon: Icon(Icons.work_outline, size: 20),
-                text: 'Emplois du temps spéciaux',
-              ),
-              Tab(
-                icon: Icon(Icons.badge_outlined, size: 20),
-                text: 'Horaires administratifs',
-              ),
-              Tab(
-                icon: Icon(Icons.description_outlined, size: 20),
-                text: 'En-tête de l’établissement',
-              ),
-              Tab(
-                icon: Icon(Icons.wifi_outlined, size: 20),
-                text: 'WiFi des bornes',
-              ),
-              Tab(
-                icon: Icon(Icons.rule_outlined, size: 20),
-                text: 'Barème des bulletins',
-              ),
-              Tab(
-                icon: Icon(Icons.badge_outlined, size: 20),
-                text: 'Registre national',
-              ),
-            ],
+            tabs: tabs,
           ),
-          const Expanded(
-            child: TabBarView(
-              children: [
-                _PeriodesTab(),
-                _PausesTab(),
-                _EmploisSpeciauxTab(),
-                _HorairesAdministratifsTab(),
-                _EnteteTab(),
-                _ReseauxBorneTab(),
-                _BaremeApcTab(),
-                _MatriculeNationalTab(),
-              ],
-            ),
-          ),
+          Expanded(child: TabBarView(children: vues)),
         ],
       ),
     );

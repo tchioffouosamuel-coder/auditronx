@@ -44,7 +44,7 @@ class RelayImportTest extends TestCase
     public function test_lanalyse_nenregistre_rien_et_signale_les_lignes_invalides(): void
     {
         [$enseignant, $packet] = $this->scanPacket();
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->userTechnique());
 
         $response = $this->post('/api/relay/import', [
             'file' => $this->queueFile([$packet, '{pas du json', ['local_id' => 'x']]),
@@ -63,7 +63,7 @@ class RelayImportTest extends TestCase
     {
         [$enseignant, $packet] = $this->scanPacket();
         $depart = [...$packet, 'local_id' => 'borne-2', 'captured_at' => '2026-09-30T11:00:00Z'];
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->userTechnique());
 
         $this->post('/api/relay/import', ['file' => $this->queueFile([$packet, $depart, $packet])])
             ->assertOk()
@@ -88,7 +88,7 @@ class RelayImportTest extends TestCase
         $tokenId = (int) strstr($packet['teacher_token'], '|', true);
         // Reconnexion de l'enseignant entre le scan et la synchro : l'ancien token disparaît.
         $ancien->tokens()->delete();
-        $admin = User::factory()->create();
+        $admin = $this->userTechnique();
         $this->actingAs($admin);
 
         $this->post('/api/relay/import', ['file' => $this->queueFile([$packet]), 'dry_run' => 1])
@@ -112,7 +112,7 @@ class RelayImportTest extends TestCase
         [$enseignant, $packet] = $this->scanPacket();
         $autre = Enseignant::factory()->create();
         $tokenId = (int) strstr($packet['teacher_token'], '|', true);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->userTechnique());
 
         $this->post('/api/relay/import', [
             'file' => $this->queueFile([$packet]),

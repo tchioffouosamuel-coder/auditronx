@@ -29,7 +29,7 @@ class FirmwareOtaTest extends TestCase
     {
         Storage::fake('local');
         $relay = $this->relay();
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->userTechnique());
 
         $id = $this->post('/api/firmwares', [
             'device_id' => $relay->id,
@@ -49,7 +49,7 @@ class FirmwareOtaTest extends TestCase
         $this->assertSame('1.0.0', $relay->fresh()->firmware_version);
 
         $this->app['auth']->forgetGuards();
-        $this->actingAs(User::factory()->create())->postJson("/api/firmwares/{$id}/activate")->assertOk();
+        $this->actingAs($this->userTechnique())->postJson("/api/firmwares/{$id}/activate")->assertOk();
 
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->getJson('/api/relay/firmware/manifest')
@@ -82,7 +82,7 @@ class FirmwareOtaTest extends TestCase
     public function test_un_fichier_qui_nest_pas_une_image_esp32_est_refuse(): void
     {
         Storage::fake('local');
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->userTechnique());
 
         $this->post('/api/firmwares', [
             'device_id' => $this->relay()->id,
@@ -102,7 +102,7 @@ class FirmwareOtaTest extends TestCase
             'size_bytes' => 10,
             'is_active' => true,
         ]);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->userTechnique());
 
         $this->deleteJson("/api/firmwares/{$firmware->id}")->assertUnprocessable();
         $this->postJson("/api/firmwares/{$firmware->id}/deactivate")->assertOk();

@@ -40,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant' => \App\Http\Middleware\IdentifieEtablissement::class,
             'platform' => \App\Http\Middleware\EnsurePlatformUser::class,
             'backoffice' => \App\Http\Middleware\EnsureBackofficeUser::class,
+            'technique' => \App\Http\Middleware\EnsureTechniqueUser::class,
             'accreditation-admin' => \App\Http\Middleware\EnsureAccreditationAdministrator::class,
         ]);
 

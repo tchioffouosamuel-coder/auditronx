@@ -88,11 +88,11 @@ Route::middleware('auth:sanctum')->group(function () {
       `relay_gateway`.
     */
     Route::post('/devices/{device}/revoke', [DeviceController::class, 'revoke'])
-        ->middleware('backoffice');
+        ->middleware('technique');
     Route::post('/devices/{device}/rotate-token', [DeviceController::class, 'rotateToken'])
-        ->middleware('backoffice');
+        ->middleware('technique');
     Route::post('/devices/provision-relay', [DeviceController::class, 'provisionRelay'])
-        ->middleware('backoffice');
+        ->middleware('technique');
     Route::post('/devices/fcm-token', [DeviceController::class, 'updateFcmToken']);
 
     Route::post('/attendance/scan', [AttendanceController::class, 'scan']);
@@ -378,8 +378,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Configuration (§4.2) — grille horaire : durée d'une période.
     Route::get('/parametres/grille-horaire', [ParametreController::class, 'grilleHoraire']);
     Route::put('/parametres/grille-horaire', [ParametreController::class, 'definirGrilleHoraire'])->middleware('backoffice');
-    Route::get('/parametres/reseaux-borne', [ParametreController::class, 'reseauxBorne'])->middleware('backoffice');
-    Route::put('/parametres/reseaux-borne', [ParametreController::class, 'definirReseauxBorne'])->middleware('backoffice');
+    Route::get('/parametres/reseaux-borne', [ParametreController::class, 'reseauxBorne'])->middleware('technique');
+    Route::put('/parametres/reseaux-borne', [ParametreController::class, 'definirReseauxBorne'])->middleware('technique');
 
     // Configuration (§4.2) — horaire fixe du personnel administratif.
     Route::get('/parametres/horaires-administratifs', [ParametreController::class, 'horairesAdministratifs']);
@@ -413,15 +413,16 @@ Route::middleware('auth:sanctum')->group(function () {
     // Alertes (§4.2)
     Route::get('/absences/alertes', [AbsenceAlertController::class, 'index']);
 
-    // Administration des appareils (§4.2)
-    Route::get('/devices', [DeviceController::class, 'index']);
-    Route::get('/devices/{device}/logs', [DeviceLogController::class, 'index'])->middleware('backoffice');
-    Route::delete('/devices/{device}/logs', [DeviceLogController::class, 'destroy'])->middleware('backoffice');
+    // Administration des appareils (§4.2) — détails techniques réservés à
+    // l'accréditation « Conception » (middleware `technique`).
+    Route::get('/devices', [DeviceController::class, 'index'])->middleware('technique');
+    Route::get('/devices/{device}/logs', [DeviceLogController::class, 'index'])->middleware('technique');
+    Route::delete('/devices/{device}/logs', [DeviceLogController::class, 'destroy'])->middleware('technique');
     // Import manuel du queue.jsonl d'une borne qui ne parvient pas à synchroniser.
-    Route::post('/relay/import', [RelayImportController::class, 'import'])->middleware('backoffice');
+    Route::post('/relay/import', [RelayImportController::class, 'import'])->middleware('technique');
 
-    // Mises à jour OTA des bornes : gestion (backoffice) + manifest/téléchargement (borne).
-    Route::middleware('backoffice')->group(function () {
+    // Mises à jour OTA des bornes : gestion (Conception) + manifest/téléchargement (borne).
+    Route::middleware('technique')->group(function () {
         Route::get('/firmwares', [FirmwareController::class, 'index']);
         Route::post('/firmwares', [FirmwareController::class, 'store']);
         Route::post('/firmwares/{firmware}/activate', [FirmwareController::class, 'activate']);
@@ -432,8 +433,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/relay/firmware/{firmware}/download', [FirmwareController::class, 'download']);
     Route::apiResource('access-points', AccessPointController::class)
         ->parameters(['access-points' => 'accessPoint'])
-        ->except(['show']);
+        ->except(['show'])
+        ->middleware('technique');
     Route::apiResource('qr-points', QrPointController::class)
         ->parameters(['qr-points' => 'qrPoint'])
-        ->except(['show']);
+        ->except(['show'])
+        ->middleware('technique');
 });

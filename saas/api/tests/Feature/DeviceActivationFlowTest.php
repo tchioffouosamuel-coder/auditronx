@@ -43,7 +43,7 @@ class DeviceActivationFlowTest extends TestCase
 
     public function test_un_admin_peut_renouveler_le_token_d_une_borne_relais(): void
     {
-        $admin = User::factory()->create();
+        $admin = $this->userTechnique();
         $relay = Device::factory()->create([
             'device_type' => 'relay_gateway',
             'device_uuid' => 'borne-relais-1',
@@ -99,7 +99,7 @@ class DeviceActivationFlowTest extends TestCase
 
     public function test_un_admin_declare_une_borne_avec_son_emplacement(): void
     {
-        $admin = User::factory()->create();
+        $admin = $this->userTechnique();
 
         $response = $this->actingAs($admin)->postJson('/api/devices/provision-relay', [
             'device_uuid' => 'borne-ltm-02',

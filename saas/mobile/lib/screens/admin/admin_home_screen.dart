@@ -88,8 +88,20 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
         accreditation['exclut_administration'] != true;
   }
 
+  /// Détails techniques (appareils, bornes, points QR, firmwares, WiFi des
+  /// bornes) : réservés à l'accréditation « Conception » (`acces_technique`).
+  /// À l'inverse d'[_aAccesTotal], l'absence d'accréditation ne donne PAS le
+  /// droit — le drapeau doit être présent et vrai. L'API (middleware
+  /// `technique`) fait foi ; on masque les rubriques pour ne pas ouvrir un
+  /// écran qui répondrait 403.
+  static bool _aAccesTechnique(AdminSession session) {
+    final accreditation = session.user?['accreditation'];
+    return accreditation is Map && accreditation['acces_technique'] == true;
+  }
+
   static List<_AdminMenuGroup> _groupesPour({
     required bool accesTotal,
+    required bool accesTechnique,
     VoidCallback? onSignalements,
     VoidCallback? onAssiduite,
   }) => [
@@ -229,26 +241,29 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
     _AdminMenuGroup(
       title: 'Administration',
       entries: [
-        _AdminMenuEntry(
-          title: 'Appareils',
-          icon: Icons.devices,
-          screen: const AdminDevicesScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Bornes BLE',
-          icon: Icons.bluetooth,
-          screen: const AdminBornesScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Points QR',
-          icon: Icons.qr_code,
-          screen: const AdminQrPointsScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Firmwares (OTA)',
-          icon: Icons.system_update_alt,
-          screen: const AdminFirmwaresScreen(),
-        ),
+        // Détails techniques : réservés à l'accréditation « Conception ».
+        if (accesTechnique) ...[
+          _AdminMenuEntry(
+            title: 'Appareils',
+            icon: Icons.devices,
+            screen: const AdminDevicesScreen(),
+          ),
+          _AdminMenuEntry(
+            title: 'Bornes BLE',
+            icon: Icons.bluetooth,
+            screen: const AdminBornesScreen(),
+          ),
+          _AdminMenuEntry(
+            title: 'Points QR',
+            icon: Icons.qr_code,
+            screen: const AdminQrPointsScreen(),
+          ),
+          _AdminMenuEntry(
+            title: 'Firmwares (OTA)',
+            icon: Icons.system_update_alt,
+            screen: const AdminFirmwaresScreen(),
+          ),
+        ],
         _AdminMenuEntry(
           title: 'Accréditations',
           icon: Icons.verified_user_outlined,
@@ -265,16 +280,22 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           icon: Icons.tune,
           screen: const AdminConfigurationScreen(),
         ),
-        _AdminMenuEntry(
-          title: 'Configurer une borne',
-          icon: Icons.settings_input_antenna,
-          screen: const AdminBorneConfigScreen(),
-        ),
+        // La configuration directe d'une borne par son WiFi est un détail
+        // technique, au même titre que les écrans ci-dessus.
+        if (accesTechnique)
+          _AdminMenuEntry(
+            title: 'Configurer une borne',
+            icon: Icons.settings_input_antenna,
+            screen: const AdminBorneConfigScreen(),
+          ),
       ],
     ),
   ];
 
-  List<_AdminMenuGroup> _groups = _groupesPour(accesTotal: false);
+  List<_AdminMenuGroup> _groups = _groupesPour(
+    accesTotal: false,
+    accesTechnique: false,
+  );
   List<_AdminMenuEntry> _flatEntries = const [];
 
   /// Les quatre destinations de la barre basse, désignées par leur titre et
@@ -374,8 +395,10 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final session = context.watch<AdminSession>();
     _groups = _groupesPour(
-      accesTotal: _aAccesTotal(context.watch<AdminSession>()),
+      accesTotal: _aAccesTotal(session),
+      accesTechnique: _aAccesTechnique(session),
       onSignalements: () => _selectByTitle('Signalements'),
       onAssiduite: () => _selectByTitle('Classement d’assiduité'),
     );

@@ -109,6 +109,22 @@ abstract class TestCase extends BaseTestCase
         $this->withHeader('X-Tenant', $this->codeEtablissement);
     }
 
+    /**
+     * Un compte admin porteur du droit technique (accréditation « Conception »,
+     * `acces_technique`), requis pour les routes matériel (appareils, bornes,
+     * points QR, firmwares, WiFi des bornes). Un `User::factory()` nu n'y a
+     * plus accès depuis que ces routes sont réservées à la Conception.
+     */
+    protected function userTechnique(): \App\Models\User
+    {
+        $accreditation = \App\Models\Accreditation::firstOrCreate(
+            ['label' => 'Conception'],
+            ['groupe' => null, 'niveau' => null, 'exclut_administration' => false, 'acces_technique' => true],
+        );
+
+        return \App\Models\User::factory()->create(['accreditation_id' => $accreditation->id]);
+    }
+
     /** Crée un deuxième établissement provisionné — isolation, annuaire, 402. */
     protected function etablissementSupplementaire(string $code, array $attributs = []): Etablissement
     {

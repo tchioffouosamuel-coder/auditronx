@@ -19,7 +19,7 @@ class BorneWifiConfigTest extends TestCase
 
     public function test_le_backoffice_enregistre_les_reseaux_sans_relire_les_secrets(): void
     {
-        $admin = User::factory()->create();
+        $admin = $this->userTechnique();
         $this->withToken($admin->createToken('backoffice')->plainTextToken);
 
         $this->putJson('/api/parametres/reseaux-borne', [
@@ -49,7 +49,7 @@ class BorneWifiConfigTest extends TestCase
                 0 => ['ssid' => 'Reseau principal', 'mot_de_passe' => 'motdepasse123'],
             ],
         ]);
-        $admin = User::factory()->create();
+        $admin = $this->userTechnique();
         $this->withToken($admin->createToken('backoffice')->plainTextToken);
 
         $this->putJson('/api/parametres/reseaux-borne', [
@@ -106,7 +106,7 @@ class BorneWifiConfigTest extends TestCase
 
     public function test_le_serveur_refuse_une_configuration_sans_reseau(): void
     {
-        $admin = User::factory()->create();
+        $admin = $this->userTechnique();
         $this->withToken($admin->createToken('backoffice')->plainTextToken);
 
         $this->putJson('/api/parametres/reseaux-borne', [

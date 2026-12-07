@@ -129,7 +129,10 @@ class ManagementApiTest extends TestCase
 
         $this->assertDatabaseHas('accreditations', ['id' => $accreditation->id, 'groupe' => 'Sciences']);
         $this->assertDatabaseHas('accreditations', ['id' => $otherAccreditation->id, 'groupe' => 'Lettres']);
-        $this->assertDatabaseCount('accreditations', 2);
+        // Aucune création n'a abouti (l'« Accès total » tenté ci-dessus est
+        // refusé). On n'affirme pas un nombre de lignes en dur : la migration
+        // des accréditations techniques seed « Conception », qui s'y ajoute.
+        $this->assertDatabaseMissing('accreditations', ['label' => 'Accès total']);
     }
 
     public function test_un_administrateur_a_acces_total_peut_gerer_les_accreditations(): void

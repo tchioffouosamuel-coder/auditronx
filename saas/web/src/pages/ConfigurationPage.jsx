@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import LoadingState from '../components/LoadingState'
 import SearchSelect from '../components/SearchSelect'
 import api from '../lib/api'
@@ -1417,6 +1418,12 @@ function MatriculeNationalParametres() {
 
 export default function ConfigurationPage() {
   const [tab, setTab] = useState('periodes')
+  const { user } = useAuth()
+
+  // Le WiFi des bornes est un détail technique : réservé à l'accréditation
+  // « Conception » (acces_technique). L'onglet disparaît pour les autres, et
+  // l'API refuse `/parametres/reseaux-borne` sans ce droit de toute façon.
+  const aAccesTechnique = user?.accreditation?.acces_technique === true
 
   const onglets = [
     ['periodes', 'Périodes de cours'],
@@ -1426,7 +1433,7 @@ export default function ConfigurationPage() {
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
     ['matricule-national', 'Matricule national'],
-    ['wifi-borne', 'WiFi des bornes'],
+    ...(aAccesTechnique ? [['wifi-borne', 'WiFi des bornes']] : []),
   ]
 
   return (

@@ -40,6 +40,15 @@ class TenantSeeder extends Seeder
             ['label' => 'Surveillance générale'],
             ['groupe' => '*', 'niveau' => null, 'exclut_administration' => true]
         );
+
+        // Détails techniques (appareils, bornes, points QR, firmwares, WiFi des
+        // bornes) : réservés à cette accréditation, Direction comprise exclue.
+        // Créée ici, mais assignée à personne — c'est la Direction qui, depuis
+        // l'écran Accréditations, la confie au technicien.
+        Accreditation::updateOrCreate(
+            ['label' => 'Conception'],
+            ['groupe' => null, 'niveau' => null, 'exclut_administration' => false, 'acces_technique' => true]
+        );
     }
 
     /**
