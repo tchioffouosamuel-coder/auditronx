@@ -144,7 +144,10 @@ export default function DataTable({
         )}
       </div>
 
-      <div className="card overflow-hidden">
+      {/* Le tableau n'apparaît qu'à partir de `md` : sur téléphone, dix
+          colonnes déborderaient en un défilement horizontal illisible. En
+          dessous, chaque ligne devient une tuile (plus bas). */}
+      <div className="card hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-ink-100 text-sm">
             {/*
@@ -308,6 +311,61 @@ export default function DataTable({
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Rendu téléphone : une tuile par ligne, en paires libellé / valeur. */}
+      <div className="space-y-2 md:hidden">
+        {loading && (
+          <div className="card p-4">
+            <LoadingState />
+          </div>
+        )}
+        {!loading && pageRows.length === 0 && (
+          <div className="card p-6 text-center">
+            <span aria-hidden="true" className="material-symbols-rounded mb-1 text-[32px] text-ink-200">
+              {query ? 'search_off' : 'inbox'}
+            </span>
+            <p className="text-sm font-medium text-ink-500">
+              {query ? 'Aucun résultat pour cette recherche.' : emptyMessage}
+            </p>
+          </div>
+        )}
+        {!loading &&
+          pageRows.map((row, i) => (
+            <div
+              key={getRowKey ? getRowKey(row, i) : (row[idKey] ?? i)}
+              className={`card p-3 ${
+                selection && selection.selectedIds.has(row[idKey]) ? 'border-brand-300 bg-brand-50/60' : ''
+              }`}
+            >
+              {selection && (
+                <label className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-500">
+                  <input
+                    type="checkbox"
+                    checked={selection.selectedIds.has(row[idKey])}
+                    onChange={() => selection.onToggleRow(row[idKey])}
+                    className="h-4 w-4 rounded border-brand-200 accent-brand-700"
+                  />
+                  Sélectionner
+                </label>
+              )}
+              <dl className="space-y-1.5">
+                {columns.map((c) => (
+                  <div key={c.key} className="flex items-start justify-between gap-3 text-sm">
+                    <dt className="shrink-0 text-xs font-medium tracking-wide text-ink-400 uppercase">
+                      {c.label}
+                    </dt>
+                    <dd className="min-w-0 text-right text-ink-800">
+                      {c.render ? c.render(row) : String(row[c.key] ?? '—')}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {renderActions && (
+                <div className="mt-2 flex justify-end border-t border-ink-100 pt-2">{renderActions(row)}</div>
+              )}
+            </div>
+          ))}
       </div>
 
       {!loading && sorted.length > 0 && (
