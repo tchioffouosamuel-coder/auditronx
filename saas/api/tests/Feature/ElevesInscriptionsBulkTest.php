@@ -120,6 +120,67 @@ class ElevesInscriptionsBulkTest extends TestCase
         $this->assertSame(Inscription::STATUT_REDOUBLANT, $i1->fresh()->statut);
     }
 
+    public function test_transfert_cree_linscription_si_elle_nexiste_pas(): void
+    {
+        $this->actingAsBackoffice();
+        $cible = Classe::create(['nom' => '1re F2', 'code' => '1F2', 'niveau' => 'Première']);
+        $eleve = $this->eleve('M1');
+
+        $this->postJson('/api/eleves/transferer', [
+            'ids' => [$eleve->id],
+            'classe_id' => $cible->id,
+        ])->assertOk()->assertJsonPath('transferes', 1);
+
+        $this->assertDatabaseHas('inscriptions', [
+            'eleve_id' => $eleve->id,
+            'classe_id' => $cible->id,
+            'statut' => Inscription::STATUT_REGULIER,
+            'actif' => true,
+        ]);
+    }
+
+    public function test_transfert_deplace_sans_changer_le_statut(): void
+    {
+        $this->actingAsBackoffice();
+        $annee = AnneeScolaire::courante();
+        $cible = Classe::create(['nom' => '1re F2', 'code' => '1F2', 'niveau' => 'Première']);
+        $eleve = $this->eleve('M1');
+        Inscription::create([
+            'eleve_id' => $eleve->id,
+            'classe_id' => $this->classe->id,
+            'annee_scolaire' => $annee,
+            'statut' => Inscription::STATUT_REDOUBLANT,
+        ]);
+
+        $this->postJson('/api/eleves/transferer', [
+            'ids' => [$eleve->id],
+            'classe_id' => $cible->id,
+        ])->assertOk();
+
+        // Déplacé, et toujours redoublant : un transfert ne change pas le statut.
+        $this->assertSame(1, Inscription::where('eleve_id', $eleve->id)->count());
+        $this->assertDatabaseHas('inscriptions', [
+            'eleve_id' => $eleve->id,
+            'classe_id' => $cible->id,
+            'statut' => Inscription::STATUT_REDOUBLANT,
+        ]);
+    }
+
+    public function test_transfert_multiple(): void
+    {
+        $this->actingAsBackoffice();
+        $cible = Classe::create(['nom' => '1re F2', 'code' => '1F2', 'niveau' => 'Première']);
+        $a = $this->eleve('M1');
+        $b = $this->eleve('M2');
+
+        $this->postJson('/api/eleves/transferer', [
+            'ids' => [$a->id, $b->id],
+            'classe_id' => $cible->id,
+        ])->assertOk()->assertJsonPath('transferes', 2);
+
+        $this->assertSame(2, Inscription::where('classe_id', $cible->id)->count());
+    }
+
     public function test_un_enseignant_ne_peut_pas_agir_en_lot(): void
     {
         $a = $this->eleve('M1');

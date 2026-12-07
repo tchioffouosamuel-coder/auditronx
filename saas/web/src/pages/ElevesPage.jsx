@@ -71,6 +71,58 @@ function ImportElevesModal({ fichier, classes, busy, onConfirm, onCancel }) {
  * La voie normale reste l'import : les listes de classe arrivent en classeur,
  * et une seule feuille y porte l'identité et l'inscription ensemble.
  */
+/**
+ * Transfert d'un ou plusieurs élèves vers une classe : on inscrit la sélection
+ * dans la classe choisie pour l'année affichée. Un seul élève ou tout un lot,
+ * c'est le même geste.
+ */
+function TransfertModal({ classes, count, busy, onConfirm, onCancel }) {
+  const [classeId, setClasseId] = useState('')
+
+  return (
+    <Modal
+      title={count > 1 ? `Transférer ${count} élève(s)` : 'Transférer vers une classe'}
+      onClose={busy ? () => {} : onCancel}
+    >
+      <div className="space-y-4">
+        <p className="text-sm text-ink-600">
+          {count} élève(s) seront inscrit(s) dans la classe choisie pour l’année affichée.
+          Leur statut (régulier / redoublant) est conservé.
+        </p>
+        <label className="block text-sm">
+          <span className="mb-1 block text-ink-700">Classe de destination</span>
+          <select
+            value={classeId}
+            onChange={(e) => setClasseId(e.target.value)}
+            disabled={busy}
+            className="field w-full"
+          >
+            <option value="">Choisir une classe…</option>
+            {classes.map((classe) => (
+              <option key={classe.id} value={classe.id}>
+                {classe.nom} ({classe.code})
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onCancel} disabled={busy} className="btn-secondary">
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={() => onConfirm(classeId)}
+            disabled={busy || !classeId}
+            className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy ? 'Transfert…' : 'Transférer'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 export default function ElevesPage() {
   const [tab, setTab] = useState('eleves')
   const [classes, setClasses] = useState([])
@@ -79,6 +131,9 @@ export default function ElevesPage() {
   const [effectif, setEffectif] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [matriculeEnCours, setMatriculeEnCours] = useState(null)
+  // Transfert de classe : { ids, apres? } ; `apres` vide la sélection en lot.
+  const [transfert, setTransfert] = useState(null)
+  const [transfertBusy, setTransfertBusy] = useState(false)
 
   useEffect(() => {
     fetchAllPages('/classes').then(setClasses)
@@ -138,6 +193,26 @@ export default function ElevesPage() {
       notify(error.response?.data?.message ?? 'Impossible de retirer le matricule national.', { icon: 'error' })
     } finally {
       setMatriculeEnCours(null)
+    }
+  }
+
+  async function transfererVersClasse(classeId) {
+    setTransfertBusy(true)
+    try {
+      const { data } = await api.post('/eleves/transferer', {
+        ids: transfert.ids,
+        classe_id: classeId,
+        // La classe suit l'année affichée ; vide = l'API prend l'année en cours.
+        annee_scolaire: filtres.annee || undefined,
+      })
+      transfert.apres?.()
+      setTransfert(null)
+      notify(`${data.transferes} élève(s) transféré(s).`, { icon: 'success' })
+      setRefreshKey((k) => k + 1)
+    } catch (error) {
+      notify(error.response?.data?.message ?? 'Transfert impossible.', { icon: 'error' })
+    } finally {
+      setTransfertBusy(false)
     }
   }
 
@@ -221,7 +296,23 @@ export default function ElevesPage() {
               // Pas l'identité (matricule, nom, matricule national) : seulement
               // les champs qu'une sélection peut légitimement partager.
               champs: ['sexe', 'lieu_naissance', 'telephone'],
+              customActions: [
+                {
+                  label: 'Transférer vers une classe',
+                  onClick: (ids, { clearSelection }) =>
+                    setTransfert({ ids, apres: clearSelection }),
+                },
+              ],
             }}
+            extraRowActions={(row) => (
+              <button
+                type="button"
+                onClick={() => setTransfert({ ids: [row.id] })}
+                className="btn-ghost px-2 py-1 text-xs text-brand-800"
+              >
+                Transférer
+              </button>
+            )}
             fields={[
               { key: 'matricule', label: 'Matricule interne', required: true },
               { key: 'nom', label: 'Nom', required: true },
@@ -351,6 +442,16 @@ export default function ElevesPage() {
             { key: 'statut', label: 'Statut', render: (row) => (row.statut === 'redoublant' ? 'Redoublant' : 'Régulier') },
             { key: 'actif', label: 'Actif', render: (row) => (row.actif ? 'Oui' : 'Non') },
           ]}
+        />
+      )}
+
+      {transfert && (
+        <TransfertModal
+          classes={classes}
+          count={transfert.ids.length}
+          busy={transfertBusy}
+          onConfirm={transfererVersClasse}
+          onCancel={() => setTransfert(null)}
         />
       )}
     </div>

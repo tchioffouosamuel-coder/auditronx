@@ -153,9 +153,11 @@ Route::middleware('auth:sanctum')->group(function () {
      */
     Route::get('/classes/{classe}/eleves', [EleveController::class, 'parClasse']);
     Route::get('/eleves/annees', [EleveController::class, 'annees']);
-    // Avant l'apiResource, sinon le segment « bulk-… » serait pris pour un {eleve}.
+    // Avant l'apiResource, sinon le segment « bulk-… » / « transferer » serait
+    // pris pour un {eleve}.
     Route::post('/eleves/bulk-delete', [EleveController::class, 'bulkDelete'])->middleware('backoffice');
     Route::post('/eleves/bulk-update', [EleveController::class, 'bulkUpdate'])->middleware('backoffice');
+    Route::post('/eleves/transferer', [EleveController::class, 'transferer'])->middleware('backoffice');
     // `parameters` explicite : le singulier déduit de « eleves » est
     // « elefe », qui ne correspond à aucun paramètre type-hinté et casse la
     // liaison de modèle sans rien dire.

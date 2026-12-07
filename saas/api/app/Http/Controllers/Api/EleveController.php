@@ -115,6 +115,48 @@ class EleveController extends Controller
         return response()->json(status: 204);
     }
 
+    /**
+     * POST /api/eleves/transferer — inscrit une sélection d'élèves dans une
+     * classe pour une année (la courante par défaut). Vaut pour un seul élève
+     * comme pour un lot : c'est le même geste.
+     *
+     * Un élève n'a qu'une inscription par année : on la déplace si elle existe,
+     * on la crée sinon. Le statut (régulier/redoublant) est conservé — un
+     * transfert de classe ne rend pas quelqu'un redoublant — sauf s'il est
+     * explicitement fourni.
+     */
+    public function transferer(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:eleves,id'],
+            'classe_id' => ['required', 'integer', 'exists:classes,id'],
+            'annee_scolaire' => ['nullable', 'string', 'max:'.AnneeScolaire::LONGUEUR_MAX],
+            'statut' => ['nullable', Rule::in(array_keys(Inscription::LIBELLES_STATUTS))],
+        ]);
+
+        $annee = AnneeScolaire::normalise($data['annee_scolaire'] ?? null) ?? AnneeScolaire::courante();
+
+        $transferes = 0;
+        foreach ($data['ids'] as $eleveId) {
+            $inscription = Inscription::firstOrNew([
+                'eleve_id' => $eleveId,
+                'annee_scolaire' => $annee,
+            ]);
+            $inscription->classe_id = $data['classe_id'];
+            $inscription->actif = true;
+            if (isset($data['statut'])) {
+                $inscription->statut = $data['statut'];
+            } elseif (! $inscription->exists) {
+                $inscription->statut = Inscription::STATUT_REGULIER;
+            }
+            $inscription->save();
+            $transferes++;
+        }
+
+        return response()->json(['transferes' => $transferes, 'annee_scolaire' => $annee]);
+    }
+
     /** POST /api/eleves/bulk-delete — supprime plusieurs fiches élèves. */
     public function bulkDelete(Request $request)
     {
