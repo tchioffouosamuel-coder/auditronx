@@ -15,7 +15,6 @@
  */
 #include <Arduino.h>
 #include <WiFi.h>
-#include <WiFiMulti.h>
 #include <WebServer.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
@@ -86,7 +85,6 @@ enum class OtaResult
 };
 
 static WebServer server(80);
-static WiFiMulti g_wifiMulti;
 static uint32_t g_local_id_counter = 0;
 static bool g_time_ready = false;
 static String g_ble_address;
@@ -2916,8 +2914,31 @@ static void connectWifiIfNeeded()
     hasAttempted = true;
     lastAttempt = millis();
 
-    g_log.println("[wifi] recherche d'un reseau configure...");
-    g_wifiMulti.run();
+    // Tour de role sur les reseaux renseignes, une tentative par passage.
+    //
+    // Surtout : aucun scan prealable. WiFiMulti en faisait un avant chaque
+    // tentative et ne lancait la connexion que si le SSID figurait dans le
+    // resultat — un SSID masque n'y figure jamais, et un scan lance pendant
+    // que le point d'acces de configuration est ouvert (WIFI_AP_STA, voir
+    // startConfigAp()) rend des resultats peu fiables. La borne restait donc
+    // sans reseau, sans meme une erreur d'identifiants. WiFi.begin() tente la
+    // connexion directement, que le reseau soit visible ou non.
+    static size_t prochain = 0;
+    for (size_t essais = 0; essais < WIFI_NETWORK_COUNT; ++essais)
+    {
+        const size_t slot = prochain % WIFI_NETWORK_COUNT;
+        prochain = slot + 1;
+        if (g_identity.ssids[slot].isEmpty())
+            continue;
+
+        g_log.printf("[wifi] tentative de connexion a %s (reseau %u)...\n",
+                     g_identity.ssids[slot].c_str(), (unsigned)(slot + 1));
+        WiFi.begin(g_identity.ssids[slot].c_str(),
+                   g_identity.wifiPasswords[slot].c_str());
+        return;
+    }
+
+    g_log.println("[wifi] aucun reseau configure");
 }
 
 static void onWifiConnected()
@@ -3011,20 +3032,22 @@ void setup()
 
     delay(1500);
 
-    // startConfigAp() bascule la radio en AP+STA avant le scan et la connexion
+    // startConfigAp() bascule la radio en AP+STA avant la connexion
     // au modem ; le mode AP reste ainsi disponible pour l'admin.
     startConfigAp();
 
     WiFi.setTxPower(STA_TX_POWER);
+
+    // Rien n'est tente ici : la premiere connexion part de la tache reseau,
+    // qui essaie les reseaux renseignes tour a tour (connectWifiIfNeeded()).
+    size_t configures = 0;
     for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
     {
-        if (g_identity.ssids[i].isEmpty())
-            continue;
-        if (!g_wifiMulti.addAP(g_identity.ssids[i].c_str(), g_identity.wifiPasswords[i].c_str()))
-            g_log.printf("[wifi] configuration du reseau %u invalide\n", (unsigned)(i + 1));
+        if (!g_identity.ssids[i].isEmpty())
+            ++configures;
     }
-
-    g_log.println(F("[wifi] reseaux configures, connexion geree par la tache reseau"));
+    g_log.printf("[wifi] %u reseau(x) configure(s), connexion geree par la tache reseau\n",
+                 (unsigned)configures);
 
     // Cœur 1 (APP_CPU), comme loopTask par défaut sur Arduino-ESP32 — la pile
     // dédiée de 16 Ko est la partie qui compte ici, pas l'affinité de cœur.
