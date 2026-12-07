@@ -93,6 +93,14 @@ class EleveController extends Controller
 
     public function store(Request $request)
     {
+        // Matricule interne facultatif à la saisie manuelle : la liste
+        // officielle le porte à l'import, mais un ajout à la main n'a pas
+        // toujours ce numéro sous la main. On en fabrique un, unique, pour
+        // respecter la clé obligatoire sans l'imposer à l'écran.
+        if (! $request->filled('matricule')) {
+            $request->merge(['matricule' => $this->genererMatricule()]);
+        }
+
         $eleve = Eleve::create($this->valide($request));
 
         // Classe facultative à la création : si elle est fournie, on inscrit
@@ -212,6 +220,20 @@ class EleveController extends Controller
         $modifies = Eleve::whereIn('id', $data['ids'])->update([$data['champ'] => $valeur]);
 
         return response()->json(['modifies' => $modifies]);
+    }
+
+    /**
+     * Un matricule interne unique pour un élève créé à la main. Préfixe lisible
+     * et suffixe aléatoire plutôt qu'un compteur, qui supposerait un verrou
+     * pour rester unique sous écritures concurrentes.
+     */
+    private function genererMatricule(): string
+    {
+        do {
+            $matricule = 'EL-'.strtoupper(\Illuminate\Support\Str::random(8));
+        } while (Eleve::where('matricule', $matricule)->exists());
+
+        return $matricule;
     }
 
     /** @return array<string, mixed> */

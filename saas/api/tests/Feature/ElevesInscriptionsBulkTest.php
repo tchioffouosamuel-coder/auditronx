@@ -212,6 +212,16 @@ class ElevesInscriptionsBulkTest extends TestCase
         $this->assertSame(0, Inscription::count());
     }
 
+    public function test_creation_sans_matricule_en_genere_un_unique(): void
+    {
+        $this->actingAsBackoffice();
+
+        $this->postJson('/api/eleves', ['nom' => 'SANS MATRICULE'])->assertCreated();
+
+        $eleve = Eleve::where('nom', 'SANS MATRICULE')->firstOrFail();
+        $this->assertNotEmpty($eleve->matricule);
+    }
+
     public function test_un_enseignant_ne_peut_pas_agir_en_lot(): void
     {
         $a = $this->eleve('M1');

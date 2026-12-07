@@ -314,7 +314,9 @@ export default function ElevesPage() {
               </button>
             )}
             fields={[
-              { key: 'matricule', label: 'Matricule interne', required: true },
+              // Clé unique de l'élève : générée à la création (champ masqué),
+              // seulement corrigeable ensuite en modification.
+              { key: 'matricule', label: 'Matricule interne', required: true, editOnly: true },
               { key: 'nom', label: 'Nom', required: true },
               { key: 'prenoms', label: 'Prénoms' },
               {
