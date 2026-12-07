@@ -165,7 +165,7 @@ class AttendanceScanTest extends TestCase
         // procuration pose le départ ; la journée étant alors complète, une
         // troisième est refusée.
         try {
-            Carbon::setTestNow(now()->addMinutes(45));
+            Carbon::setTestNow(now()->addMinutes(55));
             $this->withToken($token)->postJson('/api/attendance/admin-proxy', $payload)->assertCreated();
 
             Carbon::setTestNow(now()->addMinutes(45));
