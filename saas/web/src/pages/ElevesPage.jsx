@@ -123,12 +123,74 @@ function TransfertModal({ classes, count, busy, onConfirm, onCancel }) {
   )
 }
 
+/**
+ * Vue d'entrée de la section Élèves : une tuile par classe avec son effectif
+ * (filles, garçons, total). On clique une classe pour voir ses élèves ; la
+ * liste complète ne s'affiche plus d'emblée — elle n'aide personne à 1 800
+ * lignes.
+ */
+function ClassesTiles({ effectifs, loading, onPick }) {
+  if (loading && !effectifs) {
+    return <p className="py-10 text-center text-sm text-ink-400">Chargement des classes…</p>
+  }
+
+  const classes = effectifs?.classes ?? []
+  if (classes.length === 0) {
+    return <p className="py-10 text-center text-sm text-ink-500">Aucune classe.</p>
+  }
+
+  const totaux = classes.reduce(
+    (acc, c) => ({ filles: acc.filles + c.filles, garcons: acc.garcons + c.garcons, total: acc.total + c.total }),
+    { filles: 0, garcons: 0, total: 0 },
+  )
+
+  return (
+    <div>
+      <p className="mb-3 text-sm text-ink-500">
+        {classes.length} classe(s) · <strong className="text-ink-900">{totaux.total}</strong> inscrit(s)
+        {' '}({totaux.filles} F / {totaux.garcons} G)
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {classes.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => onPick(c.id)}
+            className="card p-4 text-left transition hover:border-brand-300 hover:shadow-md"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="font-semibold text-ink-900">{c.code}</p>
+                <p className="text-xs text-ink-500">{c.nom}{c.niveau ? ` · ${c.niveau}` : ''}</p>
+              </div>
+              <span className="rounded-lg bg-brand-50 px-2 py-1 text-sm font-bold text-brand-800">
+                {c.total}
+              </span>
+            </div>
+            <div className="mt-3 flex gap-4 text-sm">
+              <span className="text-ink-600">
+                <span className="font-semibold text-pink-700">{c.filles}</span> filles
+              </span>
+              <span className="text-ink-600">
+                <span className="font-semibold text-blue-700">{c.garcons}</span> garçons
+              </span>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function ElevesPage() {
   const [tab, setTab] = useState('eleves')
   const [classes, setClasses] = useState([])
   const [annees, setAnnees] = useState([])
   const [filtres, setFiltres] = useState({ classe_id: '', annee: '' })
   const [effectif, setEffectif] = useState(null)
+  // Tuiles de classes (vue d'entrée quand aucune classe n'est choisie).
+  const [effectifs, setEffectifs] = useState(null)
+  const [effectifsLoading, setEffectifsLoading] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const [matriculeEnCours, setMatriculeEnCours] = useState(null)
   // Transfert de classe : { ids, apres? } ; `apres` vide la sélection en lot.
@@ -152,6 +214,18 @@ export default function ElevesPage() {
       .get(`/classes/${filtres.classe_id}/eleves${params}`)
       .then(({ data }) => setEffectif(data.effectif))
   }, [filtres, refreshKey])
+
+  // Les tuiles ne se chargent que lorsqu'elles sont visibles : onglet Élèves,
+  // aucune classe sélectionnée. Rechargées après un import ou une création.
+  useEffect(() => {
+    if (tab !== 'eleves' || filtres.classe_id) return
+    setEffectifsLoading(true)
+    api
+      .get('/classes/effectifs', { params: filtres.annee ? { annee: filtres.annee } : {} })
+      .then(({ data }) => setEffectifs(data))
+      .catch(() => {})
+      .finally(() => setEffectifsLoading(false))
+  }, [tab, filtres.classe_id, filtres.annee, refreshKey])
 
   const resource = useMemo(() => {
     const params = Object.entries(filtres).filter(([, v]) => v !== '')
@@ -285,6 +359,13 @@ export default function ElevesPage() {
             )}
           </div>
 
+          {!filtres.classe_id ? (
+            <ClassesTiles
+              effectifs={effectifs}
+              loading={effectifsLoading}
+              onPick={(id) => definir('classe_id', String(id))}
+            />
+          ) : (
           <ResourceTable
             key={`${resource}|${refreshKey}`}
             title="Fiches élèves"
@@ -401,6 +482,7 @@ export default function ElevesPage() {
               },
             ]}
           />
+          )}
         </>
       )}
 

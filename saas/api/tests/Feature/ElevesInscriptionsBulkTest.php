@@ -222,6 +222,26 @@ class ElevesInscriptionsBulkTest extends TestCase
         $this->assertNotEmpty($eleve->matricule);
     }
 
+    public function test_effectifs_compte_filles_garcons_total_par_classe(): void
+    {
+        $this->actingAsBackoffice();
+        $annee = AnneeScolaire::courante();
+
+        $f1 = Eleve::create(['matricule' => 'F1', 'nom' => 'A', 'sexe' => Eleve::SEXE_FEMININ]);
+        $f2 = Eleve::create(['matricule' => 'F2', 'nom' => 'B', 'sexe' => Eleve::SEXE_FEMININ]);
+        $g1 = Eleve::create(['matricule' => 'G1', 'nom' => 'C', 'sexe' => Eleve::SEXE_MASCULIN]);
+        foreach ([$f1, $f2, $g1] as $e) {
+            Inscription::create(['eleve_id' => $e->id, 'classe_id' => $this->classe->id, 'annee_scolaire' => $annee]);
+        }
+
+        $ligne = collect($this->getJson('/api/classes/effectifs')->assertOk()->json('classes'))
+            ->firstWhere('id', $this->classe->id);
+
+        $this->assertSame(2, $ligne['filles']);
+        $this->assertSame(1, $ligne['garcons']);
+        $this->assertSame(3, $ligne['total']);
+    }
+
     public function test_un_enseignant_ne_peut_pas_agir_en_lot(): void
     {
         $a = $this->eleve('M1');

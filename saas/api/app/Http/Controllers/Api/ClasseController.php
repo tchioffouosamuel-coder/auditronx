@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Classe;
+use App\Models\Eleve;
+use App\Models\Inscription;
 use App\Models\Specialite;
+use App\Services\AnneeScolaire;
 use App\Services\MaquetteClasse;
 use Illuminate\Http\Request;
 
@@ -15,6 +18,47 @@ class ClasseController extends Controller
         return response()->json(
             Classe::with('specialiteApc:id,code,nom')->withCount('maquette')->orderBy('nom')->paginate(50)
         );
+    }
+
+    /**
+     * GET /api/classes/effectifs?annee=
+     *
+     * Les effectifs par classe pour une année (la courante par défaut) :
+     * filles, garçons et total, comptés sur les inscriptions actives. Alimente
+     * les tuiles de classes de la page Élèves.
+     */
+    public function effectifs(Request $request)
+    {
+        $annee = AnneeScolaire::normalise($request->query('annee')) ?? AnneeScolaire::courante();
+
+        // Comptes par classe et par sexe, en une requête : une boucle de N
+        // requêtes sur un établissement à cinquante classes se verrait.
+        $comptes = Inscription::query()
+            ->where('inscriptions.annee_scolaire', $annee)
+            ->where('inscriptions.actif', true)
+            ->join('eleves', 'eleves.id', '=', 'inscriptions.eleve_id')
+            ->selectRaw('inscriptions.classe_id, eleves.sexe, count(*) as n')
+            ->groupBy('inscriptions.classe_id', 'eleves.sexe')
+            ->get();
+
+        $classes = Classe::orderBy('nom')->get(['id', 'code', 'nom', 'niveau']);
+
+        return response()->json([
+            'annee' => $annee,
+            'classes' => $classes->map(function (Classe $classe) use ($comptes) {
+                $parClasse = $comptes->where('classe_id', $classe->id);
+
+                return [
+                    'id' => $classe->id,
+                    'code' => $classe->code,
+                    'nom' => $classe->nom,
+                    'niveau' => $classe->niveau,
+                    'filles' => (int) ($parClasse->firstWhere('sexe', Eleve::SEXE_FEMININ)->n ?? 0),
+                    'garcons' => (int) ($parClasse->firstWhere('sexe', Eleve::SEXE_MASCULIN)->n ?? 0),
+                    'total' => (int) $parClasse->sum('n'),
+                ];
+            })->all(),
+        ]);
     }
 
     public function store(Request $request)

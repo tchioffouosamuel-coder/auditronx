@@ -137,6 +137,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/classes/{classe}/maquette/{module}', [MaquetteClasseController::class, 'destroy']);
     });
 
+    // Avant l'apiResource, sinon « effectifs » serait pris pour un {classe}.
+    Route::get('/classes/effectifs', [ClasseController::class, 'effectifs']);
     Route::apiResource('classes', ClasseController::class)
         ->parameters(['classes' => 'classe']);
     Route::apiResource('disciplines', DisciplineController::class);
