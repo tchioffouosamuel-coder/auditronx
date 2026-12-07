@@ -12,10 +12,19 @@ function sortErreurs(erreurs) {
   return [...erreurs].sort((a, b) => (a.feuille ?? 0) - (b.feuille ?? 0) || a.ligne - b.ligne)
 }
 
-export default function SpreadsheetActions({ entity, label, hint, onImported }) {
+/**
+ * `renderImportModal`, optionnel, insère une étape entre le choix du fichier et
+ * l'envoi : on collecte des champs supplémentaires (ex. la classe cible de
+ * l'import des élèves) avant d'uploader. Sans lui, l'import part directement,
+ * comme pour les autres entités. Il reçoit `{ onConfirm, onCancel, busy }` ;
+ * `onConfirm(champs)` fusionne `champs` dans le FormData et lance l'envoi.
+ */
+export default function SpreadsheetActions({ entity, label, hint, onImported, renderImportModal }) {
   const fileInputRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
+  // Le fichier choisi en attente de confirmation de la modale, le cas échéant.
+  const [fichierEnAttente, setFichierEnAttente] = useState(null)
 
   async function downloadFile(path, filename) {
     setBusy(true)
@@ -34,15 +43,34 @@ export default function SpreadsheetActions({ entity, label, hint, onImported }) 
     }
   }
 
-  async function handleFileChange(e) {
+  function handleFileChange(e) {
     const file = e.target.files?.[0]
+    // Le champ est remis à zéro tout de suite : rechoisir le même fichier
+    // après une annulation doit redéclencher l'événement.
+    e.target.value = ''
     if (!file) return
 
+    // Avec une modale, on diffère l'envoi le temps d'y saisir les champs ;
+    // sinon on part directement, comportement inchangé des autres entités.
+    if (renderImportModal) {
+      setResult(null)
+      setFichierEnAttente(file)
+    } else {
+      envoyer(file)
+    }
+  }
+
+  async function envoyer(file, champs = {}) {
     setBusy(true)
     setResult(null)
     try {
       const form = new FormData()
       form.append('file', file)
+      for (const [cle, valeur] of Object.entries(champs)) {
+        if (valeur !== undefined && valeur !== null && valeur !== '') {
+          form.append(cle, valeur)
+        }
+      }
       const { data } = await api.post(`/spreadsheet/${entity}/import`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
@@ -52,7 +80,7 @@ export default function SpreadsheetActions({ entity, label, hint, onImported }) 
       setResult({ erreur: err.response?.data?.message ?? "Échec de l'import." })
     } finally {
       setBusy(false)
-      e.target.value = ''
+      setFichierEnAttente(null)
     }
   }
 
@@ -89,6 +117,14 @@ export default function SpreadsheetActions({ entity, label, hint, onImported }) 
         onChange={handleFileChange}
         className="hidden"
       />
+
+      {fichierEnAttente &&
+        renderImportModal?.({
+          fichier: fichierEnAttente,
+          busy,
+          onConfirm: (champs) => envoyer(fichierEnAttente, champs),
+          onCancel: () => setFichierEnAttente(null),
+        })}
 
       {hint && <p className="w-full text-xs text-ink-500">{hint}</p>}
 
