@@ -127,6 +127,11 @@ export default function ResourceTable({
 
   const displayColumns = columns ?? fields.map((f) => ({ key: f.key, label: f.label }))
 
+  // `resource` peut porter une query string de filtre (ex. « /eleves?classe_id=5 »)
+  // pour la liste. Les URL par ligne (créer, éditer, supprimer) doivent partir
+  // du chemin seul : « /eleves?classe_id=5/123 » viserait « /eleves » sans id.
+  const baseResource = resource.split('?')[0]
+
   async function load(silent = false) {
     if (!silent) setLoading(true)
     setError(null)
@@ -196,7 +201,7 @@ export default function ResourceTable({
       la ligne restait là et on recliquait sans comprendre.
     */
     try {
-      await api.delete(`${resource}/${row[idKey]}`)
+      await api.delete(`${baseResource}/${row[idKey]}`)
     } catch (err) {
       notify(
         err.response?.data?.message ?? 'Suppression impossible. La ligne est peut-être utilisée ailleurs.',
@@ -286,9 +291,9 @@ export default function ResourceTable({
     setEnregistrement(true)
     try {
       if (editing[idKey]) {
-        await api.put(`${resource}/${editing[idKey]}`, formValues)
+        await api.put(`${baseResource}/${editing[idKey]}`, formValues)
       } else {
-        await api.post(resource, formValues)
+        await api.post(baseResource, formValues)
       }
       setEditing(null)
       load()
@@ -347,22 +352,44 @@ export default function ResourceTable({
             {selectedIds.size} sélectionné{selectedIds.size > 1 ? 's' : ''}
           </span>
           <span className="mx-1 h-4 w-px bg-brand-200" aria-hidden="true" />
-          <button
-            type="button"
-            disabled={bulkBusy}
-            onClick={() => setBulkEdition({ champ: bulkConfig.champs[0], valeur: '' })}
-            className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-50"
-          >
-            Définir une valeur…
-          </button>
-          <button
-            type="button"
-            disabled={bulkBusy}
-            onClick={bulkDelete}
-            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
-          >
-            Supprimer
-          </button>
+          {bulkConfig.champs?.length > 0 && (
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => setBulkEdition({ champ: bulkConfig.champs[0], valeur: '' })}
+              className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-50"
+            >
+              Définir une valeur…
+            </button>
+          )}
+          {/*
+            Actions groupées propres à la page (ex. « Transférer vers une
+            classe ») : la page gère sa propre modale, on lui passe la
+            sélection et de quoi la vider / recharger après coup.
+          */}
+          {(bulkConfig.customActions ?? []).map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              disabled={bulkBusy}
+              onClick={() =>
+                action.onClick([...selectedIds], { clearSelection, reload: load })
+              }
+              className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-50"
+            >
+              {action.label}
+            </button>
+          ))}
+          {bulkConfig.deleteEndpoint && (
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={bulkDelete}
+              className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+            >
+              Supprimer
+            </button>
+          )}
           <button
             type="button"
             onClick={clearSelection}
