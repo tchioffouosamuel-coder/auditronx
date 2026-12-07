@@ -63,7 +63,9 @@ class PerimetreDisciplinesTest extends TestCase
 
         $this->censeur();
 
-        $noms = collect($this->getJson('/api/disciplines')->assertOk()->json('data'))->pluck('nom');
+        // /disciplines renvoie un tableau simple (pas de pagination) : on lit
+        // la racine, pas une clé « data ».
+        $noms = collect($this->getJson('/api/disciplines')->assertOk()->json())->pluck('nom');
 
         $this->assertEqualsCanonicalizing(['AUTOMATISME', 'TRANSVERSALE'], $noms->all());
     }
@@ -204,7 +206,7 @@ class PerimetreDisciplinesTest extends TestCase
 
         $this->direction();
 
-        $this->getJson('/api/disciplines')->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson('/api/disciplines')->assertOk()->assertJsonCount(2);
         $this->putJson("/api/disciplines/{$anglais->id}", ['coefficient' => 4])->assertOk();
     }
 }
