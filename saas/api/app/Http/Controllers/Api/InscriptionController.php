@@ -64,6 +64,45 @@ class InscriptionController extends Controller
         return response()->json(status: 204);
     }
 
+    /** POST /api/inscriptions/bulk-delete — supprime plusieurs inscriptions. */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:inscriptions,id'],
+        ]);
+
+        $supprimes = Inscription::whereIn('id', $data['ids'])->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
+
+    /**
+     * POST /api/inscriptions/bulk-update — déplace une sélection vers une même
+     * classe, ou pose le même statut. L'élève et l'année ne bougent pas : ils
+     * forment la clé (une inscription par élève et par année), et les changer
+     * en lot risquerait des doublons — on le laisse à l'édition ligne à ligne.
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $champs = [
+            'classe_id' => ['required', 'integer', 'exists:classes,id'],
+            'statut' => ['required', Rule::in(array_keys(Inscription::LIBELLES_STATUTS))],
+        ];
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:inscriptions,id'],
+            'champ' => ['required', 'string', Rule::in(array_keys($champs))],
+            'valeur' => array_merge(['present'], $champs[$request->input('champ')] ?? []),
+        ]);
+
+        $modifies = Inscription::whereIn('id', $data['ids'])
+            ->update([$data['champ'] => $data['valeur']]);
+
+        return response()->json(['modifies' => $modifies]);
+    }
+
     /** @return array<string, mixed> */
     private function valide(Request $request, ?Inscription $inscription = null): array
     {

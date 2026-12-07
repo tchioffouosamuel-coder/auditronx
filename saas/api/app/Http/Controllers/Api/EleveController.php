@@ -115,6 +115,46 @@ class EleveController extends Controller
         return response()->json(status: 204);
     }
 
+    /** POST /api/eleves/bulk-delete — supprime plusieurs fiches élèves. */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:eleves,id'],
+        ]);
+
+        $supprimes = Eleve::whereIn('id', $data['ids'])->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
+
+    /**
+     * POST /api/eleves/bulk-update — pose la même valeur d'une colonne sur
+     * plusieurs fiches. Volontairement limité aux champs qui peuvent
+     * légitimement être partagés : ni le matricule, ni le nom, ni le matricule
+     * national — l'identité d'un élève ne se saisit pas en lot.
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $champs = [
+            'sexe' => ['required', Rule::in(Eleve::SEXES)],
+            'lieu_naissance' => ['nullable', 'string', 'max:255'],
+            'telephone' => ['nullable', 'string', 'max:30'],
+        ];
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:eleves,id'],
+            'champ' => ['required', 'string', Rule::in(array_keys($champs))],
+            'valeur' => array_merge(['present'], $champs[$request->input('champ')] ?? []),
+        ]);
+
+        $valeur = $data['valeur'] === '' ? null : $data['valeur'];
+        $modifies = Eleve::whereIn('id', $data['ids'])->update([$data['champ'] => $valeur]);
+
+        return response()->json(['modifies' => $modifies]);
+    }
+
     /** @return array<string, mixed> */
     private function valide(Request $request, ?Eleve $eleve = null): array
     {

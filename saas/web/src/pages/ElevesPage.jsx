@@ -159,6 +159,13 @@ export default function ElevesPage() {
             title="Fiches élèves"
             createLabel="Nouvel élève"
             resource={resource}
+            bulkConfig={{
+              deleteEndpoint: '/eleves/bulk-delete',
+              updateEndpoint: '/eleves/bulk-update',
+              // Pas l'identité (matricule, nom, matricule national) : seulement
+              // les champs qu'une sélection peut légitimement partager.
+              champs: ['sexe', 'lieu_naissance', 'telephone'],
+            }}
             fields={[
               { key: 'matricule', label: 'Matricule interne', required: true },
               { key: 'nom', label: 'Nom', required: true },
@@ -245,6 +252,13 @@ export default function ElevesPage() {
           subtitle="Un élève n’a qu’une inscription par année : changer de classe en cours d’année modifie celle-ci, il n’y en a pas deux."
           createLabel="Nouvelle inscription"
           resource="/inscriptions"
+          bulkConfig={{
+            deleteEndpoint: '/inscriptions/bulk-delete',
+            updateEndpoint: '/inscriptions/bulk-update',
+            // Déplacer une sélection vers une classe, ou poser un statut. Ni
+            // l'élève ni l'année (ils forment la clé de l'inscription).
+            champs: ['classe_id', 'statut'],
+          }}
           fields={[
             {
               key: 'eleve_id',
