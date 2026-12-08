@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import LoadingState from '../components/LoadingState'
 import Modal from '../components/Modal'
 import SearchSelect from '../components/SearchSelect'
@@ -504,8 +504,13 @@ export default function EmploisPage() {
     setChargement(true)
     setErreur(null)
     try {
+      // `per_page=500` : tout l'emploi du temps en un seul appel plutôt qu'en
+      // pages de 50 enchaînées. Multiplié par les listes déroulantes et les
+      // conflits, le paginage séquentiel ouvrait assez de connexions
+      // simultanées pour saturer la base (erreurs 500 « Operation not
+      // permitted »).
       const [liste, { data }] = await Promise.all([
-        fetchAllPages('/emplois'),
+        fetchAllPages('/emplois?per_page=500'),
         api.get('/emplois/conflits'),
       ])
       setCreneaux(liste)
@@ -521,20 +526,33 @@ export default function EmploisPage() {
     charger()
   }, [charger])
 
-  useEffect(() => {
-    Promise.all([
-      fetchAllPages('/personnel?per_page=500'),
-      fetchAllPages('/classes'),
-      fetchAllPages('/disciplines'),
-    ]).then(([enseignants, classes, disciplines]) => {
+  // Les listes déroulantes ne servent qu'à la modale de créneau : on les charge
+  // à sa première ouverture, pas au montage. Les tenir hors du pic initial de
+  // requêtes évite de saturer les connexions à la base (cf. `charger`).
+  const optionsChargees = useRef(false)
+  const chargerOptions = useCallback(async () => {
+    if (optionsChargees.current) return
+    optionsChargees.current = true
+    try {
+      const [enseignants, classes, disciplines] = await Promise.all([
+        fetchAllPages('/personnel?per_page=500'),
+        fetchAllPages('/classes?per_page=500'),
+        fetchAllPages('/disciplines?per_page=500'),
+      ])
       const enOptions = (liste) => liste.map((item) => ({ value: item.id, label: item.nom }))
       setOptions({
         enseignants: enOptions(enseignants),
         classes: enOptions(classes),
         disciplines: enOptions(disciplines),
       })
-    })
+    } catch {
+      optionsChargees.current = false // autoriser une nouvelle tentative
+    }
   }, [])
+
+  useEffect(() => {
+    if (edition) chargerOptions()
+  }, [edition, chargerOptions])
 
   const supprimer = useCallback(
     async (creneau) => {
