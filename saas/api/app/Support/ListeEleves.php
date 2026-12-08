@@ -39,7 +39,6 @@ class ListeEleves
         'numero' => 'N°',
         'nom' => 'NOMS ET PRÉNOMS',
         'matricule_national' => 'MATRICULE NATIONAL',
-        'matricule' => 'MATRICULE INTERNE',
         'date_naissance' => 'DATE DE NAISSANCE',
         'lieu_naissance' => 'LIEU DE NAISSANCE',
         'telephone' => 'TÉLÉPHONE',
@@ -67,10 +66,10 @@ class ListeEleves
     ];
 
     /** Colonnes du modèle saisies en texte : un matricule « 0123 » garde son zéro. */
-    private const TEXTE = ['matricule_national', 'matricule', 'telephone'];
+    private const TEXTE = ['matricule_national', 'telephone'];
 
     /** Largeurs du modèle officiel. */
-    private const LARGEURS = [7, 36, 24, 18, 18, 24, 19, 9, 10];
+    private const LARGEURS = [7, 36, 24, 18, 24, 19, 9, 10];
 
     private const LIGNE_TITRE = 1;
 
@@ -259,7 +258,10 @@ class ListeEleves
                 }
             }
 
-            if (isset($positions['nom'], $positions['matricule'])) {
+            // Une liste se reconnaît à sa colonne de noms et à au moins un
+            // matricule — national (le modèle actuel) ou interne (vieux fichiers
+            // encore acceptés, mais le matricule interne n'est plus lu).
+            if (isset($positions['nom']) && (isset($positions['matricule_national']) || isset($positions['matricule']))) {
                 return [$i, $positions];
             }
         }

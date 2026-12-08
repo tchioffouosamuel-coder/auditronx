@@ -20,8 +20,9 @@ use Tests\TestCase;
  * Modèle, export et import des élèves au format de la liste de classe de
  * l'administration : un onglet par classe, « LISTE DES ÉLÈVES — classe —
  * année » en titre, les en-têtes N°, NOMS ET PRÉNOMS, MATRICULE NATIONAL,
- * MATRICULE INTERNE, DATE DE NAISSANCE, LIEU DE NAISSANCE, TÉLÉPHONE, SEXE,
- * STATUT en ligne 3.
+ * DATE DE NAISSANCE, LIEU DE NAISSANCE, TÉLÉPHONE, SEXE, STATUT en ligne 3.
+ * L'identité d'un élève tient à son matricule national ; le matricule interne
+ * reste en base mais ne circule plus dans le fichier.
  */
 class ListeElevesTest extends TestCase
 {
@@ -134,23 +135,23 @@ class ListeElevesTest extends TestCase
         $this->assertSame(2, $resultat['importes']);
         $this->assertSame([], $resultat['erreurs']);
 
-        $eleve = Eleve::where('matricule', '21T0002')->firstOrFail();
+        $eleve = Eleve::where('matricule_national', '100000001')->firstOrFail();
         $this->assertSame('GAMMA DELTA JOSEPH', $eleve->nom_complet);
         $this->assertSame('100000001', $eleve->matricule_national);
         $this->assertSame('600000002', $eleve->telephone);
         $this->assertSame('2006-06-11', $eleve->date_naissance->toDateString());
 
-        $this->assertSame('600000001', Eleve::where('matricule', '26T0001')->value('telephone'));
-        $this->assertNull(Eleve::where('matricule', '26T0001')->value('matricule_national'));
+        $this->assertSame('600000001', Eleve::where('nom', 'ALPHA BETA')->value('telephone'));
+        $this->assertNull(Eleve::where('nom', 'ALPHA BETA')->value('matricule_national'));
 
         $this->assertSame(2, Inscription::activesDe($this->classe->id, '2026/2027')->count());
         $this->assertSame(
             Inscription::STATUT_REDOUBLANT,
-            Inscription::whereRelation('eleve', 'matricule', '21T0002')->value('statut')
+            Inscription::whereRelation('eleve', 'matricule_national', '100000001')->value('statut')
         );
         $this->assertSame(
             Inscription::STATUT_REGULIER,
-            Inscription::whereRelation('eleve', 'matricule', '26T0001')->value('statut')
+            Inscription::whereRelation('eleve', 'nom', 'ALPHA BETA')->value('statut')
         );
     }
 
@@ -189,10 +190,10 @@ class ListeElevesTest extends TestCase
         $resultat = $this->envoie($binaire)->assertOk()->json();
 
         $this->assertSame(2, $resultat['importes']);
-        $this->assertSame('2008-03-14', Eleve::where('matricule', '26X0001')->value('date_naissance')->toDateString());
+        $this->assertSame('2008-03-14', Eleve::where('nom', 'MOUSSA AÏCHA')->value('date_naissance')->toDateString());
         $this->assertSame(
             Inscription::STATUT_REDOUBLANT,
-            Inscription::whereRelation('eleve', 'matricule', '26X0001')->value('statut')
+            Inscription::whereRelation('eleve', 'nom', 'MOUSSA AÏCHA')->value('statut')
         );
     }
 
@@ -201,7 +202,7 @@ class ListeElevesTest extends TestCase
         $this->actingAsBackoffice();
 
         $resultat = $this->importe([
-            ['SANS MATRICULE', '', '', '', '', '', 'M', 'N'],
+            ['', '', '', '', '', '', 'M', 'N'],
             ['SEXE FAUX', '', 'M3', '', '', '', 'Autre', 'N'],
             ['DATE FAUSSE', '', 'M4', '32/13/2008', '', '', 'F', 'N'],
             ['STATUT FAUX', '', 'M5', '', '', '', 'F', 'auditeur'],
@@ -216,7 +217,7 @@ class ListeElevesTest extends TestCase
         $this->assertSame('Eleves', $resultat['erreurs'][0]['feuille_nom']);
 
         $messages = array_column($resultat['erreurs'], 'erreur');
-        $this->assertStringContainsString('matricule interne et noms requis', $messages[0]);
+        $this->assertStringContainsString('nom requis', $messages[0]);
         $this->assertStringContainsString('M ou F', $messages[1]);
         $this->assertStringContainsString('date de naissance illisible', $messages[2]);
         $this->assertStringContainsString('N (nouveau) ou R (redoublant)', $messages[3]);
@@ -301,10 +302,8 @@ class ListeElevesTest extends TestCase
     {
         $this->actingAsBackoffice();
 
-        Eleve::create(['matricule' => '26T0001', 'nom' => 'ALPHA', 'prenoms' => 'Beta']);
-
-        $this->importe([['ALPHA BETA', '', '26T0001', '05/02/2008', 'VILLE-A', '', 'M', 'N']]);
-        $this->importe([['ALPHA BETA', '100000002', '26T0001', '05/02/2008', 'VILLE-C', '', 'M', 'R']]);
+        $this->importe([['ALPHA BETA', '100000002', '', '05/02/2008', 'VILLE-A', '', 'M', 'N']]);
+        $this->importe([['ALPHA BETA', '100000002', '', '05/02/2008', 'VILLE-C', '', 'M', 'R']]);
 
         $this->assertSame(1, Eleve::count());
         $this->assertSame(1, Inscription::count());
@@ -347,7 +346,7 @@ class ListeElevesTest extends TestCase
         $this->assertSame('LISTE DES ÉLÈVES — 2F4BA — 2026-2027', $onglets['2F4BA'][0][0]);
         $this->assertSame(array_values(ListeEleves::COLONNES), $onglets['2F4BA'][2]);
         $this->assertSame(
-            ['N°', 'NOMS ET PRÉNOMS', 'MATRICULE NATIONAL', 'MATRICULE INTERNE', 'DATE DE NAISSANCE', 'LIEU DE NAISSANCE', 'TÉLÉPHONE', 'SEXE', 'STATUT'],
+            ['N°', 'NOMS ET PRÉNOMS', 'MATRICULE NATIONAL', 'DATE DE NAISSANCE', 'LIEU DE NAISSANCE', 'TÉLÉPHONE', 'SEXE', 'STATUT'],
             $onglets['TF3'][2]
         );
     }
@@ -358,10 +357,10 @@ class ListeElevesTest extends TestCase
         $this->actingAsBackoffice();
 
         $this->importe([
-            ['ZETA JEAN PAUL', '100000003', '24T0003', '07/04/2009', 'VILLE-D', '600000003', 'M', 'N'],
-            ['ALPHA OMEGA', '', '26T0004', '09/08/2010', 'VILLE-E', '', 'M', 'R'],
+            ['ZETA JEAN PAUL', '100000003', '', '07/04/2009', 'VILLE-D', '600000003', 'M', 'N'],
+            ['ALPHA OMEGA', '100000004', '', '09/08/2010', 'VILLE-E', '', 'M', 'R'],
         ]);
-        Eleve::create(['matricule' => 'X1', 'nom' => 'NON AFFECTE']);
+        Eleve::create(['matricule' => 'X1', 'nom' => 'NON AFFECTE', 'matricule_national' => '100000005']);
 
         $reponse = $this->get('/api/spreadsheet/eleves/export')->assertOk();
         $binaire = $this->contenu($reponse);
@@ -369,11 +368,11 @@ class ListeElevesTest extends TestCase
 
         $this->assertSame(['2F4BA', ListeEleves::SANS_CLASSE], array_keys($onglets));
         $this->assertSame(
-            [1, 'ALPHA OMEGA', null, '26T0004', '09/08/2010', 'VILLE-E', null, 'M', 'R'],
+            [1, 'ALPHA OMEGA', '100000004', '09/08/2010', 'VILLE-E', null, 'M', 'R'],
             $onglets['2F4BA'][3]
         );
         $this->assertSame(
-            [2, 'ZETA JEAN PAUL', '100000003', '24T0003', '07/04/2009', 'VILLE-D', '600000003', 'M', 'N'],
+            [2, 'ZETA JEAN PAUL', '100000003', '07/04/2009', 'VILLE-D', '600000003', 'M', 'N'],
             $onglets['2F4BA'][4]
         );
 
