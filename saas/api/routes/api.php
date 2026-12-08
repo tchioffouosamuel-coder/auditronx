@@ -52,6 +52,7 @@ use App\Http\Controllers\Api\SignalementController;
 use App\Http\Controllers\Api\SpecialiteController;
 use App\Http\Controllers\Api\SpreadsheetController;
 use App\Http\Controllers\Api\StatistiquesController;
+use App\Http\Controllers\Api\UtilisateurController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -315,6 +316,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('feries', FerieController::class)
         ->parameters(['feries' => 'ferie']);
     Route::apiResource('accreditations', AccreditationController::class)
+        ->middleware(['backoffice', 'accreditation-admin']);
+
+    // Comptes backoffice (dont l'équipe Conception) : même garde que les
+    // accréditations — donner une accréditation réserve un périmètre.
+    Route::apiResource('utilisateurs', UtilisateurController::class)
+        ->parameters(['utilisateurs' => 'utilisateur'])
         ->middleware(['backoffice', 'accreditation-admin']);
 
     // Journal d'audit (§4.2) — lecture seule, réservée aux accréditations à

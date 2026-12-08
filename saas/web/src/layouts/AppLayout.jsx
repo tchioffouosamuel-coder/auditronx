@@ -62,6 +62,12 @@ const NAV_SECTIONS = [
         icon: "key",
         visible: aAccesTotal,
       },
+      {
+        to: "/utilisateurs",
+        label: "Utilisateurs",
+        icon: "manage_accounts",
+        visible: aAccesTotal,
+      },
     ],
   },
   {

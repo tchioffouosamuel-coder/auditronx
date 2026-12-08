@@ -5,6 +5,10 @@ export default function AccreditationsPage() {
     <ResourceTable
       title="Accréditations"
       resource="/accreditations"
+      // « Conception » est une accréditation système (accès technique) : elle
+      // s'assigne mais ne se gère pas comme une accréditation de section — on
+      // la masque de la liste.
+      filterRows={(a) => a.label !== 'Conception'}
       fields={[
         { key: 'label', label: 'Libellé', required: true },
         { key: 'groupe', label: "Groupe (section, ou '*' pour accès total)" },

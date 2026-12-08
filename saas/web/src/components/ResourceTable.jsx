@@ -111,6 +111,9 @@ export default function ResourceTable({
     { deleteEndpoint, updateEndpoint, champs: [clés de `fields` modifiables en lot] }
   */
   bulkConfig,
+  // Filtre d'affichage optionnel : masque certaines lignes chargées (ex. une
+  // accréditation système qu'on ne gère pas comme les autres).
+  filterRows,
 }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
@@ -402,7 +405,7 @@ export default function ResourceTable({
 
       <DataTable
         columns={displayColumns}
-        rows={rows}
+        rows={filterRows ? rows.filter(filterRows) : rows}
         idKey={idKey}
         loading={loading}
         selection={

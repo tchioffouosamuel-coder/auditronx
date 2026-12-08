@@ -7,6 +7,7 @@ import { TenantProvider } from "./context/TenantContext";
 import AppLayout from "./layouts/AppLayout";
 import PlateformeLayout from "./layouts/PlateformeLayout";
 import AccreditationsPage from "./pages/AccreditationsPage";
+import UtilisateursPage from "./pages/UtilisateursPage";
 import AlertesPage from "./pages/AlertesPage";
 import AppareilsPage from "./pages/AppareilsPage";
 import AssiduitePage from "./pages/AssiduitePage";
@@ -118,6 +119,7 @@ export default function App() {
             <Route path="/referentiel" element={<ReferentielPage />} />
             <Route path="/emplois" element={<EmploisPage />} />
             <Route path="/accreditations" element={<AccreditationsPage />} />
+            <Route path="/utilisateurs" element={<UtilisateursPage />} />
             <Route path="/retards" element={<RetardsPage />} />
             <Route path="/ponctualite" element={<PonctualitePage />} />
             <Route path="/assiduite" element={<AssiduitePage />} />
