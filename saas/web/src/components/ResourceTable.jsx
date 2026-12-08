@@ -114,6 +114,9 @@ export default function ResourceTable({
   // Filtre d'affichage optionnel : masque certaines lignes chargées (ex. une
   // accréditation système qu'on ne gère pas comme les autres).
   filterRows,
+  // Clic sur une ligne (hors actions) : à la charge de l'appelant (ex. ouvrir
+  // la liste des élèves d'une classe).
+  onRowClick,
 }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
@@ -406,6 +409,7 @@ export default function ResourceTable({
       <DataTable
         columns={displayColumns}
         rows={filterRows ? rows.filter(filterRows) : rows}
+        onRowClick={onRowClick}
         idKey={idKey}
         loading={loading}
         selection={

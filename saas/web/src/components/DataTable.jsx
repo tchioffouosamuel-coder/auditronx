@@ -29,6 +29,9 @@ export default function DataTable({
     { selectedIds: Set, onToggleRow: (id) => void, onToggleFiltered: (ids, coché) => void }
   */
   selection,
+  // Clic sur une ligne (hors cases et actions) : ouvre la ligne. Les cellules
+  // restent lisibles au clavier via les actions ; c'est un raccourci souris.
+  onRowClick,
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: null, dir: "asc" });
@@ -276,14 +279,18 @@ export default function DataTable({
                 pageRows.map((row, i) => (
                   <tr
                     key={getRowKey ? getRowKey(row, i) : (row[idKey] ?? i)}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
                     className={`transition-colors hover:bg-brand-50/60 ${
+                      onRowClick ? "cursor-pointer" : ""
+                    } ${
                       selection && selection.selectedIds.has(row[idKey])
                         ? "bg-brand-50/80"
                         : ""
                     }`}
                   >
                     {selection && (
-                      <td className="w-10 px-4 py-2.5">
+                      /* La case à cocher ne doit pas ouvrir la ligne. */
+                      <td className="w-10 px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           aria-label="Sélectionner la ligne"
@@ -302,7 +309,12 @@ export default function DataTable({
                       </td>
                     ))}
                     {renderActions && (
-                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                      /* Les actions de ligne (éditer, supprimer, liens) ne
+                         déclenchent pas le clic d'ouverture de la ligne. */
+                      <td
+                        className="px-4 py-2.5 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         {renderActions(row)}
                       </td>
                     )}
@@ -349,7 +361,11 @@ export default function DataTable({
                   Sélectionner
                 </label>
               )}
-              <dl className="space-y-1.5">
+              {/* Le corps de la tuile (hors case et actions) ouvre la ligne. */}
+              <dl
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={`space-y-1.5 ${onRowClick ? 'cursor-pointer' : ''}`}
+              >
                 {columns.map((c) => (
                   <div key={c.key} className="flex items-start justify-between gap-3 text-sm">
                     <dt className="shrink-0 text-xs font-medium tracking-wide text-ink-400 uppercase">

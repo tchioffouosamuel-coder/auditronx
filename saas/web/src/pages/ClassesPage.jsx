@@ -15,6 +15,9 @@ export default function ClassesPage() {
         key={refreshKey}
         title="Classes"
         resource="/classes"
+        // Cliquer une ligne ouvre la liste des élèves de la classe. Les actions
+        // (Maquette, Enseignants, éditer, supprimer) ne la déclenchent pas.
+        onRowClick={(row) => navigate(`/eleves/classe/${row.id}`)}
         fields={[
           { key: 'nom', label: 'Nom', required: true },
           { key: 'code', label: 'Code', required: true },
