@@ -50,6 +50,19 @@ class EmploiIndividuelPdfTest extends TestCase
         $this->assertStringContainsString('application/pdf', $reponse->headers->get('content-type'));
     }
 
+    public function test_le_pdf_individuel_porte_le_matricule_de_lenseignant(): void
+    {
+        $this->accesTotal();
+        $enseignant = Enseignant::factory()->create(['nom' => 'KAMGA', 'matricule' => 'MAT-042', 'section' => 'Industrielle']);
+        $this->cours($enseignant, 1, '08:00', '10:00');
+
+        $reponse = $this->get("/api/emplois/enseignant/{$enseignant->id}/pdf")->assertOk();
+
+        // Le PDF compressé n'est pas fouillé en texte : on vérifie que le
+        // matricule nourrit au moins le nom du fichier téléchargé.
+        $this->assertStringContainsString('emploi-du-temps-MAT-042', $reponse->headers->get('content-disposition'));
+    }
+
     public function test_un_enseignant_sans_cours_donne_un_pdf_vide_mais_valide(): void
     {
         $this->accesTotal();

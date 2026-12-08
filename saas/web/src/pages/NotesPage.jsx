@@ -177,6 +177,15 @@ export default function NotesPage() {
             <button type="button" disabled={busy} onClick={() => releve({ vierge: false })} className="btn-secondary">
               Relevés annuels remplis de la classe
             </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => releve({ sansModule: true })}
+              className="btn-secondary"
+              title="Une page vierge : matière et enseignant à remplir au stylo, avec la liste des élèves"
+            >
+              Relevé modèle vierge (à compléter)
+            </button>
             <input
               ref={fichierRef}
               type="file"

@@ -462,6 +462,63 @@ class NotesEnseignantEtReleveTest extends TestCase
         $this->assertNull($donnees['pages'][0]['statistiques']);
     }
 
+    public function test_le_releve_modele_na_ni_module_ni_enseignant_mais_la_liste(): void
+    {
+        $this->module('C10');
+        $this->eleve('TPV25-0142', 'NGONO Aline', matriculeNational: '2026-CMR-004218');
+        $this->eleve('TPV25-0157', 'TCHAMBA Kevin');
+
+        $donnees = ReleveNotes::donnees($this->classe, collect(), AnneeScolaire::courante(), vierge: false, sansModule: true);
+
+        $this->assertTrue($donnees['sans_module']);
+        $this->assertCount(1, $donnees['pages']);
+
+        $page = $donnees['pages'][0];
+        $this->assertNull($page['code']);
+        $this->assertNull($page['intitule']);
+        $this->assertNull($page['enseignant']);
+        $this->assertNull($page['statistiques']);
+
+        // La liste des deux élèves, cases vides.
+        $this->assertSame(['NGONO Aline', 'TCHAMBA Kevin'], array_column($page['eleves'], 'nom'));
+        $this->assertSame('2026-CMR-004218', $page['eleves'][0]['matricule']);
+        $this->assertSame(
+            [['', '', ''], ['', '', ''], ['', '', '']],
+            array_map(fn (array $e) => [$e['uea'], $e['integratrice'], $e['note']], $page['eleves'][0]['evaluations']),
+        );
+        $this->assertSame('', $page['eleves'][0]['moyenne_annuelle']);
+    }
+
+    public function test_ladministration_telecharge_le_releve_modele_en_pdf(): void
+    {
+        $this->enAdmin();
+        $this->eleve('TPV25-0142', 'NGONO');
+
+        $reponse = $this->get("/api/notes/releve?classe_id={$this->classe->id}&sans_module=1");
+        $reponse->assertOk();
+        $this->assertStringStartsWith('%PDF', $reponse->getContent());
+        $this->assertStringContainsString('releve-modele-vierge-1tpv-annuel', $reponse->headers->get('content-disposition'));
+    }
+
+    public function test_lenseignant_de_la_classe_obtient_le_modele(): void
+    {
+        $enseignant = Enseignant::factory()->create();
+        $this->module('C10', $enseignant);
+        $this->eleve('TPV25-0142', 'NGONO');
+        $this->enEnseignant($enseignant);
+
+        $this->get("/api/notes/releve?classe_id={$this->classe->id}&sans_module=1")->assertOk();
+    }
+
+    public function test_un_enseignant_etranger_a_la_classe_nobtient_pas_le_modele(): void
+    {
+        $this->module('C10', Enseignant::factory()->create());
+        $this->eleve('TPV25-0142', 'NGONO');
+        $this->enEnseignant(Enseignant::factory()->create());
+
+        $this->getJson("/api/notes/releve?classe_id={$this->classe->id}&sans_module=1")->assertForbidden();
+    }
+
     public function test_lenseignant_telecharge_le_releve_de_son_module_en_pdf(): void
     {
         $enseignant = Enseignant::factory()->create();

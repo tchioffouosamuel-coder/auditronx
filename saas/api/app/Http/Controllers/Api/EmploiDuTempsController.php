@@ -50,12 +50,14 @@ class EmploiDuTempsController extends Controller
             ->where('enseignant_id', $enseignant->id)
             ->orderBy('jour')->orderBy('heure_debut')->get();
 
-        // Case : la classe (en gras) puis la matière.
+        // Case : la classe (en gras) puis la matière. Le matricule, s'il existe,
+        // s'affiche en clair sous le nom (pièce d'identité du document).
         return $this->rendrePdf(
-            $enseignant->nom.($enseignant->matricule ? ' · '.$enseignant->matricule : ''),
+            $enseignant->nom,
             $cours,
             fn (EmploiDuTemps $c) => [$c->classe?->code ?? '—', $c->discipline?->code ?? $c->discipline?->nom ?? ''],
             'emploi-du-temps-'.($enseignant->matricule ?: $enseignant->id),
+            $enseignant->matricule ? 'Matricule : '.$enseignant->matricule : null,
         );
     }
 
@@ -87,7 +89,7 @@ class EmploiDuTempsController extends Controller
      * @param  \Illuminate\Support\Collection<int, EmploiDuTemps>  $cours
      * @param  callable(EmploiDuTemps): array{0: string, 1: string}  $cellule
      */
-    private function rendrePdf(string $sousTitre, $cours, callable $cellule, string $fichier)
+    private function rendrePdf(string $sousTitre, $cours, callable $cellule, string $fichier, ?string $detail = null)
     {
         // Jours réellement occupés, à défaut la semaine lundi-vendredi.
         $jours = $cours->pluck('jour')->unique()->sort()->values();
@@ -114,6 +116,7 @@ class EmploiDuTempsController extends Controller
 
         $pdf = Pdf::loadView('pdf.emploi-du-temps', [
             'sousTitre' => $sousTitre,
+            'detail' => $detail,
             'jours' => $jours->map(fn ($j) => ['num' => $j, 'nom' => ucfirst(self::NOMS_JOURS[$j] ?? "jour {$j}")])->all(),
             'creneaux' => $creneaux,
             'grille' => $grille,

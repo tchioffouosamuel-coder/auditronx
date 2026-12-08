@@ -25,6 +25,9 @@
 
     <h1>Emploi du temps</h1>
     <p class="sous-titre">{{ $sousTitre }}</p>
+    @if (!empty($detail))
+        <p class="sous-titre" style="margin-top:-6px">{{ $detail }}</p>
+    @endif
 
     @if ($creneaux->isEmpty())
         <p class="sous-titre">Aucun cours n’est programmé.</p>

@@ -52,21 +52,28 @@ export function erreursLigne(ligne, bareme) {
   )
 }
 
-/** Paramètres du relevé PDF, vierge ou rempli. */
-export function urlReleve(contexte, { classeModuleId, vierge }) {
+/**
+ * Paramètres du relevé PDF. `sansModule` produit le modèle à compléter au
+ * stylo : module et enseignant vides, seule la liste des élèves imprimée.
+ */
+export function urlReleve(contexte, { classeModuleId, vierge, sansModule } = {}) {
   const params = new URLSearchParams({ classe_id: contexte.classe_id })
   if (contexte.annee) params.set('annee', contexte.annee)
+  if (sansModule) {
+    params.set('sans_module', '1')
+    return `/notes/releve?${params.toString()}`
+  }
   if (classeModuleId) params.set('classe_module_id', classeModuleId)
   if (vierge) params.set('vierge', '1')
   return `/notes/releve?${params.toString()}`
 }
 
-export async function telechargerReleve(contexte, { classeModuleId, code, vierge }) {
+export async function telechargerReleve(contexte, { classeModuleId, code, vierge, sansModule } = {}) {
   try {
-    await downloadFile(
-      urlReleve(contexte, { classeModuleId, vierge }),
-      `${vierge ? 'releve-vierge' : 'releve-notes'}${code ? `-${code}` : ''}-annuel.pdf`,
-    )
+    const nom = sansModule
+      ? 'releve-modele-vierge-annuel.pdf'
+      : `${vierge ? 'releve-vierge' : 'releve-notes'}${code ? `-${code}` : ''}-annuel.pdf`
+    await downloadFile(urlReleve(contexte, { classeModuleId, vierge, sansModule }), nom)
   } catch (error) {
     // La réponse d'erreur arrive en Blob (responseType) : on la relit.
     let message = 'Le relevé n’a pas pu être généré.'

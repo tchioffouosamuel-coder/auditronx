@@ -48,8 +48,8 @@
                     <td>Année scolaire : <span class="b">{{ $annee }}</span></td>
                 </tr>
                 <tr>
-                    <td colspan="2">Module : <span class="b">{{ $page['code'] }} — {{ $page['intitule'] }}</span></td>
-                    <td>Crédit : <span class="b">{{ $page['credit'] ?? '—' }}</span></td>
+                    <td colspan="2">Module : <span class="b">{{ $sans_module ? '……………………………………………………………' : $page['code'].' — '.$page['intitule'] }}</span></td>
+                    <td>Crédit : <span class="b">{{ $sans_module ? '…………' : ($page['credit'] ?? '—') }}</span></td>
                     <td>Effectif : <span class="b">{{ $effectif }}</span></td>
                 </tr>
                 <tr>
@@ -124,7 +124,7 @@
                 </tr>
             </table>
             <div style="font-size:7px;text-align:right">
-                {{ $vierge ? 'Relevé annuel vierge' : 'Relevé annuel des notes saisies' }} — édité le {{ $edite_le }}
+                {{ $sans_module ? 'Relevé annuel — modèle vierge à compléter' : ($vierge ? 'Relevé annuel vierge' : 'Relevé annuel des notes saisies') }} — édité le {{ $edite_le }}
             </div>
         </div>
     @endforeach

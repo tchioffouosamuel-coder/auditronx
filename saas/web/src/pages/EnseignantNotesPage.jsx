@@ -60,6 +60,15 @@ export default function EnseignantNotesPage() {
     }
   }
 
+  async function releveModele(classe) {
+    setBusy(true)
+    try {
+      await telechargerReleve(contexte(classe), { sansModule: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const nombreTrimestres = donnees?.nombre_trimestres ?? 3
 
   return (
@@ -133,9 +142,20 @@ export default function EnseignantNotesPage() {
                   <h2 className="font-semibold text-ink-900">
                     {classe.code} · {classe.nom}
                   </h2>
-                  <span className="text-xs text-ink-500">
-                    {[classe.niveau, classe.specialite?.code, `${effectif} élève(s)`].filter(Boolean).join(' · ')}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-xs text-ink-500">
+                      {[classe.niveau, classe.specialite?.code, `${effectif} élève(s)`].filter(Boolean).join(' · ')}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => releveModele(classe)}
+                      className="btn-ghost"
+                      title="Page vierge : matière et enseignant à remplir au stylo, avec la liste des élèves"
+                    >
+                      Relevé modèle vierge
+                    </button>
+                  </div>
                 </div>
                 <ul>
                   {modules.map((module) => {

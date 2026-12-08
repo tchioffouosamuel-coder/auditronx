@@ -30,12 +30,25 @@ class ReleveNotesController extends Controller
             'annee' => ['nullable', 'string', 'max:'.AnneeScolaire::LONGUEUR_MAX],
             'classe_module_id' => ['nullable', 'integer'],
             'vierge' => ['nullable', 'boolean'],
+            'sans_module' => ['nullable', 'boolean'],
         ]);
 
         $classe = Classe::findOrFail($request->integer('classe_id'));
         $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
         $vierge = $request->boolean('vierge');
         $principal = $request->user();
+
+        // Modèle à compléter : une page vierge (module et enseignant à remplir
+        // au stylo) avec la seule liste des élèves. Pas de module à désigner,
+        // donc le périmètre se vérifie au niveau de la classe : backoffice, ou
+        // enseignant qui y intervient sur au moins un module.
+        if ($request->boolean('sans_module')) {
+            abort_unless($this->intervientDansLaClasse($principal, $classe), 403,
+                "Vous n'intervenez pas dans la classe {$classe->code}.");
+
+            return ReleveNotes::pdf($classe, collect(), $annee, true, true)
+                ->download(ReleveNotes::nomFichier($classe, null, $annee, true, true));
+        }
 
         $ligne = null;
 
@@ -64,5 +77,24 @@ class ReleveNotesController extends Controller
 
         return ReleveNotes::pdf($classe, $lignes, $annee, $vierge)
             ->download(ReleveNotes::nomFichier($classe, $ligne, $annee, $vierge));
+    }
+
+    /**
+     * Le demandeur a-t-il un stake sur la classe : backoffice (voit tout) ou
+     * enseignant à qui au moins un module de la classe est attribué, un
+     * trimestre quelconque.
+     */
+    private function intervientDansLaClasse(mixed $principal, Classe $classe): bool
+    {
+        if (PerimetreNotes::voitTout($principal)) {
+            return true;
+        }
+
+        $modules = collect(range(1, BaremeApc::nombreTrimestres()))
+            ->flatMap(fn (int $trimestre) => SaisieNotes::modulesSaisissables($classe, $trimestre))
+            ->unique('id')
+            ->values();
+
+        return PerimetreNotes::filtre($principal, $modules)->isNotEmpty();
     }
 }
