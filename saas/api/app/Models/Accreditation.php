@@ -21,11 +21,12 @@ class Accreditation extends Model
      */
     public const PREFIXE_SECTION_ADMINISTRATIVE = 'admin';
 
-    protected $fillable = ['label', 'groupe', 'niveau', 'exclut_administration', 'acces_technique'];
+    protected $fillable = ['label', 'groupe', 'niveau', 'exclut_administration', 'acces_technique', 'systeme'];
 
     protected $casts = [
         'exclut_administration' => 'boolean',
         'acces_technique' => 'boolean',
+        'systeme' => 'boolean',
     ];
 
     public function users(): HasMany

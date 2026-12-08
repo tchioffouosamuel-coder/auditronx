@@ -135,6 +135,19 @@ class ManagementApiTest extends TestCase
         $this->assertDatabaseMissing('accreditations', ['label' => 'Accès total']);
     }
 
+    public function test_une_accreditation_systeme_est_protegee(): void
+    {
+        $this->actingAsBackoffice(Accreditation::create(['label' => 'Direction', 'groupe' => '*']));
+
+        // « Conception » est seedée systeme=true par la migration.
+        $conception = Accreditation::where('label', 'Conception')->firstOrFail();
+        $this->assertTrue((bool) $conception->systeme);
+
+        $this->putJson("/api/accreditations/{$conception->id}", ['label' => 'Renommee'])->assertForbidden();
+        $this->deleteJson("/api/accreditations/{$conception->id}")->assertForbidden();
+        $this->assertDatabaseHas('accreditations', ['id' => $conception->id, 'label' => 'Conception']);
+    }
+
     public function test_un_administrateur_a_acces_total_peut_gerer_les_accreditations(): void
     {
         $adminAccreditation = Accreditation::create(['label' => 'Direction', 'groupe' => '*']);

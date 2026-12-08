@@ -47,7 +47,7 @@ class TenantSeeder extends Seeder
         // l'écran Accréditations, la confie au technicien.
         Accreditation::updateOrCreate(
             ['label' => 'Conception'],
-            ['groupe' => null, 'niveau' => null, 'exclut_administration' => false, 'acces_technique' => true]
+            ['groupe' => null, 'niveau' => null, 'exclut_administration' => false, 'acces_technique' => true, 'systeme' => true]
         );
     }
 

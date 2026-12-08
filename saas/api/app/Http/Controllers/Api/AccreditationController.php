@@ -34,6 +34,8 @@ class AccreditationController extends Controller
 
     public function update(Request $request, Accreditation $accreditation)
     {
+        abort_if($accreditation->systeme, 403, 'Accréditation système : non modifiable.');
+
         $data = $request->validate([
             'label' => ['sometimes', 'string', 'max:255'],
             'groupe' => ['nullable', 'string', 'max:255'],
@@ -49,6 +51,8 @@ class AccreditationController extends Controller
 
     public function destroy(Accreditation $accreditation)
     {
+        abort_if($accreditation->systeme, 403, 'Accréditation système : non supprimable.');
+
         $accreditation->delete();
 
         return response()->json(status: 204);
