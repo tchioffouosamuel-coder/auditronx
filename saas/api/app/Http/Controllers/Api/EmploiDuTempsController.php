@@ -9,6 +9,7 @@ use App\Models\Discipline;
 use App\Models\EmploiDuTemps;
 use App\Models\Enseignant;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +26,62 @@ class EmploiDuTempsController extends Controller
         6 => 'samedi',
         7 => 'dimanche',
     ];
+
+    /**
+     * GET /api/emplois/enseignant/{enseignant}/pdf
+     *
+     * L'emploi du temps individuel d'un enseignant en PDF : une grille jours ×
+     * créneaux. Les créneaux sont ceux que porte réellement l'emploi du temps
+     * de l'enseignant (pas la grille théorique de l'établissement), pour que le
+     * document reste lisible quels que soient les horaires saisis.
+     *
+     * Même périmètre que la liste : un censeur n'exporte que les enseignants de
+     * sa section.
+     */
+    public function enseignantPdf(Request $request, Enseignant $enseignant)
+    {
+        abort_unless(
+            $this->enseignantsAccessibles($request->user())->whereKey($enseignant->id)->exists(),
+            403,
+            'Cet enseignant est hors de votre périmètre.',
+        );
+
+        $cours = EmploiDuTemps::with(['classe:id,code,nom', 'discipline:id,code,nom'])
+            ->where('enseignant_id', $enseignant->id)
+            ->orderBy('jour')
+            ->orderBy('heure_debut')
+            ->get();
+
+        // Jours réellement occupés, à défaut la semaine lundi-vendredi.
+        $jours = $cours->pluck('jour')->unique()->sort()->values();
+        if ($jours->isEmpty()) {
+            $jours = collect([1, 2, 3, 4, 5]);
+        }
+
+        // Créneaux horaires distincts, triés par heure de début.
+        $creneaux = $cours
+            ->map(fn (EmploiDuTemps $c) => ['debut' => $c->heure_debut, 'fin' => $c->heure_fin])
+            ->unique(fn (array $c) => $c['debut'].'-'.$c['fin'])
+            ->sortBy('debut')
+            ->values();
+
+        // Grille indexée [jour][debut-fin] = cours.
+        $grille = [];
+        foreach ($cours as $c) {
+            $grille[$c->jour][$c->heure_debut.'-'.$c->heure_fin] = $c;
+        }
+
+        $pdf = Pdf::loadView('pdf.emploi-individuel', [
+            'enseignant' => $enseignant,
+            'jours' => $jours->map(fn ($j) => ['num' => $j, 'nom' => ucfirst(self::NOMS_JOURS[$j] ?? "jour {$j}")])->all(),
+            'creneaux' => $creneaux,
+            'grille' => $grille,
+        ])->setPaper('a4', 'landscape');
+
+        $nom = $enseignant->matricule ?: $enseignant->id;
+
+        return $pdf->download("emploi-du-temps-{$nom}.pdf");
+    }
 
     public function index(Request $request)
     {

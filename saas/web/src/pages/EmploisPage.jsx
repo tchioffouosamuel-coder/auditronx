@@ -12,6 +12,7 @@ import {
   toHeureMinute,
   usePauses,
 } from '../lib/grilleHoraire'
+import { downloadFile } from '../lib/download'
 import fetchAllPages from '../lib/fetchAllPages'
 import { confirmAction, notify } from '../lib/swal'
 
@@ -247,7 +248,7 @@ function CreneauLigne({ creneau, libelle, onEdit, onDelete }) {
  * le nom — après une édition l'API renvoie le créneau sans ses relations, et
  * grouper par nom aurait créé une entrée « Classe #12 » à côté de la vraie.
  */
-function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, libelleSeance, recherche, onEdit, onDelete }) {
+function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, libelleSeance, recherche, onEdit, onDelete, onExport }) {
   const [filtre, setFiltre] = useState('')
 
   const groupes = useMemo(() => {
@@ -296,11 +297,26 @@ function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, libelleSeance, recher
 
             return (
               <details key={groupe.cle} className="card">
-                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-ink-900">
-                  {groupe.nom}
-                  <span className="ml-2 font-normal text-ink-500">
-                    {groupe.items.length} séance{groupe.items.length > 1 ? 's' : ''}
+                <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-ink-900">
+                  <span>
+                    {groupe.nom}
+                    <span className="ml-2 font-normal text-ink-500">
+                      {groupe.items.length} séance{groupe.items.length > 1 ? 's' : ''}
+                    </span>
                   </span>
+                  {onExport && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        onExport(groupe.cle, groupe.nom)
+                      }}
+                      className="btn-secondary ml-auto px-2.5 py-1 text-xs"
+                      title="Exporter l'emploi du temps en PDF"
+                    >
+                      Exporter PDF
+                    </button>
+                  )}
                 </summary>
                 {jours.map((jour) => (
                   <div key={jour}>
@@ -612,6 +628,13 @@ export default function EmploisPage() {
           recherche="Rechercher un enseignant…"
           onEdit={setEdition}
           onDelete={supprimer}
+          onExport={async (enseignantId, nom) => {
+            try {
+              await downloadFile(`/emplois/enseignant/${enseignantId}/pdf`, `emploi-du-temps-${nom}.pdf`)
+            } catch {
+              notify("L'export de l'emploi du temps a échoué.", { icon: 'error' })
+            }
+          }}
         />
       ) : (
         <ConflitsTab

@@ -1,0 +1,71 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Accreditation;
+use App\Models\Classe;
+use App\Models\Discipline;
+use App\Models\EmploiDuTemps;
+use App\Models\Enseignant;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Export PDF de l'emploi du temps individuel d'un enseignant.
+ */
+class EmploiIndividuelPdfTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function accesTotal(): void
+    {
+        $accreditation = Accreditation::create(['label' => 'Direction', 'groupe' => '*']);
+        $user = User::factory()->create(['accreditation_id' => $accreditation->id]);
+        $this->withToken($user->createToken('backoffice')->plainTextToken);
+    }
+
+    private function cours(Enseignant $enseignant, int $jour, string $debut, string $fin): void
+    {
+        EmploiDuTemps::create([
+            'enseignant_id' => $enseignant->id,
+            'classe_id' => Classe::create(['nom' => 'Classe', 'code' => 'C'.$jour.$debut, 'niveau' => 'Seconde'])->id,
+            'discipline_id' => Discipline::create(['nom' => 'Maths', 'code' => 'MA'.$jour.$debut])->id,
+            'jour' => $jour,
+            'heure_debut' => $debut,
+            'heure_fin' => $fin,
+        ]);
+    }
+
+    public function test_exporte_lemploi_du_temps_en_pdf(): void
+    {
+        $this->accesTotal();
+        $enseignant = Enseignant::factory()->create(['nom' => 'KAMGA', 'section' => 'Industrielle']);
+        $this->cours($enseignant, 1, '08:00', '10:00');
+        $this->cours($enseignant, 3, '10:00', '12:00');
+
+        $reponse = $this->get("/api/emplois/enseignant/{$enseignant->id}/pdf");
+
+        $reponse->assertOk();
+        $this->assertStringContainsString('application/pdf', $reponse->headers->get('content-type'));
+    }
+
+    public function test_un_enseignant_sans_cours_donne_un_pdf_vide_mais_valide(): void
+    {
+        $this->accesTotal();
+        $enseignant = Enseignant::factory()->create(['section' => 'Industrielle']);
+
+        $this->get("/api/emplois/enseignant/{$enseignant->id}/pdf")->assertOk();
+    }
+
+    public function test_un_censeur_nexporte_pas_hors_de_son_perimetre(): void
+    {
+        $accreditation = Accreditation::create(['label' => 'Censeur Industrielle', 'groupe' => 'Industrielle']);
+        $user = User::factory()->create(['accreditation_id' => $accreditation->id]);
+        $this->withToken($user->createToken('backoffice')->plainTextToken);
+
+        $autreSection = Enseignant::factory()->create(['section' => 'Générale']);
+
+        $this->get("/api/emplois/enseignant/{$autreSection->id}/pdf")->assertForbidden();
+    }
+}

@@ -289,6 +289,8 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('backoffice');
     // Avant l'apiResource : `emplois/{emploiDuTemp}` capterait sinon « conflits ».
     Route::get('/emplois/conflits', [EmploiDuTempsController::class, 'conflits']);
+    // Emploi du temps individuel d'un enseignant en PDF.
+    Route::get('/emplois/enseignant/{enseignant}/pdf', [EmploiDuTempsController::class, 'enseignantPdf']);
     Route::apiResource('emplois', EmploiDuTempsController::class)
         ->parameters(['emplois' => 'emploiDuTemp']);
 
