@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\BulletinPdfController;
 use App\Http\Controllers\Api\CahierTexteController;
 use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\ConseilClasseController;
+use App\Http\Controllers\Api\CopieModulesController;
 use App\Http\Controllers\Api\CoursEnseignantController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DepartementController;
@@ -262,6 +263,11 @@ Route::middleware('auth:sanctum')->group(function () {
         ->except(['index', 'show'])
         ->middleware('backoffice');
 
+    // Avant l'apiResource, sinon « etablissements-cibles » serait pris pour un
+    // {specialite}. Copie des modules vers d'autres établissements (LTM +
+    // accréditation 1 : le verrou vit dans le contrôleur).
+    Route::get('/specialites/etablissements-cibles', [CopieModulesController::class, 'etablissements']);
+    Route::post('/specialites/{specialite}/copier-modules', [CopieModulesController::class, 'copier']);
     Route::apiResource('specialites', SpecialiteController::class)
         ->only(['index', 'show']);
     Route::apiResource('specialites', SpecialiteController::class)
