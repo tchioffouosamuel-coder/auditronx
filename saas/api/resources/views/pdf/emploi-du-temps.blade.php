@@ -13,8 +13,8 @@
         }
         .grille thead th { background: #e4e8ee; font-size: 11px; }
         .grille .creneau { background: #f4f6f9; font-weight: bold; white-space: nowrap; width: 90px; }
-        .cours .classe { font-weight: bold; }
-        .cours .discipline { font-size: 11px; color: #333; }
+        .cours .l1 { font-weight: bold; }
+        .cours .l2 { font-size: 11px; color: #333; }
         .cours .salle { font-size: 10px; color: #777; }
         .vide { color: #ccc; }
         .note { margin-top: 10px; font-size: 10px; color: #666; }
@@ -24,12 +24,10 @@
     @include('pdf.partials.entete')
 
     <h1>Emploi du temps</h1>
-    <p class="sous-titre">
-        {{ $enseignant->nom }}@if ($enseignant->matricule) · {{ $enseignant->matricule }}@endif
-    </p>
+    <p class="sous-titre">{{ $sousTitre }}</p>
 
     @if ($creneaux->isEmpty())
-        <p class="sous-titre">Aucun cours n’est programmé pour cet enseignant.</p>
+        <p class="sous-titre">Aucun cours n’est programmé.</p>
     @else
         <table class="grille">
             <thead>
@@ -45,13 +43,15 @@
                     <tr>
                         <td class="creneau">{{ $creneau['debut'] }}<br>{{ $creneau['fin'] }}</td>
                         @foreach ($jours as $jour)
-                            @php($cours = $grille[$jour['num']][$creneau['debut'].'-'.$creneau['fin']] ?? null)
+                            @php($case = $grille[$jour['num']][$creneau['debut'].'-'.$creneau['fin']] ?? null)
                             <td class="cours">
-                                @if ($cours)
-                                    <div class="classe">{{ $cours->classe?->code ?? '—' }}</div>
-                                    <div class="discipline">{{ $cours->discipline?->code ?? $cours->discipline?->nom ?? '' }}</div>
-                                    @if ($cours->salle)
-                                        <div class="salle">{{ $cours->salle }}</div>
+                                @if ($case)
+                                    <div class="l1">{{ $case['ligne1'] }}</div>
+                                    @if ($case['ligne2'])
+                                        <div class="l2">{{ $case['ligne2'] }}</div>
+                                    @endif
+                                    @if ($case['salle'])
+                                        <div class="salle">{{ $case['salle'] }}</div>
                                     @endif
                                 @else
                                     <span class="vide">—</span>
@@ -64,6 +64,6 @@
         </table>
     @endif
 
-    <p class="note">Classe · matière{{ ' ' }}dans chaque case. Généré le {{ now()->format('d/m/Y') }}.</p>
+    <p class="note">Généré le {{ now()->format('d/m/Y') }}.</p>
 </body>
 </html>

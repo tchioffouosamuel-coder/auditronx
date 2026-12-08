@@ -58,6 +58,23 @@ class EmploiIndividuelPdfTest extends TestCase
         $this->get("/api/emplois/enseignant/{$enseignant->id}/pdf")->assertOk();
     }
 
+    public function test_exporte_lemploi_du_temps_dune_classe_en_pdf(): void
+    {
+        $this->accesTotal();
+        $enseignant = Enseignant::factory()->create(['nom' => 'KAMGA', 'section' => 'Industrielle']);
+        $classe = Classe::create(['nom' => '2nde F4', 'code' => '2F4', 'niveau' => 'Seconde']);
+        EmploiDuTemps::create([
+            'enseignant_id' => $enseignant->id, 'classe_id' => $classe->id,
+            'discipline_id' => Discipline::create(['nom' => 'Maths', 'code' => 'MA'])->id,
+            'jour' => 1, 'heure_debut' => '08:00', 'heure_fin' => '10:00',
+        ]);
+
+        $reponse = $this->get("/api/emplois/classe/{$classe->id}/pdf");
+
+        $reponse->assertOk();
+        $this->assertStringContainsString('application/pdf', $reponse->headers->get('content-type'));
+    }
+
     public function test_un_censeur_nexporte_pas_hors_de_son_perimetre(): void
     {
         $accreditation = Accreditation::create(['label' => 'Censeur Industrielle', 'groupe' => 'Industrielle']);

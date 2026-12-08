@@ -618,6 +618,13 @@ export default function EmploisPage() {
           recherche="Rechercher une classe…"
           onEdit={setEdition}
           onDelete={supprimer}
+          onExport={async (classeId, nom) => {
+            try {
+              await downloadFile(`/emplois/classe/${classeId}/pdf`, `emploi-du-temps-${nom}.pdf`)
+            } catch {
+              notify("L'export de l'emploi du temps a échoué.", { icon: 'error' })
+            }
+          }}
         />
       ) : tab === 'enseignants' ? (
         <GroupedSchedule
