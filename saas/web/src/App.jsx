@@ -109,6 +109,7 @@ export default function App() {
             <Route path="/classes" element={<ClassesPage />} />
             <Route path="/classes/:id/maquette" element={<MaquettePage />} />
             <Route path="/eleves" element={<ElevesPage />} />
+            <Route path="/eleves/classe/:classeId" element={<ElevesPage />} />
             <Route path="/attributions" element={<AttributionsPage />} />
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/conseil" element={<ConseilPage />} />

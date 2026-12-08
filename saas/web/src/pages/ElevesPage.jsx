@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import MatriculeNationalField from '../components/MatriculeNationalField'
 import Modal from '../components/Modal'
 import ResourceTable from '../components/ResourceTable'
@@ -130,14 +131,21 @@ function TransfertModal({ classes, count, busy, onConfirm, onCancel }) {
  * lignes.
  */
 function ClassesTiles({ effectifs, loading, onPick }) {
+  const [recherche, setRecherche] = useState('')
+
   if (loading && !effectifs) {
     return <p className="py-10 text-center text-sm text-ink-400">Chargement des classes…</p>
   }
 
-  const classes = effectifs?.classes ?? []
-  if (classes.length === 0) {
+  const toutes = effectifs?.classes ?? []
+  if (toutes.length === 0) {
     return <p className="py-10 text-center text-sm text-ink-500">Aucune classe.</p>
   }
+
+  const q = recherche.trim().toLowerCase()
+  const classes = q
+    ? toutes.filter((c) => `${c.code} ${c.nom} ${c.niveau ?? ''}`.toLowerCase().includes(q))
+    : toutes
 
   const totaux = classes.reduce(
     (acc, c) => ({ filles: acc.filles + c.filles, garcons: acc.garcons + c.garcons, total: acc.total + c.total }),
@@ -146,10 +154,30 @@ function ClassesTiles({ effectifs, loading, onPick }) {
 
   return (
     <div>
+      <div className="relative mb-3 w-full max-w-xs">
+        <span
+          aria-hidden="true"
+          className="material-symbols-rounded absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-ink-300"
+        >
+          search
+        </span>
+        <input
+          type="search"
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+          placeholder="Rechercher une classe…"
+          aria-label="Rechercher une classe"
+          className="field w-full py-2 pl-9"
+        />
+      </div>
+
       <p className="mb-3 text-sm text-ink-500">
         {classes.length} classe(s) · <strong className="text-ink-900">{totaux.total}</strong> inscrit(s)
         {' '}({totaux.filles} F / {totaux.garcons} G)
       </p>
+      {classes.length === 0 ? (
+        <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
+      ) : (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {classes.map((c) => (
           <button
@@ -178,6 +206,7 @@ function ClassesTiles({ effectifs, loading, onPick }) {
           </button>
         ))}
       </div>
+      )}
     </div>
   )
 }
@@ -186,7 +215,15 @@ export default function ElevesPage() {
   const [tab, setTab] = useState('eleves')
   const [classes, setClasses] = useState([])
   const [annees, setAnnees] = useState([])
-  const [filtres, setFiltres] = useState({ classe_id: '', annee: '' })
+  const { classeId: classeParam } = useParams()
+  const navigate = useNavigate()
+  const [filtres, setFiltres] = useState({ classe_id: classeParam ?? '', annee: '' })
+
+  // La classe sélectionnée vient de l'URL (/eleves/classe/:id) : une classe =
+  // une page à part entière, titrée et partageable.
+  useEffect(() => {
+    setFiltres((f) => ({ ...f, classe_id: classeParam ?? '' }))
+  }, [classeParam])
   const [effectif, setEffectif] = useState(null)
   // Tuiles de classes (vue d'entrée quand aucune classe n'est choisie).
   const [effectifs, setEffectifs] = useState(null)
@@ -295,17 +332,36 @@ export default function ElevesPage() {
     ['inscriptions', 'Inscriptions'],
   ]
 
+  const classeOuverte = classes.find((c) => String(c.id) === String(filtres.classe_id))
+
   return (
     <div>
-      <h1 className="page-title mb-4">Élèves</h1>
-
-      <div className="mb-4 flex flex-wrap gap-2">
-        {onglets.map(([cle, label]) => (
-          <button key={cle} onClick={() => setTab(cle)} className={tab === cle ? 'btn-primary' : 'btn-secondary'}>
-            {label}
+      {filtres.classe_id ? (
+        <>
+          <button
+            type="button"
+            onClick={() => navigate('/eleves')}
+            className="btn-ghost mb-2 inline-flex items-center gap-1 text-sm"
+          >
+            ← Toutes les classes
           </button>
-        ))}
-      </div>
+          <h1 className="page-title mb-4">
+            Liste des élèves de {classeOuverte ? `${classeOuverte.code} · ${classeOuverte.nom}` : '…'}
+          </h1>
+        </>
+      ) : (
+        <>
+          <h1 className="page-title mb-4">Élèves</h1>
+
+          <div className="mb-4 flex flex-wrap gap-2">
+            {onglets.map(([cle, label]) => (
+              <button key={cle} onClick={() => setTab(cle)} className={tab === cle ? 'btn-primary' : 'btn-secondary'}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {tab === 'eleves' && (
         <>
@@ -324,7 +380,7 @@ export default function ElevesPage() {
               <span className="mb-1 block text-ink-700">Classe</span>
               <select
                 value={filtres.classe_id}
-                onChange={(e) => definir('classe_id', e.target.value)}
+                onChange={(e) => navigate(e.target.value ? `/eleves/classe/${e.target.value}` : '/eleves')}
                 className="field w-56 py-2"
               >
                 <option value="">Toutes</option>
@@ -363,7 +419,7 @@ export default function ElevesPage() {
             <ClassesTiles
               effectifs={effectifs}
               loading={effectifsLoading}
-              onPick={(id) => definir('classe_id', String(id))}
+              onPick={(id) => navigate(`/eleves/classe/${id}`)}
             />
           ) : (
           <ResourceTable
