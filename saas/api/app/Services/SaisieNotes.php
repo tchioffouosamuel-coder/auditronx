@@ -99,6 +99,7 @@ class SaisieNotes
                 return [
                     'inscription_id' => $inscription->id,
                     'matricule' => $inscription->eleve?->matricule,
+                    'matricule_national' => $inscription->eleve?->matricule_national,
                     'nom_complet' => $inscription->eleve?->nom_complet,
                     'moyenne_uea' => $note?->moyenne_uea,
                     'note_integratrice' => $note?->note_integratrice,

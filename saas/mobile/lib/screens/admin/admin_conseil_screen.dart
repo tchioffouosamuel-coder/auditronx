@@ -673,7 +673,7 @@ class _LigneEleve extends StatelessWidget {
                     enabled: !busy,
                     onSelected: (v) => v == 'detail'
                         ? onDetail(b)
-                        : onPdf(b, '${eleve['matricule'] ?? ''}'),
+                        : onPdf(b, '${eleve['matricule_national'] ?? eleve['matricule'] ?? ''}'),
                     itemBuilder: (_) => const [
                       PopupMenuItem(
                         value: 'detail',

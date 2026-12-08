@@ -210,11 +210,6 @@ class _FichesTabState extends State<_FichesTab> {
               SpreadsheetActionsBar(entity: 'eleves', onImported: refresh),
             ],
             fields: [
-              const AdminFieldSpec(
-                key: 'matricule',
-                label: 'Matricule interne',
-                required: true,
-              ),
               const AdminFieldSpec(key: 'nom', label: 'Nom', required: true),
               const AdminFieldSpec(key: 'prenoms', label: 'Prénoms'),
               AdminFieldSpec(
@@ -270,7 +265,7 @@ class _FichesTabState extends State<_FichesTab> {
                   ? (item['inscriptions'] as List).first as Map
                   : null;
               return [
-                item['matricule_national'] ?? item['matricule'],
+                item['matricule_national'],
                 if (item['sexe'] != null) item['sexe'],
                 if (inscription?['classe'] is Map)
                   inscription!['classe']['code'],
@@ -309,7 +304,7 @@ class _InscriptionsTab extends StatelessWidget {
           required: true,
           optionsEndpoint: '/eleves',
           optionLabel: (e) =>
-              '${e['nom_complet'] ?? e['nom']} · ${e['matricule'] ?? ''}',
+              '${e['nom_complet'] ?? e['nom']} · ${e['matricule_national'] ?? ''}',
         ),
         AdminFieldSpec(
           key: 'classe_id',
@@ -337,8 +332,8 @@ class _InscriptionsTab extends StatelessWidget {
       itemTitle: (item) =>
           '${item['eleve'] is Map ? (item['eleve']['nom_complet'] ?? '—') : '—'}',
       itemSubtitle: (item) => [
-        if (item['eleve'] is Map && item['eleve']['matricule'] != null)
-          item['eleve']['matricule'],
+        if (item['eleve'] is Map && item['eleve']['matricule_national'] != null)
+          item['eleve']['matricule_national'],
         if (item['classe'] is Map) item['classe']['code'],
         item['annee_scolaire'],
         item['statut'] == 'redoublant' ? 'Redoublant' : 'Régulier',

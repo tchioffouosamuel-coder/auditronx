@@ -395,9 +395,6 @@ export default function ElevesPage() {
               </button>
             )}
             fields={[
-              // Clé unique de l'élève : générée à la création (champ masqué),
-              // seulement corrigeable ensuite en modification.
-              { key: 'matricule', label: 'Matricule interne', required: true, editOnly: true },
               { key: 'nom', label: 'Nom', required: true },
               { key: 'prenoms', label: 'Prénoms' },
               {
@@ -530,7 +527,7 @@ export default function ElevesPage() {
           ]}
           columns={[
             { key: 'eleve', label: 'Élève', render: (row) => row.eleve?.nom_complet ?? '—' },
-            { key: 'matricule', label: 'Matricule', render: (row) => row.eleve?.matricule ?? '—' },
+            { key: 'matricule_national', label: 'Matricule national', render: (row) => row.eleve?.matricule_national ?? '—' },
             { key: 'classe', label: 'Classe', render: (row) => row.classe?.code ?? '—' },
             { key: 'annee_scolaire', label: 'Année' },
             { key: 'statut', label: 'Statut', render: (row) => (row.statut === 'redoublant' ? 'Redoublant' : 'Régulier') },

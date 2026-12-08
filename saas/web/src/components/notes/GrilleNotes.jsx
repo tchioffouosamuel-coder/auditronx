@@ -199,7 +199,7 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
           <thead className="bg-ink-50 text-xs uppercase tracking-wide text-ink-500">
             <tr>
               <th rowSpan={2} className="px-3 py-2 text-left">
-                Matricule
+                Matricule national
               </th>
               <th rowSpan={2} className="px-3 py-2 text-left">
                 Nom
@@ -228,7 +228,7 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
 
               return (
                 <tr key={ligne.inscription_id} className="border-t border-ink-100">
-                  <td className="px-3 py-2 whitespace-nowrap">{ligne.matricule}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{ligne.matricule_national || '—'}</td>
                   <td className="px-3 py-2">{ligne.nom_complet}</td>
                   <td className="border-l border-ink-100 px-1 py-2 text-center">
                     {champNote(ligne, 'moyenne_uea', bareme.uea)}

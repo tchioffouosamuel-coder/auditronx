@@ -415,7 +415,7 @@ export default function ConseilPage() {
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={() => telecharger(`/bulletins/${b.id}/pdf`, `bulletin-${eleve.matricule}-${suffixe()}.pdf`)}
+                              onClick={() => telecharger(`/bulletins/${b.id}/pdf`, `bulletin-${eleve.matricule_national || eleve.matricule}-${suffixe()}.pdf`)}
                               className="btn-ghost"
                             >
                               PDF
