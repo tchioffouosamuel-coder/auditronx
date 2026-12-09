@@ -39,6 +39,9 @@ export default function ConseilPage() {
   const [etat, setEtat] = useState(null)
   const [busy, setBusy] = useState(false)
   const [detail, setDetail] = useState(null)
+  // Le trimestre défini par la config, mémorisé pour pouvoir revenir dessus
+  // après un passage en bilan annuel.
+  const [trimestreConfig, setTrimestreConfig] = useState('1')
 
   // Période et année ne sont plus choisies à l'écran : elles suivent le
   // calendrier défini dans Configuration. L'année est l'année courante de
@@ -48,7 +51,9 @@ export default function ConseilPage() {
     api.get('/classes/effectifs').then(({ data }) => setClasses(data.classes ?? []))
     api.get('/parametres/trimestres').then(({ data }) => {
       const ouverts = data.ouverts?.length ? data.ouverts : [1]
-      setContexte((c) => ({ ...c, periode: String(Math.max(...ouverts)), annee: data.annee ?? '' }))
+      const t = String(Math.max(...ouverts))
+      setTrimestreConfig(t)
+      setContexte((c) => ({ ...c, periode: t, annee: data.annee ?? '' }))
     })
   }, [])
 
@@ -243,6 +248,16 @@ export default function ConseilPage() {
             <span className="font-semibold text-ink-900">
               {classeSelectionnee ? `${classeSelectionnee.code} · ${classeSelectionnee.nom}` : (etat?.classe?.code ?? '')}
             </span>
+            <button
+              type="button"
+              onClick={() =>
+                setContexte((c) => ({ ...c, periode: c.periode === 'annuel' ? trimestreConfig : 'annuel' }))
+              }
+              className={contexte.periode === 'annuel' ? 'btn-secondary' : 'btn-ghost'}
+              title="Basculer entre le trimestre en cours et le bilan annuel"
+            >
+              {contexte.periode === 'annuel' ? `← Trimestre ${trimestreConfig}` : 'Bilan annuel'}
+            </button>
             {boutonsActions}
           </div>
 
