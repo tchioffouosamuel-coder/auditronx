@@ -27,7 +27,7 @@
             <tr class="bloc"><td colspan="{{ 8 + $n }}">{{ $bloc['libelle'] }}</td></tr>
             @forelse ($bloc['lignes'] as $l)
                 <tr class="{{ $l['manquante'] ? 'manq' : '' }}">
-                    <td><span class="b">{{ $l['code'] }}</span> · {{ $l['intitule'] }}</td>
+                    <td>{{ mb_strtoupper($l['intitule'], 'UTF-8') }}</td>
                     @foreach ($page['trimestres'] as $t)
                         <td class="c">{{ $l['notes'][$t] }}</td>
                     @endforeach

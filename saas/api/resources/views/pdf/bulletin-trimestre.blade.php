@@ -23,7 +23,7 @@
             <tr class="bloc"><td colspan="9">{{ $bloc['libelle'] }}</td></tr>
             @forelse ($bloc['lignes'] as $l)
                 <tr class="{{ $l['manquante'] ? 'manq' : '' }}">
-                    <td><span class="b">{{ $l['code'] }}</span> · {{ $l['intitule'] }}</td>
+                    <td>{{ mb_strtoupper($l['intitule'], 'UTF-8') }}</td>
                     <td class="c">{{ $l['moyenne_uea'] }}</td>
                     <td class="c">{{ $l['note_integratrice'] }}</td>
                     <td class="c b">{{ $l['note_finale'] }}</td>
