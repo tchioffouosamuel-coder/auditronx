@@ -3,7 +3,6 @@ import LoadingState from '../components/LoadingState'
 import Modal from '../components/Modal'
 import api from '../lib/api'
 import { downloadFile } from '../lib/download'
-import fetchAllPages from '../lib/fetchAllPages'
 import swal, { confirmAction, notify } from '../lib/swal'
 
 /** Messages de validation Laravel aplatis en une phrase. */
@@ -12,12 +11,8 @@ function messageErreur(error, defaut) {
   return erreurs ? Object.values(erreurs).flat().join(' ') : (error.response?.data?.message ?? defaut)
 }
 
-const PERIODES = [
-  { valeur: '1', libelle: 'Trimestre 1' },
-  { valeur: '2', libelle: 'Trimestre 2' },
-  { valeur: '3', libelle: 'Trimestre 3' },
-  { valeur: 'annuel', libelle: 'Bilan annuel' },
-]
+/** Libellé lisible de la période retenue pour le conseil. */
+const libellePeriode = (periode) => (periode === 'annuel' ? 'Bilan annuel' : `Trimestre ${periode}`)
 
 const STATUTS = {
   aucun: { libelle: 'Bulletins non calculés', classe: 'bg-ink-100 text-ink-600' },
@@ -40,15 +35,21 @@ const nombre = (valeur) => (valeur === null || valeur === undefined ? '—' : St
  */
 export default function ConseilPage() {
   const [classes, setClasses] = useState([])
-  const [annees, setAnnees] = useState([])
   const [contexte, setContexte] = useState({ classe_id: '', periode: '1', annee: '' })
   const [etat, setEtat] = useState(null)
   const [busy, setBusy] = useState(false)
   const [detail, setDetail] = useState(null)
 
+  // Période et année ne sont plus choisies à l'écran : elles suivent le
+  // calendrier défini dans Configuration. L'année est l'année courante de
+  // l'établissement ; la période est le dernier trimestre ouvert (le travail
+  // en cours). Le conseil, les PDF et le PV s'alignent dessus.
   useEffect(() => {
-    fetchAllPages('/classes').then(setClasses)
-    api.get('/eleves/annees').then(({ data }) => setAnnees(data))
+    api.get('/classes/effectifs').then(({ data }) => setClasses(data.classes ?? []))
+    api.get('/parametres/trimestres').then(({ data }) => {
+      const ouverts = data.ouverts?.length ? data.ouverts : [1]
+      setContexte((c) => ({ ...c, periode: String(Math.max(...ouverts)), annee: data.annee ?? '' }))
+    })
   }, [])
 
   const params = useCallback(
@@ -153,128 +154,99 @@ export default function ConseilPage() {
   const modifiable = etat?.statut === 'brouillon'
   const statut = STATUTS[etat?.statut] ?? STATUTS.aucun
 
+  const classeSelectionnee = classes.find((c) => String(c.id) === String(contexte.classe_id))
+
+  const boutonsActions = etat && (
+    <div className="flex flex-wrap gap-2">
+      {etat.statut !== 'valide' && (
+        <button type="button" disabled={busy} onClick={() => action('generer')} className="btn-secondary">
+          {etat.statut === 'aucun' ? 'Calculer les bulletins' : 'Recalculer'}
+        </button>
+      )}
+      {modifiable && (
+        <button type="button" disabled={busy || etat.obstacles.length > 0} onClick={valider} className="btn-primary">
+          Valider le conseil
+        </button>
+      )}
+      {etat.statut === 'valide' && (
+        <button type="button" disabled={busy} onClick={rouvrir} className="btn-secondary">
+          Rouvrir
+        </button>
+      )}
+      {etat.statut !== 'aucun' && (
+        <>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              telecharger(
+                `/bulletins/classe/${contexte.classe_id}/pdf?${requete()}`,
+                `bulletins-${etat.classe.code}-${suffixe()}.pdf`,
+              )
+            }
+            className="btn-secondary"
+          >
+            Bulletins (PDF)
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              telecharger(
+                `/bulletins/classe/${contexte.classe_id}/pv?${requete()}`,
+                `pv-conseil-${etat.classe.code}-${suffixe()}.pdf`,
+              )
+            }
+            className="btn-secondary"
+          >
+            PV du conseil
+          </button>
+        </>
+      )}
+      <button
+        type="button"
+        disabled={busy}
+        title="Toutes les classes validées pour cette période, un dossier par classe"
+        onClick={() => telecharger(`/bulletins/export-zip?${requete()}`, `bulletins-${suffixe()}.zip`)}
+        className="btn-ghost"
+      >
+        Archive établissement (ZIP)
+      </button>
+    </div>
+  )
+
   return (
     <div>
-      <h1 className="page-title mb-4">Conseil de classe</h1>
-
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="text-sm">
-          <span className="mb-1 block text-ink-700">Classe</span>
-          <select
-            value={contexte.classe_id}
-            onChange={(e) => setContexte((c) => ({ ...c, classe_id: e.target.value }))}
-            className="field w-56 py-2"
-          >
-            <option value="">Choisir…</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.code} · {c.nom}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="text-sm">
-          <span className="mb-1 block text-ink-700">Période</span>
-          <select
-            value={contexte.periode}
-            onChange={(e) => setContexte((c) => ({ ...c, periode: e.target.value }))}
-            className="field w-40 py-2"
-          >
-            {PERIODES.map((p) => (
-              <option key={p.valeur} value={p.valeur}>
-                {p.libelle}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="text-sm">
-          <span className="mb-1 block text-ink-700">Année</span>
-          <select
-            value={contexte.annee}
-            onChange={(e) => setContexte((c) => ({ ...c, annee: e.target.value }))}
-            className="field w-40 py-2"
-          >
-            <option value="">En cours</option>
-            {annees.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {etat && (
-          <div className="flex flex-wrap gap-2">
-            {etat.statut !== 'valide' && (
-              <button type="button" disabled={busy} onClick={() => action('generer')} className="btn-secondary">
-                {etat.statut === 'aucun' ? 'Calculer les bulletins' : 'Recalculer'}
-              </button>
-            )}
-            {modifiable && (
-              <button
-                type="button"
-                disabled={busy || etat.obstacles.length > 0}
-                onClick={valider}
-                className="btn-primary"
-              >
-                Valider le conseil
-              </button>
-            )}
-            {etat.statut === 'valide' && (
-              <button type="button" disabled={busy} onClick={rouvrir} className="btn-secondary">
-                Rouvrir
-              </button>
-            )}
-            {etat.statut !== 'aucun' && (
-              <>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    telecharger(
-                      `/bulletins/classe/${contexte.classe_id}/pdf?${requete()}`,
-                      `bulletins-${etat.classe.code}-${suffixe()}.pdf`,
-                    )
-                  }
-                  className="btn-secondary"
-                >
-                  Bulletins (PDF)
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    telecharger(
-                      `/bulletins/classe/${contexte.classe_id}/pv?${requete()}`,
-                      `pv-conseil-${etat.classe.code}-${suffixe()}.pdf`,
-                    )
-                  }
-                  className="btn-secondary"
-                >
-                  PV du conseil
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              title="Toutes les classes validées pour cette période, un dossier par classe"
-              onClick={() => telecharger(`/bulletins/export-zip?${requete()}`, `bulletins-${suffixe()}.zip`)}
-              className="btn-ghost"
-            >
-              Archive établissement (ZIP)
-            </button>
-          </div>
-        )}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">Conseil de classe</h1>
+        <span className="rounded-lg bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-800">
+          {libellePeriode(contexte.periode)}
+          {contexte.annee ? ` · ${contexte.annee}` : ''}
+        </span>
       </div>
 
-      {!contexte.classe_id && (
-        <div className="card p-6 text-sm text-ink-500">Choisissez une classe pour commencer.</div>
-      )}
+      {!contexte.classe_id ? (
+        <GrilleClasses classes={classes} onPick={(id) => setContexte((c) => ({ ...c, classe_id: String(id) }))} />
+      ) : (
+        <>
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setEtat(null)
+                setContexte((c) => ({ ...c, classe_id: '' }))
+              }}
+              className="btn-ghost"
+            >
+              ← Toutes les classes
+            </button>
+            <span className="font-semibold text-ink-900">
+              {classeSelectionnee ? `${classeSelectionnee.code} · ${classeSelectionnee.nom}` : (etat?.classe?.code ?? '')}
+            </span>
+            {boutonsActions}
+          </div>
 
-      {contexte.classe_id && !etat && <LoadingState />}
+          {!etat && <LoadingState />}
 
       {etat && (
         <>
@@ -431,8 +403,73 @@ export default function ConseilPage() {
           </div>
         </>
       )}
+        </>
+      )}
 
       {detail && <DetailBulletin bulletin={detail} onClose={() => setDetail(null)} />}
+    </div>
+  )
+}
+
+/**
+ * Grille d'entrée : une carte par classe (code, niveau, effectif filles /
+ * garçons / total). On clique une carte pour ouvrir le conseil de la classe.
+ */
+function GrilleClasses({ classes, onPick }) {
+  const [q, setQ] = useState('')
+
+  if (!classes.length) {
+    return <div className="card p-6 text-sm text-ink-500">Aucune classe.</div>
+  }
+
+  const terme = q.trim().toLowerCase()
+  const visibles = terme
+    ? classes.filter((c) => `${c.code} ${c.nom}`.toLowerCase().includes(terme))
+    : classes
+
+  return (
+    <div>
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Rechercher une classe…"
+        aria-label="Rechercher une classe"
+        className="field mb-4 w-full max-w-sm"
+      />
+
+      {visibles.length === 0 ? (
+        <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {visibles.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => onPick(c.id)}
+              className="card p-4 text-left transition hover:border-brand-300 hover:shadow-md"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-ink-900">{c.code}</p>
+                  <p className="text-xs text-ink-500">
+                    {c.nom}
+                    {c.niveau ? ` · ${c.niveau}` : ''}
+                  </p>
+                </div>
+                <span className="rounded-lg bg-brand-50 px-2 py-1 text-sm font-bold text-brand-800">{c.total}</span>
+              </div>
+              <div className="mt-3 flex gap-4 text-sm">
+                <span className="text-ink-600">
+                  <span className="font-semibold text-pink-700">{c.filles}</span> filles
+                </span>
+                <span className="text-ink-600">
+                  <span className="font-semibold text-blue-700">{c.garcons}</span> garçons
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
