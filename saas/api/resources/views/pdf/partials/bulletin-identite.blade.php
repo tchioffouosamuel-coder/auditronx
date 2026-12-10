@@ -9,7 +9,7 @@
     <tr>
         <td style="width:38%"><span class="b">Nom de l'Élève :</span> <u>{{ $page['eleve']['nom_complet'] }}</u></td>
         @php($niveauOption = trim(($page['classe']['niveau'] ?? '').' '.($page['classe']['option'] ?? '')))
-        <td style="width:20%"><span class="b">Classe :</span> <u>{{ $niveauOption ?: ($page['classe']['nom'] ?: $page['classe']['code']) }}</u></td>
+        <td style="width:20%"><span class="b">Niveau :</span> <u>{{ $niveauOption ?: ($page['classe']['nom'] ?: $page['classe']['code']) }}</u></td>
         <td style="width:28%"><span class="b">Matricule national :</span> <u>{{ $page['eleve']['matricule'] }}</u></td>
         <td style="width:14%" class="r"><span class="b">Effectif :</span> <u>{{ $page['effectif'] }}</u></td>
     </tr>
