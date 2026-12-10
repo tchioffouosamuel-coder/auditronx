@@ -26,6 +26,7 @@ export const SELECT_STYLES = {
     overflow: 'hidden',
     border: '1px solid var(--color-brand-200)',
   }),
+  menuPortal: (base) => ({ ...base, zIndex: 50 }),
   placeholder: (base) => ({ ...base, color: 'var(--color-ink-300)' }),
 }
 
@@ -42,6 +43,9 @@ export default function SearchSelect({ id, options, value, onChange, required, p
     <Select
       inputId={id}
       styles={SELECT_STYLES}
+      menuPortalTarget={typeof document !== 'undefined' ? document.body : undefined}
+      menuPosition="fixed"
+      menuPlacement="auto"
       isClearable={!required}
       placeholder={placeholder}
       noOptionsMessage={() => 'Aucun résultat'}
