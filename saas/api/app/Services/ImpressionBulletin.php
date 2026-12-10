@@ -130,7 +130,12 @@ class ImpressionBulletin
                 'nom' => $bulletin->classe_nom,
                 'niveau' => $bulletin->classe_niveau,
                 'option' => $bulletin->classe_option,
-                'specialite' => $specialite ? trim($specialite->nom.($specialite->code && $specialite->code !== $specialite->nom ? ' ('.$specialite->code.')' : '')) : '',
+                // Le nom du référentiel APC si la classe y est rattachée ; sinon
+                // le texte libre `classes.specialite` — plutôt qu'une case vide
+                // quand la classe n'a pas (encore) été reliée au référentiel.
+                'specialite' => $specialite
+                    ? trim($specialite->nom.($specialite->code && $specialite->code !== $specialite->nom ? ' ('.$specialite->code.')' : ''))
+                    : (string) ($bulletin->classe?->specialite ?? ''),
                 'specialite_code' => $specialite?->code ?? $bulletin->classe_code,
             ],
             'effectif' => $bulletin->effectif,

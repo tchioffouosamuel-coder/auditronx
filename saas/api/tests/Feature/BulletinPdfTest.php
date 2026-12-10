@@ -144,6 +144,17 @@ class BulletinPdfTest extends TestCase
             ->where('periode', $periode)->courants()->sole();
     }
 
+    public function test_la_specialite_retombe_sur_le_texte_libre_sans_rattachement_au_referentiel(): void
+    {
+        // Classe sans lien au référentiel APC, mais avec une spécialité en texte.
+        $this->classe->update(['specialite_id' => null, 'specialite' => 'Génie Civil']);
+        $this->conseilValide('1');
+
+        $page = ImpressionBulletin::page($this->bulletinDe('TPV25-0142', '1'));
+
+        $this->assertSame('Génie Civil', $page['classe']['specialite']);
+    }
+
     public function test_le_bulletin_porte_le_niveau_et_loption_a_la_place_de_la_classe(): void
     {
         $this->classe->update(['niveau' => 'Seconde industrielle', 'option' => 'Bâtiment']);
