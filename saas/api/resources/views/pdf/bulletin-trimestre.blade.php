@@ -23,7 +23,7 @@
             <tr class="bloc"><td colspan="9">{{ $bloc['libelle'] }}</td></tr>
             @forelse ($bloc['lignes'] as $l)
                 <tr class="{{ $l['manquante'] ? 'manq' : '' }}">
-                    <td>{{ mb_strtoupper($l['intitule'], 'UTF-8') }}</td>
+                    <td>{{ mb_strtoupper($l['intitule'], 'UTF-8') }}@if (!empty($l['enseignant']))<span class="ens">{{ $l['enseignant'] }}</span>@endif</td>
                     <td class="c">{{ $l['moyenne_uea'] }}</td>
                     <td class="c">{{ $l['note_integratrice'] }}</td>
                     <td class="c b">{{ $l['note_finale'] }}</td>
@@ -31,7 +31,7 @@
                     <td class="c">{{ $l['mention'] }}</td>
                     <td class="c {{ $l['non_acquise'] ? 'rouge b' : '' }}">{{ $l['sanction'] }}</td>
                     <td>{{ $l['appreciation'] }}</td>
-                    <td class="c">{{ $l['signataire'] }}</td>
+                    <td class="c"></td>
                 </tr>
             @empty
                 <tr><td colspan="9" class="i">Non couverts par le référentiel de formation {{ $page['classe']['specialite_code'] }} – sans objet</td></tr>

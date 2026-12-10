@@ -307,6 +307,8 @@ class ImpressionBulletin
             'sanction' => $l->hors_totaux ? self::TIRET : ($l->sanction ?? ''),
             'appreciation' => $l->hors_totaux ? 'Non programmé' : ($l->appreciation ?? ''),
             'signataire' => self::initiales($l->signataire),
+            // Nom complet de l'enseignant, imprimé sous l'intitulé du module.
+            'enseignant' => $l->signataire ?: '',
         ];
     }
 

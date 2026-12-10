@@ -28,6 +28,7 @@
         .r { text-align: right; }
         .b { font-weight: bold; }
         .i { font-style: italic; }
+        .ens { display: block; font-size: 7.4px; color: #555; font-weight: normal; }
         .bloc td { background: #d9d9d9; font-weight: bold; }
         .total td { background: #d9d9d9; font-weight: bold; }
         .total td.normal { font-weight: normal; }

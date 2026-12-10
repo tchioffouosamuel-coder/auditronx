@@ -249,6 +249,8 @@ class BulletinPdfTest extends TestCase
         $this->assertSame('(12)', $lignes['STG']['credit']);               // non programmé
         $this->assertSame(BaremeApc::TIRET, $lignes['STG']['note_finale']);
         $this->assertSame('M.J.P.', $lignes['C10']['signataire']);
+        // Le nom complet s'imprime sous le module ; la colonne SIGN. reste vide.
+        $this->assertSame('MBARGA Jean Paul', $lignes['C10']['enseignant']);
         $this->assertSame('Année Scolaire : 2025-2026', 'Année Scolaire : '.$page['annee']);
         $this->assertSame(
             ['MODULES DES COMPÉTENCES PARTICULIÈRES', 'MODULES DES COMPÉTENCES GÉNÉRALES',

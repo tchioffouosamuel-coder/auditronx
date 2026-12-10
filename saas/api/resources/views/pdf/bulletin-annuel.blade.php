@@ -27,7 +27,7 @@
             <tr class="bloc"><td colspan="{{ 8 + $n }}">{{ $bloc['libelle'] }}</td></tr>
             @forelse ($bloc['lignes'] as $l)
                 <tr class="{{ $l['manquante'] ? 'manq' : '' }}">
-                    <td>{{ mb_strtoupper($l['intitule'], 'UTF-8') }}</td>
+                    <td>{{ mb_strtoupper($l['intitule'], 'UTF-8') }}@if (!empty($l['enseignant']))<span class="ens">{{ $l['enseignant'] }}</span>@endif</td>
                     @foreach ($page['trimestres'] as $t)
                         <td class="c">{{ $l['notes'][$t] }}</td>
                     @endforeach
@@ -37,7 +37,7 @@
                     <td class="c">{{ $l['mention'] }}</td>
                     <td class="c {{ $l['non_acquise'] ? 'rouge b' : '' }}">{{ $l['sanction'] }}</td>
                     <td>{{ $l['appreciation'] }}</td>
-                    <td class="c">{{ $l['signataire'] }}</td>
+                    <td class="c"></td>
                 </tr>
             @empty
                 <tr><td colspan="{{ 8 + $n }}" class="i">Non couverts par le référentiel de formation {{ $page['classe']['specialite_code'] }} – sans objet</td></tr>
