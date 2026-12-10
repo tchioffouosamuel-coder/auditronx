@@ -85,6 +85,15 @@ class EnteteEtablissement
     public function __construct(private readonly TenantManager $tenants) {}
 
     /**
+     * La ville de l'établissement courant, pour le « Fait à … » qui clôt les
+     * documents officiels. Vide si la fiche centrale ne la renseigne pas.
+     */
+    public function ville(): string
+    {
+        return trim((string) ($this->tenants->courant()?->ville ?? ''));
+    }
+
+    /**
      * Valeurs enregistrées, complétées par les défauts.
      *
      * @return array<string, string>

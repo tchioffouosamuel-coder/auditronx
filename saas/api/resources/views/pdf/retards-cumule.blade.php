@@ -189,7 +189,8 @@
             {{ !empty($classement) ? 'Classement par ordre décroissant du taux de ponctualité (départagé par un coefficient régressif sur les minutes de retard cumulées).' : 'Classement par ordre alphabétique des noms.' }}
             Les jours signalés sont considérés comme valides pour le taux d'assiduité.</p>
     @endif
-    <div style="margin-top:10px;text-align:right;font-size:10px">Fait à Meiganga, le
+    @php($ville = app(\App\Services\EnteteEtablissement::class)->ville())
+    <div style="margin-top:10px;text-align:right;font-size:10px">Fait à {{ $ville ?: '……………………' }}, le
         {{ \Carbon\Carbon::now()->locale('fr')->translatedFormat('d F Y') }}<br><br><br><br><strong>Le
             Proviseur</strong></div>
     <div class="footer">Document généré le {{ \Carbon\Carbon::now()->format('d/m/Y à H:i') }} | Auditron-X | LTMG

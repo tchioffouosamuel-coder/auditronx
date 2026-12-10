@@ -52,6 +52,19 @@ class EnteteEtablissementTest extends TestCase
         return $user;
     }
 
+    public function test_la_ville_du_fait_a_vient_de_la_fiche_centrale(): void
+    {
+        $tenants = \Mockery::mock(\App\Tenancy\TenantManager::class);
+        $tenants->shouldReceive('courant')
+            ->andReturn(new \App\Models\Central\Etablissement(['ville' => 'Meiganga']));
+        $this->assertSame('Meiganga', (new EnteteEtablissement($tenants))->ville());
+
+        // Fiche sans ville : chaîne vide, la vue met alors un pointillé à remplir.
+        $sansVille = \Mockery::mock(\App\Tenancy\TenantManager::class);
+        $sansVille->shouldReceive('courant')->andReturn(null);
+        $this->assertSame('', (new EnteteEtablissement($sansVille))->ville());
+    }
+
     public function test_lentete_expose_des_defauts_nationaux(): void
     {
         $this->actingAsBackoffice();

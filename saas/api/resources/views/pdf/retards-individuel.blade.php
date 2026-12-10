@@ -269,7 +269,8 @@
             <td class="bold">{{ number_format($taux_ponctualite, 1, '.', '') }}%</td>
         </tr>
     </table>
-    <div style="margin-top:10px;text-align:right;font-size:11px">Fait à Meiganga, le
+    @php($ville = app(\App\Services\EnteteEtablissement::class)->ville())
+    <div style="margin-top:10px;text-align:right;font-size:11px">Fait à {{ $ville ?: '……………………' }}, le
         {{ \Carbon\Carbon::now()->locale('fr')->translatedFormat('d F Y') }}<br><br><br><br><strong>Le
             Proviseur</strong></div>
     <div class="footer">Document généré le {{ \Carbon\Carbon::now()->format('d/m/Y à H:i') }} | Auditron-X | LTMG
