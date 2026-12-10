@@ -159,7 +159,11 @@ function ParClasse() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-      <aside className="card max-h-[70vh] overflow-y-auto p-0">
+      {/* Maître-détail sur mobile : la liste des classes, puis le détail prend
+          toute la largeur (avec un retour). Les deux côte à côte dès lg. */}
+      <aside
+        className={`card overflow-y-auto p-0 lg:block lg:max-h-[70vh] ${classeId ? 'hidden' : 'block max-h-[60vh]'}`}
+      >
         {resume.length === 0 && <p className="p-4 text-sm text-ink-500">Aucune classe.</p>}
         {resume.map((c) => {
           const complet = c.modules > 0 && c.attribues === c.modules
@@ -188,12 +192,19 @@ function ParClasse() {
         })}
       </aside>
 
-      <section>
+      <section className={classeId ? 'block' : 'hidden lg:block'}>
         {!classeId && <div className="card p-6 text-sm text-ink-500">Choisissez une classe.</div>}
         {classeId && !detail && <LoadingState />}
 
         {detail && (
           <>
+            <button
+              type="button"
+              onClick={() => choisirClasse('')}
+              className="btn-ghost mb-3 lg:hidden"
+            >
+              ← Toutes les classes
+            </button>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-medium text-ink-900">
@@ -225,12 +236,44 @@ function ParClasse() {
               <>
                 <div className="card mb-3 flex flex-wrap items-center gap-3 p-3 text-sm">
                   <span className="text-ink-600">Compléter les modules sans enseignant avec :</span>
-                  <div className="w-72">
+                  <div className="w-full sm:w-72">
                     <SearchSelect options={options} value="" onChange={completerAvec} placeholder="Choisir un enseignant…" />
                   </div>
                 </div>
 
-                <div className="card overflow-x-auto p-0">
+                {/* Mobile : une carte par module, sélecteur pleine largeur —
+                    plus de tableau à faire défiler horizontalement. */}
+                <div className="space-y-2 lg:hidden">
+                  {lignes.map((ligne, index) => (
+                    <Fragment key={ligne.classe_module_id}>
+                      {ligne.bloc !== lignes[index - 1]?.bloc && (
+                        <p className="pt-2 text-xs font-semibold uppercase tracking-wide text-brand-800">
+                          {ligne.bloc_libelle ?? 'Autres modules'}
+                        </p>
+                      )}
+                      <div className="card p-3">
+                        <p className="font-medium text-ink-900">
+                          <span className="text-ink-500">{ligne.code}</span> · {ligne.intitule}
+                        </p>
+                        <p className="mb-2 text-xs text-ink-500">
+                          {ligne.credit != null ? `${ligne.credit} crédit(s)` : 'crédit —'}
+                          {' · '}
+                          {ligne.trimestres.length ? ligne.trimestres.map((t) => `T${t}`).join(' ') : 'non programmé'}
+                        </p>
+                        <SearchSelect
+                          id={`m-enseignant-${ligne.classe_module_id}`}
+                          options={options}
+                          value={ligne.enseignant_id ?? ''}
+                          onChange={(valeur) => definir(ligne.classe_module_id, valeur)}
+                          placeholder="Non attribué"
+                        />
+                      </div>
+                    </Fragment>
+                  ))}
+                </div>
+
+                {/* Desktop : le tableau dense. */}
+                <div className="card hidden overflow-x-auto p-0 lg:block">
                   <table className="w-full min-w-[44rem] text-sm">
                     <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
                       <tr>
@@ -313,7 +356,7 @@ function ParEnseignant() {
           value={filtre}
           onChange={(e) => setFiltre(e.target.value)}
           placeholder="Enseignant, classe ou module…"
-          className="field w-72"
+          className="field w-full sm:w-72"
         />
         <label className="flex items-center gap-2 text-sm text-ink-700">
           <input type="checkbox" checked={avecModules} onChange={(e) => setAvecModules(e.target.checked)} />
