@@ -85,9 +85,9 @@ class SpreadsheetTest extends TestCase
         $this->actingAsBackoffice();
 
         $binary = Excel::raw(
-            new ArrayExport(['nom', 'code', 'niveau', 'specialite', 'effectif'], [
-                ['Terminale C', 'TC1', 'Terminale', 'Sciences', 40],
-                ['Première D', 'PD1', 'Première', 'Sciences', 35],
+            new ArrayExport(['nom', 'code', 'niveau', 'option', 'specialite', 'effectif'], [
+                ['Terminale C', 'TC1', 'Terminale', 'Bâtiment', 'Sciences', 40],
+                ['Première D', 'PD1', 'Première', '', 'Sciences', 35],
             ]),
             ExcelWriterType::XLSX
         );
@@ -97,8 +97,8 @@ class SpreadsheetTest extends TestCase
         $response = $this->post('/api/spreadsheet/classes/import', ['file' => $file])->assertOk();
 
         $response->assertJson(['importes' => 2, 'erreurs' => []]);
-        $this->assertDatabaseHas('classes', ['code' => 'TC1', 'effectif' => 40]);
-        $this->assertDatabaseHas('classes', ['code' => 'PD1']);
+        $this->assertDatabaseHas('classes', ['code' => 'TC1', 'effectif' => 40, 'option' => 'Bâtiment']);
+        $this->assertDatabaseHas('classes', ['code' => 'PD1', 'option' => null]);
 
         // Rejouer le même import ne duplique pas (upsert par code) et met à jour l'effectif.
         $binary2 = Excel::raw(
@@ -113,6 +113,18 @@ class SpreadsheetTest extends TestCase
 
         $this->assertSame(1, Classe::where('code', 'TC1')->count());
         $this->assertDatabaseHas('classes', ['code' => 'TC1', 'effectif' => 42]);
+    }
+
+    public function test_le_modele_classes_porte_la_colonne_option(): void
+    {
+        $this->actingAsBackoffice();
+
+        $feuille = $this->readWorkbook($this->downloadedFileContents(
+            $this->get('/api/spreadsheet/classes/template')->assertOk()
+        ))->getActiveSheet();
+
+        $this->assertSame('niveau', $feuille->getCell('C1')->getValue());
+        $this->assertSame('option', $feuille->getCell('D1')->getValue());
     }
 
     public function test_import_xlsx_rapporte_les_lignes_invalides(): void

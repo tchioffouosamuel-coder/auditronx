@@ -84,11 +84,12 @@ class SpreadsheetController extends Controller
                 },
             ],
             'classes' => [
-                'headings' => ['nom', 'code', 'niveau', 'specialite', 'effectif'],
+                'headings' => ['nom', 'code', 'niveau', 'option', 'specialite', 'effectif'],
                 'export' => fn() => Classe::orderBy('nom')->get()->map(fn(Classe $c) => [
                     $c->nom,
                     $c->code,
                     $c->niveau,
+                    $c->option,
                     $c->specialite,
                     $c->effectif,
                 ])->all(),
@@ -112,6 +113,7 @@ class SpreadsheetController extends Controller
                         [
                             'nom' => $nom,
                             'niveau' => $this->blankToNull($row['niveau'] ?? null),
+                            'option' => $this->blankToNull($row['option'] ?? null),
                             'specialite' => $specialite,
                             ...($specialiteId !== null ? ['specialite_id' => $specialiteId] : []),
                             'effectif' => $row['effectif'] !== '' && $row['effectif'] !== null ? (int) $row['effectif'] : 0,
