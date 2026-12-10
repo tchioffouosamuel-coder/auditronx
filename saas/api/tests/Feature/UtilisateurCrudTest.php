@@ -64,6 +64,33 @@ class UtilisateurCrudTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $moi->id]);
     }
 
+    public function test_un_compte_administrateur_ne_peut_pas_etre_supprime(): void
+    {
+        $this->accesTotal();
+        $admin = Accreditation::create(['label' => 'Direction bis', 'groupe' => '*']);
+        $autre = User::factory()->create(['accreditation_id' => $admin->id]);
+
+        $this->deleteJson("/api/utilisateurs/{$autre->id}")->assertStatus(422);
+        $this->assertDatabaseHas('users', ['id' => $autre->id]);
+    }
+
+    public function test_un_compte_non_administrateur_se_supprime(): void
+    {
+        $this->accesTotal();
+        $censeur = Accreditation::create(['label' => 'Censeur', 'groupe' => 'Sciences']);
+        $autre = User::factory()->create(['accreditation_id' => $censeur->id]);
+
+        $this->deleteJson("/api/utilisateurs/{$autre->id}")->assertNoContent();
+        $this->assertDatabaseMissing('users', ['id' => $autre->id]);
+    }
+
+    public function test_la_liste_expose_le_groupe_pour_reperer_les_admins(): void
+    {
+        $this->accesTotal();
+
+        $this->getJson('/api/utilisateurs')->assertOk()->assertJsonFragment(['groupe' => '*']);
+    }
+
     public function test_un_role_restreint_ne_peut_pas_gerer_les_utilisateurs(): void
     {
         $accreditation = Accreditation::create(['label' => 'Censeur', 'groupe' => 'Sciences']);

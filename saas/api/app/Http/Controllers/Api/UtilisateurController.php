@@ -22,7 +22,9 @@ class UtilisateurController extends Controller
     public function index()
     {
         return response()->json(
-            User::with('accreditation:id,label')
+            // `groupe` sert à l'écran à masquer la suppression d'un compte à
+            // accès total (voir estAccesTotal / la protection dans destroy).
+            User::with('accreditation:id,label,groupe')
                 ->whereNull('enseignant_id') // comptes backoffice, pas les enseignants liés
                 ->orderBy('name')
                 ->get(['id', 'name', 'email', 'accreditation_id']),
@@ -69,6 +71,15 @@ class UtilisateurController extends Controller
             $request->user()?->id === $utilisateur->id,
             422,
             'Vous ne pouvez pas supprimer votre propre compte.',
+        );
+
+        // Un compte administrateur (accès total) est protégé : l'écran masque
+        // déjà l'action, l'API la refuse aussi. Pour le retirer, on lui ôte
+        // d'abord l'accès total.
+        abort_if(
+            $utilisateur->accreditation?->estAccesTotal() ?? false,
+            422,
+            "Un compte administrateur ne peut pas être supprimé. Retirez-lui d'abord l'accès total.",
         );
 
         $utilisateur->delete();

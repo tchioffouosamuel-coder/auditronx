@@ -117,6 +117,9 @@ export default function ResourceTable({
   // Clic sur une ligne (hors actions) : à la charge de l'appelant (ex. ouvrir
   // la liste des élèves d'une classe).
   onRowClick,
+  // Autorise la suppression ligne par ligne. Rendant `false`, le bouton
+  // Supprimer de la ligne n'est pas affiché (ex. un compte administrateur).
+  canDelete,
 }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
@@ -438,14 +441,16 @@ export default function ResourceTable({
             >
               <Icone nom="edit" />
             </button>
-            <button
-              onClick={() => handleDelete(row)}
-              aria-label="Supprimer"
-              title="Supprimer"
-              className="rounded-lg p-1.5 text-ink-400 transition hover:bg-red-50 hover:text-red-600"
-            >
-              <Icone nom="delete" />
-            </button>
+            {(canDelete ? canDelete(row) : true) && (
+              <button
+                onClick={() => handleDelete(row)}
+                aria-label="Supprimer"
+                title="Supprimer"
+                className="rounded-lg p-1.5 text-ink-400 transition hover:bg-red-50 hover:text-red-600"
+              >
+                <Icone nom="delete" />
+              </button>
+            )}
           </span>
         )}
       />

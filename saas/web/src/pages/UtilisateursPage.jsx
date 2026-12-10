@@ -40,6 +40,9 @@ export default function UtilisateursPage() {
           searchValue: (u) => u.accreditation?.label ?? '',
         },
       ]}
+      // Un compte administrateur (accréditation à accès total, groupe « * »)
+      // ne se supprime pas depuis cette liste : l'API le refuse aussi.
+      canDelete={(u) => u.accreditation?.groupe !== '*'}
     />
   )
 }
