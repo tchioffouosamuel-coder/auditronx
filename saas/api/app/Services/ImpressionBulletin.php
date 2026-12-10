@@ -128,6 +128,8 @@ class ImpressionBulletin
             'classe' => [
                 'code' => $bulletin->classe_code,
                 'nom' => $bulletin->classe_nom,
+                'niveau' => $bulletin->classe_niveau,
+                'option' => $bulletin->classe_option,
                 'specialite' => $specialite ? trim($specialite->nom.($specialite->code && $specialite->code !== $specialite->nom ? ' ('.$specialite->code.')' : '')) : '',
                 'specialite_code' => $specialite?->code ?? $bulletin->classe_code,
             ],

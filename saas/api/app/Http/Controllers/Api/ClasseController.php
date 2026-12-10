@@ -120,6 +120,7 @@ class ClasseController extends Controller
             'nom' => [$presence, 'string', 'max:255'],
             'code' => [$presence, 'string', 'max:50', 'unique:classes,code'.($classeId ? ','.$classeId : '')],
             'niveau' => ['nullable', 'string', 'max:50'],
+            'option' => ['nullable', 'string', 'max:255'],
             'specialite' => ['nullable', 'string', 'max:255'],
             'specialite_id' => ['nullable', 'integer', 'exists:specialites,id'],
             'effectif' => ['nullable', 'integer', 'min:0'],

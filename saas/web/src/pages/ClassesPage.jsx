@@ -30,12 +30,16 @@ export default function ClassesPage() {
           },
           // Après la spécialité : ce sont ses niveaux qui sont proposés.
           { key: 'niveau', label: 'Niveau', renderInput: (props) => <NiveauClasseField {...props} /> },
+          // Option de métier (Bâtiment, Électrotechnique, Menuiserie…) : s'imprime
+          // sur le bulletin sous la forme « niveau option ».
+          { key: 'option', label: 'Option (métier)' },
           { key: 'effectif', label: 'Effectif', type: 'number' },
         ]}
         columns={[
           { key: 'nom', label: 'Nom' },
           { key: 'code', label: 'Code' },
           { key: 'niveau', label: 'Niveau' },
+          { key: 'option', label: 'Option' },
           {
             key: 'specialite',
             label: 'Spécialité',

@@ -40,6 +40,8 @@ class Bulletin extends Model
         'version',
         'classe_code',
         'classe_nom',
+        'classe_niveau',
+        'classe_option',
         'statut_inscription',
         'moyenne_generale',
         'total_credits',

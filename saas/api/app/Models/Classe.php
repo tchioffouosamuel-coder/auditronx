@@ -17,7 +17,7 @@ class Classe extends Model
      * `specialite` est le miroir texte du code, gardé pour les écrans et
      * exports antérieurs au référentiel APC.
      */
-    protected $fillable = ['nom', 'code', 'niveau', 'specialite', 'specialite_id', 'effectif'];
+    protected $fillable = ['nom', 'code', 'niveau', 'option', 'specialite', 'specialite_id', 'effectif'];
 
     protected $casts = ['specialite_id' => 'integer', 'effectif' => 'integer'];
 

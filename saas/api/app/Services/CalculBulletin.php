@@ -84,6 +84,8 @@ class CalculBulletin
                     ...$calcul['bulletin'],
                     'classe_code' => $classe->code,
                     'classe_nom' => $classe->nom,
+                    'classe_niveau' => $classe->niveau,
+                    'classe_option' => $classe->option,
                     'statut_inscription' => $inscription->statut,
                     'statut' => Bulletin::STATUT_BROUILLON,
                     'empreinte' => $empreinte,

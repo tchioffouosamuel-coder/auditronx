@@ -144,6 +144,25 @@ class BulletinPdfTest extends TestCase
             ->where('periode', $periode)->courants()->sole();
     }
 
+    public function test_le_bulletin_porte_le_niveau_et_loption_a_la_place_de_la_classe(): void
+    {
+        $this->classe->update(['niveau' => 'Seconde industrielle', 'option' => 'Bâtiment']);
+        $this->conseilValide('1');
+
+        $bulletin = $this->bulletinDe('TPV25-0142', '1');
+
+        // Recopiés au calcul, comme le code et le nom : une réimpression porte
+        // le libellé d'alors.
+        $this->assertSame('Seconde industrielle', $bulletin->classe_niveau);
+        $this->assertSame('Bâtiment', $bulletin->classe_option);
+
+        $page = ImpressionBulletin::page($bulletin);
+        $this->assertSame('Seconde industrielle', $page['classe']['niveau']);
+        $this->assertSame('Bâtiment', $page['classe']['option']);
+
+        $this->deposer('niveau-option.pdf', ImpressionBulletin::pdfBulletins(collect([$bulletin]))->output());
+    }
+
     /** Dépose le PDF pour relecture visuelle quand BULLETIN_PDF_DUMP est posé. */
     private function deposer(string $nom, string $contenu): void
     {
