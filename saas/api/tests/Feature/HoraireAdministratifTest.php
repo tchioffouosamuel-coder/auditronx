@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Enseignant;
+use App\Models\Parametre;
 use App\Models\Presence;
 use App\Models\User;
 use App\Services\AbsenceDetectorService;
+use App\Services\HoraireAttendu;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,6 +38,13 @@ class HoraireAdministratifTest extends TestCase
         parent::setUp();
 
         $this->travelTo(Carbon::parse(self::MERCREDI.' 12:00:00'));
+
+        // Établissement déjà adopté bien avant la période testée : ces cas
+        // vérifient l'horaire administratif, pas le point de départ de
+        // l'assiduité (voir HoraireAttendu::dateDebutAssiduite). Sans cette
+        // ancre, le premier pointage de chaque test bornerait la fenêtre et
+        // masquerait les jours attendus antérieurs.
+        Parametre::set(HoraireAttendu::CLE_DATE_DEBUT, '2026-01-01');
     }
 
     private function actingAsBackoffice(): User

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Enseignant;
 use App\Models\Ferie;
 use App\Models\Parametre;
+use App\Models\Presence;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -37,6 +38,20 @@ class HoraireAttendu
     public const DEFAUT_HEURE_FIN = '15:30';
 
     /**
+     * Date d'adoption : premier jour où l'assiduité est évaluée. Les jours de
+     * cours antérieurs n'étaient pas pointés — l'établissement n'utilisait pas
+     * encore l'application — et les compter comme des absences faisait chuter
+     * mécaniquement tout taux calculé sur une période qui les englobe. Un
+     * enseignant pourtant assidu depuis le démarrage lisait « 4 / 8 » au lieu
+     * de « 4 / 4 », le dénominateur enflant chaque jour depuis le 1er du mois.
+     *
+     * Paramétrable (`assiduite_date_debut`, format `Y-m-d`) ; à défaut, le tout
+     * premier pointage enregistré dans l'établissement : l'assiduité commence
+     * donc d'elle-même le jour de l'adoption, sans configuration.
+     */
+    public const CLE_DATE_DEBUT = 'assiduite_date_debut';
+
+    /**
      * Fonctions reconnues comme direction de l'établissement. Le chef
      * d'établissement n'est soumis à aucun horaire opposable : il est en
      * mission, en réunion d'autorité ou en déplacement officiel sans que cela
@@ -67,6 +82,11 @@ class HoraireAttendu
 
     /** Libellés des jours fériés indexés par date `Y-m-d`, chargés une seule fois. */
     private ?Collection $feries = null;
+
+    /** Date de début d'assiduité, résolue une seule fois (requête mémorisée). */
+    private ?Carbon $dateDebutAssiduite = null;
+
+    private bool $dateDebutResolue = false;
 
     /**
      * Cette personne suit-elle un emploi du temps spécial ? C'est le fait d'en
@@ -275,5 +295,40 @@ class HoraireAttendu
     public function absenceEvaluable(Enseignant $enseignant, Carbon $date, ?Collection $emplois = null): bool
     {
         return ! $this->estAVenir($date) && $this->estAttendu($enseignant, $date, $emplois);
+    }
+
+    /**
+     * Date d'adoption de l'établissement (voir `CLE_DATE_DEBUT`), ou null si
+     * l'assiduité n'a pas de point de départ connu (aucun pointage et aucun
+     * paramètre) — auquel cas aucun jour n'est écarté.
+     */
+    public function dateDebutAssiduite(): ?Carbon
+    {
+        if (! $this->dateDebutResolue) {
+            $this->dateDebutResolue = true;
+
+            $parametre = trim(Parametre::get(self::CLE_DATE_DEBUT, ''));
+            $premierPointage = $parametre !== '' ? null : Presence::min('date');
+
+            $this->dateDebutAssiduite = match (true) {
+                $parametre !== '' => Carbon::parse($parametre)->startOfDay(),
+                (bool) $premierPointage => Carbon::parse($premierPointage)->startOfDay(),
+                default => null,
+            };
+        }
+
+        return $this->dateDebutAssiduite?->copy();
+    }
+
+    /**
+     * Début effectif d'une période d'évaluation : jamais avant la date
+     * d'adoption. Les bilans (jour, semaine, mois) bornent leur boucle à cette
+     * date pour ne pas compter en absence des jours antérieurs à l'adoption.
+     */
+    public function debutEvaluable(Carbon $debut): Carbon
+    {
+        $seuil = $this->dateDebutAssiduite();
+
+        return $seuil && $seuil->greaterThan($debut) ? $seuil : $debut->copy();
     }
 }

@@ -85,6 +85,40 @@ class MonAssiduiteTest extends TestCase
         );
     }
 
+    public function test_les_jours_de_cours_avant_l_adoption_ne_comptent_pas(): void
+    {
+        $enseignant = Enseignant::factory()->create(['section' => 'Industrielle']);
+
+        $this->travelTo(Carbon::parse('2026-09-30 12:00:00'));
+
+        $jour = Carbon::now()->startOfMonth();
+        $this->cours($enseignant, $jour);
+
+        $occurrences = collect();
+        for ($d = $jour->copy(); $d->month === $jour->month; $d->addDay()) {
+            if ($d->isoWeekday() === $jour->isoWeekday()) $occurrences->push($d->copy());
+        }
+
+        // L'établissement n'a adopté l'app qu'à la 3e occurrence : c'est le tout
+        // premier pointage, donc le point de départ de l'assiduité. Les deux
+        // occurrences antérieures ne doivent pas être comptées en absence.
+        $adoption = $occurrences->get(2);
+        Presence::create([
+            'enseignant_id' => $enseignant->id,
+            'date' => $adoption->toDateString(),
+            'heure_arrivee' => $adoption->copy()->setTime(8, 0),
+            'source' => 'app_mobile',
+        ]);
+
+        $this->actingAsEnseignant($enseignant);
+
+        $reponse = $this->getJson('/api/mon-assiduite')->assertOk();
+
+        $attendus = $occurrences->filter(fn (Carbon $d) => $d->greaterThanOrEqualTo($adoption))->count();
+        $reponse->assertJsonPath('jours_attendus', $attendus);
+        $reponse->assertJsonPath('jours_presents', 1);
+    }
+
     public function test_un_administratif_est_attendu_sans_emploi_du_temps(): void
     {
         $agent = Enseignant::factory()->create(['section' => 'Administration']);

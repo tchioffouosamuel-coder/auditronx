@@ -28,6 +28,10 @@ class BilanIndividuel
     /** Données attendues par la vue `pdf.retards-individuel` (hors `debut`/`fin`). */
     public function donnees(Enseignant $enseignant, Carbon $debut, Carbon $fin): array
     {
+        // Jamais avant l'adoption : les jours de cours antérieurs n'étaient pas
+        // pointés et ne doivent pas compter en absence (voir HoraireAttendu).
+        $debut = $this->horaires->debutEvaluable($debut);
+
         $emplois = $enseignant->emploiDuTemps()->with(['discipline', 'classe'])->orderBy('jour')->orderBy('heure_debut')->get();
         $emploiParJour = $emplois->groupBy(fn($emploi) => $this->nomJour($emploi->jour));
         $presences = $enseignant->presences()

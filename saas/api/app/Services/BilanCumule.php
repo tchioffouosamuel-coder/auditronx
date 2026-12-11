@@ -48,6 +48,10 @@ class BilanCumule
     /** @return array<string, mixed> */
     public function ligne(Enseignant $enseignant, Carbon $debut, Carbon $fin): array
     {
+        // Jamais avant l'adoption : les jours de cours antérieurs n'étaient pas
+        // pointés et ne doivent pas compter en absence (voir HoraireAttendu).
+        $debut = $this->horaires->debutEvaluable($debut);
+
         $emplois = $enseignant->emploiDuTemps()->get();
         $presences = $enseignant->presences()->whereBetween('date', [$debut->toDateString(), $fin->toDateString()])->get()->keyBy(fn ($presence) => $presence->date->toDateString());
         $signalements = $enseignant->signalements()->whereDate('date', '<=', $fin->toDateString())->get();

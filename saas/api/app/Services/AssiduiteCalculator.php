@@ -13,6 +13,10 @@ class AssiduiteCalculator
 
     public function bilan(Enseignant $enseignant, Carbon $debut, Carbon $fin): array
     {
+        // Jamais avant l'adoption : les jours de cours antérieurs n'étaient pas
+        // pointés et ne doivent pas compter en absence (voir HoraireAttendu).
+        $debut = $this->horaires->debutEvaluable($debut);
+
         $enseignant->loadMissing([
             'emploiDuTemps',
             'presences' => fn ($query) => $query->whereBetween('date', [$debut->toDateString(), $fin->toDateString()]),
