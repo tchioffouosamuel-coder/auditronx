@@ -14,6 +14,7 @@ use App\Models\Specialite;
 use App\Models\User;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
+use App\Services\ImpressionBulletin;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -385,6 +386,53 @@ class ConseilClasseTest extends TestCase
         $this->assertSame('Bon trimestre.', $apres->observation);
         $this->assertSame(81.0, $apres->lignes->firstWhere('code', 'C5')->note_finale);
         $this->assertSame(3, $apres->lignes->count());
+    }
+
+    /** La conduite (heures d'absences, sanctions) se saisit, se garde au recalcul et s'imprime. */
+    public function test_la_conduite_se_saisit_et_simprime_sur_le_bulletin(): void
+    {
+        $this->actingAsBackoffice();
+        $this->maquetteDeReference();
+        $ngono = $this->ngono();
+        $this->conseil('generer')->assertOk();
+        $bulletin = $this->bulletinDe($ngono);
+
+        $this->putJson("/api/bulletins/{$bulletin->id}", [
+            'absences_non_justifiees' => 12,
+            'absences_justifiees' => 4,
+            'sanctions' => 'Avertissement écrit',
+        ])->assertOk()
+            ->assertJsonPath('absences_non_justifiees', 12)
+            ->assertJsonPath('absences_justifiees', 4)
+            ->assertJsonPath('sanctions', 'Avertissement écrit');
+
+        // Un entier hors bornes est refusé.
+        $this->putJson("/api/bulletins/{$bulletin->id}", ['absences_non_justifiees' => 1500])
+            ->assertStatus(422)->assertJsonValidationErrors('absences_non_justifiees');
+
+        // Recalculer un brouillon ne perd pas la conduite déjà saisie.
+        $this->note($ngono, 'C5', 3, 50, 31);
+        $this->conseil('generer')->assertOk();
+        $apres = $this->bulletinDe($ngono);
+        $this->assertSame(12, $apres->absences_non_justifiees);
+        $this->assertSame(4, $apres->absences_justifiees);
+        $this->assertSame('Avertissement écrit', $apres->sanctions);
+
+        // Le bloc CONDUITE imprime les heures et la sanction.
+        $html = view('pdf.bulletins', ['pages' => [ImpressionBulletin::page($apres->fresh())]])->render();
+        $this->assertStringContainsString('Absences non justifiées :', $html);
+        $this->assertStringContainsString('12 h', $html);
+        $this->assertStringContainsString('4 h', $html);
+        $this->assertStringContainsString('Avertissement écrit', $html);
+
+        // Une case vide efface la valeur ; sans sanction, « Néant » s'imprime.
+        $this->putJson("/api/bulletins/{$apres->id}", ['absences_non_justifiees' => null, 'sanctions' => ''])->assertOk();
+        $vide = $this->bulletinDe($ngono);
+        $this->assertNull($vide->absences_non_justifiees);
+        $this->assertNull($vide->sanctions);
+        $htmlVide = view('pdf.bulletins', ['pages' => [ImpressionBulletin::page($vide->fresh())]])->render();
+        $this->assertStringContainsString('Sanction(s) :', $htmlVide);
+        $this->assertStringContainsString('Néant', $htmlVide);
     }
 
     /* ------------------------------------------------------------------ */

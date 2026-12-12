@@ -38,6 +38,14 @@
         h2 { font-size: 10px; color: #1f3864; margin: 6px 0 3px; }
         .identite td { border: none; padding: 1.8px 0; font-size: 9px; }
         .ligne { font-size: 9px; margin: 2px 0; }
+        /* Synthèse en trois colonnes (Résultats · Conduite · Profil), à la
+           manière des bulletins smapp : chaque case empile « libellé : valeur ». */
+        .synth { margin-top: 2px; }
+        .synth th, .synth td { border: 0.6px solid #222; padding: 2.5px 5px; vertical-align: top; font-size: 8.6px; }
+        .synth th { background: #d9d9d9; text-align: center; font-weight: bold; }
+        .synth td p { margin: 0 0 2px; }
+        .synth .k { color: #333; }
+        .synth .v { font-weight: bold; }
         .legende td { border: none; padding: 1px 0; font-size: 7.6px; vertical-align: top; }
         .signatures { margin-top: 8px; }
         .signatures td { border: none; text-align: center; font-size: 8.6px; height: 46px; vertical-align: top; }

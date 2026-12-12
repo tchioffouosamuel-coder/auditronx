@@ -321,6 +321,9 @@ export default function ConseilPage() {
                   <th className="px-3 py-2">Non validées</th>
                   <th className="px-3 py-2">Position</th>
                   <th className="px-3 py-2">Décision</th>
+                  <th className="px-3 py-2" title="Heures d'absences non justifiées">Abs. NJ (h)</th>
+                  <th className="px-3 py-2" title="Heures d'absences justifiées">Abs. J (h)</th>
+                  <th className="px-3 py-2">Sanction(s)</th>
                   <th className="px-3 py-2">Observation</th>
                   <th className="px-3 py-2" />
                 </tr>
@@ -380,6 +383,37 @@ export default function ConseilPage() {
                         )}
                       </td>
                       <td className="px-3 py-2">
+                        <ChampHeures
+                          bulletin={b}
+                          champ="absences_non_justifiees"
+                          modifiable={modifiable}
+                          onEnregistrer={modifier}
+                        />
+                      </td>
+                      <td className="px-3 py-2">
+                        <ChampHeures
+                          bulletin={b}
+                          champ="absences_justifiees"
+                          modifiable={modifiable}
+                          onEnregistrer={modifier}
+                        />
+                      </td>
+                      <td className="px-3 py-2">
+                        {b && modifiable ? (
+                          <input
+                            key={`${b.id}-sanctions-${b.sanctions ?? ''}`}
+                            defaultValue={b.sanctions ?? ''}
+                            placeholder="Néant"
+                            onBlur={(e) => {
+                              if (e.target.value !== (b.sanctions ?? '')) modifier(b, { sanctions: e.target.value })
+                            }}
+                            className="field w-40 py-1"
+                          />
+                        ) : (
+                          (b?.sanctions ?? '')
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
                         {b && modifiable ? (
                           <input
                             key={`${b.id}-${b.observation ?? ''}`}
@@ -423,6 +457,34 @@ export default function ConseilPage() {
 
       {detail && <DetailBulletin bulletin={detail} onClose={() => setDetail(null)} />}
     </div>
+  )
+}
+
+/**
+ * Saisie d'un nombre d'heures d'absence (entier positif), enregistré à la
+ * perte du focus — même geste que l'observation. Hors brouillon, la valeur
+ * est affichée sans champ.
+ */
+function ChampHeures({ bulletin, champ, modifiable, onEnregistrer }) {
+  if (!bulletin) return '—'
+  const valeur = bulletin[champ]
+  if (!modifiable) return valeur ?? '—'
+
+  return (
+    <input
+      type="number"
+      min="0"
+      max="999"
+      key={`${bulletin.id}-${champ}-${valeur ?? ''}`}
+      defaultValue={valeur ?? ''}
+      onBlur={(e) => {
+        const brut = e.target.value.trim()
+        const prochain = brut === '' ? null : Math.max(0, Math.trunc(Number(brut)))
+        if (prochain !== null && Number.isNaN(prochain)) return
+        if (prochain !== (valeur ?? null)) onEnregistrer(bulletin, { [champ]: prochain })
+      }}
+      className="field w-16 py-1"
+    />
   )
 }
 

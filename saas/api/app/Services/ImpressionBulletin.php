@@ -168,6 +168,10 @@ class ImpressionBulletin
                 'decision' => $decision,
                 'decisions' => self::decisionsImprimees($bulletin),
                 'observation' => $bulletin->observation,
+                // Conduite (bloc « CONDUITE ») : heures figées au calcul.
+                'absences_non_justifiees' => $bulletin->absences_non_justifiees ?? 0,
+                'absences_justifiees' => $bulletin->absences_justifiees ?? 0,
+                'sanctions' => $bulletin->sanctions,
             ],
             'legende' => self::legende($bareme),
             'valide_le' => $bulletin->valide_at?->format('d/m/Y'),

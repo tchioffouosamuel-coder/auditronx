@@ -100,7 +100,7 @@ class ConseilClasse
      * conseil : elle effacerait la différence entre « le conseil a suivi » et
      * « le conseil a tranché », que le PV doit pouvoir montrer.
      *
-     * @param  array{decision?: ?string, observation?: ?string}  $valeurs
+     * @param  array{decision?: ?string, observation?: ?string, absences_non_justifiees?: int|string|null, absences_justifiees?: int|string|null, sanctions?: ?string}  $valeurs
      */
     public static function modifier(Bulletin $bulletin, array $valeurs, ?int $auteurId): Bulletin
     {
@@ -133,6 +133,21 @@ class ConseilClasse
         if (array_key_exists('observation', $valeurs)) {
             $observation = trim((string) $valeurs['observation']);
             $bulletin->observation = $observation === '' ? null : $observation;
+        }
+
+        // Conduite (bloc « CONDUITE » du bulletin) : heures d'absences et
+        // sanctions, saisies au conseil comme l'observation. Une case vide
+        // efface la valeur ; un nombre est borné à un entier positif.
+        foreach (['absences_non_justifiees', 'absences_justifiees'] as $champ) {
+            if (array_key_exists($champ, $valeurs)) {
+                $valeur = $valeurs[$champ];
+                $bulletin->{$champ} = ($valeur === null || $valeur === '') ? null : max(0, (int) $valeur);
+            }
+        }
+
+        if (array_key_exists('sanctions', $valeurs)) {
+            $sanctions = trim((string) $valeurs['sanctions']);
+            $bulletin->sanctions = $sanctions === '' ? null : $sanctions;
         }
 
         $bulletin->save();
@@ -339,6 +354,9 @@ class ConseilClasse
             'decision_libelle' => BaremeApc::libelleDecision($b->decisionRetenue()),
             'decision_conseil_at' => $b->decision_conseil_at?->toIso8601String(),
             'observation' => $b->observation,
+            'absences_non_justifiees' => $b->absences_non_justifiees,
+            'absences_justifiees' => $b->absences_justifiees,
+            'sanctions' => $b->sanctions,
         ];
     }
 }

@@ -119,6 +119,9 @@ class CalculBulletin
                         'decision_conseil_par' => $precedent?->decision_conseil_par,
                         'decision_conseil_at' => $precedent?->decision_conseil_at,
                         'observation' => $precedent?->observation,
+                        'absences_non_justifiees' => $precedent?->absences_non_justifiees,
+                        'absences_justifiees' => $precedent?->absences_justifiees,
+                        'sanctions' => $precedent?->sanctions,
                     ]);
                 }
 

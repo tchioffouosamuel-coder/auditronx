@@ -99,6 +99,10 @@ class ConseilClasseController extends Controller
         $data = $request->validate([
             'decision' => ['sometimes', 'nullable', 'string', 'max:30'],
             'observation' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            // Conduite : heures d'absences (entiers) et sanctions (texte libre).
+            'absences_non_justifiees' => ['sometimes', 'nullable', 'integer', 'between:0,999'],
+            'absences_justifiees' => ['sometimes', 'nullable', 'integer', 'between:0,999'],
+            'sanctions' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
 
         $bulletin = ConseilClasse::modifier($bulletin, $data, $this->auteur($request));
