@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AbsenceAlertController;
+use App\Http\Controllers\Api\AbsenceEleveController;
 use App\Http\Controllers\Api\AccessPointController;
 use App\Http\Controllers\Api\AccreditationController;
 use App\Http\Controllers\Api\AssiduiteController;
@@ -208,6 +209,16 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     /*
+     * Saisie des absences des élèves (bloc CONDUITE du bulletin), page dédiée
+     * comme les notes : une classe, un trimestre, une ligne par élève. Le
+     * calcul des bulletins fige ensuite ces heures. Réservé au backoffice.
+     */
+    Route::middleware('backoffice')->group(function () {
+        Route::get('/absences-eleves', [AbsenceEleveController::class, 'index']);
+        Route::put('/absences-eleves', [AbsenceEleveController::class, 'bulk']);
+    });
+
+    /*
      * Attribution des modules aux enseignants, classe par classe
      * (`classe_module.enseignant_id`). C'est elle qui fait le périmètre de
      * saisie d'un enseignant. `mes-modules` est l'entrée de l'enseignant.
@@ -412,6 +423,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // seuil de réussite, répartition UEA / épreuve intégratrice, mentions.
     Route::get('/parametres/bareme-apc', [ParametreController::class, 'baremeApc']);
     Route::put('/parametres/bareme-apc', [ParametreController::class, 'definirBaremeApc'])->middleware('backoffice');
+    // Échelle des sanctions par heures d'absences (bloc CONDUITE du bulletin).
+    Route::get('/parametres/sanctions-absences', [ParametreController::class, 'sanctionsAbsences']);
+    Route::put('/parametres/sanctions-absences', [ParametreController::class, 'definirSanctionsAbsences'])->middleware('backoffice');
     // Trimestres ouverts à la saisie : lecture ouverte (les écrans de saisie la
     // lisent pour griser un trimestre fermé), écriture réservée à la Direction.
     Route::get('/parametres/trimestres', [ParametreController::class, 'trimestres']);

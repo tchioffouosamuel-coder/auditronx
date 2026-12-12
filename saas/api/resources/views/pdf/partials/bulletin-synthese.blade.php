@@ -78,10 +78,9 @@
 
 <table class="signatures">
     <tr>
-        <td style="width:25%">Le Parent</td>
-        <td style="width:25%">Le Professeur principal</td>
-        <td style="width:25%">Le Censeur</td>
-        <td style="width:25%">
+        <td style="width:33%">Le Parent</td>
+        <td style="width:33%">Le Professeur principal</td>
+        <td style="width:34%">
             Le Chef d'établissement
             @if ($page['valide_le'])
                 <br><span style="font-size:7px">Conseil du {{ $page['valide_le'] }}</span>

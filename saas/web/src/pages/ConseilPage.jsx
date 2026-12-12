@@ -311,8 +311,8 @@ export default function ConseilPage() {
           )}
 
           <div className="card overflow-x-auto p-0">
-            <table className="w-full min-w-[60rem] text-sm">
-              <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
+            <table className="w-full min-w-[60rem] text-base">
+              <thead className="bg-ink-50 text-left text-sm uppercase tracking-wide text-ink-500">
                 <tr>
                   <th className="px-3 py-2">Rang</th>
                   <th className="px-3 py-2">Élève</th>
@@ -321,10 +321,8 @@ export default function ConseilPage() {
                   <th className="px-3 py-2">Crédits</th>
                   <th className="px-3 py-2">Non validées</th>
                   <th className="px-3 py-2">Position</th>
+                  <th className="px-3 py-2" title="Heures d'absences non justifiées (saisies sur la page Absences)">Abs. NJ (h)</th>
                   <th className="px-3 py-2">Décision</th>
-                  <th className="px-3 py-2" title="Heures d'absences non justifiées">Abs. NJ (h)</th>
-                  <th className="px-3 py-2" title="Heures d'absences justifiées">Abs. J (h)</th>
-                  <th className="px-3 py-2">Sanction(s)</th>
                   <th className="px-3 py-2">Observation</th>
                   <th className="px-3 py-2" />
                 </tr>
@@ -359,6 +357,9 @@ export default function ConseilPage() {
                       <td className="px-3 py-2">{b?.total_credits ?? '—'}</td>
                       <td className="px-3 py-2">{b ? b.competences_non_validees : '—'}</td>
                       <td className="px-3 py-2">{b?.position_libelle ?? '—'}</td>
+                      <td className="px-3 py-2 font-medium">
+                        {b?.absences_non_justifiees != null ? `${b.absences_non_justifiees} h` : '—'}
+                      </td>
                       <td className="px-3 py-2">
                         {!b ? (
                           '—'
@@ -381,37 +382,6 @@ export default function ConseilPage() {
                         )}
                         {b?.decision_conseil && (
                           <div className="text-xs text-ink-500">modifiée par le conseil</div>
-                        )}
-                      </td>
-                      <td className="px-3 py-2">
-                        <ChampHeures
-                          bulletin={b}
-                          champ="absences_non_justifiees"
-                          modifiable={modifiable}
-                          onEnregistrer={modifier}
-                        />
-                      </td>
-                      <td className="px-3 py-2">
-                        <ChampHeures
-                          bulletin={b}
-                          champ="absences_justifiees"
-                          modifiable={modifiable}
-                          onEnregistrer={modifier}
-                        />
-                      </td>
-                      <td className="px-3 py-2">
-                        {b && modifiable ? (
-                          <input
-                            key={`${b.id}-sanctions-${b.sanctions ?? ''}`}
-                            defaultValue={b.sanctions ?? ''}
-                            placeholder="Néant"
-                            onBlur={(e) => {
-                              if (e.target.value !== (b.sanctions ?? '')) modifier(b, { sanctions: e.target.value })
-                            }}
-                            className="field w-40 py-1"
-                          />
-                        ) : (
-                          (b?.sanctions ?? '')
                         )}
                       </td>
                       <td className="px-3 py-2">
@@ -458,34 +428,6 @@ export default function ConseilPage() {
 
       {detail && <DetailBulletin bulletin={detail} onClose={() => setDetail(null)} />}
     </div>
-  )
-}
-
-/**
- * Saisie d'un nombre d'heures d'absence (entier positif), enregistré à la
- * perte du focus — même geste que l'observation. Hors brouillon, la valeur
- * est affichée sans champ.
- */
-function ChampHeures({ bulletin, champ, modifiable, onEnregistrer }) {
-  if (!bulletin) return '—'
-  const valeur = bulletin[champ]
-  if (!modifiable) return valeur ?? '—'
-
-  return (
-    <input
-      type="number"
-      min="0"
-      max="999"
-      key={`${bulletin.id}-${champ}-${valeur ?? ''}`}
-      defaultValue={valeur ?? ''}
-      onBlur={(e) => {
-        const brut = e.target.value.trim()
-        const prochain = brut === '' ? null : Math.max(0, Math.trunc(Number(brut)))
-        if (prochain !== null && Number.isNaN(prochain)) return
-        if (prochain !== (valeur ?? null)) onEnregistrer(bulletin, { [champ]: prochain })
-      }}
-      className="field w-16 py-1"
-    />
   )
 }
 

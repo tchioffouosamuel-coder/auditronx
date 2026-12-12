@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\BorneWifiConfig;
 use App\Services\BaremeApc;
+use App\Services\BaremeSanctions;
 use App\Services\EnteteEtablissement;
 use App\Services\GrilleHoraire;
 use App\Services\AnneeScolaire;
@@ -293,6 +294,34 @@ class ParametreController extends Controller
         }
 
         return response()->json(BaremeApc::definir($data));
+    }
+
+    /**
+     * GET /api/parametres/sanctions-absences
+     *
+     * L'échelle des sanctions par heures d'absences non justifiées, appliquée
+     * au bloc CONDUITE des bulletins (voir BaremeSanctions).
+     */
+    public function sanctionsAbsences()
+    {
+        return response()->json(BaremeSanctions::valeurs());
+    }
+
+    /**
+     * PUT /api/parametres/sanctions-absences
+     *
+     * Remplace l'échelle. Comme le barème, changer l'échelle ne retouche aucun
+     * bulletin déjà calculé : seuls les calculs suivants la suivent.
+     */
+    public function definirSanctionsAbsences(Request $request)
+    {
+        $data = $request->validate([
+            'echelle' => ['present', 'array', 'max:20'],
+            'echelle.*.heures' => ['required', 'integer', 'between:1,999'],
+            'echelle.*.libelle' => ['required', 'string', 'max:100'],
+        ]);
+
+        return response()->json(BaremeSanctions::definir($data['echelle']));
     }
 
     /**

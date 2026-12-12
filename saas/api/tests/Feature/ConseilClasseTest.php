@@ -435,6 +435,56 @@ class ConseilClasseTest extends TestCase
         $this->assertStringContainsString('Néant', $htmlVide);
     }
 
+    /** Les absences saisies sur la page dédiée se figent au bulletin, avec la sanction du barème. */
+    public function test_les_absences_se_figent_au_bulletin_avec_la_sanction_du_bareme(): void
+    {
+        $this->actingAsBackoffice();
+        $this->maquetteDeReference();
+        $ngono = $this->ngono();
+
+        \App\Services\BaremeSanctions::definir([
+            ['heures' => 8, 'libelle' => 'Avertissement'],
+            ['heures' => 16, 'libelle' => 'Blâme'],
+        ]);
+
+        // Saisie (page dédiée) : 10 h non justifiées, 4 h justifiées.
+        $this->putJson('/api/absences-eleves', [
+            'classe_id' => $this->classe->id,
+            'trimestre' => 3,
+            'absences' => [
+                ['inscription_id' => $ngono->id, 'heures_non_justifiees' => 10, 'heures_justifiees' => 4],
+            ],
+        ])->assertOk()->assertJsonPath('eleves.0.heures_non_justifiees', 10);
+
+        $this->conseil('generer')->assertOk();
+        $bulletin = $this->bulletinDe($ngono);
+        $this->assertSame(10, $bulletin->absences_non_justifiees);
+        $this->assertSame(4, $bulletin->absences_justifiees);
+        $this->assertSame('Avertissement', $bulletin->sanctions); // 10 h ≥ 8
+
+        // Plus d'heures → palier supérieur.
+        $this->putJson('/api/absences-eleves', [
+            'classe_id' => $this->classe->id, 'trimestre' => 3,
+            'absences' => [['inscription_id' => $ngono->id, 'heures_non_justifiees' => 20]],
+        ])->assertOk();
+        $this->conseil('generer')->assertOk();
+        $this->assertSame('Blâme', $this->bulletinDe($ngono)->sanctions); // 20 ≥ 16
+
+        // Une sanction saisie à la main prime sur le barème.
+        $this->putJson('/api/absences-eleves', [
+            'classe_id' => $this->classe->id, 'trimestre' => 3,
+            'absences' => [['inscription_id' => $ngono->id, 'heures_non_justifiees' => 20, 'sanctions' => 'Exclusion 3 jours']],
+        ])->assertOk();
+        $this->conseil('generer')->assertOk();
+        $this->assertSame('Exclusion 3 jours', $this->bulletinDe($ngono)->sanctions);
+
+        // Vider la ligne efface la rangée (et la conduite au prochain calcul).
+        $this->putJson('/api/absences-eleves', [
+            'classe_id' => $this->classe->id, 'trimestre' => 3,
+            'absences' => [['inscription_id' => $ngono->id, 'heures_non_justifiees' => null, 'heures_justifiees' => null, 'sanctions' => null]],
+        ])->assertOk()->assertJsonPath('eleves.0.heures_non_justifiees', null);
+    }
+
     /* ------------------------------------------------------------------ */
     /* Validation, verrous, réouverture                                    */
     /* ------------------------------------------------------------------ */

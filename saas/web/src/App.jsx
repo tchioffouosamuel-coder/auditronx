@@ -9,6 +9,7 @@ import PlateformeLayout from "./layouts/PlateformeLayout";
 import AccreditationsPage from "./pages/AccreditationsPage";
 import UtilisateursPage from "./pages/UtilisateursPage";
 import AlertesPage from "./pages/AlertesPage";
+import AbsencesPage from "./pages/AbsencesPage";
 import AppareilsPage from "./pages/AppareilsPage";
 import AssiduitePage from "./pages/AssiduitePage";
 import AttributionsPage from "./pages/AttributionsPage";
@@ -113,6 +114,7 @@ export default function App() {
             <Route path="/eleves/classe/:classeId" element={<ElevesPage />} />
             <Route path="/attributions" element={<AttributionsPage />} />
             <Route path="/notes" element={<NotesPage />} />
+            <Route path="/absences" element={<AbsencesPage />} />
             <Route path="/conseil" element={<ConseilPage />} />
             <Route path="/disciplines" element={<DisciplinesPage />} />
             <Route path="/structure" element={<StructurePage />} />

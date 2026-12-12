@@ -1526,6 +1526,98 @@ function TrimestresSaisie() {
 
 /* -------------------------------------------------------------------------- */
 
+/* Échelle des sanctions par heures d'absences non justifiées (bloc CONDUITE). */
+function SanctionsAbsences() {
+  const [echelle, setEchelle] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.get('/parametres/sanctions-absences').then(({ data }) => {
+      setEchelle(data.echelle ?? [])
+      setLoading(false)
+    })
+  }, [])
+
+  function modifier(index, champ, valeur) {
+    setEchelle((e) => e.map((p, i) => (i === index ? { ...p, [champ]: valeur } : p)))
+  }
+
+  async function enregistrer(e) {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      const paliers = echelle
+        .map((p) => ({ heures: Number(p.heures), libelle: (p.libelle ?? '').trim() }))
+        .filter((p) => p.heures > 0 && p.libelle !== '')
+      const { data } = await api.put('/parametres/sanctions-absences', { echelle: paliers })
+      setEchelle(data.echelle ?? [])
+      notify('Barème des sanctions enregistré.', { icon: 'success' })
+    } catch (error) {
+      notify(messageErreur(error, 'L’enregistrement a échoué.'), { icon: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) return <LoadingState />
+
+  return (
+    <form onSubmit={enregistrer} className="card max-w-2xl p-5">
+      <h2 className="text-sm font-medium text-ink-900">Sanctions par absences</h2>
+      <p className="mt-1 mb-4 text-sm text-ink-500">
+        Au calcul des bulletins, l’élève reçoit la sanction du palier le plus élevé que ses heures d’absences non
+        justifiées atteignent. Une sanction saisie à la main sur la page des absences reste prioritaire.
+      </p>
+
+      {echelle.length === 0 && (
+        <p className="mb-3 text-sm text-ink-400">Aucun palier : pas de sanction automatique.</p>
+      )}
+
+      <div className="space-y-2">
+        {echelle.map((p, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <span className="text-sm text-ink-500">À partir de</span>
+            <input
+              type="number"
+              min="1"
+              max="999"
+              value={p.heures}
+              onChange={(e) => modifier(i, 'heures', e.target.value)}
+              className="field w-24 py-1"
+            />
+            <span className="text-sm text-ink-500">h →</span>
+            <input
+              type="text"
+              value={p.libelle}
+              onChange={(e) => modifier(i, 'libelle', e.target.value)}
+              placeholder="Sanction (ex. Avertissement)"
+              className="field flex-1 py-1"
+            />
+            <button
+              type="button"
+              onClick={() => setEchelle((e) => e.filter((_, j) => j !== i))}
+              className="btn-ghost"
+              title="Retirer ce palier"
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={() => setEchelle((e) => [...e, { heures: '', libelle: '' }])} className="btn-secondary">
+          Ajouter un palier
+        </button>
+        <button type="submit" disabled={saving} className="btn-primary">
+          {saving ? 'Enregistrement…' : 'Enregistrer'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
 export default function ConfigurationPage() {
   const [tab, setTab] = useState('periodes')
   const { user } = useAuth()
@@ -1542,6 +1634,7 @@ export default function ConfigurationPage() {
     ['administratif', 'Horaires administratifs'],
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
+    ['sanctions', 'Sanctions par absences'],
     ['trimestres', 'Trimestres'],
     ['matricule-national', 'Matricule national'],
     ...(aAccesTechnique ? [['wifi-borne', 'WiFi des bornes']] : []),
@@ -1571,6 +1664,7 @@ export default function ConfigurationPage() {
       {tab === 'administratif' && <HorairesAdministratifs />}
       {tab === 'entete' && <EnteteEtablissement />}
       {tab === 'bareme-apc' && <BaremeApc />}
+      {tab === 'sanctions' && <SanctionsAbsences />}
       {tab === 'trimestres' && <TrimestresSaisie />}
       {tab === 'matricule-national' && <MatriculeNationalParametres />}
       {tab === 'wifi-borne' && <ReseauxBorne />}

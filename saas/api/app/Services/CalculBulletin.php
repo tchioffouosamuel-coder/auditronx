@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AbsenceEleve;
 use App\Models\Bulletin;
 use App\Models\BulletinLigne;
 use App\Models\Classe;
@@ -119,9 +120,11 @@ class CalculBulletin
                         'decision_conseil_par' => $precedent?->decision_conseil_par,
                         'decision_conseil_at' => $precedent?->decision_conseil_at,
                         'observation' => $precedent?->observation,
-                        'absences_non_justifiees' => $precedent?->absences_non_justifiees,
-                        'absences_justifiees' => $precedent?->absences_justifiees,
-                        'sanctions' => $precedent?->sanctions,
+                        // La conduite calculée (page des absences) prime ; à
+                        // défaut, on reprend celle de la version précédente.
+                        'absences_non_justifiees' => $valeurs['absences_non_justifiees'] ?? $precedent?->absences_non_justifiees,
+                        'absences_justifiees' => $valeurs['absences_justifiees'] ?? $precedent?->absences_justifiees,
+                        'sanctions' => $valeurs['sanctions'] ?? $precedent?->sanctions,
                     ]);
                 }
 
@@ -180,7 +183,18 @@ class CalculBulletin
             ->keyBy(fn (NoteModule $note) => self::cle($note->inscription_id, $note->classe_module_id, $note->trimestre))
             ->all();
 
-        return ['lignes' => $lignes, 'inscriptions' => $inscriptions, 'notes' => $notes];
+        // Conduite : les heures d'absences saisies sur la page dédiée, pour les
+        // trimestres du bulletin (un trimestre, ou tous pour l'annuel). Figées
+        // au bulletin par calculer() ; absentes, la conduite déjà portée au
+        // bulletin est conservée.
+        $absences = AbsenceEleve::query()
+            ->whereIn('inscription_id', $inscriptions->pluck('id'))
+            ->where('annee_scolaire', $anneeScolaire)
+            ->whereIn('trimestre', self::trimestresDe($periode))
+            ->get()
+            ->groupBy('inscription_id');
+
+        return ['lignes' => $lignes, 'inscriptions' => $inscriptions, 'notes' => $notes, 'absences' => $absences];
     }
 
     /**
@@ -281,6 +295,10 @@ class CalculBulletin
                             ? BaremeApc::decisionAnnuelle($synthese['moyenne_generale'], $synthese['competences_non_validees'])
                             : BaremeApc::decisionTrimestre($synthese['moyenne_generale'], $synthese['competences_non_validees']))
                         : null,
+                    // Conduite figée (bloc CONDUITE) : rien quand l'élève n'a
+                    // aucune absence saisie, pour laisser la valeur déjà portée
+                    // au bulletin intacte (voir generer()).
+                    ...self::conduite($donnees['absences'][$inscription->id] ?? collect()),
                 ],
                 'lignes' => $lignes,
             ];
@@ -336,6 +354,38 @@ class CalculBulletin
         }
 
         return $resultats;
+    }
+
+    /**
+     * Conduite figée au bulletin à partir des absences saisies : heures
+     * sommées (un trimestre, ou l'année entière pour l'annuel) et sanctions
+     * réunies. Tableau vide quand l'élève n'a aucune ligne d'absence — le
+     * calcul laisse alors la conduite déjà portée au bulletin inchangée.
+     *
+     * @param  Collection<int, AbsenceEleve>  $rows
+     * @return array<string, mixed>
+     */
+    private static function conduite(Collection $rows): array
+    {
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        $nonJustifiees = (int) $rows->sum(fn (AbsenceEleve $a) => (int) ($a->heures_non_justifiees ?? 0));
+
+        // Une sanction saisie à la main prime ; sinon, celle que le barème
+        // attribue d'après les heures non justifiées (voir BaremeSanctions).
+        $manuelle = $rows->pluck('sanctions')
+            ->map(fn ($s) => trim((string) $s))
+            ->filter()
+            ->unique()
+            ->implode(' ; ');
+
+        return [
+            'absences_non_justifiees' => $nonJustifiees,
+            'absences_justifiees' => (int) $rows->sum(fn (AbsenceEleve $a) => (int) ($a->heures_justifiees ?? 0)),
+            'sanctions' => $manuelle !== '' ? $manuelle : BaremeSanctions::pour($nonJustifiees),
+        ];
     }
 
     /** @param array<string, NoteModule> $notes */
@@ -423,6 +473,7 @@ class CalculBulletin
     {
         $etat = [
             'bareme' => BaremeApc::valeurs(),
+            'sanctions' => BaremeSanctions::echelle(),
             'maquette' => $donnees['lignes']->map(fn (ClasseModule $l) => [
                 $l->id, $l->credit, $l->volume_horaire, $l->trimestresProgrammes(), $l->enseignant_id, $l->ordre,
                 $l->module?->code, $l->module?->intitule, $l->module?->bloc,
@@ -430,6 +481,16 @@ class CalculBulletin
             'eleves' => $donnees['inscriptions']->map(fn (Inscription $i) => [$i->id, $i->statut])->sortBy(0)->values()->all(),
             'notes' => collect($donnees['notes'])
                 ->map(fn (NoteModule $n) => [$n->moyenne_uea, $n->note_integratrice, $n->appreciation])
+                ->sortKeys()
+                ->all(),
+            // La conduite entre dans l'empreinte : saisir des absences rend les
+            // bulletins « à recalculer », comme une note corrigée.
+            'absences' => collect($donnees['absences'] ?? [])
+                ->map(fn (Collection $rows) => $rows
+                    ->map(fn (AbsenceEleve $a) => [$a->trimestre, $a->heures_non_justifiees, $a->heures_justifiees, $a->sanctions])
+                    ->sortBy(0)
+                    ->values()
+                    ->all())
                 ->sortKeys()
                 ->all(),
         ];

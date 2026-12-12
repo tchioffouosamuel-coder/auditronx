@@ -1,0 +1,244 @@
+import { useCallback, useEffect, useState } from 'react'
+import LoadingState from '../components/LoadingState'
+import { messageErreur } from '../lib/notes'
+import api from '../lib/api'
+import fetchAllPages from '../lib/fetchAllPages'
+import { notify } from '../lib/swal'
+
+/**
+ * Saisie des absences des élèves (bloc CONDUITE du bulletin), page dédiée —
+ * à la manière des notes et dans la même navigation que smapp : on ouvre la
+ * liste des classes, on entre dans une classe, on saisit par trimestre.
+ *
+ * Les heures non justifiées / justifiées et la sanction se figent au bulletin
+ * au calcul. Laissée vide, la sanction est déduite du barème des sanctions
+ * (Configuration) selon les heures non justifiées.
+ */
+export default function AbsencesPage() {
+  const [classes, setClasses] = useState([])
+  const [annees, setAnnees] = useState([])
+  const [classeId, setClasseId] = useState('')
+  const [trimestre, setTrimestre] = useState(1)
+  const [annee, setAnnee] = useState('')
+  const [q, setQ] = useState('')
+
+  useEffect(() => {
+    fetchAllPages('/classes').then(setClasses)
+    api.get('/eleves/annees').then(({ data }) => setAnnees(data))
+  }, [])
+
+  if (!classeId) {
+    const terme = q.trim().toLowerCase()
+    const visibles = terme
+      ? classes.filter((c) => `${c.code} ${c.nom ?? ''} ${c.niveau ?? ''}`.toLowerCase().includes(terme))
+      : classes
+
+    return (
+      <div>
+        <h1 className="page-title mb-1">Absences des élèves</h1>
+        <p className="page-subtitle mb-4">
+          Les heures d’absences (et la sanction) de chaque élève, par trimestre. Elles s’impriment dans le bloc CONDUITE du
+          bulletin.
+        </p>
+
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Rechercher une classe…"
+          aria-label="Rechercher une classe"
+          className="field mb-4 w-full max-w-sm"
+        />
+
+        {classes.length === 0 ? (
+          <div className="card p-6 text-sm text-ink-500">Aucune classe.</div>
+        ) : visibles.length === 0 ? (
+          <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {visibles.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setClasseId(String(c.id))}
+                className="card p-4 text-left transition hover:border-brand-300 hover:shadow-md"
+              >
+                <p className="font-semibold text-ink-900">{c.code}</p>
+                <p className="truncate text-xs text-ink-500">
+                  {[c.nom, c.niveau].filter(Boolean).join(' · ') || 'Niveau à renseigner'}
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <SaisieClasse
+      classeId={classeId}
+      trimestre={trimestre}
+      annee={annee}
+      annees={annees}
+      trimestres={[1, 2, 3]}
+      onTrimestre={setTrimestre}
+      onAnnee={setAnnee}
+      onRetour={() => setClasseId('')}
+    />
+  )
+}
+
+function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimestre, onAnnee, onRetour }) {
+  const [etat, setEtat] = useState(null)
+  const [lignes, setLignes] = useState([])
+
+  const params = useCallback(
+    () => ({ classe_id: classeId, trimestre, ...(annee ? { annee } : {}) }),
+    [classeId, trimestre, annee],
+  )
+
+  const charger = useCallback(async () => {
+    setEtat(null)
+    const { data } = await api.get('/absences-eleves', { params: params() })
+    setEtat(data)
+    setLignes(data.eleves)
+  }, [params])
+
+  useEffect(() => {
+    charger()
+  }, [charger])
+
+  function modifier(inscriptionId, champ, valeur) {
+    setLignes((actuelles) =>
+      actuelles.map((l) => (l.inscription_id === inscriptionId ? { ...l, [champ]: valeur } : l)),
+    )
+  }
+
+  async function enregistrer(ligne) {
+    try {
+      const { data } = await api.put('/absences-eleves', {
+        ...params(),
+        absences: [
+          {
+            inscription_id: ligne.inscription_id,
+            heures_non_justifiees: ligne.heures_non_justifiees === '' ? null : ligne.heures_non_justifiees,
+            heures_justifiees: ligne.heures_justifiees === '' ? null : ligne.heures_justifiees,
+            sanctions: ligne.sanctions ?? null,
+          },
+        ],
+      })
+      setLignes(data.eleves)
+    } catch (error) {
+      notify(messageErreur(error, 'L’enregistrement a échoué.'), { icon: 'error' })
+    }
+  }
+
+  const nombre = (v) => (v === '' || v === null || v === undefined ? null : Math.max(0, Math.trunc(Number(v))))
+
+  return (
+    <div>
+      <button type="button" onClick={onRetour} className="btn-ghost mb-3">
+        ← Toutes les classes
+      </button>
+
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <h1 className="page-title mr-2">
+          {etat ? `${etat.classe.code} · ${etat.classe.nom}` : 'Absences'}
+        </h1>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink-700">Trimestre</span>
+          <select
+            value={trimestre}
+            onChange={(e) => onTrimestre(Number(e.target.value))}
+            className="field w-32 py-2"
+          >
+            {trimestres.map((t) => (
+              <option key={t} value={t}>
+                Trimestre {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink-700">Année</span>
+          <select value={annee} onChange={(e) => onAnnee(e.target.value)} className="field w-40 py-2">
+            <option value="">En cours</option>
+            {annees.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {!etat ? (
+        <LoadingState />
+      ) : lignes.length === 0 ? (
+        <div className="card p-6 text-sm text-ink-500">Aucun élève inscrit dans cette classe.</div>
+      ) : (
+        <>
+          <p className="mb-2 text-xs text-ink-500">
+            Laissez la sanction vide pour qu’elle soit déduite automatiquement des heures non justifiées (barème dans
+            Configuration). La saisie s’enregistre quand vous quittez la case.
+          </p>
+          <div className="card overflow-x-auto p-0">
+            <table className="w-full min-w-[44rem] text-sm">
+              <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
+                <tr>
+                  <th className="px-3 py-2">Élève</th>
+                  <th className="w-28 px-3 py-2" title="Heures d’absences non justifiées">Abs. NJ (h)</th>
+                  <th className="w-28 px-3 py-2" title="Heures d’absences justifiées">Abs. J (h)</th>
+                  <th className="px-3 py-2">Sanction (facultatif)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lignes.map((l) => (
+                  <tr key={l.inscription_id} className="border-t border-ink-100">
+                    <td className="px-3 py-2">
+                      <div className="font-medium text-ink-900">{l.nom_complet}</div>
+                      <div className="text-xs text-ink-500">{l.matricule_national || l.matricule}</div>
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="number"
+                        min="0"
+                        max="999"
+                        value={l.heures_non_justifiees ?? ''}
+                        onChange={(e) => modifier(l.inscription_id, 'heures_non_justifiees', nombre(e.target.value))}
+                        onBlur={() => enregistrer(l)}
+                        className="field w-20 py-1"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="number"
+                        min="0"
+                        max="999"
+                        value={l.heures_justifiees ?? ''}
+                        onChange={(e) => modifier(l.inscription_id, 'heures_justifiees', nombre(e.target.value))}
+                        onBlur={() => enregistrer(l)}
+                        className="field w-20 py-1"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="text"
+                        value={l.sanctions ?? ''}
+                        placeholder="Auto. selon le barème"
+                        onChange={(e) => modifier(l.inscription_id, 'sanctions', e.target.value)}
+                        onBlur={() => enregistrer(l)}
+                        className="field w-56 py-1"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
