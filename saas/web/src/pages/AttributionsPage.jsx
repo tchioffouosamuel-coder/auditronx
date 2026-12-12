@@ -157,55 +157,25 @@ function ParClasse() {
 
   if (!resume) return <LoadingState />
 
+  // Vue liste : la grille des classes, comme dans smapp (et le conseil de
+  // classe). On entre dans une classe en cliquant sa carte ; l'écran
+  // d'attribution s'ouvre alors seul, avec un fil d'Ariane de retour.
+  if (!classeId) {
+    return <GrilleClasses resume={resume} onPick={(id) => choisirClasse(String(id))} />
+  }
+
+  // Vue d'une classe : plein écran, précédée du retour à la liste.
   return (
-    <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-      {/* Maître-détail sur mobile : la liste des classes, puis le détail prend
-          toute la largeur (avec un retour). Les deux côte à côte dès lg. */}
-      <aside
-        className={`card overflow-y-auto p-0 lg:block lg:max-h-[70vh] ${classeId ? 'hidden' : 'block max-h-[60vh]'}`}
-      >
-        {resume.length === 0 && <p className="p-4 text-sm text-ink-500">Aucune classe.</p>}
-        {resume.map((c) => {
-          const complet = c.modules > 0 && c.attribues === c.modules
-          return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => choisirClasse(String(c.id))}
-              className={`flex w-full items-center justify-between gap-2 border-b border-ink-100 px-4 py-3 text-left text-sm transition hover:bg-ink-50 ${String(c.id) === classeId ? 'bg-brand-50' : ''}`}
-            >
-              <span className="min-w-0">
-                <span className="block truncate font-medium text-ink-900">{c.code}</span>
-                <span className="block truncate text-xs text-ink-500">
-                  {[c.nom, c.niveau, c.specialite?.code].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-              <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                  c.modules === 0 ? 'bg-ink-100 text-ink-500' : complet ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
-                }`}
-              >
-                {c.modules === 0 ? 'sans module' : `${c.attribues}/${c.modules}`}
-              </span>
-            </button>
-          )
-        })}
-      </aside>
+    <div>
+      <button type="button" onClick={() => choisirClasse('')} className="btn-ghost mb-3">
+        ← Toutes les classes
+      </button>
 
-      <section className={classeId ? 'block' : 'hidden lg:block'}>
-        {!classeId && <div className="card p-6 text-sm text-ink-500">Choisissez une classe.</div>}
-        {classeId && !detail && <LoadingState />}
+      {!detail && <LoadingState />}
 
-        {detail && (
-          <>
-            <button
-              type="button"
-              onClick={() => choisirClasse('')}
-              className="btn-ghost mb-3 lg:hidden"
-            >
-              ← Toutes les classes
-            </button>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      {detail && (
+        <>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-medium text-ink-900">
                   {detail.classe.code} · {detail.classe.nom}
@@ -321,9 +291,75 @@ function ParClasse() {
                 </div>
               </>
             )}
-          </>
-        )}
-      </section>
+        </>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Grille d'entrée des classes (même esprit que le conseil de classe) : une
+ * carte par classe, avec l'état d'attribution (modules pourvus / total). On
+ * clique une carte pour ouvrir l'écran d'attribution de la classe.
+ */
+function GrilleClasses({ resume, onPick }) {
+  const [q, setQ] = useState('')
+
+  if (resume.length === 0) {
+    return <div className="card p-6 text-sm text-ink-500">Aucune classe.</div>
+  }
+
+  const terme = q.trim().toLowerCase()
+  const visibles = terme
+    ? resume.filter((c) =>
+        `${c.code} ${c.nom ?? ''} ${c.niveau ?? ''} ${c.specialite?.code ?? ''}`.toLowerCase().includes(terme),
+      )
+    : resume
+
+  return (
+    <div>
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Rechercher une classe…"
+        aria-label="Rechercher une classe"
+        className="field mb-4 w-full max-w-sm"
+      />
+
+      {visibles.length === 0 ? (
+        <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {visibles.map((c) => {
+            const complet = c.modules > 0 && c.attribues === c.modules
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => onPick(c.id)}
+                className="card p-4 text-left transition hover:border-brand-300 hover:shadow-md"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-ink-900">{c.code}</p>
+                    <p className="truncate text-xs text-ink-500">
+                      {[c.nom, c.niveau, c.specialite?.code].filter(Boolean).join(' · ') || 'Niveau et spécialité à renseigner'}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      c.modules === 0 ? 'bg-ink-100 text-ink-500' : complet ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {c.modules === 0 ? 'sans module' : `${c.attribues}/${c.modules}`}
+                  </span>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
