@@ -27,7 +27,7 @@
             <tr class="bloc"><td colspan="{{ 8 + $n }}">{{ $bloc['libelle'] }}</td></tr>
             @forelse ($bloc['lignes'] as $l)
                 <tr class="{{ $l['manquante'] ? 'manq' : '' }}">
-                    <td>{{ mb_strtoupper($l['intitule'], 'UTF-8') }}@if (!empty($l['enseignant']))<span class="ens">{{ $l['enseignant'] }}</span>@endif</td>
+                    <td>{{ $l['intitule'] }}@if (!empty($l['enseignant']))<span class="ens">{{ $l['enseignant'] }}</span>@endif</td>
                     @foreach ($page['trimestres'] as $t)
                         <td class="c">{{ $l['notes'][$t] }}</td>
                     @endforeach
