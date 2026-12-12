@@ -22,7 +22,7 @@
         @foreach ($page['blocs'] as $bloc)
             <tr class="bloc"><td colspan="9">{{ $bloc['libelle'] }}</td></tr>
             @forelse ($bloc['lignes'] as $l)
-                <tr class="{{ $l['manquante'] ? 'manq' : '' }}">
+                <tr>
                     <td>{{ $l['intitule'] }}@if (!empty($l['enseignant']))<span class="ens">{{ $l['enseignant'] }}</span>@endif</td>
                     <td class="c">{{ $l['moyenne_uea'] }}</td>
                     <td class="c">{{ $l['note_integratrice'] }}</td>

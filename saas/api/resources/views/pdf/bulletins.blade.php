@@ -33,7 +33,6 @@
         .total td { background: #d9d9d9; font-weight: bold; }
         .total td.normal { font-weight: normal; }
         .rouge { color: #c00000; }
-        .manq { background: #fff1c2; }
         h1 { font-size: 15px; text-align: center; color: #1f3864; margin: 2px 0 5px; }
         h2 { font-size: 11.2px; color: #1f3864; margin: 4px 0 2px; }
         .identite td { border: none; padding: 1.4px 0; font-size: 10px; }

@@ -26,7 +26,7 @@
         @foreach ($page['blocs'] as $bloc)
             <tr class="bloc"><td colspan="{{ 8 + $n }}">{{ $bloc['libelle'] }}</td></tr>
             @forelse ($bloc['lignes'] as $l)
-                <tr class="{{ $l['manquante'] ? 'manq' : '' }}">
+                <tr>
                     <td>{{ $l['intitule'] }}@if (!empty($l['enseignant']))<span class="ens">{{ $l['enseignant'] }}</span>@endif</td>
                     @foreach ($page['trimestres'] as $t)
                         <td class="c">{{ $l['notes'][$t] }}</td>
