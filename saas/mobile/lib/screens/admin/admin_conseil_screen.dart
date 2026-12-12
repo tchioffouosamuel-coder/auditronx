@@ -45,18 +45,16 @@ class AdminConseilScreen extends StatefulWidget {
 }
 
 class _AdminConseilScreenState extends State<AdminConseilScreen> {
-  static final _classeField = AdminFieldSpec(
-    key: 'classe_id',
-    label: 'Classe',
-    type: AdminFieldType.select,
-    optionsEndpoint: '/classes',
-    optionLabel: (c) => '${c['code']} · ${c['nom']}',
-  );
-
   dynamic _classeId;
   String _periode = '1';
   String _annee = '';
   List<String> _annees = const [];
+
+  // La liste des classes, comme dans smapp : affichée d'abord, puis on entre
+  // dans une classe (fil d'Ariane de retour).
+  List<Map<String, dynamic>> _classes = [];
+  bool _chargementClasses = true;
+  String _recherche = '';
 
   Map<String, dynamic>? _etat;
   bool _chargement = false;
@@ -67,6 +65,45 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
   void initState() {
     super.initState();
     _chargerAnnees();
+    _chargerClasses();
+  }
+
+  Future<void> _chargerClasses() async {
+    try {
+      final data = await AdminApiClient.instance.get('/classes/effectifs');
+      final liste = data is Map && data['classes'] is List
+          ? data['classes'] as List
+          : (data is List ? data : const []);
+      if (!mounted) return;
+      setState(() {
+        _classes = liste.cast<Map>().map(Map<String, dynamic>.from).toList();
+        _chargementClasses = false;
+      });
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _chargementClasses = false;
+          _erreur = e.message;
+        });
+      }
+    }
+  }
+
+  void _ouvrir(dynamic classeId) {
+    setState(() {
+      _classeId = classeId;
+      _etat = null;
+      _erreur = null;
+    });
+    _charger();
+  }
+
+  void _retour() {
+    setState(() {
+      _classeId = null;
+      _etat = null;
+      _erreur = null;
+    });
   }
 
   Future<void> _chargerAnnees() async {
@@ -317,30 +354,145 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return _classeId == null ? _listeClasses(context) : _detailConseil(context);
+  }
+
+  /// La grille d'entrée : une carte par classe (comme smapp). On tape une
+  /// classe pour ouvrir son conseil.
+  Widget _listeClasses(BuildContext context) {
+    final recherche = _recherche.trim().toLowerCase();
+    final visibles = recherche.isEmpty
+        ? _classes
+        : _classes
+              .where(
+                (c) =>
+                    '${c['code']} ${c['nom'] ?? ''} ${c['niveau'] ?? ''}'
+                        .toLowerCase()
+                        .contains(recherche),
+              )
+              .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Text(
+            'Conseil de classe',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: TextField(
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Rechercher une classe',
+            ),
+            onChanged: (v) => setState(() => _recherche = v),
+          ),
+        ),
+        if (_chargementClasses)
+          const Expanded(child: Center(child: CircularProgressIndicator()))
+        else if (_classes.isEmpty)
+          Expanded(child: Center(child: Text(_erreur ?? 'Aucune classe.')))
+        else if (visibles.isEmpty)
+          const Expanded(
+            child: Center(child: Text('Aucune classe pour cette recherche.')),
+          )
+        else
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _chargerClasses,
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                itemCount: visibles.length,
+                itemBuilder: (_, i) => _carteClasse(visibles[i]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _carteClasse(Map<String, dynamic> c) {
+    final total = (c['total'] as num?)?.toInt();
+    final sous = [
+      c['nom'],
+      c['niveau'],
+    ].where((v) => v != null && '$v'.isNotEmpty).join(' · ');
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: () => _ouvrir(c['id']),
+        title: Text(
+          '${c['code']}',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: sous.isEmpty ? null : Text(sous),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (total != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AuditronColors.brand50,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$total',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AuditronColors.brand700,
+                  ),
+                ),
+              ),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right, color: AuditronColors.ink500),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Le conseil d'une classe : fil d'Ariane de retour, période/année, puis
+  /// l'état et la liste des élèves.
+  Widget _detailConseil(BuildContext context) {
     final etat = _etat;
     final statut = _statuts[etat?['statut']] ?? _statuts['aucun']!;
     final modifiable = etat?['statut'] == 'brouillon';
     final obstacles = etat?['obstacles'] is List
         ? (etat!['obstacles'] as List).map((o) => '$o').toList()
         : const <String>[];
+    final classe =
+        etat?['classe'] as Map? ??
+        _classes.firstWhere(
+          (c) => '${c['id']}' == '$_classeId',
+          orElse: () => const {},
+        );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        Text(
-          'Conseil de classe',
-          style: Theme.of(context).textTheme.titleLarge,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _retour,
+            icon: const Icon(Icons.arrow_back, size: 18),
+            label: const Text('Toutes les classes'),
+          ),
         ),
-        const SizedBox(height: 12),
-        AdminSelectField(
-          field: _classeField,
-          value: _classeId,
-          onChanged: (v) {
-            setState(() => _classeId = v);
-            _charger();
-          },
-        ),
-        const SizedBox(height: 8),
+        if (classe['code'] != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text(
+              '${classe['code']}${classe['nom'] != null ? ' · ${classe['nom']}' : ''}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+          ),
         Row(
           children: [
             Expanded(
@@ -372,14 +524,6 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
           ],
         ),
         const SizedBox(height: 12),
-
-        if (_classeId == null)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Text('Choisissez une classe pour commencer.'),
-            ),
-          ),
         if (_erreur != null)
           Card(
             child: ListTile(
