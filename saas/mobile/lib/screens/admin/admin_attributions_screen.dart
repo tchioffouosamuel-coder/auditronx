@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../services/admin_api_client.dart';
 import '../../services/api_client.dart';
 import '../../theme.dart';
-import '../../widgets/admin/admin_field_spec.dart';
-import '../../widgets/admin/admin_select_field.dart';
 
 /// Attribution des modules aux enseignants — équivalent mobile de
 /// `AttributionsPage.jsx`.
@@ -46,24 +44,24 @@ class _ParClasse extends StatefulWidget {
 }
 
 class _ParClasseState extends State<_ParClasse> {
-  static final _classeField = AdminFieldSpec(
-    key: 'classe_id',
-    label: 'Classe',
-    type: AdminFieldType.select,
-    optionsEndpoint: '/classes',
-    optionLabel: (c) => '${c['code']} · ${c['nom']}',
-  );
-
   dynamic _classeId;
   Map<String, dynamic>? _detail;
   List<Map<String, dynamic>> _lignes = [];
   List<Map<String, dynamic>> _personnel = [];
+
+  // La liste des classes, comme dans smapp : affichée d'abord, puis on entre
+  // dans une classe pour attribuer ses modules (fil d'Ariane de retour).
+  List<Map<String, dynamic>> _classes = [];
+  bool _chargementClasses = true;
+  String _recherche = '';
+
   bool _chargement = false;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
+    _chargerClasses();
     AdminApiClient.instance.getAllPages('/personnel').then((data) {
       if (!mounted || data is! List) return;
       setState(
@@ -75,13 +73,30 @@ class _ParClasseState extends State<_ParClasse> {
     });
   }
 
-  Future<void> _charger(dynamic classeId) async {
+  Future<void> _chargerClasses() async {
+    try {
+      final data = await AdminApiClient.instance.get('/attributions');
+      final liste = data is Map && data['classes'] is List
+          ? data['classes'] as List
+          : const [];
+      if (!mounted) return;
+      setState(() {
+        _classes = liste.cast<Map>().map(Map<String, dynamic>.from).toList();
+        _chargementClasses = false;
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _chargementClasses = false);
+      _message(e.message);
+    }
+  }
+
+  Future<void> _ouvrir(dynamic classeId) async {
     setState(() {
       _classeId = classeId;
       _detail = null;
-      _chargement = classeId != null;
+      _lignes = [];
+      _chargement = true;
     });
-    if (classeId == null) return;
     try {
       final data = await AdminApiClient.instance.get(
         '/attributions',
@@ -93,6 +108,14 @@ class _ParClasseState extends State<_ParClasse> {
     } finally {
       if (mounted) setState(() => _chargement = false);
     }
+  }
+
+  void _retour() {
+    setState(() {
+      _classeId = null;
+      _detail = null;
+      _lignes = [];
+    });
   }
 
   void _appliquer(Map<String, dynamic> data) {
@@ -143,6 +166,7 @@ class _ParClasseState extends State<_ParClasse> {
       });
       final reponse = Map<String, dynamic>.from(data as Map);
       _appliquer(reponse);
+      _chargerClasses(); // rafraîchit les compteurs de la liste des classes
       _message('${reponse['modifiees']} attribution(s) enregistrée(s).');
     } on ApiException catch (e) {
       _message(e.message);
@@ -158,23 +182,149 @@ class _ParClasseState extends State<_ParClasse> {
 
   @override
   Widget build(BuildContext context) {
+    return _classeId == null ? _listeClasses() : _detailClasse();
+  }
+
+  /// La grille d'entrée : une carte par classe avec son état d'attribution
+  /// (modules pourvus / total). On tape une carte pour ouvrir la classe.
+  Widget _listeClasses() {
+    if (_chargementClasses) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final recherche = _recherche.trim().toLowerCase();
+    final visibles = recherche.isEmpty
+        ? _classes
+        : _classes
+              .where(
+                (c) =>
+                    '${c['code']} ${c['nom'] ?? ''} ${c['niveau'] ?? ''} '
+                            '${(c['specialite'] as Map?)?['code'] ?? ''}'
+                        .toLowerCase()
+                        .contains(recherche),
+              )
+              .toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Rechercher une classe',
+            ),
+            onChanged: (v) => setState(() => _recherche = v),
+          ),
+        ),
+        if (_classes.isEmpty)
+          const Expanded(child: Center(child: Text('Aucune classe.')))
+        else if (visibles.isEmpty)
+          const Expanded(
+            child: Center(child: Text('Aucune classe pour cette recherche.')),
+          )
+        else
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _chargerClasses,
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                itemCount: visibles.length,
+                itemBuilder: (_, i) => _carteClasse(visibles[i]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _carteClasse(Map<String, dynamic> c) {
+    final modules = (c['modules'] as num?)?.toInt() ?? 0;
+    final attribues = (c['attribues'] as num?)?.toInt() ?? 0;
+    final complet = modules > 0 && attribues == modules;
+    final (Color fond, Color texte) = modules == 0
+        ? (AuditronColors.ink100, AuditronColors.ink500)
+        : complet
+        ? (const Color(0xFFDCFCE7), const Color(0xFF166534))
+        : (AuditronColors.gold100, const Color(0xFF92400E));
+    final sous = [
+      c['nom'],
+      c['niveau'],
+      (c['specialite'] as Map?)?['code'],
+    ].where((v) => v != null && '$v'.isNotEmpty).join(' · ');
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: () => _ouvrir(c['id']),
+        title: Text(
+          '${c['code']}',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: sous.isEmpty ? null : Text(sous),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: fond,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                modules == 0 ? 'sans module' : '$attribues/$modules',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: texte,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right, color: AuditronColors.ink500),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// L'écran d'attribution d'une classe : fil d'Ariane de retour, puis les
+  /// modules à attribuer et le bouton d'enregistrement.
+  Widget _detailClasse() {
     final modifiees = _modifiees.length;
+    final classe = _detail?['classe'] as Map?;
 
     return Stack(
       children: [
         ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
           children: [
-            AdminSelectField(
-              field: _classeField,
-              value: _classeId,
-              onChanged: _charger,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _retour,
+                icon: const Icon(Icons.arrow_back, size: 18),
+                label: const Text('Toutes les classes'),
+              ),
             ),
-            const SizedBox(height: 12),
+            if (classe != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                child: Text(
+                  '${classe['code']} · ${classe['nom']}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             if (_chargement)
-              const Center(child: CircularProgressIndicator())
-            else if (_classeId == null)
-              const Text('Choisissez une classe pour attribuer ses modules.')
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: CircularProgressIndicator(),
+                ),
+              )
             else if (_detail != null && _lignes.isEmpty)
               Card(
                 color: AuditronColors.orange100,
