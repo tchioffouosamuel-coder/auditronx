@@ -16,8 +16,8 @@ use ZipArchive;
  * Impression des bulletins et du PV de conseil (§bulletins APC, lot 6).
  *
  * Tout s'imprime depuis l'instantané du lot 5 — voir ImpressionBulletin. Un
- * brouillon s'imprime aussi, barré « BROUILLON » : le conseil relit sur
- * papier avant de valider.
+ * brouillon s'imprime aussi, sans filigrane : le conseil relit sur papier
+ * avant de valider, et le document est d'emblée remettable.
  */
 class BulletinPdfController extends Controller
 {

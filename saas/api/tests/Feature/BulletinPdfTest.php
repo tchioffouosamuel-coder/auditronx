@@ -291,17 +291,23 @@ class BulletinPdfTest extends TestCase
         $this->assertSame($avant['synthese']['moyenne'], $apres['synthese']['moyenne']);
     }
 
-    /** Un brouillon s'imprime pour relecture, mais il le dit. */
-    public function test_un_brouillon_simprime_barre(): void
+    /** Un brouillon s'imprime sans filigrane ; seule une version remplacée en porte un. */
+    public function test_un_brouillon_simprime_sans_filigrane_la_version_remplacee_non(): void
     {
         $this->actingAsBackoffice();
         CalculBulletin::generer($this->classe, AnneeScolaire::courante(), '3');
 
-        $page = ImpressionBulletin::page($this->bulletinDe('TPV25-0142', '3'));
-        $this->assertSame('BROUILLON', $page['filigrane']);
+        $bulletin = $this->bulletinDe('TPV25-0142', '3');
+        $page = ImpressionBulletin::page($bulletin);
+        $this->assertNull($page['filigrane']);
 
         $html = view('pdf.bulletins', ['pages' => [$page]])->render();
-        $this->assertStringContainsString('class="filigrane">BROUILLON', $html);
+        $this->assertStringNotContainsString('class="filigrane"', $html);
+
+        // Une version remplacée, elle, reste marquée.
+        $bulletin->remplace_at = now();
+        $pageRemplacee = ImpressionBulletin::page($bulletin);
+        $this->assertSame('VERSION REMPLACÉE', $pageRemplacee['filigrane']);
 
         $this->deposer('t3-brouillon.pdf', $this->assertPdf($this->get("/api/bulletins/classe/{$this->classe->id}/pdf?periode=3")));
     }

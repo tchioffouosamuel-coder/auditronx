@@ -251,11 +251,11 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
   }
 
   /*
-    Impression : le serveur imprime l'instantané du calcul — un brouillon sort
-    barré « BROUILLON », pour relecture. L'archive ZIP ne prend que les
-    classes validées, toutes classes confondues. Sur mobile, le fichier
-    rejoint la feuille de partage : on l'imprime, on l'enregistre ou on
-    l'envoie de là.
+    Impression : le serveur imprime l'instantané du calcul. Un brouillon sort
+    sans filigrane, prêt à être remis ; seule une version remplacée en porte
+    un. L'archive ZIP ne prend que les classes validées, toutes classes
+    confondues. Sur mobile, le fichier rejoint la feuille de partage : on
+    l'imprime, on l'enregistre ou on l'envoie de là.
   */
   String get _suffixe => _periode == 'annuel' ? 'annuel' : 'T$_periode';
 
@@ -734,7 +734,40 @@ class _LigneEleve extends StatelessWidget {
                   onEnregistrer: (texte) =>
                       onModifier(b, {'observation': texte}),
                 ),
-              ] else
+                const SizedBox(height: 8),
+                // Conduite (bloc CONDUITE du bulletin) : heures d'absences et
+                // sanctions, saisies comme l'observation (voir ConseilPage.jsx).
+                Row(
+                  children: [
+                    Expanded(
+                      child: _ChampHeures(
+                        bulletin: b,
+                        champ: 'absences_non_justifiees',
+                        label: 'Abs. NJ (h)',
+                        onEnregistrer: (v) =>
+                            onModifier(b, {'absences_non_justifiees': v}),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _ChampHeures(
+                        bulletin: b,
+                        champ: 'absences_justifiees',
+                        label: 'Abs. J (h)',
+                        onEnregistrer: (v) =>
+                            onModifier(b, {'absences_justifiees': v}),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                _ChampTexte(
+                  bulletin: b,
+                  champ: 'sanctions',
+                  label: 'Sanction(s)',
+                  onEnregistrer: (texte) => onModifier(b, {'sanctions': texte}),
+                ),
+              ] else ...[
                 Text(
                   [
                     if (b['decision_libelle'] != null) b['decision_libelle'],
@@ -744,6 +777,30 @@ class _LigneEleve extends StatelessWidget {
                   ].join(' — '),
                   style: const TextStyle(fontSize: 12),
                 ),
+                Builder(
+                  builder: (_) {
+                    final nj = b['absences_non_justifiees'];
+                    final j = b['absences_justifiees'];
+                    final s = '${b['sanctions'] ?? ''}'.trim();
+                    final parts = <String>[
+                      if (nj != null) 'Abs. NJ $nj h',
+                      if (j != null) 'Abs. J $j h',
+                      if (s.isNotEmpty) 'Sanction : $s',
+                    ];
+                    if (parts.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        parts.join(' · '),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AuditronColors.ink700,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
               if (b['decision_conseil'] == true)
                 const Text(
                   'décision modifiée par le conseil',
@@ -800,6 +857,116 @@ class _ChampObservationState extends State<_ChampObservation> {
     minLines: 1,
     maxLines: 3,
     decoration: const InputDecoration(labelText: 'Observation', isDense: true),
+  );
+}
+
+/// Un champ texte d'un bulletin (ex. les sanctions), enregistré à la perte du
+/// focus comme l'observation. Une case vide efface la valeur.
+class _ChampTexte extends StatefulWidget {
+  final Map<String, dynamic> bulletin;
+  final String champ;
+  final String label;
+  final Future<void> Function(String texte) onEnregistrer;
+
+  const _ChampTexte({
+    required this.bulletin,
+    required this.champ,
+    required this.label,
+    required this.onEnregistrer,
+  });
+
+  @override
+  State<_ChampTexte> createState() => _ChampTexteState();
+}
+
+class _ChampTexteState extends State<_ChampTexte> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.bulletin[widget.champ]?.toString() ?? '',
+  );
+  late final FocusNode _focus = FocusNode()..addListener(_surFocus);
+
+  void _surFocus() {
+    if (_focus.hasFocus) return;
+    final initial = widget.bulletin[widget.champ]?.toString() ?? '';
+    if (_controller.text != initial) widget.onEnregistrer(_controller.text);
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_surFocus);
+    _focus.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: _controller,
+    focusNode: _focus,
+    minLines: 1,
+    maxLines: 2,
+    decoration: InputDecoration(labelText: widget.label, isDense: true),
+  );
+}
+
+/// Un nombre d'heures d'absence (entier positif), enregistré à la perte du
+/// focus. Une case vide efface la valeur ; le serveur borne à 0–999.
+class _ChampHeures extends StatefulWidget {
+  final Map<String, dynamic> bulletin;
+  final String champ;
+  final String label;
+  final Future<void> Function(int? valeur) onEnregistrer;
+
+  const _ChampHeures({
+    required this.bulletin,
+    required this.champ,
+    required this.label,
+    required this.onEnregistrer,
+  });
+
+  @override
+  State<_ChampHeures> createState() => _ChampHeuresState();
+}
+
+class _ChampHeuresState extends State<_ChampHeures> {
+  late final TextEditingController _controller = TextEditingController(
+    text: _texteInitial,
+  );
+  late final FocusNode _focus = FocusNode()..addListener(_surFocus);
+
+  String get _texteInitial {
+    final v = widget.bulletin[widget.champ];
+    return v == null ? '' : '$v';
+  }
+
+  void _surFocus() {
+    if (_focus.hasFocus) return;
+    final brut = _controller.text.trim();
+    if (brut == _texteInitial) return;
+    if (brut.isEmpty) {
+      widget.onEnregistrer(null);
+      return;
+    }
+    final n = int.tryParse(brut);
+    // Saisie non numérique : on ne touche à rien, le champ garde le texte.
+    if (n == null) return;
+    widget.onEnregistrer(n < 0 ? 0 : n);
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_surFocus);
+    _focus.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: _controller,
+    focusNode: _focus,
+    keyboardType: TextInputType.number,
+    decoration: InputDecoration(labelText: widget.label, isDense: true),
   );
 }
 

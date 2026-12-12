@@ -367,17 +367,14 @@ class ImpressionBulletin
     }
 
     /**
-     * Un document qui n'est pas la version signée le dit sur toute sa
-     * surface : un brouillon imprimé pour relecture ne doit pas pouvoir
-     * passer pour un bulletin remis.
+     * Une version remplacée garde son filigrane : rouverte puis resignée, elle
+     * ne doit pas circuler à la place du bulletin en vigueur. Les brouillons,
+     * eux, s'impriment sans filigrane (un bulletin non validé sort propre, prêt
+     * à être remis).
      */
     private static function filigrane(Bulletin $bulletin): ?string
     {
-        return match (true) {
-            $bulletin->remplace_at !== null => 'VERSION REMPLACÉE',
-            ! $bulletin->estValide() => 'BROUILLON',
-            default => null,
-        };
+        return $bulletin->remplace_at !== null ? 'VERSION REMPLACÉE' : null;
     }
 
     /**

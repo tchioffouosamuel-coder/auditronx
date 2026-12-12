@@ -127,8 +127,9 @@ export default function ConseilPage() {
 
   /*
     Impression (lot 6). Le serveur imprime l'instantané du calcul : un
-    brouillon sort barré « BROUILLON », pour relecture. L'archive ZIP ne
-    prend que les classes validées, toutes classes confondues.
+    brouillon sort sans filigrane, prêt à être remis ; seule une version
+    remplacée en porte un. L'archive ZIP ne prend que les classes validées,
+    toutes classes confondues.
   */
   const suffixe = () => `${contexte.periode === 'annuel' ? 'annuel' : `T${contexte.periode}`}`
   const requete = () => new URLSearchParams({ periode: contexte.periode, ...(contexte.annee ? { annee: contexte.annee } : {}) })
