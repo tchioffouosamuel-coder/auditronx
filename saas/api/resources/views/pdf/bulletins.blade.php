@@ -21,7 +21,7 @@
         .page { position: relative; }
         .saut { page-break-after: always; }
         table { width: 100%; border-collapse: collapse; }
-        .grille th, .grille td { border: 0.6px solid #222; padding: 1.7px 3px; }
+        .grille th, .grille td { border: 0.6px solid #222; padding: 1.2px 3px; }
         .grille th { font-weight: normal; font-size: 9.4px; text-align: center; vertical-align: top; }
         .grille th.g { text-align: left; }
         .c { text-align: center; }
@@ -35,20 +35,20 @@
         .rouge { color: #c00000; }
         .manq { background: #fff1c2; }
         h1 { font-size: 15px; text-align: center; color: #1f3864; margin: 2px 0 5px; }
-        h2 { font-size: 11.2px; color: #1f3864; margin: 6px 0 3px; }
-        .identite td { border: none; padding: 1.9px 0; font-size: 10px; }
-        .ligne { font-size: 10px; margin: 2px 0; }
+        h2 { font-size: 11.2px; color: #1f3864; margin: 4px 0 2px; }
+        .identite td { border: none; padding: 1.4px 0; font-size: 10px; }
+        .ligne { font-size: 10px; margin: 1px 0; }
         /* Synthèse en trois colonnes (Résultats · Conduite · Profil), à la
            manière des bulletins smapp : chaque case empile « libellé : valeur ». */
         .synth { margin-top: 2px; }
-        .synth th, .synth td { border: 0.6px solid #222; padding: 2.5px 5px; vertical-align: top; font-size: 9.4px; }
+        .synth th, .synth td { border: 0.6px solid #222; padding: 1.5px 5px; vertical-align: top; font-size: 9.4px; }
         .synth th { background: #d9d9d9; text-align: center; font-weight: bold; }
-        .synth td p { margin: 0 0 2px; }
+        .synth td p { margin: 0 0 1px; }
         .synth .k { color: #333; }
         .synth .v { font-weight: bold; }
         .legende td { border: none; padding: 1px 0; font-size: 8.4px; vertical-align: top; }
-        .signatures { margin-top: 8px; }
-        .signatures td { border: none; text-align: center; font-size: 9.4px; height: 46px; vertical-align: top; }
+        .signatures { margin-top: 5px; }
+        .signatures td { border: none; text-align: center; font-size: 9.4px; height: 38px; vertical-align: top; }
         .filigrane {
             position: absolute; top: 330px; left: 40px; width: 620px;
             text-align: center; font-size: 64px; font-weight: bold;
