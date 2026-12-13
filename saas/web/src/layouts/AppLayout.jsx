@@ -44,87 +44,65 @@ const NAV_SECTIONS = [
     ],
   },
   {
-    title: "Personnel & structure",
+    // La chaîne du bulletin, dans l'ordre du travail : élèves → attribution →
+    // notes → absences → conseil. C'est le cœur du produit, sorti du fourre-tout
+    // « Personnel & structure » d'avant.
+    title: "Scolarité",
     links: [
-      { to: "/personnel", label: "Personnel", icon: "badge" },
-      { to: "/classes", label: "Classes", icon: "meeting_room" },
-      { to: "/disciplines", label: "Disciplines", icon: "menu_book" },
-      { to: "/structure", label: "Départements & spécialités", icon: "account_tree" },
-      { to: "/referentiel", label: "Référentiel APC", icon: "school" },
       { to: "/eleves", label: "Élèves", icon: "groups" },
       { to: "/attributions", label: "Attribution des modules", icon: "assignment_ind" },
       { to: "/notes", label: "Saisie des notes", icon: "grading" },
       { to: "/absences", label: "Absences des élèves", icon: "person_off" },
       { to: "/conseil", label: "Conseil de classe", icon: "gavel" },
-      { to: "/emplois", label: "Emplois du temps", icon: "calendar_month" },
-      {
-        to: "/accreditations",
-        label: "Accréditations",
-        icon: "key",
-        visible: aAccesTotal,
-      },
-      {
-        to: "/utilisateurs",
-        label: "Utilisateurs",
-        icon: "manage_accounts",
-        visible: aAccesTotal,
-      },
     ],
   },
   {
-    title: "Présence",
+    title: "Assiduité du personnel",
     links: [
+      { to: "/validation", label: "Validation des présences", icon: "how_to_reg" },
       { to: "/retards", label: "Retards & bilans", icon: "running_with_errors" },
-      { to: "/ponctualite", label: "Classement de ponctualité", icon: "military_tech" },
-      { to: "/assiduite", label: "Classement d’assiduité", icon: "fact_check" },
-      {
-        to: "/validation",
-        label: "Validation des présences",
-        icon: "how_to_reg",
-      },
+      { to: "/ponctualite", label: "Ponctualité", icon: "military_tech" },
+      { to: "/assiduite", label: "Assiduité", icon: "fact_check" },
       { to: "/signalements", label: "Signalements", icon: "flag" },
-      { to: "/feries", label: "Jours fériés", icon: "event_busy" },
       { to: "/alertes", label: "Alertes d’absences", icon: "notifications" },
     ],
   },
   {
     title: "Pédagogie",
     links: [
+      { to: "/emplois", label: "Emplois du temps", icon: "calendar_month" },
       { to: "/cahier-texte", label: "Cahier de texte", icon: "edit_note" },
-      {
-        to: "/fiche-progression",
-        label: "Fiche de progression",
-        icon: "trending_up",
-      },
+      { to: "/fiche-progression", label: "Fiche de progression", icon: "trending_up" },
     ],
   },
   {
-    title: "Administration",
+    // L'ossature de l'école, rarement retouchée : on la descend sous le travail
+    // quotidien. « Jours fériés » y rejoint les réglages (ce n'est pas un écran
+    // de présence).
+    title: "Établissement",
     links: [
-      {
-        to: "/appareils",
-        label: "Appareils & points d’accès",
-        icon: "qr_code_scanner",
-        visible: aAccesTechnique,
-      },
-      {
-        to: "/moniteur-bornes",
-        label: "Moniteur des bornes",
-        icon: "sensors",
-        visible: aAccesTechnique,
-      },
-      {
-        to: "/firmwares",
-        label: "Mises à jour firmware",
-        icon: "memory",
-        visible: aAccesTechnique,
-      },
-      {
-        to: "/journal-audit",
-        label: "Journal d’audit",
-        icon: "history",
-        visible: aAccesTotal,
-      },
+      { to: "/classes", label: "Classes", icon: "meeting_room" },
+      { to: "/disciplines", label: "Disciplines", icon: "menu_book" },
+      { to: "/structure", label: "Départements & spécialités", icon: "account_tree" },
+      { to: "/referentiel", label: "Référentiel APC", icon: "school" },
+      { to: "/feries", label: "Jours fériés", icon: "event_busy" },
+    ],
+  },
+  {
+    title: "Personnel & accès",
+    links: [
+      { to: "/personnel", label: "Personnel", icon: "badge" },
+      { to: "/accreditations", label: "Accréditations", icon: "key", visible: aAccesTotal },
+      { to: "/utilisateurs", label: "Utilisateurs", icon: "manage_accounts", visible: aAccesTotal },
+    ],
+  },
+  {
+    title: "Système",
+    links: [
+      { to: "/appareils", label: "Appareils & points d’accès", icon: "qr_code_scanner", visible: aAccesTechnique },
+      { to: "/moniteur-bornes", label: "Moniteur des bornes", icon: "sensors", visible: aAccesTechnique },
+      { to: "/firmwares", label: "Mises à jour firmware", icon: "memory", visible: aAccesTechnique },
+      { to: "/journal-audit", label: "Journal d’audit", icon: "history", visible: aAccesTotal },
       { to: "/configuration", label: "Configuration", icon: "settings" },
     ],
   },
@@ -162,6 +140,34 @@ function Icone({ nom, className = "" }) {
 function SidebarContent({ onNavigate }) {
   const { user, logout } = useAuth();
   const { code, branding, changerEtablissement } = useTenant();
+  const location = useLocation();
+
+  // Sections visibles pour ce rôle (une section dont tous les liens sont
+  // masqués disparaît, titre compris).
+  const sections = useMemo(
+    () =>
+      NAV_SECTIONS.map((section) => ({
+        ...section,
+        liens: section.links.filter((link) => !link.visible || link.visible(user)),
+      })).filter((section) => section.liens.length > 0),
+    [user],
+  );
+
+  // Section contenant la route courante : c'est elle qu'on déplie.
+  const sectionActive = useMemo(() => {
+    const trouvee = sections.find((section) =>
+      section.liens.some((link) =>
+        link.end ? location.pathname === link.to : location.pathname.startsWith(link.to),
+      ),
+    );
+    return trouvee?.title ?? sections[0]?.title ?? null;
+  }, [sections, location.pathname]);
+
+  // Accordéon : une seule section ouverte à la fois. Celle de la page courante
+  // s'ouvre d'elle-même à chaque navigation ; l'utilisateur peut en ouvrir une
+  // autre à la main entre-temps.
+  const [ouverte, setOuverte] = useState(sectionActive);
+  useEffect(() => setOuverte(sectionActive), [sectionActive]);
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-brand-950 via-brand-900 to-brand-800 text-brand-50">
@@ -205,21 +211,25 @@ function SidebarContent({ onNavigate }) {
         aria-label="Navigation principale"
         className="sidebar-scroll relative z-10 flex-1 overflow-y-auto px-3 py-4"
       >
-        {NAV_SECTIONS.map((section) => {
-          const liens = section.links.filter(
-            (link) => !link.visible || link.visible(user),
-          );
-
-          /* Une section dont tous les liens sont masqués ne doit pas laisser
-             son titre orphelin (cas des accréditations restreintes). */
-          if (liens.length === 0) return null;
+        {sections.map((section) => {
+          const liens = section.liens;
+          const estOuverte = ouverte === section.title;
 
           return (
-            <div key={section.title} className="mb-5">
-              <div className="mb-1.5 px-2.5 text-[11px] font-bold uppercase tracking-wider text-brand-300/90">
-                {section.title}
-              </div>
-              <ul className="space-y-0.5">
+            <div key={section.title} className="mb-1.5">
+              <button
+                type="button"
+                onClick={() => setOuverte((actuelle) => (actuelle === section.title ? null : section.title))}
+                aria-expanded={estOuverte}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-300/90 transition hover:bg-white/5 hover:text-white"
+              >
+                <span className="truncate">{section.title}</span>
+                <Icone
+                  nom="expand_more"
+                  className={`text-[16px] transition-transform ${estOuverte ? "" : "-rotate-90"}`}
+                />
+              </button>
+              <ul className={`mt-0.5 space-y-0.5 ${estOuverte ? "" : "hidden"}`}>
                 {liens.map((link) => (
                   <li key={link.to}>
                     <NavLink
