@@ -321,7 +321,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('periodes-cours', PeriodeCoursController::class)
         ->except(['index'])
         ->parameters(['periodes-cours' => 'periodeCour'])
-        ->middleware('backoffice');
+        ->middleware(['backoffice', 'accreditation-admin']);
 
     // Emplois du temps spéciaux : plages de présence d'un personnel dont
     // l'activité est générale (§4.2 — Assiduité).
@@ -411,25 +411,25 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Configuration (§4.2) — grille horaire : durée d'une période.
     Route::get('/parametres/grille-horaire', [ParametreController::class, 'grilleHoraire']);
-    Route::put('/parametres/grille-horaire', [ParametreController::class, 'definirGrilleHoraire'])->middleware('backoffice');
+    Route::put('/parametres/grille-horaire', [ParametreController::class, 'definirGrilleHoraire'])->middleware(['backoffice', 'accreditation-admin']);
     Route::get('/parametres/reseaux-borne', [ParametreController::class, 'reseauxBorne'])->middleware('technique');
     Route::put('/parametres/reseaux-borne', [ParametreController::class, 'definirReseauxBorne'])->middleware('technique');
 
     // Configuration (§4.2) — horaire fixe du personnel administratif.
     Route::get('/parametres/horaires-administratifs', [ParametreController::class, 'horairesAdministratifs']);
-    Route::put('/parametres/horaires-administratifs', [ParametreController::class, 'definirHorairesAdministratifs'])->middleware('backoffice');
+    Route::put('/parametres/horaires-administratifs', [ParametreController::class, 'definirHorairesAdministratifs'])->middleware(['backoffice', 'accreditation-admin']);
 
     // Configuration — barème des bulletins de compétences (modèle APC) :
     // seuil de réussite, répartition UEA / épreuve intégratrice, mentions.
     Route::get('/parametres/bareme-apc', [ParametreController::class, 'baremeApc']);
-    Route::put('/parametres/bareme-apc', [ParametreController::class, 'definirBaremeApc'])->middleware('backoffice');
+    Route::put('/parametres/bareme-apc', [ParametreController::class, 'definirBaremeApc'])->middleware(['backoffice', 'accreditation-admin']);
     // Échelle des sanctions par heures d'absences (bloc CONDUITE du bulletin).
     Route::get('/parametres/sanctions-absences', [ParametreController::class, 'sanctionsAbsences']);
-    Route::put('/parametres/sanctions-absences', [ParametreController::class, 'definirSanctionsAbsences'])->middleware('backoffice');
+    Route::put('/parametres/sanctions-absences', [ParametreController::class, 'definirSanctionsAbsences'])->middleware(['backoffice', 'accreditation-admin']);
     // Trimestres ouverts à la saisie : lecture ouverte (les écrans de saisie la
     // lisent pour griser un trimestre fermé), écriture réservée à la Direction.
     Route::get('/parametres/trimestres', [ParametreController::class, 'trimestres']);
-    Route::put('/parametres/trimestres', [ParametreController::class, 'definirTrimestres'])->middleware('backoffice');
+    Route::put('/parametres/trimestres', [ParametreController::class, 'definirTrimestres'])->middleware(['backoffice', 'accreditation-admin']);
 
     /*
      * Matricule national des élèves — le code de l'établissement au registre
@@ -438,14 +438,14 @@ Route::middleware('auth:sanctum')->group(function () {
      * fiches élèves, et chaque appel sort vers un service tiers.
      */
     Route::get('/matricule-national/parametres', [MatriculeNationalController::class, 'parametres']);
-    Route::put('/matricule-national/parametres', [MatriculeNationalController::class, 'definirParametres'])->middleware('backoffice');
+    Route::put('/matricule-national/parametres', [MatriculeNationalController::class, 'definirParametres'])->middleware(['backoffice', 'accreditation-admin']);
     Route::get('/matricule-national/recherche', [MatriculeNationalController::class, 'rechercher'])->middleware('backoffice');
 
     // En-tête officiel imprimé en haut des documents (§4.2).
     Route::get('/parametres/entete-etablissement', [ParametreController::class, 'enteteEtablissement']);
-    Route::put('/parametres/entete-etablissement', [ParametreController::class, 'definirEnteteEtablissement'])->middleware('backoffice');
-    Route::post('/parametres/entete-etablissement/logo', [ParametreController::class, 'definirLogoEtablissement'])->middleware('backoffice');
-    Route::delete('/parametres/entete-etablissement/logo', [ParametreController::class, 'supprimerLogoEtablissement'])->middleware('backoffice');
+    Route::put('/parametres/entete-etablissement', [ParametreController::class, 'definirEnteteEtablissement'])->middleware(['backoffice', 'accreditation-admin']);
+    Route::post('/parametres/entete-etablissement/logo', [ParametreController::class, 'definirLogoEtablissement'])->middleware(['backoffice', 'accreditation-admin']);
+    Route::delete('/parametres/entete-etablissement/logo', [ParametreController::class, 'supprimerLogoEtablissement'])->middleware(['backoffice', 'accreditation-admin']);
 
     // Validation des présences (§4.2)
     Route::get('/presences/validation', [PresenceValidationController::class, 'index']);
