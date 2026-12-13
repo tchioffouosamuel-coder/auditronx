@@ -142,10 +142,11 @@ function Icone({ nom, className = "" }) {
   );
 }
 
-function SidebarContent({ onNavigate }) {
+function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
   const { user, logout } = useAuth();
   const { code, branding, changerEtablissement } = useTenant();
   const location = useLocation();
+  const [recherche, setRecherche] = useState("");
 
   // Sections visibles pour ce rôle (une section dont tous les liens sont
   // masqués disparaît, titre compris).
@@ -174,6 +175,50 @@ function SidebarContent({ onNavigate }) {
   const [ouverte, setOuverte] = useState(sectionActive);
   useEffect(() => setOuverte(sectionActive), [sectionActive]);
 
+  // Recherche : liens filtrés à plat, toutes sections confondues ; null tant
+  // que le champ est vide (on garde alors l'accordéon).
+  const terme = recherche.trim().toLowerCase();
+  const tousLiens = sections.flatMap((section) => section.liens);
+  const resultats = terme ? tousLiens.filter((link) => link.label.toLowerCase().includes(terme)) : null;
+
+  // Un lien de navigation (icône + libellé), partagé par l'accordéon, la
+  // recherche et le rail réduit. En mode réduit, le libellé passe en infobulle.
+  const rendreLien = (link, { montrerLibelle = true } = {}) => (
+    <li key={link.to}>
+      <NavLink
+        to={link.to}
+        end={link.end}
+        onClick={onNavigate}
+        title={montrerLibelle ? undefined : link.label}
+        className={({ isActive }) =>
+          `group relative flex items-center gap-2.5 rounded-xl py-2 text-sm font-medium transition ${
+            montrerLibelle ? "pr-2.5 pl-3" : "justify-center px-0"
+          } ${
+            isActive
+              ? "bg-white/15 text-white shadow-sm"
+              : "text-brand-100 hover:bg-white/10 hover:text-white"
+          }`
+        }
+      >
+        {({ isActive }) => (
+          <>
+            <span
+              aria-hidden="true"
+              className={`absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-gold-500 transition-opacity ${
+                isActive ? "opacity-100" : "opacity-0"
+              }`}
+            />
+            <Icone
+              nom={link.icon}
+              className={isActive ? "text-gold-300" : "text-brand-300 transition group-hover:text-brand-100"}
+            />
+            {montrerLibelle && <span className="min-w-0 flex-1 truncate">{link.label}</span>}
+          </>
+        )}
+      </NavLink>
+    </li>
+  );
+
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-brand-950 via-brand-900 to-brand-800 text-brand-50">
       {/* Décor : halos diffus façon "circuit" repris de l'identité visuelle. */}
@@ -187,128 +232,152 @@ function SidebarContent({ onNavigate }) {
         session d'un lycée de celle d'un autre — et une saisie faite dans le
         mauvais établissement ne se voit qu'après coup.
       */}
-      <div className="relative z-10 flex items-center gap-3 border-b border-white/10 px-5 py-4">
+      <div className={`relative z-10 flex items-center border-b border-white/10 py-4 ${reduit ? "flex-col gap-2 px-2" : "gap-3 px-5"}`}>
         <img
           src={branding?.logo_url || "/logo.png"}
           alt=""
           className="h-10 w-10 shrink-0 rounded-xl bg-white/10 object-contain p-1 drop-shadow"
         />
-        <div className="min-w-0">
-          <div className="truncate text-base font-bold text-white">
-            {branding?.nom_court || branding?.nom || "Auditron"}
+        {!reduit && (
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-base font-bold text-white">
+              {branding?.nom_court || branding?.nom || "Auditron"}
+            </div>
+            <button
+              type="button"
+              onClick={changerEtablissement}
+              title="Changer d’établissement"
+              className="group inline-flex items-center gap-1 rounded text-xs text-brand-200 transition hover:text-white"
+            >
+              <span className="truncate">{code || "Backoffice"}</span>
+              <Icone
+                nom="swap_horiz"
+                className="text-[14px] opacity-60 transition group-hover:opacity-100"
+              />
+            </button>
           </div>
+        )}
+        {onToggleReduit && (
           <button
             type="button"
-            onClick={changerEtablissement}
-            title="Changer d’établissement"
-            className="group inline-flex items-center gap-1 rounded text-xs text-brand-200 transition hover:text-white"
+            onClick={onToggleReduit}
+            title={reduit ? "Déployer le menu" : "Réduire le menu"}
+            aria-label={reduit ? "Déployer le menu" : "Réduire le menu"}
+            className="hidden shrink-0 rounded-lg p-1.5 text-brand-200 transition hover:bg-white/10 hover:text-white md:block"
           >
-            <span className="truncate">{code || "Backoffice"}</span>
-            <Icone
-              nom="swap_horiz"
-              className="text-[14px] opacity-60 transition group-hover:opacity-100"
-            />
+            <Icone nom={reduit ? "chevron_right" : "chevron_left"} className="text-[20px]" />
           </button>
-        </div>
+        )}
       </div>
+
+      {!reduit && (
+        <div className="relative z-10 px-3 pt-3">
+          <div className="relative">
+            <Icone
+              nom="search"
+              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[18px] text-brand-300"
+            />
+            <input
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Rechercher un écran…"
+              aria-label="Rechercher un écran"
+              className="w-full rounded-xl border border-white/10 bg-white/5 py-2 pr-2.5 pl-8 text-sm text-white placeholder:text-brand-300 focus:border-white/30 focus:bg-white/10 focus:outline-none"
+            />
+          </div>
+        </div>
+      )}
 
       <nav
         aria-label="Navigation principale"
         className="sidebar-scroll relative z-10 flex-1 overflow-y-auto px-3 py-4"
       >
-        {sections.map((section) => {
-          const liens = section.liens;
-          const estOuverte = ouverte === section.title;
+        {reduit ? (
+          // Rail réduit : toutes les icônes à plat, libellé en infobulle.
+          <ul className="space-y-0.5">{tousLiens.map((link) => rendreLien(link, { montrerLibelle: false }))}</ul>
+        ) : resultats ? (
+          // Résultats de recherche : liens à plat, toutes sections confondues.
+          resultats.length === 0 ? (
+            <p className="px-2.5 py-3 text-sm text-brand-300">Aucun écran pour « {recherche.trim()} ».</p>
+          ) : (
+            <ul className="space-y-0.5">{resultats.map((link) => rendreLien(link))}</ul>
+          )
+        ) : (
+          sections.map((section) => {
+            const estOuverte = ouverte === section.title;
 
-          return (
-            <div key={section.title} className="mb-1.5">
-              <button
-                type="button"
-                onClick={() => setOuverte((actuelle) => (actuelle === section.title ? null : section.title))}
-                aria-expanded={estOuverte}
-                className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-300/90 transition hover:bg-white/5 hover:text-white"
-              >
-                <span className="truncate">{section.title}</span>
-                <Icone
-                  nom="expand_more"
-                  className={`text-[16px] transition-transform ${estOuverte ? "" : "-rotate-90"}`}
-                />
-              </button>
-              <ul className={`mt-0.5 space-y-0.5 ${estOuverte ? "" : "hidden"}`}>
-                {liens.map((link) => (
-                  <li key={link.to}>
-                    <NavLink
-                      to={link.to}
-                      end={link.end}
-                      onClick={onNavigate}
-                      className={({ isActive }) =>
-                        `group relative flex items-center gap-2.5 rounded-xl py-2 pr-2.5 pl-3 text-sm font-medium transition ${
-                          isActive
-                            ? "bg-white/15 text-white shadow-sm"
-                            : "text-brand-100 hover:bg-white/10 hover:text-white"
-                        }`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {/* Liseré d'accent : l'état actif reste lisible même
-                              quand le fond translucide se confond avec le
-                              dégradé de la sidebar. */}
-                          <span
-                            aria-hidden="true"
-                            className={`absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-gold-500 transition-opacity ${
-                              isActive ? "opacity-100" : "opacity-0"
-                            }`}
-                          />
-                          <Icone
-                            nom={link.icon}
-                            className={
-                              isActive
-                                ? "text-gold-300"
-                                : "text-brand-300 transition group-hover:text-brand-100"
-                            }
-                          />
-                          <span className="min-w-0 flex-1 truncate">
-                            {link.label}
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
+            return (
+              <div key={section.title} className="mb-1.5">
+                <button
+                  type="button"
+                  onClick={() => setOuverte((actuelle) => (actuelle === section.title ? null : section.title))}
+                  aria-expanded={estOuverte}
+                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-300/90 transition hover:bg-white/5 hover:text-white"
+                >
+                  <span className="truncate">{section.title}</span>
+                  <Icone
+                    nom="expand_more"
+                    className={`text-[16px] transition-transform ${estOuverte ? "" : "-rotate-90"}`}
+                  />
+                </button>
+                <ul className={`mt-0.5 space-y-0.5 ${estOuverte ? "" : "hidden"}`}>
+                  {section.liens.map((link) => rendreLien(link))}
+                </ul>
+              </div>
+            );
+          })
+        )}
       </nav>
 
-      <div className="relative z-10 border-t border-white/10 px-4 py-3">
-        <div className="mb-2 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-500/90 text-sm font-bold text-brand-950">
-            {user?.name?.[0]?.toUpperCase() ?? "?"}
-          </div>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-white">
-              {user?.name}
+      <div className={`relative z-10 border-t border-white/10 py-3 ${reduit ? "px-2" : "px-4"}`}>
+        {reduit ? (
+          <div className="flex flex-col items-center gap-2">
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-500/90 text-sm font-bold text-brand-950"
+              title={user?.name}
+            >
+              {user?.name?.[0]?.toUpperCase() ?? "?"}
             </div>
-            <div className="truncate text-xs text-brand-200" title={user?.email}>
-              {user?.email}
-            </div>
+            <button
+              onClick={logout}
+              title="Déconnexion"
+              aria-label="Déconnexion"
+              className="rounded-xl border border-white/15 p-2 text-brand-100 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
+            >
+              <Icone nom="logout" className="text-[18px]" />
+            </button>
           </div>
-        </div>
-        <div className="mb-3 inline-flex max-w-full items-center gap-1 rounded-full bg-gold-500/20 px-2 py-0.5 text-xs font-medium text-gold-300">
-          <Icone nom="verified_user" className="text-[14px]" />
-          <span className="truncate">
-            {user?.accreditation?.label ?? "Aucune accréditation"}
-          </span>
-        </div>
-        <button
-          onClick={logout}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 py-2 text-sm font-semibold text-brand-100 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
-        >
-          <Icone nom="logout" className="text-[18px]" />
-          Déconnexion
-        </button>
+        ) : (
+          <>
+            <div className="mb-2 flex items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-500/90 text-sm font-bold text-brand-950">
+                {user?.name?.[0]?.toUpperCase() ?? "?"}
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold text-white">
+                  {user?.name}
+                </div>
+                <div className="truncate text-xs text-brand-200" title={user?.email}>
+                  {user?.email}
+                </div>
+              </div>
+            </div>
+            <div className="mb-3 inline-flex max-w-full items-center gap-1 rounded-full bg-gold-500/20 px-2 py-0.5 text-xs font-medium text-gold-300">
+              <Icone nom="verified_user" className="text-[14px]" />
+              <span className="truncate">
+                {user?.accreditation?.label ?? "Aucune accréditation"}
+              </span>
+            </div>
+            <button
+              onClick={logout}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 py-2 text-sm font-semibold text-brand-100 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
+            >
+              <Icone nom="logout" className="text-[18px]" />
+              Déconnexion
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -316,6 +385,27 @@ function SidebarContent({ onNavigate }) {
 
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Sidebar réduite (desktop) : mémorisée d'une session à l'autre.
+  const [reduit, setReduit] = useState(() => {
+    try {
+      return localStorage.getItem("nav:reduit") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  function basculerReduit() {
+    setReduit((actuel) => {
+      const suivant = !actuel;
+      try {
+        localStorage.setItem("nav:reduit", suivant ? "1" : "0");
+      } catch {
+        // stockage indisponible : le pli reste le temps de la session
+      }
+      return suivant;
+    });
+  }
+
   const location = useLocation();
   const titreCourant = useMemo(
     () => libelleCourant(location.pathname),
@@ -386,9 +476,13 @@ export default function AppLayout() {
         </button>
       </header>
 
-      <aside className="hidden w-72 shrink-0 border-r border-brand-900/20 md:block">
+      <aside
+        className={`hidden shrink-0 border-r border-brand-900/20 transition-[width] duration-200 md:block ${
+          reduit ? "w-[4.75rem]" : "w-72"
+        }`}
+      >
         <div className="sticky top-0 h-screen">
-          <SidebarContent />
+          <SidebarContent reduit={reduit} onToggleReduit={basculerReduit} />
         </div>
       </aside>
 
