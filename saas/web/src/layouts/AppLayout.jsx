@@ -188,7 +188,10 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
       <NavLink
         to={link.to}
         end={link.end}
-        onClick={onNavigate}
+        onClick={() => {
+          setRecherche("");
+          onNavigate?.();
+        }}
         title={montrerLibelle ? undefined : link.label}
         className={({ isActive }) =>
           `group relative flex items-center gap-2.5 rounded-xl py-2 text-sm font-medium transition ${
