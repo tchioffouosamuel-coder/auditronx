@@ -14,6 +14,7 @@ use App\Services\BaremeApc;
 use App\Services\SaisieNotes;
 use App\Services\TrimestresOuverts;
 use App\Support\PerimetreNotes;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -178,6 +179,53 @@ class NoteModuleController extends Controller
             ...SaisieNotes::avancement($classe, $trimestre, $annee, $request->user()),
             'trimestre_ouvert' => TrimestresOuverts::estOuvert($annee, $trimestre),
         ]);
+    }
+
+    /**
+     * GET /api/notes/non-remplies/pdf?trimestre=&annee=
+     *
+     * Un tableau des modules **non remplis** au trimestre : enseignant,
+     * matière, classe, avancement — pour relancer qui doit encore saisir.
+     * Balaye toutes les classes dans le périmètre de l'utilisateur (le
+     * backoffice voit tout, un rôle restreint ne voit que ses modules).
+     */
+    public function nonRempliesPdf(Request $request)
+    {
+        $request->validate([
+            'trimestre' => ['required', 'integer', 'between:1,'.BaremeApc::nombreTrimestres()],
+            'annee' => ['nullable', 'string', 'max:'.AnneeScolaire::LONGUEUR_MAX],
+        ]);
+
+        $trimestre = $request->integer('trimestre');
+        $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
+
+        $lignes = [];
+        foreach (Classe::orderBy('code')->get() as $classe) {
+            $avancement = SaisieNotes::avancement($classe, $trimestre, $annee, $request->user());
+            foreach ($avancement['modules'] as $module) {
+                if ($module['complet']) {
+                    continue;
+                }
+                $lignes[] = [
+                    'enseignant' => $module['enseignant'] ?: 'Non attribué',
+                    'matiere' => trim(($module['code'] ? $module['code'].' · ' : '').($module['intitule'] ?? '')),
+                    'classe' => $classe->code,
+                    'saisies' => $module['saisies'],
+                    'attendus' => $module['attendus'],
+                ];
+            }
+        }
+
+        // Par enseignant puis par classe : on remet à chacun sa liste.
+        usort($lignes, fn (array $a, array $b) => [mb_strtolower($a['enseignant']), $a['classe']] <=> [mb_strtolower($b['enseignant']), $b['classe']]);
+
+        $pdf = Pdf::loadView('pdf.notes-non-remplies', [
+            'trimestre' => $trimestre,
+            'annee' => AnneeScolaire::affichage($annee),
+            'lignes' => $lignes,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('notes-non-remplies-T'.$trimestre.'-'.str_replace('/', '-', $annee).'.pdf');
     }
 
     /**

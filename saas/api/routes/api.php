@@ -201,6 +201,7 @@ Route::middleware('auth:sanctum')->group(function () {
      */
     Route::get('/notes', [NoteModuleController::class, 'index']);
     Route::get('/notes/avancement', [NoteModuleController::class, 'avancement']);
+    Route::get('/notes/non-remplies/pdf', [NoteModuleController::class, 'nonRempliesPdf']);
     Route::get('/notes/classeur/export', [NotesClasseurController::class, 'export']);
     Route::get('/notes/releve', ReleveNotesController::class);
     Route::put('/notes/bulk', [NoteModuleController::class, 'bulk']);

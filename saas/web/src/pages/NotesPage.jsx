@@ -109,6 +109,29 @@ export default function NotesPage() {
     }
   }
 
+  // Tableau des modules non remplis (toutes classes) : enseignant, matière,
+  // classe — pour relancer qui doit encore saisir. Indépendant de la classe
+  // sélectionnée.
+  async function telechargerNonRemplies() {
+    setBusy(true)
+    try {
+      const { data } = await api.get('/notes/non-remplies/pdf', {
+        params: { trimestre: contexte.trimestre, ...(contexte.annee ? { annee: contexte.annee } : {}) },
+        responseType: 'blob',
+      })
+      const url = window.URL.createObjectURL(data)
+      const lien = document.createElement('a')
+      lien.href = url
+      lien.download = `notes-non-remplies-T${contexte.trimestre}.pdf`
+      document.body.appendChild(lien)
+      lien.click()
+      lien.remove()
+      window.URL.revokeObjectURL(url)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const trimestres = [1, 2, 3]
 
   return (
@@ -162,6 +185,12 @@ export default function NotesPage() {
             ))}
           </select>
         </label>
+
+        {!moduleCourant && (
+          <button type="button" disabled={busy} onClick={telechargerNonRemplies} className="btn-secondary">
+            Notes non remplies (PDF)
+          </button>
+        )}
 
         {contexte.classe_id && !moduleCourant && (
           <>
