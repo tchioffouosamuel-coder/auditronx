@@ -319,6 +319,73 @@ class ImpressionBulletin
         ];
     }
 
+    /**
+     * Tableau d'honneur d'une classe (inspiré de smapp) : les élèves classés,
+     * regroupés par distinction (Félicitations, Encouragements, Tableau
+     * d'honneur) selon leur moyenne et le barème des distinctions, triés par
+     * rang. Un PDF A4 portrait.
+     *
+     * @param  Collection<int, Bulletin>  $bulletins
+     */
+    public static function pdfTableauHonneur(Classe $classe, string $anneeScolaire, string $periode, Collection $bulletins): DocumentPdf
+    {
+        return Pdf::loadView('pdf.tableau-honneur', self::tableauHonneur($classe, $anneeScolaire, $periode, $bulletins))
+            ->setPaper('a4', 'portrait');
+    }
+
+    /**
+     * @param  Collection<int, Bulletin>  $bulletins
+     * @return array<string, mixed>
+     */
+    public static function tableauHonneur(Classe $classe, string $anneeScolaire, string $periode, Collection $bulletins): array
+    {
+        $bulletins = CollectionEloquent::make($bulletins->all())->loadMissing('inscription.eleve');
+        $premier = $bulletins->first();
+        $annuel = $periode === Bulletin::PERIODE_ANNUELLE;
+        $seuils = BaremeDistinctions::valeurs();
+
+        $groupes = [];
+        foreach (BaremeDistinctions::NIVEAUX as $cle) {
+            $groupes[$cle] = ['cle' => $cle, 'libelle' => BaremeDistinctions::libelle($cle), 'seuil' => self::note($seuils[$cle]), 'eleves' => []];
+        }
+
+        $classes = $bulletins
+            ->filter(fn (Bulletin $b) => $b->rang !== null && $b->moyenne_generale !== null)
+            ->sortBy('rang');
+
+        foreach ($classes as $b) {
+            $cle = BaremeDistinctions::distinction($b->moyenne_generale, $b->absences_non_justifiees);
+            if ($cle === null) {
+                continue;
+            }
+            $groupes[$cle]['eleves'][] = [
+                'rang' => self::rang($b->rang, $b->ex_aequo),
+                'matricule' => $b->inscription?->eleve?->matricule_national,
+                'nom_complet' => $b->inscription?->eleve?->nom_complet,
+                'sexe' => $b->inscription?->eleve?->sexe ?? '',
+                'moyenne' => self::note($b->moyenne_generale),
+                'mention' => $b->mention ?? self::TIRET,
+            ];
+        }
+
+        // Seules les distinctions ayant au moins un élève, dans l'ordre haut→bas.
+        $distinctions = array_values(array_filter($groupes, fn (array $g) => $g['eleves'] !== []));
+        $total = array_sum(array_map(fn (array $g) => count($g['eleves']), $groupes));
+
+        return [
+            'titre' => "TABLEAU D'HONNEUR",
+            'periode' => $annuel ? 'Bilan annuel' : self::ordinal((int) $periode, false).' trimestre',
+            'annee' => AnneeScolaire::affichage($anneeScolaire),
+            'classe' => ['code' => $premier?->classe_code ?? $classe->code, 'nom' => $premier?->classe_nom ?? $classe->nom],
+            'filigrane' => $premier ? self::filigrane($premier) : null,
+            'effectif' => $premier?->effectif ?? 0,
+            'heures_nj_max' => $seuils['heures_nj_max'],
+            'distinctions' => $distinctions,
+            'total' => $total,
+            'valide_le' => $premier?->valide_at?->format('d/m/Y'),
+        ];
+    }
+
     /** `bulletins-1TPV-T3-2025-2026.pdf` — sans espace ni barre oblique. */
     public static function nomFichier(string $prefixe, string $code, string $periode, string $anneeScolaire): string
     {

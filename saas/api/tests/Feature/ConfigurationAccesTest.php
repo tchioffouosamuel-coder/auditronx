@@ -37,6 +37,7 @@ class ConfigurationAccesTest extends TestCase
         $this->putJson('/api/parametres/bareme-apc', ['seuil_reussite' => 60])->assertForbidden();
         $this->putJson('/api/parametres/trimestres', ['ouverts' => [1]])->assertForbidden();
         $this->putJson('/api/parametres/sanctions-absences', ['echelle' => []])->assertForbidden();
+        $this->putJson('/api/parametres/distinctions', ['tableau_honneur' => 60, 'encouragements' => 70, 'felicitations' => 80])->assertForbidden();
         $this->putJson('/api/parametres/grille-horaire', ['duree_periode_minutes' => 55])->assertForbidden();
         $this->putJson('/api/parametres/horaires-administratifs', ['jours' => [1], 'heure_debut' => '08:00', 'heure_fin' => '15:00'])->assertForbidden();
 

@@ -207,6 +207,19 @@ export default function ConseilPage() {
           >
             PV du conseil
           </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              telecharger(
+                `/bulletins/classe/${contexte.classe_id}/tableau-honneur?${requete()}`,
+                `tableau-honneur-${etat.classe.code}-${suffixe()}.pdf`,
+              )
+            }
+            className="btn-secondary"
+          >
+            Tableau d’honneur
+          </button>
         </>
       )}
       <button

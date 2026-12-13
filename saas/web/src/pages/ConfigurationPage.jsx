@@ -1618,6 +1618,88 @@ function SanctionsAbsences() {
   )
 }
 
+/* Barème du tableau d'honneur : seuils des distinctions + plafond de conduite. */
+function Distinctions() {
+  const [valeurs, setValeurs] = useState(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.get('/parametres/distinctions').then(({ data }) => setValeurs(data))
+  }, [])
+
+  function modifier(champ, valeur) {
+    setValeurs((v) => ({ ...v, [champ]: valeur }))
+  }
+
+  async function enregistrer(e) {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      const { data } = await api.put('/parametres/distinctions', {
+        tableau_honneur: Number(valeurs.tableau_honneur),
+        encouragements: Number(valeurs.encouragements),
+        felicitations: Number(valeurs.felicitations),
+        heures_nj_max: valeurs.heures_nj_max === '' || valeurs.heures_nj_max === null ? null : Number(valeurs.heures_nj_max),
+      })
+      setValeurs(data)
+      notify('Barème du tableau d’honneur enregistré.', { icon: 'success' })
+    } catch (error) {
+      notify(messageErreur(error, 'L’enregistrement a échoué.'), { icon: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!valeurs) return <LoadingState />
+
+  const seuil = (champ, libelle) => (
+    <label className="block text-sm">
+      <span className="mb-1 block text-ink-700">{libelle} — moyenne minimale (/100)</span>
+      <input
+        type="number"
+        min="0"
+        max="100"
+        step="0.1"
+        value={valeurs[champ]}
+        onChange={(e) => modifier(champ, e.target.value)}
+        className="field w-40 py-1.5"
+      />
+    </label>
+  )
+
+  return (
+    <form onSubmit={enregistrer} className="card max-w-2xl p-5">
+      <h2 className="text-sm font-medium text-ink-900">Tableau d’honneur</h2>
+      <p className="mt-1 mb-4 text-sm text-ink-500">
+        Chaque élève classé reçoit la distinction la plus haute que sa moyenne atteint. Un plafond d’heures d’absences
+        non justifiées peut exclure un élève (laisser vide = aucune condition de conduite).
+      </p>
+
+      <div className="space-y-3">
+        {seuil('tableau_honneur', 'Tableau d’honneur')}
+        {seuil('encouragements', 'Encouragements')}
+        {seuil('felicitations', 'Félicitations')}
+        <label className="block text-sm">
+          <span className="mb-1 block text-ink-700">Heures d’absences non justifiées max (conduite)</span>
+          <input
+            type="number"
+            min="0"
+            max="999"
+            value={valeurs.heures_nj_max ?? ''}
+            onChange={(e) => modifier('heures_nj_max', e.target.value)}
+            placeholder="Aucune limite"
+            className="field w-40 py-1.5"
+          />
+        </label>
+      </div>
+
+      <button type="submit" disabled={saving} className="btn-primary mt-4">
+        {saving ? 'Enregistrement…' : 'Enregistrer'}
+      </button>
+    </form>
+  )
+}
+
 export default function ConfigurationPage() {
   const [tab, setTab] = useState('periodes')
   const { user } = useAuth()
@@ -1635,6 +1717,7 @@ export default function ConfigurationPage() {
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
     ['sanctions', 'Sanctions par absences'],
+    ['distinctions', 'Tableau d’honneur'],
     ['trimestres', 'Trimestres'],
     ['matricule-national', 'Matricule national'],
     ...(aAccesTechnique ? [['wifi-borne', 'WiFi des bornes']] : []),
@@ -1665,6 +1748,7 @@ export default function ConfigurationPage() {
       {tab === 'entete' && <EnteteEtablissement />}
       {tab === 'bareme-apc' && <BaremeApc />}
       {tab === 'sanctions' && <SanctionsAbsences />}
+      {tab === 'distinctions' && <Distinctions />}
       {tab === 'trimestres' && <TrimestresSaisie />}
       {tab === 'matricule-national' && <MatriculeNationalParametres />}
       {tab === 'wifi-borne' && <ReseauxBorne />}

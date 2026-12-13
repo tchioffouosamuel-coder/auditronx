@@ -248,6 +248,7 @@ Route::middleware('auth:sanctum')->group(function () {
      */
     Route::get('/bulletins/classe/{classe}/pdf', [BulletinPdfController::class, 'classe']);
     Route::get('/bulletins/classe/{classe}/pv', [BulletinPdfController::class, 'pv']);
+    Route::get('/bulletins/classe/{classe}/tableau-honneur', [BulletinPdfController::class, 'tableauHonneur']);
     Route::get('/bulletins/export-zip', [BulletinPdfController::class, 'zip'])->middleware('backoffice');
     Route::get('/bulletins/{bulletin}/pdf', [BulletinPdfController::class, 'bulletin'])->whereNumber('bulletin');
     Route::get('/bulletins/{bulletin}', [ConseilClasseController::class, 'show'])->whereNumber('bulletin');
@@ -426,6 +427,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Échelle des sanctions par heures d'absences (bloc CONDUITE du bulletin).
     Route::get('/parametres/sanctions-absences', [ParametreController::class, 'sanctionsAbsences']);
     Route::put('/parametres/sanctions-absences', [ParametreController::class, 'definirSanctionsAbsences'])->middleware(['backoffice', 'accreditation-admin']);
+    // Barème du tableau d'honneur (seuils des distinctions).
+    Route::get('/parametres/distinctions', [ParametreController::class, 'distinctions']);
+    Route::put('/parametres/distinctions', [ParametreController::class, 'definirDistinctions'])->middleware(['backoffice', 'accreditation-admin']);
     // Trimestres ouverts à la saisie : lecture ouverte (les écrans de saisie la
     // lisent pour griser un trimestre fermé), écriture réservée à la Direction.
     Route::get('/parametres/trimestres', [ParametreController::class, 'trimestres']);

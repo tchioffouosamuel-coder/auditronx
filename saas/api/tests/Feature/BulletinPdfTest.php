@@ -336,6 +336,24 @@ class BulletinPdfTest extends TestCase
         $this->assertSame('67 %', $c11['taux']);
     }
 
+    public function test_le_tableau_honneur_groupe_les_eleves_par_distinction(): void
+    {
+        $this->actingAsBackoffice();
+        $this->conseilValide('1');
+
+        $bulletins = Bulletin::duConseil($this->classe->id, AnneeScolaire::courante(), '1')->courants()->get();
+        $data = ImpressionBulletin::tableauHonneur($this->classe, AnneeScolaire::courante(), '1', $bulletins);
+
+        // NGONO (forte moyenne) figure dans une distinction ; les groupes sont
+        // ordonnés du plus haut au plus bas.
+        $noms = collect($data['distinctions'])->flatMap(fn ($g) => array_column($g['eleves'], 'nom_complet'));
+        $this->assertTrue($noms->contains(fn ($n) => str_contains((string) $n, 'NGONO')));
+        $this->assertGreaterThan(0, $data['total']);
+
+        $pdf = $this->assertPdf($this->get("/api/bulletins/classe/{$this->classe->id}/tableau-honneur?periode=1"));
+        $this->deposer('tableau-honneur-t1.pdf', $pdf);
+    }
+
     /* ------------------------------------------------------------------ */
     /* Archive et refus                                                    */
     /* ------------------------------------------------------------------ */

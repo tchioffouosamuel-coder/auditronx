@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\BorneWifiConfig;
 use App\Services\BaremeApc;
+use App\Services\BaremeDistinctions;
 use App\Services\BaremeSanctions;
 use App\Services\EnteteEtablissement;
 use App\Services\GrilleHoraire;
@@ -322,6 +323,30 @@ class ParametreController extends Controller
         ]);
 
         return response()->json(BaremeSanctions::definir($data['echelle']));
+    }
+
+    /**
+     * GET /api/parametres/distinctions
+     *
+     * Barème du tableau d'honneur : seuils de moyenne pour chaque distinction
+     * et plafond d'heures d'absences non justifiées (voir BaremeDistinctions).
+     */
+    public function distinctions()
+    {
+        return response()->json(BaremeDistinctions::valeurs());
+    }
+
+    /** PUT /api/parametres/distinctions */
+    public function definirDistinctions(Request $request)
+    {
+        $data = $request->validate([
+            'tableau_honneur' => ['required', 'numeric', 'between:0,'.BaremeApc::NOTE_MAXIMALE],
+            'encouragements' => ['required', 'numeric', 'between:0,'.BaremeApc::NOTE_MAXIMALE],
+            'felicitations' => ['required', 'numeric', 'between:0,'.BaremeApc::NOTE_MAXIMALE],
+            'heures_nj_max' => ['nullable', 'integer', 'between:0,999'],
+        ]);
+
+        return response()->json(BaremeDistinctions::definir($data));
     }
 
     /**

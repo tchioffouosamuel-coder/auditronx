@@ -61,6 +61,20 @@ class BulletinPdfController extends Controller
             ->download(ImpressionBulletin::nomFichier('pv-conseil', $classe->code, $periode, $annee));
     }
 
+    /** GET /api/bulletins/classe/{classe}/tableau-honneur?periode=&annee= — le tableau d'honneur. */
+    public function tableauHonneur(Request $request, Classe $classe)
+    {
+        [$annee, $periode] = $this->periodeEtAnnee($request);
+        $bulletins = $this->courants($classe, $annee, $periode);
+
+        if ($bulletins->isEmpty()) {
+            return $this->rien($classe);
+        }
+
+        return ImpressionBulletin::pdfTableauHonneur($classe, $annee, $periode, $bulletins)
+            ->download(ImpressionBulletin::nomFichier('tableau-honneur', $classe->code, $periode, $annee));
+    }
+
     /**
      * GET /api/bulletins/export-zip?periode=&annee=
      *
