@@ -78,14 +78,17 @@ const NAV_SECTIONS = [
   {
     // L'ossature de l'école, rarement retouchée : on la descend sous le travail
     // quotidien. « Jours fériés » y rejoint les réglages (ce n'est pas un écran
-    // de présence).
+    // de présence). Section réservée à la Direction : une accréditation à
+    // périmètre restreint fait de la scolarité et du suivi de présence, pas du
+    // paramétrage de l'établissement — on lui épargne ces entrées (son travail
+    // scopé passe par Scolarité et Assiduité, qui ont leurs propres sélecteurs).
     title: "Établissement",
     links: [
-      { to: "/classes", label: "Classes", icon: "meeting_room" },
-      { to: "/disciplines", label: "Disciplines", icon: "menu_book" },
-      { to: "/structure", label: "Départements & spécialités", icon: "account_tree" },
-      { to: "/referentiel", label: "Référentiel APC", icon: "school" },
-      { to: "/feries", label: "Jours fériés", icon: "event_busy" },
+      { to: "/classes", label: "Classes", icon: "meeting_room", visible: aAccesTotal },
+      { to: "/disciplines", label: "Disciplines", icon: "menu_book", visible: aAccesTotal },
+      { to: "/structure", label: "Départements & spécialités", icon: "account_tree", visible: aAccesTotal },
+      { to: "/referentiel", label: "Référentiel APC", icon: "school", visible: aAccesTotal },
+      { to: "/feries", label: "Jours fériés", icon: "event_busy", visible: aAccesTotal },
     ],
   },
   {
@@ -103,7 +106,9 @@ const NAV_SECTIONS = [
       { to: "/moniteur-bornes", label: "Moniteur des bornes", icon: "sensors", visible: aAccesTechnique },
       { to: "/firmwares", label: "Mises à jour firmware", icon: "memory", visible: aAccesTechnique },
       { to: "/journal-audit", label: "Journal d’audit", icon: "history", visible: aAccesTotal },
-      { to: "/configuration", label: "Configuration", icon: "settings" },
+      // Réglages généraux (barème, périodes, sanctions, en-tête…) : Direction
+      // uniquement.
+      { to: "/configuration", label: "Configuration", icon: "settings", visible: aAccesTotal },
     ],
   },
 ];
