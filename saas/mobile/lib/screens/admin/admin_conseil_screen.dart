@@ -590,7 +590,32 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
                   icon: const Icon(Icons.assignment_outlined, size: 18),
                   label: const Text('PV du conseil'),
                 ),
+                OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _partager(
+                          '/bulletins/classe/$_classeId/tableau-honneur',
+                          _requete,
+                          'tableau-honneur-${etat['classe']?['code'] ?? _classeId}-$_suffixe.pdf',
+                        ),
+                  icon: const Icon(Icons.emoji_events_outlined, size: 18),
+                  label: const Text('Tableau d\'honneur'),
+                ),
               ],
+              OutlinedButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => _partager('/bulletins/palmares', _requete, 'palmares-$_suffixe.pdf'),
+                icon: const Icon(Icons.military_tech_outlined, size: 18),
+                label: const Text('Palmarès'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => _partager('/bulletins/tableaux-honneur', _requete, 'tableaux-honneur-$_suffixe.pdf'),
+                icon: const Icon(Icons.emoji_events_outlined, size: 18),
+                label: const Text('Tableaux d\'honneur'),
+              ),
               OutlinedButton.icon(
                 onPressed: _busy
                     ? null
