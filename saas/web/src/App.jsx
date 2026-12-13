@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RoutePlateforme from "./components/RoutePlateforme";
 import { AuthProvider } from "./context/AuthContext";
@@ -11,7 +11,7 @@ import UtilisateursPage from "./pages/UtilisateursPage";
 import AlertesPage from "./pages/AlertesPage";
 import AbsencesPage from "./pages/AbsencesPage";
 import AppareilsPage from "./pages/AppareilsPage";
-import AssiduitePage from "./pages/AssiduitePage";
+import AssiduitePersonnelPage from "./pages/AssiduitePersonnelPage";
 import AttributionsPage from "./pages/AttributionsPage";
 import CahierTextePage from "./pages/CahierTextePage";
 import ClassesPage from "./pages/ClassesPage";
@@ -31,9 +31,7 @@ import MaquettePage from "./pages/MaquettePage";
 import MoniteurBornesPage from "./pages/MoniteurBornesPage";
 import NotesPage from "./pages/NotesPage";
 import PersonnelPage from "./pages/PersonnelPage";
-import PonctualitePage from "./pages/PonctualitePage";
 import ReferentielPage from "./pages/ReferentielPage";
-import RetardsPage from "./pages/RetardsPage";
 import SignalementsPage from "./pages/SignalementsPage";
 import StructurePage from "./pages/StructurePage";
 import ConnexionPlateformePage from "./pages/plateforme/ConnexionPage";
@@ -122,9 +120,11 @@ export default function App() {
             <Route path="/emplois" element={<EmploisPage />} />
             <Route path="/accreditations" element={<AccreditationsPage />} />
             <Route path="/utilisateurs" element={<UtilisateursPage />} />
-            <Route path="/retards" element={<RetardsPage />} />
-            <Route path="/ponctualite" element={<PonctualitePage />} />
-            <Route path="/assiduite" element={<AssiduitePage />} />
+            <Route path="/assiduite-personnel" element={<AssiduitePersonnelPage />} />
+            {/* Anciennes URL conservées : elles redirigent vers le bon onglet. */}
+            <Route path="/retards" element={<Navigate to="/assiduite-personnel?onglet=retards" replace />} />
+            <Route path="/ponctualite" element={<Navigate to="/assiduite-personnel?onglet=ponctualite" replace />} />
+            <Route path="/assiduite" element={<Navigate to="/assiduite-personnel?onglet=assiduite" replace />} />
             <Route path="/validation" element={<ValidationPage />} />
             <Route path="/signalements" element={<SignalementsPage />} />
             <Route path="/feries" element={<FeriesPage />} />

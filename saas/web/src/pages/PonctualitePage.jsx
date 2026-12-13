@@ -44,7 +44,6 @@ export default function PonctualitePage() {
 
   return (
     <div>
-      <h1 className="page-title mb-4">Classement de ponctualité</h1>
       <p className="mb-4 max-w-3xl text-sm text-ink-600">
         Classe les enseignants selon leur taux de ponctualité (jours prévus / jours
         ponctuels). À nombre égal de jours ponctuels, un coefficient régressif appliqué

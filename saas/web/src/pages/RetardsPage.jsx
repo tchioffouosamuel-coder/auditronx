@@ -56,8 +56,6 @@ export default function RetardsPage() {
 
   return (
     <div>
-      <h1 className="page-title mb-4">Retards & bilans</h1>
-
       <div className="card mb-6 flex flex-wrap items-end gap-4 p-4">
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Début</span>

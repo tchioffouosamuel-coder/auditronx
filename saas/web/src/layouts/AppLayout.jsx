@@ -60,9 +60,9 @@ const NAV_SECTIONS = [
     title: "Assiduité du personnel",
     links: [
       { to: "/validation", label: "Validation des présences", icon: "how_to_reg" },
-      { to: "/retards", label: "Retards & bilans", icon: "running_with_errors" },
-      { to: "/ponctualite", label: "Ponctualité", icon: "military_tech" },
-      { to: "/assiduite", label: "Assiduité", icon: "fact_check" },
+      // Un seul écran à onglets (Retards & bilans · Ponctualité · Assiduité),
+      // au lieu de trois entrées de menu.
+      { to: "/assiduite-personnel", label: "Bilans & classements", icon: "leaderboard" },
       { to: "/signalements", label: "Signalements", icon: "flag" },
       { to: "/alertes", label: "Alertes d’absences", icon: "notifications" },
     ],

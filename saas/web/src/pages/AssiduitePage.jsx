@@ -465,10 +465,7 @@ export default function AssiduitePage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="page-title">
-          Classement d’assiduité
-        </h1>
+      <div className="mb-4 flex items-center justify-end">
         <button
           onClick={() =>
             downloadFile("/statistiques/export-zip", "bilans-retards.zip")
