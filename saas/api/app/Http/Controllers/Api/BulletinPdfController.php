@@ -75,6 +75,20 @@ class BulletinPdfController extends Controller
             ->download(ImpressionBulletin::nomFichier('tableau-honneur', $classe->code, $periode, $annee));
     }
 
+    /** GET /api/bulletins/classe/{classe}/certificats?periode=&annee= — un diplôme par élève distingué. */
+    public function certificats(Request $request, Classe $classe)
+    {
+        [$annee, $periode] = $this->periodeEtAnnee($request);
+        $bulletins = $this->courants($classe, $annee, $periode);
+
+        if ($bulletins->isEmpty()) {
+            return $this->rien($classe);
+        }
+
+        return ImpressionBulletin::pdfCertificats($classe, $annee, $periode, $bulletins)
+            ->download(ImpressionBulletin::nomFichier('certificats-honneur', $classe->code, $periode, $annee));
+    }
+
     /** GET /api/bulletins/tableaux-honneur?periode=&annee= — toutes les classes, une par page. */
     public function tableauxHonneur(Request $request)
     {

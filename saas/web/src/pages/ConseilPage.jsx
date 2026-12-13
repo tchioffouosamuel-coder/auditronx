@@ -220,6 +220,20 @@ export default function ConseilPage() {
           >
             Tableau d’honneur
           </button>
+          <button
+            type="button"
+            disabled={busy}
+            title="Un diplôme par élève distingué, une page chacun"
+            onClick={() =>
+              telecharger(
+                `/bulletins/classe/${contexte.classe_id}/certificats?${requete()}`,
+                `certificats-honneur-${etat.classe.code}-${suffixe()}.pdf`,
+              )
+            }
+            className="btn-secondary"
+          >
+            Certificats
+          </button>
         </>
       )}
       <button

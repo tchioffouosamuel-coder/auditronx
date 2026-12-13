@@ -601,6 +601,17 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
                   icon: const Icon(Icons.emoji_events_outlined, size: 18),
                   label: const Text('Tableau d\'honneur'),
                 ),
+                OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _partager(
+                          '/bulletins/classe/$_classeId/certificats',
+                          _requete,
+                          'certificats-honneur-${etat['classe']?['code'] ?? _classeId}-$_suffixe.pdf',
+                        ),
+                  icon: const Icon(Icons.workspace_premium_outlined, size: 18),
+                  label: const Text('Certificats'),
+                ),
               ],
               OutlinedButton.icon(
                 onPressed: _busy

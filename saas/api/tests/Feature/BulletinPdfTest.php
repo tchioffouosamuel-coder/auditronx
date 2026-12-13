@@ -369,6 +369,19 @@ class BulletinPdfTest extends TestCase
         $this->deposer('tableaux-honneur-t1.pdf', $this->assertPdf($this->get('/api/bulletins/tableaux-honneur?periode=1')));
     }
 
+    public function test_les_certificats_individuels_se_telechargent(): void
+    {
+        $this->actingAsBackoffice();
+        $this->conseilValide('1');
+
+        $bulletins = Bulletin::duConseil($this->classe->id, AnneeScolaire::courante(), '1')->courants()->get();
+        $data = ImpressionBulletin::certificats($this->classe, AnneeScolaire::courante(), '1', $bulletins);
+        // Au moins un élève distingué (NGONO, forte moyenne).
+        $this->assertNotEmpty($data['eleves']);
+
+        $this->deposer('certificats-t1.pdf', $this->assertPdf($this->get("/api/bulletins/classe/{$this->classe->id}/certificats?periode=1")));
+    }
+
     /* ------------------------------------------------------------------ */
     /* Archive et refus                                                    */
     /* ------------------------------------------------------------------ */

@@ -476,6 +476,57 @@ class ImpressionBulletin
         ];
     }
 
+    /**
+     * Certificats individuels du tableau d'honneur : un diplôme par élève
+     * distingué, A4 paysage. Auto-suffisant (dessiné en CSS, sans image de
+     * fond, contrairement à smapp qui s'appuie sur un PNG propre à son école).
+     *
+     * @param  Collection<int, Bulletin>  $bulletins
+     */
+    public static function pdfCertificats(Classe $classe, string $anneeScolaire, string $periode, Collection $bulletins): DocumentPdf
+    {
+        return Pdf::loadView('pdf.certificats', self::certificats($classe, $anneeScolaire, $periode, $bulletins))
+            ->setPaper('a4', 'landscape');
+    }
+
+    /**
+     * @param  Collection<int, Bulletin>  $bulletins
+     * @return array<string, mixed>
+     */
+    public static function certificats(Classe $classe, string $anneeScolaire, string $periode, Collection $bulletins): array
+    {
+        $bulletins = CollectionEloquent::make($bulletins->all())->loadMissing('inscription.eleve');
+        $premier = $bulletins->first();
+        $annuel = $periode === Bulletin::PERIODE_ANNUELLE;
+
+        $eleves = $bulletins
+            ->filter(fn (Bulletin $b) => $b->rang !== null && $b->moyenne_generale !== null)
+            ->sortBy('rang')
+            ->map(function (Bulletin $b) {
+                $cle = BaremeDistinctions::distinction($b->moyenne_generale, $b->absences_non_justifiees);
+
+                return $cle === null ? null : [
+                    'nom_complet' => $b->inscription?->eleve?->nom_complet,
+                    'rang' => self::rang($b->rang, $b->ex_aequo),
+                    'moyenne' => self::note($b->moyenne_generale),
+                    'mention' => $b->mention,
+                    'distinction' => BaremeDistinctions::libelle($cle),
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        return [
+            'periode' => $annuel ? 'bilan annuel' : self::ordinal((int) $periode, false).' trimestre',
+            'annee' => AnneeScolaire::affichage($anneeScolaire),
+            'classe' => ['code' => $premier?->classe_code ?? $classe->code, 'nom' => $premier?->classe_nom ?? $classe->nom],
+            'filigrane' => $premier ? self::filigrane($premier) : null,
+            'valide_le' => $premier?->valide_at?->format('d/m/Y'),
+            'eleves' => $eleves,
+        ];
+    }
+
     /** `bulletins-1TPV-T3-2025-2026.pdf` — sans espace ni barre oblique. */
     public static function nomFichier(string $prefixe, string $code, string $periode, string $anneeScolaire): string
     {
