@@ -341,15 +341,35 @@ class ImpressionBulletin
      */
     public static function pdfTableauHonneur(Classe $classe, string $anneeScolaire, string $periode, Collection $bulletins): DocumentPdf
     {
-        return Pdf::loadView('pdf.tableau-honneur', self::tableauHonneur($classe, $anneeScolaire, $periode, $bulletins))
+        return Pdf::loadView('pdf.tableau-honneur', ['pages' => [self::tableauHonneur($classe, $anneeScolaire, $periode, $bulletins)]])
             ->setPaper('a4', 'portrait');
+    }
+
+    /**
+     * Les tableaux d'honneur de **toutes les classes** en un seul PDF, une
+     * classe par page. Les classes sans aucun élève classé sont ignorées.
+     *
+     * @param  Collection<int, Bulletin>  $bulletins  tous les bulletins courants de la période
+     */
+    public static function pdfTableauxHonneur(string $anneeScolaire, string $periode, Collection $bulletins): DocumentPdf
+    {
+        $bulletins = CollectionEloquent::make($bulletins->all())->loadMissing(['inscription.eleve', 'classe']);
+
+        $pages = $bulletins->groupBy('classe_id')
+            ->map(fn (Collection $groupe) => self::tableauHonneur($groupe->first()->classe, $anneeScolaire, $periode, $groupe))
+            ->filter(fn (array $page) => $page['total'] > 0)
+            ->sortBy(fn (array $page) => $page['classe']['code'])
+            ->values()
+            ->all();
+
+        return Pdf::loadView('pdf.tableau-honneur', ['pages' => $pages])->setPaper('a4', 'portrait');
     }
 
     /**
      * @param  Collection<int, Bulletin>  $bulletins
      * @return array<string, mixed>
      */
-    public static function tableauHonneur(Classe $classe, string $anneeScolaire, string $periode, Collection $bulletins): array
+    public static function tableauHonneur(?Classe $classe, string $anneeScolaire, string $periode, Collection $bulletins): array
     {
         $bulletins = CollectionEloquent::make($bulletins->all())->loadMissing('inscription.eleve');
         $premier = $bulletins->first();
@@ -395,6 +415,64 @@ class ImpressionBulletin
             'distinctions' => $distinctions,
             'total' => $total,
             'valide_le' => $premier?->valide_at?->format('d/m/Y'),
+        ];
+    }
+
+    /**
+     * Palmarès de l'établissement (inspiré de smapp) : le Top 10 toutes classes
+     * confondues, puis le podium (3 premiers) de chaque classe. A4 portrait.
+     *
+     * @param  Collection<int, Bulletin>  $bulletins  tous les bulletins courants de la période
+     */
+    public static function pdfPalmares(string $anneeScolaire, string $periode, Collection $bulletins): DocumentPdf
+    {
+        return Pdf::loadView('pdf.palmares', self::palmares($anneeScolaire, $periode, $bulletins))
+            ->setPaper('a4', 'portrait');
+    }
+
+    /**
+     * @param  Collection<int, Bulletin>  $bulletins
+     * @return array<string, mixed>
+     */
+    public static function palmares(string $anneeScolaire, string $periode, Collection $bulletins): array
+    {
+        $bulletins = CollectionEloquent::make($bulletins->all())->loadMissing('inscription.eleve');
+        $annuel = $periode === Bulletin::PERIODE_ANNUELLE;
+
+        $classes = $bulletins->filter(fn (Bulletin $b) => $b->rang !== null && $b->moyenne_generale !== null);
+
+        $top = $classes->sortByDesc('moyenne_generale')->take(10)->values()
+            ->map(fn (Bulletin $b, int $i) => [
+                'position' => $i + 1,
+                'nom_complet' => $b->inscription?->eleve?->nom_complet,
+                'classe' => $b->classe_code,
+                'moyenne' => self::note($b->moyenne_generale),
+                'rang_classe' => self::rang($b->rang, $b->ex_aequo),
+            ])->all();
+
+        $parClasse = $classes->groupBy('classe_code')
+            ->map(fn (Collection $groupe) => [
+                'code' => $groupe->first()->classe_code,
+                'nom' => $groupe->first()->classe_nom,
+                'podium' => $groupe->sortBy('rang')->take(3)->values()
+                    ->map(fn (Bulletin $b) => [
+                        'rang' => self::rang($b->rang, $b->ex_aequo),
+                        'nom_complet' => $b->inscription?->eleve?->nom_complet,
+                        'sexe' => $b->inscription?->eleve?->sexe ?? '',
+                        'moyenne' => self::note($b->moyenne_generale),
+                    ])->all(),
+            ])
+            ->sortBy('code')
+            ->values()
+            ->all();
+
+        return [
+            'titre' => 'PALMARÈS'.($annuel ? ' ANNUEL' : ''),
+            'periode' => $annuel ? 'Bilan annuel' : self::ordinal((int) $periode, false).' trimestre',
+            'annee' => AnneeScolaire::affichage($anneeScolaire),
+            'top' => $top,
+            'classes' => $parClasse,
+            'effectif_classe' => $classes->count(),
         ];
     }
 

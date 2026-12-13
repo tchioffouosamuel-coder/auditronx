@@ -250,6 +250,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/bulletins/classe/{classe}/pdf', [BulletinPdfController::class, 'classe']);
     Route::get('/bulletins/classe/{classe}/pv', [BulletinPdfController::class, 'pv']);
     Route::get('/bulletins/classe/{classe}/tableau-honneur', [BulletinPdfController::class, 'tableauHonneur']);
+    // Documents établissement (toutes classes) — chemins fixes avant `{bulletin}`.
+    Route::get('/bulletins/tableaux-honneur', [BulletinPdfController::class, 'tableauxHonneur']);
+    Route::get('/bulletins/palmares', [BulletinPdfController::class, 'palmares']);
     Route::get('/bulletins/export-zip', [BulletinPdfController::class, 'zip'])->middleware('backoffice');
     Route::get('/bulletins/{bulletin}/pdf', [BulletinPdfController::class, 'bulletin'])->whereNumber('bulletin');
     Route::get('/bulletins/{bulletin}', [ConseilClasseController::class, 'show'])->whereNumber('bulletin');

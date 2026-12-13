@@ -75,6 +75,34 @@ class BulletinPdfController extends Controller
             ->download(ImpressionBulletin::nomFichier('tableau-honneur', $classe->code, $periode, $annee));
     }
 
+    /** GET /api/bulletins/tableaux-honneur?periode=&annee= — toutes les classes, une par page. */
+    public function tableauxHonneur(Request $request)
+    {
+        [$annee, $periode] = $this->periodeEtAnnee($request);
+        $bulletins = $this->tousCourants($annee, $periode);
+
+        if ($bulletins->isEmpty()) {
+            return response()->json(['message' => 'Aucun bulletin calculé pour cette période.'], 404);
+        }
+
+        return ImpressionBulletin::pdfTableauxHonneur($annee, $periode, $bulletins)
+            ->download('tableaux-honneur-'.$this->suffixe($periode).'-'.str_replace('/', '-', $annee).'.pdf');
+    }
+
+    /** GET /api/bulletins/palmares?periode=&annee= — palmarès de l'établissement. */
+    public function palmares(Request $request)
+    {
+        [$annee, $periode] = $this->periodeEtAnnee($request);
+        $bulletins = $this->tousCourants($annee, $periode);
+
+        if ($bulletins->isEmpty()) {
+            return response()->json(['message' => 'Aucun bulletin calculé pour cette période.'], 404);
+        }
+
+        return ImpressionBulletin::pdfPalmares($annee, $periode, $bulletins)
+            ->download('palmares-'.$this->suffixe($periode).'-'.str_replace('/', '-', $annee).'.pdf');
+    }
+
     /**
      * GET /api/bulletins/export-zip?periode=&annee=
      *
@@ -137,6 +165,22 @@ class BulletinPdfController extends Controller
     private function courants(Classe $classe, string $annee, string $periode): Collection
     {
         return Bulletin::duConseil($classe->id, $annee, $periode)->courants()->get();
+    }
+
+    /** Tous les bulletins courants d'une période, toutes classes confondues. */
+    private function tousCourants(string $annee, string $periode): Collection
+    {
+        return Bulletin::query()
+            ->where('annee_scolaire', $annee)
+            ->where('periode', $periode)
+            ->courants()
+            ->with(['inscription.eleve', 'classe'])
+            ->get();
+    }
+
+    private function suffixe(string $periode): string
+    {
+        return $periode === Bulletin::PERIODE_ANNUELLE ? 'annuel' : 'T'.$periode;
     }
 
     private function rien(Classe $classe)

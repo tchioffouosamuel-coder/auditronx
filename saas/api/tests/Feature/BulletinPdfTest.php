@@ -354,6 +354,21 @@ class BulletinPdfTest extends TestCase
         $this->deposer('tableau-honneur-t1.pdf', $pdf);
     }
 
+    public function test_le_palmares_et_les_tableaux_honneur_etablissement_se_telechargent(): void
+    {
+        $this->actingAsBackoffice();
+        $this->conseilValide('1');
+
+        $bulletins = Bulletin::query()->where('periode', '1')->courants()->get();
+        $palmares = ImpressionBulletin::palmares(AnneeScolaire::courante(), '1', $bulletins);
+        $noms = collect($palmares['top'])->pluck('nom_complet');
+        $this->assertTrue($noms->contains(fn ($n) => str_contains((string) $n, 'NGONO')));
+        $this->assertNotEmpty($palmares['classes']);
+
+        $this->deposer('palmares-t1.pdf', $this->assertPdf($this->get('/api/bulletins/palmares?periode=1')));
+        $this->deposer('tableaux-honneur-t1.pdf', $this->assertPdf($this->get('/api/bulletins/tableaux-honneur?periode=1')));
+    }
+
     /* ------------------------------------------------------------------ */
     /* Archive et refus                                                    */
     /* ------------------------------------------------------------------ */

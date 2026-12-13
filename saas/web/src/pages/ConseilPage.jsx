@@ -225,6 +225,24 @@ export default function ConseilPage() {
       <button
         type="button"
         disabled={busy}
+        title="Les 10 meilleures moyennes de l’établissement + le podium de chaque classe"
+        onClick={() => telecharger(`/bulletins/palmares?${requete()}`, `palmares-${suffixe()}.pdf`)}
+        className="btn-ghost"
+      >
+        Palmarès (PDF)
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        title="Le tableau d’honneur de toutes les classes, une par page"
+        onClick={() => telecharger(`/bulletins/tableaux-honneur?${requete()}`, `tableaux-honneur-${suffixe()}.pdf`)}
+        className="btn-ghost"
+      >
+        Tableaux d’honneur (toutes classes)
+      </button>
+      <button
+        type="button"
+        disabled={busy}
         title="Toutes les classes validées pour cette période, un dossier par classe"
         onClick={() => telecharger(`/bulletins/export-zip?${requete()}`, `bulletins-${suffixe()}.zip`)}
         className="btn-ghost"
