@@ -323,7 +323,6 @@ export default function ConseilPage() {
                   <th className="px-3 py-2">Position</th>
                   <th className="px-3 py-2" title="Heures d'absences non justifiées (saisies sur la page Absences)">Abs. NJ (h)</th>
                   <th className="px-3 py-2">Décision</th>
-                  <th className="px-3 py-2">Observation</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
@@ -382,20 +381,6 @@ export default function ConseilPage() {
                         )}
                         {b?.decision_conseil && (
                           <div className="text-xs text-ink-500">modifiée par le conseil</div>
-                        )}
-                      </td>
-                      <td className="px-3 py-2">
-                        {b && modifiable ? (
-                          <input
-                            key={`${b.id}-${b.observation ?? ''}`}
-                            defaultValue={b.observation ?? ''}
-                            onBlur={(e) => {
-                              if (e.target.value !== (b.observation ?? '')) modifier(b, { observation: e.target.value })
-                            }}
-                            className="field w-56 py-1"
-                          />
-                        ) : (
-                          (b?.observation ?? '')
                         )}
                       </td>
                       <td className="px-3 py-2 text-right">
