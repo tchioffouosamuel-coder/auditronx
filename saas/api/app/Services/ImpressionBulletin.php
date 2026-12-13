@@ -214,11 +214,13 @@ class ImpressionBulletin
                 'rang' => self::rang($b->rang, $b->ex_aequo),
                 'matricule' => $b->inscription?->eleve?->matricule_national,
                 'nom_complet' => $b->inscription?->eleve?->nom_complet,
+                'sexe' => $b->inscription?->eleve?->sexe ?? '',
                 'statut' => Inscription::LIBELLES_STATUTS[$b->statut_inscription] ?? '',
                 'moyenne' => self::note($b->moyenne_generale),
                 'mention' => $b->mention ?? self::TIRET,
                 'credits' => $b->total_credits,
                 'non_validees' => $b->competences_non_validees,
+                'sanction' => $b->sanctions ?: self::TIRET,
                 'decision_proposee' => BaremeApc::libelleDecision($b->decision_proposee),
                 'decision' => BaremeApc::libelleDecision($b->decisionRetenue()),
                 'modifiee' => $b->decision_conseil !== null,
@@ -254,17 +256,62 @@ class ImpressionBulletin
             ->values()
             ->all();
 
+        // Statistiques de classe, à la manière du PV officiel (effectifs par
+        // sexe, participation, réussite, heures d'absences).
+        $effectif = $premier?->effectif ?? 0;
+        $sexe = fn (Bulletin $b) => mb_strtoupper(trim((string) $b->inscription?->eleve?->sexe));
+        $garcons = $bulletins->filter(fn (Bulletin $b) => $sexe($b) === 'M')->count();
+        $filles = $bulletins->filter(fn (Bulletin $b) => $sexe($b) === 'F')->count();
+
+        $classesParRang = $bulletins
+            ->filter(fn (Bulletin $b) => $b->rang !== null && $b->moyenne_generale !== null)
+            ->sortBy('rang')
+            ->values();
+        $evalues = $classesParRang->count();
+        // Seuil de réussite d'une moyenne sur 100 : équivalent de 10/20.
+        $seuilMoyenne = 50.0;
+        $nbSup = $classesParRang->filter(fn (Bulletin $b) => $b->moyenne_generale >= $seuilMoyenne)->count();
+
+        $totalHeures = (int) $bulletins->sum(fn (Bulletin $b) => (int) ($b->absences_non_justifiees ?? 0) + (int) ($b->absences_justifiees ?? 0));
+
+        $ligneClassement = fn (Bulletin $b) => [
+            'rang' => self::rang($b->rang, $b->ex_aequo),
+            'nom_complet' => $b->inscription?->eleve?->nom_complet,
+            'sexe' => $b->inscription?->eleve?->sexe ?? '',
+            'moyenne' => self::note($b->moyenne_generale),
+        ];
+
+        // Récapitulatif des sanctions : combien d'élèves par sanction retenue.
+        $sanctions = $bulletins
+            ->map(fn (Bulletin $b) => trim((string) $b->sanctions))
+            ->filter()
+            ->countBy()
+            ->map(fn (int $nombre, string $libelle) => ['libelle' => $libelle, 'nombre' => $nombre])
+            ->values()
+            ->all();
+
         return [
             'titre' => 'PROCÈS-VERBAL DU CONSEIL DE CLASSE',
             'periode' => $annuel ? 'Bilan annuel' : self::ordinal((int) $periode, false).' trimestre',
             'annee' => AnneeScolaire::affichage($anneeScolaire),
             'classe' => ['code' => $premier?->classe_code ?? $classe->code, 'nom' => $premier?->classe_nom ?? $classe->nom],
             'filigrane' => $premier ? self::filigrane($premier) : null,
-            'effectif' => $premier?->effectif ?? 0,
+            'effectif' => $effectif,
             'effectif_classe' => $premier?->effectif_classe ?? 0,
+            'filles' => $filles,
+            'garcons' => $garcons,
+            'evalues' => $evalues,
+            'taux_participation' => $effectif > 0 ? number_format($evalues / $effectif * 100, 1, ',', ' ').' %' : self::TIRET,
+            'nb_moyennes_sup' => $nbSup,
+            'pct_moyennes_sup' => $evalues > 0 ? number_format($nbSup / $evalues * 100, 1, ',', ' ').' %' : self::TIRET,
             'moyenne_classe' => self::note($premier?->moyenne_classe),
             'moyenne_max' => self::note($premier?->moyenne_max),
             'moyenne_min' => self::note($premier?->moyenne_min),
+            'total_heures_absences' => $totalHeures,
+            'moyenne_heures_absences' => $effectif > 0 ? number_format($totalHeures / $effectif, 2, ',', ' ') : self::TIRET,
+            'premiers' => $classesParRang->take(3)->map($ligneClassement)->values()->all(),
+            'derniers' => $classesParRang->reverse()->take(3)->values()->map($ligneClassement)->all(),
+            'sanctions' => $sanctions,
             'decisions' => $decisions,
             'eleves' => $eleves,
             'modules' => $modules,
