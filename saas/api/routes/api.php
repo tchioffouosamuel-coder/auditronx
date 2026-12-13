@@ -327,7 +327,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // l'activité est générale (§4.2 — Assiduité).
     Route::apiResource('emplois-speciaux', EmploiDuTempsSpecialController::class)
         ->parameters(['emplois-speciaux' => 'emploiSpecial'])
-        ->middleware('backoffice');
+        ->middleware(['backoffice', 'accreditation-admin']);
     Route::post('/signalements/bulk', [SignalementController::class, 'storeBulk']);
     Route::apiResource('signalements', SignalementController::class);
     Route::apiResource('feries', FerieController::class)

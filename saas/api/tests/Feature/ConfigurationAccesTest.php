@@ -39,6 +39,11 @@ class ConfigurationAccesTest extends TestCase
         $this->putJson('/api/parametres/sanctions-absences', ['echelle' => []])->assertForbidden();
         $this->putJson('/api/parametres/grille-horaire', ['duree_periode_minutes' => 55])->assertForbidden();
         $this->putJson('/api/parametres/horaires-administratifs', ['jours' => [1], 'heure_debut' => '08:00', 'heure_fin' => '15:00'])->assertForbidden();
+
+        // Emplois du temps spéciaux : lus et écrits depuis la seule page de
+        // Configuration, donc entièrement réservés à la Direction.
+        $this->getJson('/api/emplois-speciaux')->assertForbidden();
+        $this->postJson('/api/emplois-speciaux', [])->assertForbidden();
     }
 
     public function test_un_surveillant_general_exclu_de_ladministration_est_aussi_refuse(): void
