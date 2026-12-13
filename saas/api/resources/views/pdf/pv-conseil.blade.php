@@ -127,6 +127,14 @@
                 @endforeach
             </tr>
         @endif
+        @if (count($distinctions))
+            <tr>
+                <td class="b">Distinctions :</td>
+                @foreach ($distinctions as $d)
+                    <td>{{ $d['libelle'] }} : <span class="b">{{ $d['nombre'] }}</span></td>
+                @endforeach
+            </tr>
+        @endif
     </table>
 
     <h2>Résultats par élève</h2>

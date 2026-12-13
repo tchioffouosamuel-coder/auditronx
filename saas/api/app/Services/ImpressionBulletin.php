@@ -290,6 +290,17 @@ class ImpressionBulletin
             ->values()
             ->all();
 
+        // Distinctions (tableau d'honneur) : combien d'élèves classés par niveau.
+        $distinctions = [];
+        foreach (BaremeDistinctions::NIVEAUX as $cle) {
+            $nombre = $classesParRang
+                ->filter(fn (Bulletin $b) => BaremeDistinctions::distinction($b->moyenne_generale, $b->absences_non_justifiees) === $cle)
+                ->count();
+            if ($nombre > 0) {
+                $distinctions[] = ['libelle' => BaremeDistinctions::libelle($cle), 'nombre' => $nombre];
+            }
+        }
+
         return [
             'titre' => 'PROCÈS-VERBAL DU CONSEIL DE CLASSE',
             'periode' => $annuel ? 'Bilan annuel' : self::ordinal((int) $periode, false).' trimestre',
@@ -312,6 +323,7 @@ class ImpressionBulletin
             'premiers' => $classesParRang->take(3)->map($ligneClassement)->values()->all(),
             'derniers' => $classesParRang->reverse()->take(3)->values()->map($ligneClassement)->all(),
             'sanctions' => $sanctions,
+            'distinctions' => $distinctions,
             'decisions' => $decisions,
             'eleves' => $eleves,
             'modules' => $modules,
