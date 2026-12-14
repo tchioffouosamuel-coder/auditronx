@@ -35,7 +35,7 @@
             <td>
                 <p><span class="k">Absences non justifiées :</span> <span class="v">{{ $s['absences_non_justifiees'] }} h</span></p>
                 <p><span class="k">Absences justifiées :</span> <span class="v">{{ $s['absences_justifiees'] }} h</span></p>
-                <p><span class="k">Sanction(s) :</span> <span class="v {{ $s['sanctions'] ? 'rouge' : '' }}">{{ $s['sanctions'] ?: 'Néant' }}</span></p>
+                <p><span class="k">Sanction(s) :</span> <span class="v {{ $s['sanctions'] ? 'rouge' : '' }}">{{ $s['sanctions'] ?: '—' }}</span></p>
             </td>
             <td>
                 <p><span class="k">Effectif :</span> <span class="v">{{ $page['effectif'] }}</span></p>

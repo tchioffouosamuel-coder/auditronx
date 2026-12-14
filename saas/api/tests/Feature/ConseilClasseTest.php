@@ -425,14 +425,14 @@ class ConseilClasseTest extends TestCase
         $this->assertStringContainsString('4 h', $html);
         $this->assertStringContainsString('Avertissement écrit', $html);
 
-        // Une case vide efface la valeur ; sans sanction, « Néant » s'imprime.
+        // Une case vide efface la valeur ; sans sanction, un trait s'imprime.
         $this->putJson("/api/bulletins/{$apres->id}", ['absences_non_justifiees' => null, 'sanctions' => ''])->assertOk();
         $vide = $this->bulletinDe($ngono);
         $this->assertNull($vide->absences_non_justifiees);
         $this->assertNull($vide->sanctions);
         $htmlVide = view('pdf.bulletins', ['pages' => [ImpressionBulletin::page($vide->fresh())]])->render();
         $this->assertStringContainsString('Sanction(s) :', $htmlVide);
-        $this->assertStringContainsString('Néant', $htmlVide);
+        $this->assertStringNotContainsString('Néant', $htmlVide);
     }
 
     /** Les absences saisies sur la page dédiée se figent au bulletin, avec la sanction du barème. */
