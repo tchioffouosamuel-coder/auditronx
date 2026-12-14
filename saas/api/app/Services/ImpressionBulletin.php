@@ -33,8 +33,9 @@ class ImpressionBulletin
     public const TIRET = BaremeApc::TIRET;
 
     /**
-     * Un PDF de bulletins : un élève par page, dans l'ordre de la liste
-     * d'appel — c'est dans cet ordre qu'on les distribue.
+     * Un PDF de bulletins : un élève par page, **par ordre de mérite** (du 1er
+     * rang au dernier). Les bulletins non classés (note manquante, donc sans
+     * rang) viennent en fin, dans l'ordre alphabétique.
      *
      * @param  Collection<int, Bulletin>  $bulletins  tous de la même période
      */
@@ -43,7 +44,7 @@ class ImpressionBulletin
         $bulletins = CollectionEloquent::make($bulletins->all())->loadMissing(['lignes', 'inscription.eleve', 'classe.specialiteApc']);
 
         $pages = $bulletins
-            ->sortBy(fn (Bulletin $b) => mb_strtolower($b->inscription?->eleve?->nom_complet ?? '', 'UTF-8'))
+            ->sortBy(fn (Bulletin $b) => sprintf('%05d-%s', $b->rang ?? 99999, mb_strtolower($b->inscription?->eleve?->nom_complet ?? '', 'UTF-8')))
             ->map(fn (Bulletin $b) => self::page($b))
             ->values()
             ->all();
@@ -159,6 +160,8 @@ class ImpressionBulletin
                 : "{$seuil} / 100 pour chaque compétence (note finale = moyenne UEA /{$uea} + épreuve intégratrice /{$integratrice}) programmées au trimestre {$bulletin->trimestre}.",
             'synthese' => [
                 'moyenne' => self::note($bulletin->moyenne_generale),
+                'rang' => self::rang($bulletin->rang, $bulletin->ex_aequo),
+                'effectif_classe' => $bulletin->effectif_classe,
                 'moyenne_classe' => self::note($bulletin->moyenne_classe),
                 'moyenne_max' => self::note($bulletin->moyenne_max),
                 'moyenne_min' => self::note($bulletin->moyenne_min),

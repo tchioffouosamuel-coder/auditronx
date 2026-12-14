@@ -6,8 +6,9 @@
     conseil de classe et les signatures.
 
     Les choix s'impriment en « [X] / [ ] », comme sur le modèle : on voit aussi
-    ce qui n'a pas été retenu. Le rang n'y figure pas : le modèle ne l'imprime
-    pas, il reste au PV.
+    ce qui n'a pas été retenu. Le rang (par ordre de mérite) figure dans les
+    résultats de l'élève, et c'est aussi dans cet ordre que les bulletins
+    s'impriment.
 --}}
 @php($s = $page['synthese'])
 @php($p = $page['pied'])
@@ -26,6 +27,7 @@
         <tr>
             <td>
                 <p><span class="k">Moyenne générale :</span> <span class="v">{{ $s['moyenne'] }} / 100</span></p>
+                <p><span class="k">Rang :</span> <span class="v">{{ $s['rang'] }}@if ($s['effectif_classe']) / {{ $s['effectif_classe'] }}@endif</span></p>
                 <p><span class="k">Crédits capitalisés :</span> <span class="v">{{ $p['credits'] }}</span></p>
                 <p><span class="k">Mention :</span> <span class="v">{{ $p['mention'] }}</span></p>
                 <p><span class="k">Compétences :</span> <span class="v">{{ $p['competences'] }}</span></p>
