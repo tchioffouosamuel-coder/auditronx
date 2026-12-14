@@ -21,7 +21,7 @@
                      unique : chaque établissement imprimait celui d'un
                      autre. --}}
                 @if ($entete['logo'])
-                    <img src="{{ $entete['logo'] }}" alt="Logo" style="height:48px">
+                    <img src="{{ $entete['logo'] }}" alt="Logo" style="height:60px">
                 @endif
             </td>
             <td style="border:none;width:40%;text-align:center;font-size:10px">

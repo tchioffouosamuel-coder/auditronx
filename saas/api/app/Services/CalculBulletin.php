@@ -315,20 +315,28 @@ class CalculBulletin
      * et le suivant le saute (1, 2, 2, 4) — la comparaison porte sur la
      * moyenne **arrondie**, celle que lit le parent.
      *
-     * La position dans le groupe se calcule sur les élèves classés : un
-     * bulletin incomplet ne doit pas pousser les autres vers le bas.
+     * Le rang et les moyennes de classe se calculent sur les élèves classés
+     * (bulletins complets). La **position dans le groupe**, elle, est calculée
+     * sur tous les élèves ayant une moyenne — même un bulletin incomplet — pour
+     * qu'elle s'affiche dès que des notes sont saisies : elle situe l'élève par
+     * rapport au groupe d'après sa moyenne du moment.
      */
     private static function classer(array $resultats, int $effectif): array
     {
         $moyennes = [];
+        $toutesMoyennes = [];
         foreach ($resultats as $inscriptionId => $resultat) {
             $b = $resultat['bulletin'];
-            if ($b['notes_manquantes'] === 0 && $b['moyenne_generale'] !== null) {
-                $moyennes[$inscriptionId] = $b['moyenne_generale'];
+            if ($b['moyenne_generale'] !== null) {
+                $toutesMoyennes[$inscriptionId] = $b['moyenne_generale'];
+                if ($b['notes_manquantes'] === 0) {
+                    $moyennes[$inscriptionId] = $b['moyenne_generale'];
+                }
             }
         }
 
         $classes = count($moyennes);
+        $positionnes = count($toutesMoyennes);
         $occurrences = array_count_values(array_map(fn (float $m) => (string) $m, $moyennes));
 
         $statistiques = [
@@ -343,12 +351,18 @@ class CalculBulletin
                 ? null
                 : 1 + count(array_filter($moyennes, fn (float $autre) => $autre > $moyenne));
 
+            // Position : rang de la moyenne parmi tous ceux qui en ont une.
+            $moyennePos = $toutesMoyennes[$inscriptionId] ?? null;
+            $rangPosition = $moyennePos === null
+                ? null
+                : 1 + count(array_filter($toutesMoyennes, fn (float $autre) => $autre > $moyennePos));
+
             $resultat['bulletin'] += [
                 'rang' => $rang,
                 'ex_aequo' => $moyenne !== null && $occurrences[(string) $moyenne] > 1,
                 'effectif' => $effectif,
                 'effectif_classe' => $classes,
-                'position_groupe' => BaremeApc::positionGroupe($rang, $classes),
+                'position_groupe' => BaremeApc::positionGroupe($rangPosition, $positionnes),
                 ...$statistiques,
             ];
         }
