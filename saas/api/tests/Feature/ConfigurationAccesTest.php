@@ -63,7 +63,7 @@ class ConfigurationAccesTest extends TestCase
         $this->connecter(null);
 
         $this->putJson('/api/parametres/sanctions-absences', [
-            'echelle' => [['heures' => 8, 'libelle' => 'Avertissement']],
+            'echelle' => [['min' => 8, 'max' => 15, 'libelle' => 'Avertissement']],
         ])->assertOk();
     }
 }

@@ -443,8 +443,8 @@ class ConseilClasseTest extends TestCase
         $ngono = $this->ngono();
 
         \App\Services\BaremeSanctions::definir([
-            ['heures' => 8, 'libelle' => 'Avertissement'],
-            ['heures' => 16, 'libelle' => 'Blâme'],
+            ['min' => 8, 'max' => 15, 'libelle' => 'Avertissement'],
+            ['min' => 16, 'libelle' => 'Blâme'],
         ]);
 
         // Saisie (page dédiée) : 10 h non justifiées, 4 h justifiées.

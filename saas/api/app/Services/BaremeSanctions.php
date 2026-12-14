@@ -5,10 +5,10 @@ namespace App\Services;
 use App\Models\Parametre;
 
 /**
- * Barème des sanctions par absences : une échelle paramétrable qui, à partir
- * d'un nombre d'heures d'absences **non justifiées**, attribue une sanction au
- * bloc CONDUITE du bulletin (ex. 8 h → Avertissement, 16 h → Blâme, 40 h →
- * Conseil de discipline).
+ * Barème des sanctions par absences : des **intervalles** d'heures d'absences
+ * **non justifiées** qui attribuent une sanction au bloc CONDUITE du bulletin
+ * (ex. [8–15 h] → Avertissement, [16–39 h] → Blâme, [40 h et plus] → Conseil de
+ * discipline). Chaque palier a un minimum et un maximum (vide = « et plus »).
  *
  * La sanction automatique ne s'applique que si aucune sanction n'a été saisie
  * à la main sur la page des absences (celle-ci prime, voir
@@ -19,10 +19,9 @@ class BaremeSanctions
     public const CLE_ECHELLE = 'sanctions_absences';
 
     /**
-     * L'échelle, paliers triés du plus exigeant au plus faible : on lit le
-     * premier palier dont le seuil est atteint.
+     * L'échelle, intervalles triés par minimum croissant.
      *
-     * @return array<int, array{heures: int, libelle: string}>
+     * @return array<int, array{min: int, max: int|null, libelle: string}>
      */
     public static function echelle(): array
     {
@@ -34,14 +33,17 @@ class BaremeSanctions
 
         $paliers = [];
         foreach ($brut as $palier) {
-            $heures = (int) ($palier['heures'] ?? 0);
+            // Compat : ancien format { heures } (seuil « à partir de »).
+            $min = (int) ($palier['min'] ?? $palier['heures'] ?? 0);
+            $max = self::entierOuNull($palier['max'] ?? null);
             $libelle = trim((string) ($palier['libelle'] ?? ''));
-            if ($heures > 0 && $libelle !== '') {
-                $paliers[] = ['heures' => $heures, 'libelle' => $libelle];
+
+            if ($min >= 1 && $libelle !== '' && ($max === null || $max >= $min)) {
+                $paliers[] = ['min' => $min, 'max' => $max, 'libelle' => $libelle];
             }
         }
 
-        usort($paliers, fn (array $a, array $b) => $b['heures'] <=> $a['heures']);
+        usort($paliers, fn (array $a, array $b) => $a['min'] <=> $b['min']);
 
         return $paliers;
     }
@@ -54,7 +56,7 @@ class BaremeSanctions
         }
 
         foreach (self::echelle() as $palier) {
-            if ($heuresNonJustifiees >= $palier['heures']) {
+            if ($heuresNonJustifiees >= $palier['min'] && ($palier['max'] === null || $heuresNonJustifiees <= $palier['max'])) {
                 return $palier['libelle'];
             }
         }
@@ -62,35 +64,41 @@ class BaremeSanctions
         return null;
     }
 
-    /** @return array{echelle: array<int, array{heures: int, libelle: string}>} */
+    /** @return array{echelle: array<int, array{min: int, max: int|null, libelle: string}>} */
     public static function valeurs(): array
     {
         return ['echelle' => self::echelle()];
     }
 
     /**
-     * Remplace l'échelle. Les paliers vides sont ignorés ; le reste est trié et
-     * stocké du plus haut seuil au plus bas.
+     * Remplace l'échelle. Les paliers vides ou incohérents (max < min) sont
+     * ignorés ; le reste est trié par minimum croissant.
      *
-     * @param  array<int, array{heures?: mixed, libelle?: mixed}>  $echelle
-     * @return array{echelle: array<int, array{heures: int, libelle: string}>}
+     * @param  array<int, array{min?: mixed, max?: mixed, libelle?: mixed}>  $echelle
+     * @return array{echelle: array<int, array{min: int, max: int|null, libelle: string}>}
      */
     public static function definir(array $echelle): array
     {
         $paliers = [];
         foreach ($echelle as $palier) {
-            $heures = (int) ($palier['heures'] ?? 0);
+            $min = (int) ($palier['min'] ?? 0);
+            $max = self::entierOuNull($palier['max'] ?? null);
             $libelle = trim((string) ($palier['libelle'] ?? ''));
-            if ($heures > 0 && $libelle !== '') {
-                $paliers[$heures] = ['heures' => $heures, 'libelle' => $libelle];
+
+            if ($min >= 1 && $libelle !== '' && ($max === null || $max >= $min)) {
+                $paliers[] = ['min' => $min, 'max' => $max, 'libelle' => $libelle];
             }
         }
 
-        krsort($paliers);
-        $paliers = array_values($paliers);
+        usort($paliers, fn (array $a, array $b) => $a['min'] <=> $b['min']);
 
         Parametre::set(self::CLE_ECHELLE, (string) json_encode($paliers));
 
         return ['echelle' => $paliers];
+    }
+
+    private static function entierOuNull(mixed $valeur): ?int
+    {
+        return ($valeur === null || $valeur === '') ? null : max(0, (int) $valeur);
     }
 }

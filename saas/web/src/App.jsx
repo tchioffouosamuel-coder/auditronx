@@ -30,6 +30,7 @@ import LoginPage from "./pages/LoginPage";
 import MaquettePage from "./pages/MaquettePage";
 import MoniteurBornesPage from "./pages/MoniteurBornesPage";
 import NotesPage from "./pages/NotesPage";
+import SanctionsPage from "./pages/SanctionsPage";
 import PersonnelPage from "./pages/PersonnelPage";
 import ReferentielPage from "./pages/ReferentielPage";
 import SignalementsPage from "./pages/SignalementsPage";
@@ -113,6 +114,7 @@ export default function App() {
             <Route path="/attributions" element={<AttributionsPage />} />
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/absences" element={<AbsencesPage />} />
+            <Route path="/sanctions" element={<SanctionsPage />} />
             <Route path="/conseil" element={<ConseilPage />} />
             <Route path="/disciplines" element={<DisciplinesPage />} />
             <Route path="/structure" element={<StructurePage />} />
