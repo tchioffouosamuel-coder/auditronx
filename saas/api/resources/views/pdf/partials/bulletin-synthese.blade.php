@@ -45,12 +45,16 @@
     </tbody>
 </table>
 
-<div class="ligne">
-    <span class="b">Position par rapport au groupe :</span>
-    @foreach ($s['positions'] as $valeur => $libelle)
-        @if (! $loop->first) | @endif {{ $case($s['position'] === $valeur) }} {{ $libelle }}
-    @endforeach
-</div>
+<table class="grille decision">
+    <tr>
+        <td class="lbl" style="width:36%">Position par rapport au groupe</td>
+        <td>
+            @foreach ($s['positions'] as $valeur => $libelle)
+                @if (! $loop->first) &nbsp;&nbsp; @endif {{ $case($s['position'] === $valeur) }} {{ $libelle }}
+            @endforeach
+        </td>
+    </tr>
+</table>
 <table class="legende">
     <tr>
         <td class="b" style="width:11%">Légende APC :</td>
@@ -63,18 +67,27 @@
 </table>
 
 <h2>III. DÉCISION DU CONSEIL DE CLASSE</h2>
-<div class="ligne">
-    <span class="b">Validation des compétences professionnelles :</span>
-    {{ $case($s['validation'] === \App\Services\BaremeApc::VALIDATION_OUI) }} OUI
-    {{ $case($s['validation'] === \App\Services\BaremeApc::VALIDATION_NON_PARTIEL) }} NON / PARTIEL
-</div>
-<div class="ligne">
-    <span class="b">DÉCISION GLOBALE :</span>
-    @foreach ($s['decisions'] as $valeur => $libelle)
-        {{ $case($s['decision'] === $valeur) }} <span class="rouge b">{{ $libelle }}</span>
-    @endforeach
-</div>
-<div class="ligne"><span class="b">Observation du conseil :</span> {{ $s['observation'] }}</div>
+<table class="grille decision">
+    <tr>
+        <td class="lbl" style="width:36%">Validation des compétences professionnelles</td>
+        <td>
+            {{ $case($s['validation'] === \App\Services\BaremeApc::VALIDATION_OUI) }} OUI
+            &nbsp;&nbsp; {{ $case($s['validation'] === \App\Services\BaremeApc::VALIDATION_NON_PARTIEL) }} NON / PARTIEL
+        </td>
+    </tr>
+    <tr>
+        <td class="lbl">Décision globale</td>
+        <td>
+            @foreach ($s['decisions'] as $valeur => $libelle)
+                @if (! $loop->first) &nbsp;&nbsp; @endif {{ $case($s['decision'] === $valeur) }} <span class="rouge b">{{ $libelle }}</span>
+            @endforeach
+        </td>
+    </tr>
+    <tr>
+        <td class="lbl">Observation du conseil</td>
+        <td>{{ $s['observation'] }}</td>
+    </tr>
+</table>
 
 <table class="signatures">
     <tr>
