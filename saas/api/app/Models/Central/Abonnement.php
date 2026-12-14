@@ -31,8 +31,10 @@ class Abonnement extends ModeleCentral
     ];
 
     protected $casts = [
-        'debut_le' => 'date',
-        'fin_le' => 'date',
+        // `date:Y-m-d` : des dates sans heure. Le cast `date` nu les sérialise
+        // en UTC et décale d'un jour l'affichage dans un fuseau à l'est (Douala).
+        'debut_le' => 'date:Y-m-d',
+        'fin_le' => 'date:Y-m-d',
         'montant' => 'decimal:2',
     ];
 

@@ -42,9 +42,11 @@ class Facture extends ModeleCentral
 
     protected $casts = [
         'montant' => 'decimal:2',
-        'emise_le' => 'date',
-        'echeance_le' => 'date',
-        'payee_le' => 'date',
+        // `date:Y-m-d` : des dates sans heure. Le cast `date` nu les sérialise
+        // en UTC et décale d'un jour l'affichage dans un fuseau à l'est (Douala).
+        'emise_le' => 'date:Y-m-d',
+        'echeance_le' => 'date:Y-m-d',
+        'payee_le' => 'date:Y-m-d',
     ];
 
     public function etablissement(): BelongsTo

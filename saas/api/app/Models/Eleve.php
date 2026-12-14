@@ -33,7 +33,11 @@ class Eleve extends Model
         'photo_path',
     ];
 
-    protected $casts = ['date_naissance' => 'date'];
+    // `date:Y-m-d` et non `date` : une date de naissance n'a pas d'heure, et
+    // le cast `date` nu la sérialise en UTC (minuit à Douala → 23 h la veille),
+    // ce qui affichait le 16/08 comme 15/08. Le format fige la sortie JSON en
+    // `Y-m-d`, sans conversion de fuseau.
+    protected $casts = ['date_naissance' => 'date:Y-m-d'];
 
     protected $appends = ['nom_complet'];
 
