@@ -38,7 +38,7 @@ class BaremeSanctions
             $max = self::entierOuNull($palier['max'] ?? null);
             $libelle = trim((string) ($palier['libelle'] ?? ''));
 
-            if ($min >= 1 && $libelle !== '' && ($max === null || $max >= $min)) {
+            if ($min >= 0 && $libelle !== '' && ($max === null || $max >= $min)) {
                 $paliers[] = ['min' => $min, 'max' => $max, 'libelle' => $libelle];
             }
         }
@@ -51,7 +51,8 @@ class BaremeSanctions
     /** La sanction méritée par un nombre d'heures non justifiées, ou null. */
     public static function pour(?int $heuresNonJustifiees): ?string
     {
-        if ($heuresNonJustifiees === null || $heuresNonJustifiees <= 0) {
+        // 0 h est éligible : un intervalle peut commencer à 0 (ex. [0–6 h] → RAS).
+        if ($heuresNonJustifiees === null || $heuresNonJustifiees < 0) {
             return null;
         }
 
@@ -85,7 +86,7 @@ class BaremeSanctions
             $max = self::entierOuNull($palier['max'] ?? null);
             $libelle = trim((string) ($palier['libelle'] ?? ''));
 
-            if ($min >= 1 && $libelle !== '' && ($max === null || $max >= $min)) {
+            if ($min >= 0 && $libelle !== '' && ($max === null || $max >= $min)) {
                 $paliers[] = ['min' => $min, 'max' => $max, 'libelle' => $libelle];
             }
         }

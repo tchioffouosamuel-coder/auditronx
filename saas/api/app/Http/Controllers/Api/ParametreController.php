@@ -318,8 +318,8 @@ class ParametreController extends Controller
     {
         $data = $request->validate([
             'echelle' => ['present', 'array', 'max:20'],
-            'echelle.*.min' => ['required', 'integer', 'between:1,999'],
-            'echelle.*.max' => ['nullable', 'integer', 'between:1,999'],
+            'echelle.*.min' => ['required', 'integer', 'between:0,999'],
+            'echelle.*.max' => ['nullable', 'integer', 'between:0,999'],
             'echelle.*.libelle' => ['required', 'string', 'max:100'],
         ]);
 

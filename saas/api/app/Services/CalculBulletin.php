@@ -358,19 +358,17 @@ class CalculBulletin
 
     /**
      * Conduite figée au bulletin à partir des absences saisies : heures
-     * sommées (un trimestre, ou l'année entière pour l'annuel) et sanctions
-     * réunies. Tableau vide quand l'élève n'a aucune ligne d'absence — le
-     * calcul laisse alors la conduite déjà portée au bulletin inchangée.
+     * sommées (un trimestre, ou l'année entière pour l'annuel) et sanction.
+     *
+     * Calculée même sans ligne d'absence (0 h) : une sanction peut couvrir 0 h
+     * (ex. [0–6 h] → RAS), elle doit alors s'appliquer à tous les élèves. Une
+     * sanction saisie à la main sur la page des absences reste prioritaire.
      *
      * @param  Collection<int, AbsenceEleve>  $rows
      * @return array<string, mixed>
      */
     private static function conduite(Collection $rows): array
     {
-        if ($rows->isEmpty()) {
-            return [];
-        }
-
         $nonJustifiees = (int) $rows->sum(fn (AbsenceEleve $a) => (int) ($a->heures_non_justifiees ?? 0));
 
         // Une sanction saisie à la main prime ; sinon, celle que le barème

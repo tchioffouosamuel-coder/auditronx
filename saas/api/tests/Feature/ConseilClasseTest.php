@@ -388,7 +388,7 @@ class ConseilClasseTest extends TestCase
         $this->assertSame(3, $apres->lignes->count());
     }
 
-    /** La conduite (heures d'absences, sanctions) se saisit, se garde au recalcul et s'imprime. */
+    /** La conduite (heures d'absences, sanctions) se saisit au conseil et s'imprime. */
     public function test_la_conduite_se_saisit_et_simprime_sur_le_bulletin(): void
     {
         $this->actingAsBackoffice();
@@ -410,15 +410,8 @@ class ConseilClasseTest extends TestCase
         $this->putJson("/api/bulletins/{$bulletin->id}", ['absences_non_justifiees' => 1500])
             ->assertStatus(422)->assertJsonValidationErrors('absences_non_justifiees');
 
-        // Recalculer un brouillon ne perd pas la conduite déjà saisie.
-        $this->note($ngono, 'C5', 3, 50, 31);
-        $this->conseil('generer')->assertOk();
+        // Le bloc CONDUITE imprime les heures et la sanction saisies.
         $apres = $this->bulletinDe($ngono);
-        $this->assertSame(12, $apres->absences_non_justifiees);
-        $this->assertSame(4, $apres->absences_justifiees);
-        $this->assertSame('Avertissement écrit', $apres->sanctions);
-
-        // Le bloc CONDUITE imprime les heures et la sanction.
         $html = view('pdf.bulletins', ['pages' => [ImpressionBulletin::page($apres->fresh())]])->render();
         $this->assertStringContainsString('Absences non justifiées :', $html);
         $this->assertStringContainsString('12 h', $html);
@@ -483,6 +476,24 @@ class ConseilClasseTest extends TestCase
             'classe_id' => $this->classe->id, 'trimestre' => 3,
             'absences' => [['inscription_id' => $ngono->id, 'heures_non_justifiees' => null, 'heures_justifiees' => null, 'sanctions' => null]],
         ])->assertOk()->assertJsonPath('eleves.0.heures_non_justifiees', null);
+    }
+
+    /** Un intervalle démarrant à 0 h s'attribue même sans aucune absence saisie. */
+    public function test_une_sanction_depuis_zero_heure_sapplique_sans_absence(): void
+    {
+        $this->actingAsBackoffice();
+        $this->maquetteDeReference();
+        $ngono = $this->ngono();
+
+        \App\Services\BaremeSanctions::definir([
+            ['min' => 0, 'max' => 6, 'libelle' => 'RAS'],
+            ['min' => 7, 'libelle' => 'Avertissement'],
+        ]);
+
+        // Aucune absence saisie : 0 h non justifiées → l'intervalle [0–6] s'applique.
+        $this->conseil('generer')->assertOk();
+        $this->assertSame('RAS', $this->bulletinDe($ngono)->sanctions);
+        $this->assertSame(0, $this->bulletinDe($ngono)->absences_non_justifiees);
     }
 
     /* ------------------------------------------------------------------ */

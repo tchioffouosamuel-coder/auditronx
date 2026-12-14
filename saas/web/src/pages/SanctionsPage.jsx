@@ -43,7 +43,7 @@ export default function SanctionsPage() {
           max: p.max === '' || p.max === null || p.max === undefined ? null : Number(p.max),
           libelle: (p.libelle ?? '').trim(),
         }))
-        .filter((p) => p.min > 0 && p.libelle !== '' && (p.max === null || p.max >= p.min))
+        .filter((p) => p.min >= 0 && p.libelle !== '' && (p.max === null || p.max >= p.min))
       const { data } = await api.put('/parametres/sanctions-absences', { echelle: paliers })
       setEchelle(data.echelle ?? [])
       notify('Barème des sanctions enregistré.', { icon: 'success' })
@@ -81,7 +81,7 @@ export default function SanctionsPage() {
                 <span className="text-sm text-ink-500">De</span>
                 <input
                   type="number"
-                  min="1"
+                  min="0"
                   max="999"
                   value={p.min ?? ''}
                   onChange={(e) => modifier(i, 'min', e.target.value)}
