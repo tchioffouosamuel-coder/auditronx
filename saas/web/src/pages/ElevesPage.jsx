@@ -480,7 +480,7 @@ export default function ElevesPage() {
                   { value: 'M', label: 'Masculin' },
                 ],
               },
-              { key: 'date_naissance', label: 'Date de naissance', toForm: (v) => (v ? String(v).slice(0, 10) : '') },
+              { key: 'date_naissance', label: 'Date de naissance', type: 'date', toForm: (v) => (v ? String(v).slice(0, 10) : '') },
               { key: 'lieu_naissance', label: 'Lieu de naissance' },
               { key: 'telephone', label: 'Téléphone' },
             ]}

@@ -239,6 +239,12 @@ class EleveController extends Controller
     /** @return array<string, mixed> */
     private function valide(Request $request, ?Eleve $eleve = null): array
     {
+        // La date arrive parfois au format camerounais (16/08/2010) — saisie à
+        // la main ou recopiée du registre national. La règle `date` l'écarte ;
+        // on la normalise en ISO avant validation plutôt que d'imposer un
+        // format à l'utilisateur.
+        $request->merge(['date_naissance' => self::dateIso($request->input('date_naissance'))]);
+
         return $request->validate([
             'matricule' => ['required', 'string', 'max:50', Rule::unique('eleves', 'matricule')->ignore($eleve?->id)],
             'matricule_national' => ['nullable', 'string', 'max:50'],
@@ -249,5 +255,30 @@ class EleveController extends Controller
             'lieu_naissance' => ['nullable', 'string', 'max:255'],
             'telephone' => ['nullable', 'string', 'max:30'],
         ]);
+    }
+
+    /**
+     * Normalise une date vers `Y-m-d`. Accepte l'ISO tel quel et les formats
+     * jour-premier séparés par `/`, `-` ou `.` (16/08/2010, 16-08-2010). Rend
+     * la valeur inchangée si elle n'en relève pas — la règle `date` tranchera.
+     */
+    private static function dateIso(mixed $valeur): mixed
+    {
+        if (! is_string($valeur) || trim($valeur) === '') {
+            return $valeur;
+        }
+
+        $valeur = trim($valeur);
+
+        if (preg_match('#^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$#', $valeur, $m)) {
+            $date = \DateTimeImmutable::createFromFormat('!d-m-Y', "{$m[1]}-{$m[2]}-{$m[3]}");
+            $erreurs = \DateTimeImmutable::getLastErrors();
+
+            if ($date !== false && (! $erreurs || ($erreurs['warning_count'] === 0 && $erreurs['error_count'] === 0))) {
+                return $date->format('Y-m-d');
+            }
+        }
+
+        return $valeur;
     }
 }
