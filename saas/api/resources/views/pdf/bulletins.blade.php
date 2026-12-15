@@ -33,6 +33,10 @@
         .total td { background: #d9d9d9; font-weight: bold; }
         .total td.normal { font-weight: normal; }
         .rouge { color: #c00000; }
+        /* Modules à remédier : note finale sous le seuil de réussite. La ligne
+           est teintée pour que l'élève et le parent repèrent d'un coup d'œil ce
+           qu'il reste à reprendre. */
+        .remedier td { background: #f4cccc; }
         .decision { margin: 2px 0 4px; }
         .grille td.lbl { background: #efefef; font-weight: bold; }
         h1 { font-size: 15px; text-align: center; color: #1f3864; margin: 2px 0 5px; }
