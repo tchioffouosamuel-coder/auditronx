@@ -42,6 +42,7 @@
                 <p><span class="k">Moyenne de la classe :</span> <span class="v">{{ $s['moyenne_classe'] }} / 100</span></p>
                 <p><span class="k">Moyenne la plus forte :</span> <span class="v">{{ $s['moyenne_max'] }} / 100</span></p>
                 <p><span class="k">Moyenne la plus faible :</span> <span class="v">{{ $s['moyenne_min'] }} / 100</span></p>
+                <p><span class="k">Taux de réussite :</span> <span class="v">{{ $s['taux_reussite'] }}</span></p>
             </td>
         </tr>
     </tbody>
@@ -81,7 +82,7 @@
         <td class="lbl">Décision globale</td>
         <td>
             @foreach ($s['decisions'] as $valeur => $libelle)
-                @if (! $loop->first) &nbsp;&nbsp; @endif {{ $case($s['decision'] === $valeur) }} <span class="rouge b">{{ $libelle }}</span>
+                @if (! $loop->first) &nbsp;&nbsp; @endif {{ $case(in_array($valeur, $s['decisions_cochees'], true)) }} <span class="rouge b">{{ $libelle }}</span>
             @endforeach
         </td>
     </tr>

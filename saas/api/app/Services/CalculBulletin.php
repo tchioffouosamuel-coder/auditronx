@@ -333,10 +333,16 @@ class CalculBulletin
         $classes = count($moyennes);
         $occurrences = array_count_values(array_map(fn (float $m) => (string) $m, $moyennes));
 
+        // Taux de réussite : élèves dont la moyenne atteint le seuil de réussite,
+        // figé pour le bloc « PROFIL DE LA CLASSE ».
+        $seuil = BaremeApc::seuilReussite();
+        $reussite = count(array_filter($moyennes, fn (float $m) => $m >= $seuil));
+
         $statistiques = [
             'moyenne_classe' => $classes === 0 ? null : BaremeApc::arrondir(array_sum($moyennes) / $classes),
             'moyenne_max' => $classes === 0 ? null : max($moyennes),
             'moyenne_min' => $classes === 0 ? null : min($moyennes),
+            'effectif_reussite' => $reussite,
         ];
 
         foreach ($resultats as $inscriptionId => &$resultat) {

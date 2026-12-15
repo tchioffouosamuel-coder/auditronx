@@ -103,7 +103,22 @@ class ImpressionBulletin
 
         $decision = $bulletin->decisionRetenue();
         $nonValidees = $bulletin->competences_non_validees;
-        $seuil = self::note((float) ($bareme['seuil_reussite'] ?? BaremeApc::SEUIL_REUSSITE));
+        $seuilNum = (float) ($bareme['seuil_reussite'] ?? BaremeApc::SEUIL_REUSSITE);
+        $seuil = self::note($seuilNum);
+
+        // Décision globale cochée automatiquement d'après la moyenne : au seuil
+        // ou au-dessus c'est Succès (Admis à l'annuel) ; en dessous, Échec ET
+        // Remédiation sont cochés ensemble (Redoublement à l'annuel). Pas de
+        // moyenne (aucune note) = rien de coché. Une décision saisie par le
+        // conseil prime toujours sur ce calcul — elle a été arbitrée en séance.
+        $moyenneNum = $bulletin->moyenne_generale;
+        $decisionsCochees = $bulletin->decision_conseil !== null
+            ? [$bulletin->decision_conseil]
+            : ($moyenneNum === null
+                ? []
+                : ($annuel
+                    ? ($moyenneNum >= $seuilNum ? [BaremeApc::DECISION_ADMIS] : [BaremeApc::DECISION_REDOUBLEMENT])
+                    : ($moyenneNum >= $seuilNum ? [BaremeApc::DECISION_SUCCES] : [BaremeApc::DECISION_ECHEC, BaremeApc::DECISION_REMEDIATION])));
         $uea = (int) ($bareme['bareme_uea'] ?? BaremeApc::BAREME_UEA);
         $integratrice = (int) ($bareme['bareme_integratrice'] ?? BaremeApc::NOTE_MAXIMALE - $uea);
 
@@ -166,11 +181,16 @@ class ImpressionBulletin
                 'moyenne_classe' => self::note($bulletin->moyenne_classe),
                 'moyenne_max' => self::note($bulletin->moyenne_max),
                 'moyenne_min' => self::note($bulletin->moyenne_min),
+                'taux_reussite' => $bulletin->effectif_classe > 0
+                    ? sprintf('%d / %d (%d%%)', $bulletin->effectif_reussite, $bulletin->effectif_classe,
+                        (int) round($bulletin->effectif_reussite / $bulletin->effectif_classe * 100))
+                    : self::TIRET,
                 'position' => $bulletin->position_groupe,
                 'positions' => BaremeApc::LIBELLES_POSITIONS,
                 'validation' => $bulletin->validation_competences,
                 'decision' => $decision,
                 'decisions' => self::decisionsImprimees($bulletin),
+                'decisions_cochees' => $decisionsCochees,
                 'observation' => $bulletin->observation,
                 // Conduite (bloc « CONDUITE ») : heures figées au calcul.
                 'absences_non_justifiees' => $bulletin->absences_non_justifiees ?? 0,
