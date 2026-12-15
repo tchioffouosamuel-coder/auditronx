@@ -34,8 +34,9 @@ class ImpressionBulletin
 
     /**
      * Un PDF de bulletins : un élève par page, **par ordre de mérite** (du 1er
-     * rang au dernier). Les bulletins non classés (note manquante, donc sans
-     * rang) viennent en fin, dans l'ordre alphabétique.
+     * rang au dernier). Tout élève noté est classé (rang provisoire tant que
+     * des notes manquent) ; seuls les élèves sans aucune note (donc sans rang)
+     * viennent en fin, dans l'ordre alphabétique.
      *
      * @param  Collection<int, Bulletin>  $bulletins  tous de la même période
      */
@@ -267,7 +268,7 @@ class ImpressionBulletin
         $filles = $bulletins->filter(fn (Bulletin $b) => $sexe($b) === 'F')->count();
 
         $classesParRang = $bulletins
-            ->filter(fn (Bulletin $b) => $b->rang !== null && $b->moyenne_generale !== null)
+            ->filter(fn (Bulletin $b) => $b->notes_manquantes === 0 && $b->moyenne_generale !== null)
             ->sortBy('rang')
             ->values();
         $evalues = $classesParRang->count();
@@ -385,7 +386,7 @@ class ImpressionBulletin
         }
 
         $classes = $bulletins
-            ->filter(fn (Bulletin $b) => $b->rang !== null && $b->moyenne_generale !== null)
+            ->filter(fn (Bulletin $b) => $b->notes_manquantes === 0 && $b->moyenne_generale !== null)
             ->sortBy('rang');
 
         foreach ($classes as $b) {
@@ -442,7 +443,7 @@ class ImpressionBulletin
         $bulletins = CollectionEloquent::make($bulletins->all())->loadMissing('inscription.eleve');
         $annuel = $periode === Bulletin::PERIODE_ANNUELLE;
 
-        $classes = $bulletins->filter(fn (Bulletin $b) => $b->rang !== null && $b->moyenne_generale !== null);
+        $classes = $bulletins->filter(fn (Bulletin $b) => $b->notes_manquantes === 0 && $b->moyenne_generale !== null);
 
         $top = $classes->sortByDesc('moyenne_generale')->take(10)->values()
             ->map(fn (Bulletin $b, int $i) => [
@@ -503,7 +504,7 @@ class ImpressionBulletin
         $annuel = $periode === Bulletin::PERIODE_ANNUELLE;
 
         $eleves = $bulletins
-            ->filter(fn (Bulletin $b) => $b->rang !== null && $b->moyenne_generale !== null)
+            ->filter(fn (Bulletin $b) => $b->notes_manquantes === 0 && $b->moyenne_generale !== null)
             ->sortBy('rang')
             ->map(function (Bulletin $b) {
                 $cle = BaremeDistinctions::distinction($b->moyenne_generale, $b->absences_non_justifiees);

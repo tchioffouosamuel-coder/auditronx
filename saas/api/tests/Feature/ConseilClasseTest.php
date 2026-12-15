@@ -204,11 +204,12 @@ class ConseilClasseTest extends TestCase
     }
 
     /**
-     * Une note manquante ne vaut pas zéro, mais la moyenne des seuls modules
-     * notés serait plus flatteuse que la vraie : le bulletin n'est ni classé,
-     * ni décidé, ni validable.
+     * Comme dans smapp, un bulletin incomplet est **classé** (il a une moyenne,
+     * donc un rang provisoire), et compté dans l'effectif classé. Mais il
+     * n'est toujours ni décidé ni validable : la décision et la validation des
+     * compétences attendent toutes les notes.
      */
-    public function test_un_bulletin_incomplet_nest_ni_classe_ni_decide_ni_validable(): void
+    public function test_un_bulletin_incomplet_est_classe_mais_ni_decide_ni_validable(): void
     {
         $this->actingAsBackoffice();
         $this->maquetteDeReference();
@@ -220,10 +221,10 @@ class ConseilClasseTest extends TestCase
 
         $bulletin = $this->bulletinDe($tchamba);
         $this->assertSame(2, $bulletin->notes_manquantes);
-        $this->assertNull($bulletin->rang);
+        $this->assertNotNull($bulletin->rang);
         $this->assertNull($bulletin->decision_proposee);
         $this->assertSame(BaremeApc::VALIDATION_NON_PARTIEL, $bulletin->validation_competences);
-        $this->assertSame(1, $bulletin->effectif_classe);
+        $this->assertSame(2, $bulletin->effectif_classe);
         $this->assertSame(2, $bulletin->effectif);
 
         $this->assertStringContainsString('incomplet', implode(' ', $etat['obstacles']));
