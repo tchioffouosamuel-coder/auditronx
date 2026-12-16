@@ -423,21 +423,18 @@ class BaremeApc
      */
     public static function decisionTrimestre(float|int|null $moyenneGenerale, int $competencesNonValidees): string
     {
-        if ($competencesNonValidees === 0) {
-            return self::DECISION_SUCCES;
-        }
-
-        return self::estValidee($moyenneGenerale) ? self::DECISION_REMEDIATION : self::DECISION_ECHEC;
+        // Décision proposée alignée sur la **moyenne**, comme le bulletin : au
+        // seuil de réussite ou au-dessus c'est Succès, en dessous Échec. Les
+        // compétences non validées ne changent plus la décision proposée (un
+        // élève à 72/100 avec une compétence non acquise est en Succès, pas en
+        // Remédiation) — le conseil reste libre de choisir Remédiation à la main.
+        return self::estValidee($moyenneGenerale) ? self::DECISION_SUCCES : self::DECISION_ECHEC;
     }
 
     /** Décision annuelle proposée, sur la même logique que le trimestre. */
     public static function decisionAnnuelle(float|int|null $moyenneGenerale, int $competencesNonValidees): string
     {
-        if ($competencesNonValidees === 0) {
-            return self::DECISION_ADMIS;
-        }
-
-        return self::estValidee($moyenneGenerale) ? self::DECISION_SOUS_RESERVE : self::DECISION_REDOUBLEMENT;
+        return self::estValidee($moyenneGenerale) ? self::DECISION_ADMIS : self::DECISION_REDOUBLEMENT;
     }
 
     public static function libelleDecision(?string $decision): ?string

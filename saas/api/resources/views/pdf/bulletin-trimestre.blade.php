@@ -44,7 +44,9 @@
             <td class="c">{{ $page['pied']['moyenne'] }}</td>
             <td class="c">{{ $page['pied']['credits'] }}</td>
             <td class="c">{{ $page['pied']['mention'] }}</td>
-            <td class="c {{ $page['pied']['defavorable'] ? 'rouge' : '' }}">{{ $page['pied']['decision'] }}</td>
+            {{-- La décision globale figure dans la section III (cases à cocher) :
+                 on ne la répète pas dans la ligne des totaux. --}}
+            <td class="c"></td>
             <td colspan="2" class="normal">{{ $page['pied']['competences'] }}</td>
         </tr>
         <tr>

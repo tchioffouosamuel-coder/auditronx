@@ -342,13 +342,21 @@ class BaremeApcTest extends TestCase
     }
 
     /**
-     * Compétences manquantes mais moyenne au-dessus du seuil : le conseil se
-     * voit proposer une remédiation, pas un échec.
+     * La décision proposée suit la moyenne, pas les compétences : au-dessus du
+     * seuil c'est Succès (Admis à l'annuel), même avec des compétences non
+     * validées. Le conseil reste libre de choisir Remédiation à la main.
      */
-    public function test_une_moyenne_au_dessus_du_seuil_propose_la_remediation(): void
+    public function test_une_moyenne_au_dessus_du_seuil_propose_le_succes(): void
     {
-        $this->assertSame(BaremeApc::DECISION_REMEDIATION, BaremeApc::decisionTrimestre(78.0, 2));
-        $this->assertSame(BaremeApc::DECISION_SOUS_RESERVE, BaremeApc::decisionAnnuelle(78.0, 2));
+        $this->assertSame(BaremeApc::DECISION_SUCCES, BaremeApc::decisionTrimestre(78.0, 2));
+        $this->assertSame(BaremeApc::DECISION_ADMIS, BaremeApc::decisionAnnuelle(78.0, 2));
+    }
+
+    /** En dessous du seuil, la décision proposée est Échec (Redoublement à l'annuel). */
+    public function test_une_moyenne_sous_le_seuil_propose_lechec(): void
+    {
+        $this->assertSame(BaremeApc::DECISION_ECHEC, BaremeApc::decisionTrimestre(55.0, 2));
+        $this->assertSame(BaremeApc::DECISION_REDOUBLEMENT, BaremeApc::decisionAnnuelle(55.0, 2));
     }
 
     /* ------------------------------------------------------------------ */

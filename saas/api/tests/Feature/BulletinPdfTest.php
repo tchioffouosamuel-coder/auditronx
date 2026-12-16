@@ -328,7 +328,9 @@ class BulletinPdfTest extends TestCase
         $ligne = collect($pv['eleves'])->firstWhere('matricule', 'N-TPV25-0157');
         $this->assertTrue($ligne['modifiee']);
         $this->assertSame('Échec', $ligne['decision']);
-        $this->assertSame('Remédiation', $ligne['decision_proposee']);
+        // Proposée = Succès (moyenne au-dessus du seuil) ; retenue = Échec saisi
+        // par le conseil : l'écart est bien marqué.
+        $this->assertSame('Succès', $ligne['decision_proposee']);
 
         $c11 = collect($pv['modules'])->firstWhere('code', 'C11');
         $this->assertSame(3, $c11['notes']);
