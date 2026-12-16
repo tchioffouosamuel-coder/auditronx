@@ -60,7 +60,7 @@
         <tr>
             <th>Élèves évalués</th>
             <td>{{ $evalues }}</td>
-            <th>Moyennes ≥ 50 / 100</th>
+            <th>Moyennes ≥ {{ $seuil_moyenne }} / 100</th>
             <td>{{ $nb_moyennes_sup }} ({{ $pct_moyennes_sup }})</td>
             <th>Moyenne la plus faible</th>
             <td>{{ $moyenne_min }}</td>

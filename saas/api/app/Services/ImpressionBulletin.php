@@ -296,8 +296,9 @@ class ImpressionBulletin
             ->sortBy('rang')
             ->values();
         $evalues = $classesParRang->count();
-        // Seuil de réussite d'une moyenne sur 100 : équivalent de 10/20.
-        $seuilMoyenne = 50.0;
+        // Seuil de réussite de l'établissement (celui du bulletin, figé), et non
+        // un 10/20 en dur : on valide à ce seuil (70 par défaut).
+        $seuilMoyenne = (float) ($premier?->bareme['seuil_reussite'] ?? BaremeApc::SEUIL_REUSSITE);
         $nbSup = $classesParRang->filter(fn (Bulletin $b) => $b->moyenne_generale >= $seuilMoyenne)->count();
 
         $totalHeures = (int) $bulletins->sum(fn (Bulletin $b) => (int) ($b->absences_non_justifiees ?? 0) + (int) ($b->absences_justifiees ?? 0));
@@ -341,6 +342,7 @@ class ImpressionBulletin
             'garcons' => $garcons,
             'evalues' => $evalues,
             'taux_participation' => $effectif > 0 ? number_format($evalues / $effectif * 100, 1, ',', ' ').' %' : self::TIRET,
+            'seuil_moyenne' => self::note($seuilMoyenne),
             'nb_moyennes_sup' => $nbSup,
             'pct_moyennes_sup' => $evalues > 0 ? number_format($nbSup / $evalues * 100, 1, ',', ' ').' %' : self::TIRET,
             'moyenne_classe' => self::note($premier?->moyenne_classe),
