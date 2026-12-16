@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Bulletin;
 use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -135,7 +137,22 @@ class EleveController extends Controller
 
     public function destroy(Eleve $eleve)
     {
-        $eleve->delete();
+        // Supprimer un élève efface tout ce qui le concerne. Les inscriptions
+        // (et par cascade les notes et absences) partent avec l'élève ; seuls
+        // les bulletins sont en `restrictOnDelete` (une suppression accidentelle
+        // ne doit pas emporter un bulletin signé). Ici la suppression est
+        // volontaire : on retire d'abord les bulletins (leurs lignes suivent en
+        // cascade), puis l'élève. Le tout en transaction : rien n'est supprimé
+        // à moitié si une étape échoue.
+        DB::transaction(function () use ($eleve) {
+            $inscriptionIds = Inscription::where('eleve_id', $eleve->id)->pluck('id');
+
+            if ($inscriptionIds->isNotEmpty()) {
+                Bulletin::whereIn('inscription_id', $inscriptionIds)->delete();
+            }
+
+            $eleve->delete();
+        });
 
         return response()->json(status: 204);
     }

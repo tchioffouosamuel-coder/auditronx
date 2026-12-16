@@ -308,6 +308,40 @@ class ElevesEtInscriptionsTest extends TestCase
         $this->assertNotNull($this->classe->fresh());
     }
 
+    /**
+     * Supprimer un élève efface TOUT ce qui le concerne, bulletins compris
+     * (ils sont en `restrictOnDelete` : la suppression doit les retirer d'abord,
+     * sinon elle échoue en 500 — cas réel observé en production).
+     */
+    public function test_supprimer_un_eleve_emporte_ses_bulletins(): void
+    {
+        $this->actingAsBackoffice();
+        $eleve = $this->eleve('M2', 'BULLE');
+        $inscription = $this->inscrit($eleve);
+
+        $bulletin = \App\Models\Bulletin::create([
+            'inscription_id' => $inscription->id,
+            'classe_id' => $this->classe->id,
+            'annee_scolaire' => $inscription->annee_scolaire,
+            'periode' => '1',
+            'type' => 'trimestre',
+        ]);
+        \App\Models\BulletinLigne::create([
+            'bulletin_id' => $bulletin->id,
+            'ordre' => 1,
+            'code' => 'C1',
+            'intitule' => 'Module de test',
+            'bloc' => 'MODULES',
+        ]);
+
+        $this->deleteJson("/api/eleves/{$eleve->id}")->assertNoContent();
+
+        $this->assertNull(Eleve::find($eleve->id));
+        $this->assertSame(0, Inscription::count());
+        $this->assertSame(0, \App\Models\Bulletin::count());
+        $this->assertSame(0, \App\Models\BulletinLigne::count());
+    }
+
     /* ------------------------------------------------------------------ */
     /* Périmètre                                                           */
     /* ------------------------------------------------------------------ */
