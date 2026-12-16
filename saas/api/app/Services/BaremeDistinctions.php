@@ -12,10 +12,10 @@ use App\Models\Parametre;
  * Deux garde-fous repris de smapp : seuls les élèves **classés** (avec une
  * moyenne) sont éligibles, et un plafond d'heures d'absences non justifiées
  * peut exclure un élève (condition de conduite). Les seuils sont réglables en
- * Configuration ; par défaut : Tableau d'honneur à partir de 80, Encouragements
- * à partir de 85, Félicitations à partir de 90 (sur /100). La distinction la
- * plus haute atteinte l'emporte : 80–85 Tableau d'honneur, 85–90 Encouragements,
- * 90–100 Félicitations.
+ * Configuration ; par défaut : Tableau d'honneur à partir de 75, Encouragements
+ * à partir de 80, Félicitations à partir de 85 (sur /100). La distinction la
+ * plus haute atteinte l'emporte : 75–80 Tableau d'honneur, 80–85 Encouragements,
+ * 85–100 Félicitations.
  */
 class BaremeDistinctions
 {
@@ -31,9 +31,9 @@ class BaremeDistinctions
     ];
 
     public const DEFAUTS = [
-        'tableau_honneur' => 80.0,
-        'encouragements' => 85.0,
-        'felicitations' => 90.0,
+        'tableau_honneur' => 75.0,
+        'encouragements' => 80.0,
+        'felicitations' => 85.0,
     ];
 
     /**
