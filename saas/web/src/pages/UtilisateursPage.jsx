@@ -39,10 +39,21 @@ export default function UtilisateursPage() {
           render: (u) => u.accreditation?.label ?? '—',
           searchValue: (u) => u.accreditation?.label ?? '',
         },
+        {
+          // Distingue les comptes d'administration des comptes enseignants
+          // (liés à une fiche, utilisateurs de l'app mobile), désormais listés
+          // ici aussi — utile notamment pour leur assigner une accréditation.
+          key: 'type',
+          label: 'Type',
+          render: (u) => (u.enseignant_id ? 'Enseignant' : 'Backoffice'),
+          searchValue: (u) => (u.enseignant_id ? 'Enseignant' : 'Backoffice'),
+        },
       ]}
-      // Un compte administrateur (accréditation à accès total, groupe « * »)
-      // ne se supprime pas depuis cette liste : l'API le refuse aussi.
-      canDelete={(u) => u.accreditation?.groupe !== '*'}
+      // Pas de suppression depuis cette liste pour : un compte administrateur
+      // (accès total, groupe « * » — l'API le refuse aussi) ni un compte
+      // enseignant (il se gère sous Personnel ; le supprimer ici retirerait son
+      // accès à l'app sans toucher la fiche).
+      canDelete={(u) => u.accreditation?.groupe !== '*' && !u.enseignant_id}
     />
   )
 }

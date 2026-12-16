@@ -24,10 +24,12 @@ class UtilisateurController extends Controller
         return response()->json(
             // `groupe` sert à l'écran à masquer la suppression d'un compte à
             // accès total (voir estAccesTotal / la protection dans destroy).
+            // Tous les comptes : backoffice ET enseignants liés (ces derniers
+            // repérés côté écran par `enseignant_id`, pour les distinguer et
+            // protéger leur suppression — ils se gèrent sous Personnel).
             User::with('accreditation:id,label,groupe')
-                ->whereNull('enseignant_id') // comptes backoffice, pas les enseignants liés
                 ->orderBy('name')
-                ->get(['id', 'name', 'email', 'accreditation_id']),
+                ->get(['id', 'name', 'email', 'accreditation_id', 'enseignant_id']),
         );
     }
 
