@@ -150,9 +150,10 @@
                 <th style="width:5%">Mention</th>
                 <th style="width:5%">Crédits</th>
                 <th style="width:6%">Comp. non val.</th>
-                <th style="width:12%">Sanction</th>
+                <th style="width:5%">Abs. NJ (h)</th>
+                <th style="width:10%">Sanction</th>
                 <th style="width:9%">Décision</th>
-                <th style="width:13%">Observation</th>
+                <th style="width:10%">Observation</th>
             </tr>
         </thead>
         <tbody>
@@ -167,6 +168,7 @@
                     <td class="c">{{ $e['mention'] }}</td>
                     <td class="c">{{ $e['credits'] }}</td>
                     <td class="c">{{ $e['non_validees'] }}</td>
+                    <td class="c">{{ $e['absences_non_justifiees'] }}</td>
                     <td>{{ $e['sanction'] }}</td>
                     <td class="b">{{ $e['decision'] ?? '—' }}{{ $e['modifiee'] ? ' *' : '' }}</td>
                     <td>{{ $e['observation'] }}</td>

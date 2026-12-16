@@ -244,6 +244,7 @@ class ImpressionBulletin
                 'mention' => $b->mention ?? self::TIRET,
                 'credits' => $b->total_credits,
                 'non_validees' => $b->competences_non_validees,
+                'absences_non_justifiees' => (int) ($b->absences_non_justifiees ?? 0),
                 'sanction' => $b->sanctions ?: self::TIRET,
                 'decision_proposee' => BaremeApc::libelleDecision($b->decision_proposee),
                 'decision' => BaremeApc::libelleDecision($b->decisionRetenue()),
@@ -287,8 +288,11 @@ class ImpressionBulletin
         $garcons = $bulletins->filter(fn (Bulletin $b) => $sexe($b) === 'M')->count();
         $filles = $bulletins->filter(fn (Bulletin $b) => $sexe($b) === 'F')->count();
 
+        // Même population que le tableau « Résultats par élève » (tout élève
+        // classé, c.-à-d. ayant une moyenne) : premiers, derniers, effectif
+        // évalué et taux doivent concorder avec la liste imprimée en dessous.
         $classesParRang = $bulletins
-            ->filter(fn (Bulletin $b) => $b->notes_manquantes === 0 && $b->moyenne_generale !== null)
+            ->filter(fn (Bulletin $b) => $b->moyenne_generale !== null)
             ->sortBy('rang')
             ->values();
         $evalues = $classesParRang->count();

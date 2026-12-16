@@ -6,10 +6,12 @@ use App\Http\Controllers\Api\Concerns\LitPeriodeConseil;
 use App\Http\Controllers\Controller;
 use App\Models\Bulletin;
 use App\Models\Classe;
+use App\Services\CalculBulletin;
 use App\Services\ImpressionBulletin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use ZipArchive;
 
 /**
@@ -51,6 +53,10 @@ class BulletinPdfController extends Controller
     public function pv(Request $request, Classe $classe)
     {
         [$annee, $periode] = $this->periodeEtAnnee($request);
+        // Recalcul à chaque demande de PV : on part toujours de notes à jour,
+        // sans quoi le PV reflèterait un calcul figé plus ancien. Sauté quand
+        // les bulletins sont validés (signés) ou la maquette vide.
+        $this->recalculerSiPossible($classe, $annee, $periode);
         $bulletins = $this->courants($classe, $annee, $periode);
 
         if ($bulletins->isEmpty()) {
@@ -59,6 +65,27 @@ class BulletinPdfController extends Controller
 
         return ImpressionBulletin::pdfPv($classe, $annee, $periode, $bulletins)
             ->download(ImpressionBulletin::nomFichier('pv-conseil', $classe->code, $periode, $annee));
+    }
+
+    /**
+     * Recalcule les bulletins de la classe avant une impression, pour partir de
+     * valeurs à jour. Sans effet (silencieux) quand le recalcul est refusé :
+     * période validée — on conserve la version signée — ou maquette/inscriptions
+     * vides.
+     */
+    private function recalculerSiPossible(Classe $classe, string $annee, string $periode): void
+    {
+        try {
+            CalculBulletin::generer($classe, $annee, $periode);
+        } catch (ValidationException) {
+            // Période validée (version signée conservée) ou maquette vide : normal.
+        } catch (\Throwable $e) {
+            // Un aléa de recalcul ne doit pas bloquer l'impression : on garde
+            // les bulletins existants et on trace.
+            \Illuminate\Support\Facades\Log::warning('PV : recalcul ignoré', [
+                'classe' => $classe->code, 'periode' => $periode, 'erreur' => $e->getMessage(),
+            ]);
+        }
     }
 
     /** GET /api/bulletins/classe/{classe}/tableau-honneur?periode=&annee= — le tableau d'honneur. */
