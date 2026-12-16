@@ -242,6 +242,19 @@ class BulletinPdfTest extends TestCase
         $this->deposer('t3-pv.pdf', $pdf);
     }
 
+    /** Le PV existe aussi en Word éditable (HTML servi en application/msword). */
+    public function test_le_pv_du_conseil_se_telecharge_en_word(): void
+    {
+        $this->actingAsBackoffice();
+        $this->conseilValide('3');
+
+        $reponse = $this->get("/api/bulletins/classe/{$this->classe->id}/pv-word?periode=3");
+        $reponse->assertOk();
+        $this->assertStringContainsString('application/msword', $reponse->headers->get('content-type'));
+        $this->assertStringContainsString('.doc', $reponse->headers->get('content-disposition'));
+        $this->assertStringContainsString('PROCÈS-VERBAL', $reponse->getContent());
+    }
+
     /* ------------------------------------------------------------------ */
     /* Ce que la page imprime                                              */
     /* ------------------------------------------------------------------ */

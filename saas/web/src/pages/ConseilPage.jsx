@@ -210,6 +210,20 @@ export default function ConseilPage() {
           <button
             type="button"
             disabled={busy}
+            title="Le procès-verbal en Word, éditable avant signature"
+            onClick={() =>
+              telecharger(
+                `/bulletins/classe/${contexte.classe_id}/pv-word?${requete()}`,
+                `pv-conseil-${etat.classe.code}-${suffixe()}.doc`,
+              )
+            }
+            className="btn-secondary"
+          >
+            PV (Word)
+          </button>
+          <button
+            type="button"
+            disabled={busy}
             onClick={() =>
               telecharger(
                 `/bulletins/classe/${contexte.classe_id}/tableau-honneur?${requete()}`,

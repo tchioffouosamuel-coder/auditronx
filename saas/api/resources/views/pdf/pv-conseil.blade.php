@@ -32,10 +32,16 @@
             position: fixed; top: 220px; left: 120px; width: 800px; text-align: center;
             font-size: 80px; font-weight: bold; color: #c8102e; opacity: 0.12; transform: rotate(-25deg);
         }
+        @if ($word ?? false)
+            /* Word : forcer l'orientation paysage (le PV est large). */
+            @page Section1 { size: 29.7cm 21cm; margin: 1cm; mso-page-orientation: landscape; }
+            div.Section1 { page: Section1; }
+        @endif
     </style>
 </head>
 
 <body>
+    @if ($word ?? false)<div class="Section1">@endif
     @if ($filigrane)
         <div class="filigrane">{{ $filigrane }}</div>
     @endif
@@ -225,6 +231,7 @@
             </td>
         </tr>
     </table>
+    @if ($word ?? false)</div>@endif
 </body>
 
 </html>

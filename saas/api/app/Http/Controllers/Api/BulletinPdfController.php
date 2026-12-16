@@ -68,6 +68,35 @@ class BulletinPdfController extends Controller
     }
 
     /**
+     * GET /api/bulletins/classe/{classe}/pv-word — le même PV, en Word éditable.
+     *
+     * Le PV HTML est renvoyé avec l'en-tête Word : Word l'ouvre nativement et on
+     * peut le modifier avant signature (pas de dépendance .docx à installer).
+     */
+    public function pvWord(Request $request, Classe $classe)
+    {
+        [$annee, $periode] = $this->periodeEtAnnee($request);
+        $this->recalculerSiPossible($classe, $annee, $periode);
+        $bulletins = $this->courants($classe, $annee, $periode);
+
+        if ($bulletins->isEmpty()) {
+            return $this->rien($classe);
+        }
+
+        $html = view('pdf.pv-conseil', [
+            ...ImpressionBulletin::pv($classe, $annee, $periode, $bulletins),
+            'word' => true,
+        ])->render();
+
+        $nom = Str::replaceLast('.pdf', '.doc', ImpressionBulletin::nomFichier('pv-conseil', $classe->code, $periode, $annee));
+
+        return response($html, 200, [
+            'Content-Type' => 'application/msword; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$nom.'"',
+        ]);
+    }
+
+    /**
      * Recalcule les bulletins de la classe avant une impression, pour partir de
      * valeurs à jour. Sans effet (silencieux) quand le recalcul est refusé :
      * période validée — on conserve la version signée — ou maquette/inscriptions
