@@ -14,19 +14,19 @@
     <title>{{ $titre }}</title>
     <style>
         @page { margin: 9mm; }
-        body { font-family: "DejaVu Sans", sans-serif; font-size: 10.5px; line-height: 1.3; color: #111; }
-        table { width: 100%; border-collapse: collapse; }
-        .grille th, .grille td { border: 0.6px solid #333; padding: 3px 3px; }
-        .grille th { background: #e4e8ee; font-size: 9.6px; }
+        body { font-family: "DejaVu Sans", sans-serif; font-size: 11.5px; line-height: 1.25; color: #111; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .grille th, .grille td { border: 0.6px solid #333; padding: 2.6px 2.5px; word-wrap: break-word; }
+        .grille th { background: #e4e8ee; font-size: 10.4px; }
         .stats th { background: #e4e8ee; text-align: left; width: 12%; }
         .stats td { width: 21.3%; font-weight: bold; }
         .c { text-align: center; }
         .b { font-weight: bold; }
         .nue, .nue td { border: none; }
-        h1 { font-size: 14.5px; text-align: center; margin: 2px 0; }
-        h2 { font-size: 11px; margin: 7px 0 3px; }
-        .sous-titre { text-align: center; font-size: 10.5px; margin-bottom: 6px; }
-        .resume td { border: none; padding: 1px 6px 1px 0; font-size: 10px; }
+        h1 { font-size: 15.5px; text-align: center; margin: 2px 0; }
+        h2 { font-size: 12px; margin: 7px 0 3px; }
+        .sous-titre { text-align: center; font-size: 11.5px; margin-bottom: 6px; }
+        .resume td { border: none; padding: 1px 6px 1px 0; font-size: 11px; }
         .signatures td { border: none; text-align: center; height: 40px; vertical-align: top; }
         .filigrane {
             position: fixed; top: 220px; left: 120px; width: 800px; text-align: center;
