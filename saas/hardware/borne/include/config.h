@@ -69,12 +69,22 @@ inline constexpr size_t MAX_PHOTO_BYTES = 24 * 1024;
 // micro-SD est utilisée si elle est détectée ; LittleFS sert de secours.
 inline constexpr char QUEUE_FILE[] = "/queue.jsonl";
 
+#if defined(BORNE_TCALL)
+// T-Call : GPIO 23 (alimentation du modem) et GPIO 5 (reset du modem) sont
+// pris par le SIM800L, les broches VSPI usuelles ne sont donc pas libres.
+// MOSI et CS passent sur 32/33, sorties sur les connecteurs de la carte.
+inline constexpr uint8_t SD_SCK_GPIO = 18;
+inline constexpr uint8_t SD_MISO_GPIO = 19;
+inline constexpr uint8_t SD_MOSI_GPIO = 32;
+inline constexpr uint8_t SD_CS_GPIO = 33;
+#else
 // Lecteur micro-SD SPI pour ESP32 DevKit classique. Adapter ces broches au
 // module SD utilisé ; ce sont les broches VSPI usuelles (SCK/MISO/MOSI/CS).
 inline constexpr uint8_t SD_SCK_GPIO = 18;
 inline constexpr uint8_t SD_MISO_GPIO = 19;
 inline constexpr uint8_t SD_MOSI_GPIO = 23;
 inline constexpr uint8_t SD_CS_GPIO = 5;
+#endif
 inline constexpr uint32_t SD_SPI_FREQUENCY_HZ = 10000000;
 
 // Carte qui ne répond plus en service : la file bascule sur LittleFS, et le
@@ -229,9 +239,24 @@ inline constexpr uint32_t SYNC_INTERVAL_MS = 3000;
 // dans main.cpp) : au-delà, elle est fermée et la suite attend le cycle
 // suivant — le temps de rendre la mémoire du TLS et la publicité BLE.
 inline constexpr unsigned API_BURST_MAX_PACKETS = 10;
+#if defined(BORNE_TCALL)
+// GPRS : quelques Ko/s et une poignée de main TLS de 5 à 15 s. Une rafale
+// plus longue amortit mieux chaque connexion ouverte.
+inline constexpr uint32_t API_BURST_MAX_MS = 45000;
+#else
 inline constexpr uint32_t API_BURST_MAX_MS = 15000;
+#endif
 inline constexpr uint32_t SYNC_RETRY_INTERVAL_MS = 5000;
+#if defined(BORNE_TCALL)
+// Chaque heartbeat coûte une poignée de main TLS complète (~6 Ko de data
+// mobile) : 90 s reste sous le seuil « en ligne » du backoffice (2 min, voir
+// borneEnLigne() dans web/src/pages/AppareilsPage.jsx) en divisant par trois
+// la consommation par rapport aux 30 s de la version WiFi. Les journaux en
+// attente partent sur la même connexion (voir sendRelayHeartbeat()).
+inline constexpr uint32_t RELAY_HEARTBEAT_INTERVAL_MS = 90000;
+#else
 inline constexpr uint32_t RELAY_HEARTBEAT_INTERVAL_MS = 30000;
+#endif
 // API injoignable (connexion impossible, pas une réponse d'erreur) : l'attente
 // double à chaque échec consécutif, de SYNC_RETRY_INTERVAL_MS jusqu'à ce
 // plafond, et vaut pour tous les appels à l'API (synchro, journaux, OTA).
@@ -254,8 +279,16 @@ inline constexpr int32_t NET_DIAG_TCP_TIMEOUT_MS = 20000;
 // Courts à dessein : une tentative qui n'aboutit pas doit libérer vite la
 // tâche de synchro pour réessayer (SYNC_RETRY_INTERVAL_MS), au lieu de la
 // bloquer 120 s (délai de poignée de main par défaut du core).
+#if defined(BORNE_TCALL)
+// GPRS : ouverture TCP par le modem (AT+CIPSTART) et poignée de main TLS
+// bien plus lentes qu'en WiFi. Les délais WiFi feraient échouer des
+// connexions qui auraient abouti.
+inline constexpr int32_t HTTPS_CONNECT_TIMEOUT_MS = 30000;
+inline constexpr unsigned long HTTPS_HANDSHAKE_TIMEOUT_S = 45;
+#else
 inline constexpr int32_t HTTPS_CONNECT_TIMEOUT_MS = 8000;
 inline constexpr unsigned long HTTPS_HANDSHAKE_TIMEOUT_S = 20;
+#endif
 
 // ---- Mémoire réservée au TLS (voir reserveTlsMemory() dans main.cpp) ----
 // Deux tampons d'enregistrement mbedTLS de ~16,7 Ko + la poignée de main.
@@ -274,7 +307,13 @@ inline constexpr bool REMOTE_LOG_ENABLED = true;
 inline constexpr char API_RELAY_LOGS_PATH[] = "/api/relay/logs";
 // 10 s : chaque envoi ouvre puis ferme une connexion TLS (plus de keep-alive,
 // pour rendre la mémoire aux scans) — inutile d'en ouvrir une toutes les 5 s.
+#if defined(BORNE_TCALL)
+// GPRS : les journaux partent surtout avec le heartbeat et la synchro (même
+// connexion) ; cette cadence propre n'est qu'un filet de sécurité.
+inline constexpr uint32_t LOG_FLUSH_INTERVAL_MS = 5UL * 60UL * 1000UL;
+#else
 inline constexpr uint32_t LOG_FLUSH_INTERVAL_MS = 10000;
+#endif
 inline constexpr uint32_t LOG_RETRY_INTERVAL_MS = 30000;
 inline constexpr size_t LOG_BUFFER_MAX_LINES = 80;
 inline constexpr size_t LOG_LINE_MAX_LEN = 240;
@@ -292,9 +331,93 @@ inline constexpr char API_RELAY_FIRMWARE_MANIFEST_PATH[] = "/api/relay/firmware/
 // Cadence de vérification du manifest (en plus d'une vérification dès la
 // première connexion WiFi). Pas de canal push ici, contrairement au MQTT de
 // campuspass : c'est le délai max entre l'activation et la mise à jour.
+#if defined(BORNE_TCALL)
+inline constexpr uint32_t OTA_CHECK_INTERVAL_MS = 30UL * 60UL * 1000UL;
+#else
 inline constexpr uint32_t OTA_CHECK_INTERVAL_MS = 10UL * 60UL * 1000UL;
+#endif
 inline constexpr uint32_t WIFI_CONFIG_CHECK_INTERVAL_MS = 5UL * 60UL * 1000UL;
 inline constexpr uint32_t OTA_CONNECT_TIMEOUT_MS = 6000;
 // Timeout d'INACTIVITÉ du téléchargement (le chrono repart à chaque paquet
 // reçu), pas un timeout global : un lien lent mais vivant va au bout.
+#if defined(BORNE_TCALL)
+// GPRS : le SIM800 livre les données par paquets espacés (AT+CIPRXGET).
+inline constexpr uint32_t OTA_STALL_TIMEOUT_MS = 45000;
+#else
 inline constexpr uint32_t OTA_STALL_TIMEOUT_MS = 15000;
+#endif
+
+// ---- Variante matérielle du binaire ----
+// Gravée dans l'image (FIRMWARE_VARIANT_MARKER) et contrôlée pendant chaque
+// téléchargement OTA (voir VariantScanner dans main.cpp) : une borne refuse
+// un binaire compilé pour une autre carte. Sans ce contrôle, activer le .bin
+// DevKit sur une borne T-Call (ou l'inverse) la rendrait muette — mauvais
+// transport réseau — sans retour possible à distance (pas de rollback
+// automatique du bootloader). Une image sans marqueur est une image DevKit
+// antérieure à ce contrôle.
+#if defined(BORNE_TCALL)
+#define AUDITRON_FIRMWARE_VARIANT "tcall-sim800l"
+#else
+#define AUDITRON_FIRMWARE_VARIANT "devkit"
+#endif
+inline constexpr char FIRMWARE_VARIANT[] = AUDITRON_FIRMWARE_VARIANT;
+inline constexpr char FIRMWARE_VARIANT_LEGACY[] = "devkit";
+inline constexpr char FIRMWARE_VARIANT_MARKER[] = "AUDITRON-FW-VARIANT=" AUDITRON_FIRMWARE_VARIANT ";";
+inline constexpr size_t FIRMWARE_VARIANT_PREFIX_LEN = sizeof("AUDITRON-FW-VARIANT=") - 1;
+
+#if defined(BORNE_TCALL)
+// ===========================================================================
+// LilyGO TTGO T-Call V1.3 (ESP32-WROVER-B + SIM800L) : accès internet par le
+// modem GPRS de la carte, sans WiFi
+// ===========================================================================
+//
+// Le WiFi de l'ESP32 ne sert plus qu'au point d'accès de configuration
+// (fenêtre AP_WINDOW_MS après la mise sous tension). Pointages, journaux,
+// heartbeat et OTA passent par le SIM800L : TCP ouvert par le modem
+// (TinyGSM), TLS fait par l'ESP32 (SSLClient/mbedTLS). Le TLS intégré au
+// SIM800 n'est pas utilisable : TLS 1.0 seulement, refusé par l'API.
+//
+// Le SIM800L est un modem 2G (GSM/GPRS) : la SIM et l'opérateur doivent
+// encore offrir la 2G sur le site.
+
+// Broches du SIM800L câblées sur la carte T-Call V1.3 (non modifiables).
+inline constexpr uint8_t MODEM_PWKEY_GPIO = 4;
+inline constexpr uint8_t MODEM_RST_GPIO = 5;
+inline constexpr uint8_t MODEM_POWER_ON_GPIO = 23;
+inline constexpr uint8_t MODEM_TX_GPIO = 27;
+inline constexpr uint8_t MODEM_RX_GPIO = 26;
+inline constexpr uint32_t MODEM_BAUD = 115200;
+
+// Gestionnaire d'alimentation IP5306 (I2C) : sans « keep on », il coupe le
+// boost 5 V quand le courant tiré semble trop faible pour une charge — le
+// modem s'éteint alors entre deux émissions.
+inline constexpr uint8_t IP5306_SDA_GPIO = 21;
+inline constexpr uint8_t IP5306_SCL_GPIO = 22;
+inline constexpr uint8_t IP5306_I2C_ADDR = 0x75;
+inline constexpr uint8_t IP5306_REG_SYS_CTL0 = 0x00;
+inline constexpr uint8_t IP5306_BOOST_KEEP_ON = 0x37;
+
+// Identité réseau, en NVS avec le reste (voir « Identité de la borne ») :
+//
+//     set apn internet        APN de l'opérateur (obligatoire)
+//     set apnuser ...         identifiant APN (souvent vide)
+//     set apnpass ...         mot de passe APN (souvent vide)
+//     set pin 1234            code PIN de la SIM (vide si désactivé)
+//
+// Tenant, token et APN sont requis ; les réseaux WiFi ne le sont plus.
+inline constexpr char NVS_KEY_APN[] = "apn";
+inline constexpr char NVS_KEY_APN_USER[] = "apnuser";
+inline constexpr char NVS_KEY_APN_PASS[] = "apnpass";
+inline constexpr char NVS_KEY_SIM_PIN[] = "simpin";
+inline constexpr char PROVISION_SEED_APN[] = "";
+
+// Attente d'enregistrement sur le réseau GSM à chaque tentative.
+inline constexpr uint32_t GSM_NETWORK_WAIT_MS = 60000;
+// Intervalle minimal entre deux tentatives de connexion GPRS.
+inline constexpr uint32_t GSM_CONNECT_RETRY_MS = 15000;
+// Tentatives GPRS ratées d'affilée avant un redémarrage complet du modem
+// (coupure de son alimentation) : un SIM800 bloqué ne répond plus aux AT.
+inline constexpr uint8_t GSM_FAILURES_BEFORE_MODEM_RESET = 4;
+// Contrôle de l'état GPRS (AT+CGATT? / AT+CIFSR) au plus à cette cadence.
+inline constexpr uint32_t GSM_STATUS_POLL_MS = 15000;
+#endif

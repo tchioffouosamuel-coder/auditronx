@@ -4,6 +4,11 @@
  * Module ESP32 DevKit générique, pas nécessairement colocalisé avec le
  * modem.
  *
+ * Variante T-Call (build `tcall_sim800l_borne`, -DBORNE_TCALL) : même borne,
+ * mais l'accès internet passe par le SIM800L GPRS de la carte LilyGO T-Call
+ * au lieu du WiFi (voir le bloc T-Call de config.h). Le WiFi ne sert plus
+ * qu'au point d'accès de configuration.
+ *
  * Le téléphone parle en BLE (pas WiFi local : négociation trop lente, voir
  * §hardware) — reçoit le pointage via une caractéristique BLE, l'écrit
  * immédiatement sur la micro-SD si elle est disponible (LittleFS en secours)
@@ -42,6 +47,22 @@
 #include "soc/rtc_cntl_reg.h"
 
 #include "config.h"
+
+#if defined(BORNE_TCALL)
+// TinyGSM : à définir AVANT l'inclusion. Tampon de réception agrandi : la
+// poignée de main TLS reçoit plusieurs Ko d'affilée (certificats).
+#define TINY_GSM_MODEM_SIM800
+#define TINY_GSM_RX_BUFFER 1024
+#include <Wire.h>
+#include <TinyGsmClient.h>
+#include <SSLClient.h>
+#include "gsm_http.h"
+// Même interface que HTTPClient (voir gsm_http.h) : les appels à l'API sont
+// écrits une seule fois pour les deux variantes.
+using ApiHttpClient = GsmHttpClient;
+#else
+using ApiHttpClient = HTTPClient;
+#endif
 
 // Versions majeures attendues : les suivantes ont changé d'API (signatures des
 // callbacks BLE, documents JSON) et ne compilent pas avec ce code.
@@ -254,6 +275,12 @@ struct BorneIdentity
     String ssids[WIFI_NETWORK_COUNT];
     String wifiPasswords[WIFI_NETWORK_COUNT];
     String label;
+#if defined(BORNE_TCALL)
+    String apn;
+    String apnUser;
+    String apnPass;
+    String simPin;
+#endif
 };
 
 static BorneIdentity g_identity;
@@ -277,6 +304,11 @@ static String maskedToken(const String &token)
 
 static bool identityIsComplete(const BorneIdentity &identity)
 {
+#if defined(BORNE_TCALL)
+    // Le WiFi ne sert pas à joindre l'API sur cette carte : c'est l'APN qui
+    // est indispensable.
+    return !identity.tenant.isEmpty() && !identity.token.isEmpty() && !identity.apn.isEmpty();
+#endif
     bool hasWifiNetwork = false;
     for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
         hasWifiNetwork = hasWifiNetwork || !identity.ssids[i].isEmpty();
@@ -302,6 +334,12 @@ static BorneIdentity identityRead()
         identity.wifiPasswords[i] = prefs.getString(NVS_WIFI_PASSWORD_KEYS[i], "");
     }
     identity.label = prefs.getString(NVS_KEY_LABEL, "");
+#if defined(BORNE_TCALL)
+    identity.apn = prefs.getString(NVS_KEY_APN, "");
+    identity.apnUser = prefs.getString(NVS_KEY_APN_USER, "");
+    identity.apnPass = prefs.getString(NVS_KEY_APN_PASS, "");
+    identity.simPin = prefs.getString(NVS_KEY_SIM_PIN, "");
+#endif
     prefs.end();
 
     return identity;
@@ -351,6 +389,9 @@ static bool identitySeedIfEmpty(BorneIdentity &identity)
     seed.token = PROVISION_SEED_TOKEN;
     seed.ssids[0] = PROVISION_SEED_SSID;
     seed.wifiPasswords[0] = PROVISION_SEED_WIFI_PASSWORD;
+#if defined(BORNE_TCALL)
+    seed.apn = PROVISION_SEED_APN;
+#endif
 
     if (!identityIsComplete(seed))
         return false;
@@ -359,6 +400,9 @@ static bool identitySeedIfEmpty(BorneIdentity &identity)
     identityWriteField(NVS_KEY_TOKEN, seed.token);
     identityWriteField(NVS_WIFI_SSID_KEYS[0], seed.ssids[0]);
     identityWriteField(NVS_WIFI_PASSWORD_KEYS[0], seed.wifiPasswords[0]);
+#if defined(BORNE_TCALL)
+    identityWriteField(NVS_KEY_APN, seed.apn);
+#endif
 
     identity = identityRead();
     g_log.printf("[identite] graines de config.h recopiees en NVS (etablissement %s)\n", identity.tenant.c_str());
@@ -388,6 +432,10 @@ static void identitySetup()
     // backoffice, où elle sert de contrôle après chaque OTA.
     g_log.printf("[identite] etablissement=%s, borne=%s, token=%s\n",
                  g_identity.tenant.c_str(), bleDeviceName(), maskedToken(g_identity.token).c_str());
+#if defined(BORNE_TCALL)
+    g_log.printf("[identite] reseau GPRS, APN=%s, PIN SIM %s\n",
+                 g_identity.apn.c_str(), g_identity.simPin.isEmpty() ? "non renseigne" : "renseigne");
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -410,6 +458,12 @@ static void printProvisioningHelp()
     Serial.println(F("  set ssid <SSID>       reseau WiFi 1 (reseaux 2 a 5 : ssid2...ssid5)"));
     Serial.println(F("  set wifi <MOTDEPASSE> mot de passe reseau 1 (wifi2...wifi5)"));
     Serial.println(F("  set label <NOM>       nom BLE annonce (facultatif)"));
+#if defined(BORNE_TCALL)
+    Serial.println(F("  set apn <APN>         APN de l'operateur (obligatoire sur T-Call)"));
+    Serial.println(F("  set apnuser <ID>      identifiant APN (facultatif)"));
+    Serial.println(F("  set apnpass <MDP>     mot de passe APN (facultatif)"));
+    Serial.println(F("  set pin <CODE>        code PIN de la SIM (facultatif)"));
+#endif
     Serial.println(F("  clear wifi<N>         efface le reseau WiFi N (1 a 5)"));
     Serial.println(F("  show                  identite enregistree (token masque)"));
     Serial.println(F("  clear                 efface l'identite (avant de deplacer la borne)"));
@@ -431,7 +485,15 @@ static void printProvisioningState()
                       stored.wifiPasswords[i].isEmpty() ? "(vide)" : "(renseigne)");
     }
     Serial.printf("  label  : %s\n", stored.label.isEmpty() ? BLE_DEFAULT_LABEL : stored.label.c_str());
+#if defined(BORNE_TCALL)
+    Serial.printf("  apn    : %s\n", stored.apn.isEmpty() ? "(vide)" : stored.apn.c_str());
+    Serial.printf("  apnuser: %s\n", stored.apnUser.isEmpty() ? "(vide)" : stored.apnUser.c_str());
+    Serial.printf("  apnpass: %s\n", stored.apnPass.isEmpty() ? "(vide)" : "(renseigne)");
+    Serial.printf("  pin    : %s\n", stored.simPin.isEmpty() ? "(vide)" : "(renseigne)");
+    Serial.printf("  etat   : %s\n", identityIsComplete(stored) ? "complete" : "INCOMPLETE (tenant, token et apn sont requis)");
+#else
     Serial.printf("  etat   : %s\n", identityIsComplete(stored) ? "complete" : "INCOMPLETE (tenant, token et un reseau WiFi sont requis)");
+#endif
 
     if (identityIsComplete(stored) && !g_provisioned)
         Serial.println(F("  (identite complete mais pas encore active : faites 'reboot')"));
@@ -467,6 +529,16 @@ static void executeSetCommand(const String &arguments)
         nvsKey = NVS_KEY_TOKEN;
     else if (key == "label")
         nvsKey = NVS_KEY_LABEL;
+#if defined(BORNE_TCALL)
+    else if (key == "apn")
+        nvsKey = NVS_KEY_APN;
+    else if (key == "apnuser")
+        nvsKey = NVS_KEY_APN_USER;
+    else if (key == "apnpass")
+        nvsKey = NVS_KEY_APN_PASS;
+    else if (key == "pin")
+        nvsKey = NVS_KEY_SIM_PIN;
+#endif
     else
     {
         for (size_t i = 0; i < WIFI_NETWORK_COUNT; ++i)
@@ -497,7 +569,7 @@ static void executeSetCommand(const String &arguments)
     // Ni le token ni le mot de passe ne sont réimprimés, même en
     // confirmation de saisie : la ligne resterait dans le scrollback du
     // terminal de celui qui provisionne.
-    const bool secret = key == "token" || key.startsWith("wifi");
+    const bool secret = key == "token" || key.startsWith("wifi") || key == "apnpass" || key == "pin";
     Serial.printf("[console] %s enregistre : %s\n", key.c_str(), secret ? "(valeur masquee)" : value.c_str());
     Serial.println(F("[console] 'reboot' pour appliquer"));
 }
@@ -1234,6 +1306,11 @@ static void handleConfigGet()
     }
     doc["label"] = bleDeviceName();
     doc["adresse_ble"] = g_ble_address;
+    doc["variante"] = FIRMWARE_VARIANT;
+#if defined(BORNE_TCALL)
+    doc["reseau"] = "gprs";
+    doc["apn"] = g_identity.apn;
+#endif
     // La file en attente commande la procédure de changement d'établissement :
     // la vider d'abord, sinon ses pointages seront refusés puis purgés par la
     // nouvelle base. L'app doit pouvoir le dire avant de laisser faire.
@@ -1270,6 +1347,17 @@ static void handleConfigPost()
     const String token = recu["token"] | "";
     const String label = recu["label"] | "";
     const bool confirme = recu["confirme_sensible"] | false;
+#if defined(BORNE_TCALL)
+    // Champs GPRS : écrits tels quels s'ils sont présents (apn_user, apn_pass
+    // et sim_pin peuvent légitimement être vides : on les efface alors).
+    const bool hasApn = recu.containsKey("apn");
+    const String apn = recu["apn"] | "";
+    if (hasApn && apn.isEmpty())
+    {
+        server.send(422, "application/json", "{\"erreur\":\"l'APN ne peut pas etre vide\"}");
+        return;
+    }
+#endif
     String ssids[WIFI_NETWORK_COUNT];
     String wifiPasswords[WIFI_NETWORK_COUNT];
     bool wifiProvided[WIFI_NETWORK_COUNT] = {};
@@ -1351,6 +1439,25 @@ static void handleConfigPost()
         identityWriteField(NVS_KEY_LABEL, label);
         champs.add("label");
     }
+#if defined(BORNE_TCALL)
+    if (hasApn)
+    {
+        identityWriteField(NVS_KEY_APN, apn);
+        champs.add("apn");
+    }
+    struct
+    {
+        const char *json;
+        const char *nvs;
+    } const optionnels[] = {{"apn_user", NVS_KEY_APN_USER}, {"apn_pass", NVS_KEY_APN_PASS}, {"sim_pin", NVS_KEY_SIM_PIN}};
+    for (const auto &champ : optionnels)
+    {
+        if (!recu.containsKey(champ.json))
+            continue;
+        identityWriteField(champ.nvs, recu[champ.json] | "");
+        champs.add(champ.json);
+    }
+#endif
 
     if (champs.size() == 0)
     {
@@ -1393,7 +1500,12 @@ static void startConfigAp()
       administrateur la reconfigure. En état d'usine il n'y a pas de réseau
       connu, donc point d'accès seul.
     */
+#if defined(BORNE_TCALL)
+    // Pas de liaison WiFi au modem sur cette carte : point d'accès seul.
+    WiFi.mode(WIFI_AP);
+#else
     WiFi.mode(g_provisioned ? WIFI_AP_STA : WIFI_AP);
+#endif
 
     if (!WiFi.softAP(AP_SSID, AP_PASSWORD))
     {
@@ -1422,7 +1534,13 @@ static void stopConfigAp()
 
     server.stop();
     WiFi.softAPdisconnect(true);
+#if defined(BORNE_TCALL)
+    // Radio WiFi éteinte : plus de pics de courant concurrents du SIM800L,
+    // et la radio entière laissée au BLE.
+    WiFi.mode(WIFI_OFF);
+#else
     WiFi.mode(WIFI_STA);
+#endif
 
     g_apActif = false;
     g_log.println("[config] point d'acces referme");
@@ -1456,9 +1574,32 @@ static void superviseConfigAp()
  * à l'API, enchaînés depuis syncTask (voir ApiSession) : jamais deux
  * connexions TLS simultanées sur cet ESP32 sans PSRAM.
  */
-static WiFiClientSecure &apiClient()
+#if defined(BORNE_TCALL)
+// ---------------------------------------------------------------------------
+// Modem SIM800L de la T-Call. Utilisé uniquement depuis syncTask (jamais
+// depuis loop()) : TinyGSM n'est pas réentrant, un seul fil de commandes AT.
+// ---------------------------------------------------------------------------
+static HardwareSerial &g_modemSerial = Serial1;
+static TinyGsm g_modem(g_modemSerial);
+// Socket 0 : API (sous SSLClient). Socket 1 : sondes du diagnostic.
+static TinyGsmClient g_gsmApiSocket(g_modem, 0);
+static bool g_modemReady = false;
+static bool g_netUp = false;
+#endif
+
+#if defined(BORNE_TCALL)
+using ApiSecureClient = SSLClient;
+#else
+using ApiSecureClient = WiFiClientSecure;
+#endif
+
+static ApiSecureClient &apiClient()
 {
+#if defined(BORNE_TCALL)
+    static SSLClient secureClient(&g_gsmApiSocket);
+#else
     static WiFiClientSecure secureClient;
+#endif
     static bool secureClientReady = false;
     if (!secureClientReady)
     {
@@ -1517,6 +1658,12 @@ static void logMemory(const char *context)
 
 static void reserveTlsMemory()
 {
+#if defined(BORNE_TCALL)
+    // ESP32-WROVER (PSRAM 8 Mo) : les tampons mbedTLS sont pris en PSRAM, le
+    // morcellement du tas interne ne les menace pas. Réserve inutile.
+    if (psramFound())
+        return;
+#endif
     for (size_t i = 0; i < sizeof(g_tlsReserve) / sizeof(g_tlsReserve[0]); i++)
     {
         if (!g_tlsReserve[i])
@@ -1612,8 +1759,13 @@ static void noteTlsResult(int httpStatus, uint32_t startedAtMs, Print &out)
     g_apiLastFailureMs = millis();
     char unused[8];
     const int tlsError = apiClient().lastError(unused, sizeof(unused));
+#if defined(BORNE_TCALL)
+    out.printf("[net] connexion à l'API impossible après %u ms (signal GSM %d/31, code TLS %d)\n",
+               (unsigned)(millis() - startedAtMs), (int)g_modem.getSignalQuality(), tlsError);
+#else
     out.printf("[net] connexion à l'API impossible après %u ms (WiFi %d dBm, code TLS %d)\n",
                (unsigned)(millis() - startedAtMs), (int)WiFi.RSSI(), tlsError);
+#endif
     if (tlsError == MBEDTLS_ERR_SSL_ALLOC_FAILED)
     {
         if (g_tlsMemoryFailures < 255)
@@ -1634,7 +1786,7 @@ static void noteTlsResult(int httpStatus, uint32_t startedAtMs, Print &out)
 struct ApiSession
 {
     TlsSessionScope tls; // en premier : détruit après http (voir TlsSessionScope)
-    HTTPClient http;
+    ApiHttpClient http;
     unsigned requests = 0;
 };
 
@@ -1644,7 +1796,7 @@ struct ApiSession
  * HTTPClient (< 0). */
 static int apiPost(ApiSession &session, const char *path, const String &body, uint16_t timeoutMs, bool acceptJson, String &response)
 {
-    HTTPClient &http = session.http;
+    ApiHttpClient &http = session.http;
     http.begin(apiClient(), String(API_BASE_URL) + path);
     http.setConnectTimeout(HTTPS_CONNECT_TIMEOUT_MS);
     http.setReuse(true);
@@ -1665,9 +1817,20 @@ static int apiPost(ApiSession &session, const char *path, const String &body, ui
 
 static bool flushRemoteLogs(ApiSession *openSession = nullptr);
 
+/** Accès internet disponible : WiFi associé, ou contexte GPRS actif (état
+ * tenu à jour par syncTask, voir superviseGsm()). */
+static bool netConnected()
+{
+#if defined(BORNE_TCALL)
+    return g_netUp;
+#else
+    return WiFi.status() == WL_CONNECTED;
+#endif
+}
+
 static bool sendRelayHeartbeat()
 {
-    if (WiFi.status() != WL_CONNECTED)
+    if (!netConnected())
         return false;
 
     ApiSession session;
@@ -1677,10 +1840,20 @@ static bool sendRelayHeartbeat()
     String body;
     serializeJson(payload, body);
     const uint32_t startedAt = millis();
+#if defined(BORNE_TCALL)
+    const int status = apiPost(session, API_RELAY_HEARTBEAT_PATH, body, 20000, true, response);
+#else
     const int status = apiPost(session, API_RELAY_HEARTBEAT_PATH, body, 10000, true, response);
+#endif
     noteTlsResult(status, startedAt, Serial);
     if (status != 200)
         Serial.printf("[heartbeat] échec HTTP %d\n", status);
+#if defined(BORNE_TCALL)
+    // Connexion déjà payée (poignée de main TLS en GPRS) : les journaux en
+    // attente partent dessus plutôt que d'en ouvrir une autre.
+    if (status > 0)
+        flushRemoteLogs(&session);
+#endif
     return status == 200;
 }
 
@@ -1749,7 +1922,7 @@ static bool sendQueuedPacket(ApiSession &session, String &body, int &status)
  */
 static bool syncWithApi()
 {
-    if (WiFi.status() != WL_CONNECTED)
+    if (!netConnected())
         return true;
 
     String body;
@@ -1787,7 +1960,7 @@ static bool syncWithApi()
  */
 static bool flushRemoteLogs(ApiSession *openSession)
 {
-    if (!REMOTE_LOG_ENABLED || WiFi.status() != WL_CONNECTED)
+    if (!REMOTE_LOG_ENABLED || !netConnected())
         return true;
 
     std::vector<LogLine> batch;
@@ -1903,7 +2076,7 @@ static bool fetchOtaManifest(OtaManifest &out)
 {
     const uint32_t startedAt = millis();
     TlsSessionScope tlsSession;
-    HTTPClient http;
+    ApiHttpClient http;
     http.setConnectTimeout(OTA_CONNECT_TIMEOUT_MS);
     http.setTimeout(10000);
     http.begin(apiClient(), String(API_BASE_URL) + API_RELAY_FIRMWARE_MANIFEST_PATH);
@@ -1946,7 +2119,9 @@ static bool fetchOtaManifest(OtaManifest &out)
     return true;
 }
 
-/** Récupère les réseaux distants et renvoie true si un redémarrage est requis. */
+#if !defined(BORNE_TCALL)
+/** Récupère les réseaux distants et renvoie true si un redémarrage est requis.
+ * Sans objet sur la T-Call : elle ne se connecte à aucun WiFi. */
 static bool fetchWifiConfig()
 {
     const uint32_t startedAt = millis();
@@ -2050,11 +2225,76 @@ static bool fetchWifiConfig()
                  (unsigned)reseaux.size());
     return true;
 }
+#endif
+
+/**
+ * Lit, au fil du téléchargement OTA, le marqueur de variante gravé dans
+ * l'image (FIRMWARE_VARIANT_MARKER, voir config.h) : « AUDITRON-FW-VARIANT= »
+ * suivi du nom et d'un « ; ». Une occurrence qui ne se termine pas par « ; »
+ * (le préfixe seul, s'il traîne ailleurs dans l'image) est ignorée.
+ */
+class VariantScanner
+{
+public:
+    VariantScanner()
+    {
+        // Table d'échec KMP du préfixe : la recherche se fait octet par
+        // octet, à cheval sur les blocs reçus.
+        _fail[0] = 0;
+        for (size_t i = 1, k = 0; i < FIRMWARE_VARIANT_PREFIX_LEN; i++)
+        {
+            while (k > 0 && FIRMWARE_VARIANT_MARKER[i] != FIRMWARE_VARIANT_MARKER[k])
+                k = _fail[k - 1];
+            if (FIRMWARE_VARIANT_MARKER[i] == FIRMWARE_VARIANT_MARKER[k])
+                k++;
+            _fail[i] = k;
+        }
+    }
+
+    void feed(const uint8_t *data, size_t len)
+    {
+        for (size_t i = 0; i < len && _found.isEmpty(); i++)
+        {
+            const char c = (char)data[i];
+            if (_matched == FIRMWARE_VARIANT_PREFIX_LEN)
+            {
+                if (c == ';' && !_name.isEmpty())
+                {
+                    _found = _name;
+                }
+                else if (_name.length() < 32 && (isalnum((unsigned char)c) || c == '-' || c == '_'))
+                {
+                    _name += c;
+                    continue;
+                }
+                _matched = 0;
+                _name = "";
+            }
+            while (_matched > 0 && c != FIRMWARE_VARIANT_MARKER[_matched])
+                _matched = _fail[_matched - 1];
+            if (c == FIRMWARE_VARIANT_MARKER[_matched])
+                _matched++;
+        }
+    }
+
+    /** Variante de l'image ; sans marqueur, c'est une image DevKit antérieure
+     * à ce contrôle. */
+    String variant() const
+    {
+        return _found.isEmpty() ? String(FIRMWARE_VARIANT_LEGACY) : _found;
+    }
+
+private:
+    size_t _fail[FIRMWARE_VARIANT_PREFIX_LEN];
+    size_t _matched = 0;
+    String _name;
+    String _found;
+};
 
 static OtaResult downloadAndFlash(const OtaManifest &m)
 {
     TlsSessionScope tlsSession;
-    HTTPClient http;
+    ApiHttpClient http;
     http.setConnectTimeout(OTA_CONNECT_TIMEOUT_MS);
     http.setTimeout(OTA_STALL_TIMEOUT_MS);
     http.begin(apiClient(), m.url);
@@ -2083,7 +2323,12 @@ static OtaResult downloadAndFlash(const OtaManifest &m)
     mbedtls_md_setup(&ctx, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 0);
     mbedtls_md_starts(&ctx);
 
+#if defined(BORNE_TCALL)
+    Stream *stream = http.getStreamPtr();
+#else
     WiFiClient *stream = http.getStreamPtr();
+#endif
+    VariantScanner variantScanner;
     static uint8_t buf[2048]; // hors pile : syncTask est déjà chargée par TLS
     size_t written = 0;
     size_t nextLogAt = m.sizeBytes / 10;
@@ -2113,6 +2358,7 @@ static OtaResult downloadAndFlash(const OtaManifest &m)
             break;
         }
         mbedtls_md_update(&ctx, buf, n);
+        variantScanner.feed(buf, n);
         written += n;
 
         if (written >= nextLogAt)
@@ -2135,6 +2381,16 @@ static OtaResult downloadAndFlash(const OtaManifest &m)
     if (!sha256Matches(digest, m.sha256))
     {
         g_log.println("[ota] SHA256 incorrect, mise à jour annulée");
+        Update.abort();
+        return OtaResult::CORRUPT;
+    }
+    const String imageVariant = variantScanner.variant();
+    if (imageVariant != FIRMWARE_VARIANT)
+    {
+        // Binaire intact mais compilé pour une autre carte : l'installer
+        // couperait la borne du réseau, sans retour possible à distance.
+        g_log.printf("[ota] binaire pour la carte « %s », cette borne est « %s » : mise à jour refusée\n",
+                     imageVariant.c_str(), FIRMWARE_VARIANT);
         Update.abort();
         return OtaResult::CORRUPT;
     }
@@ -2209,7 +2465,7 @@ static int httpsProbe(uint32_t &elapsedMs)
     int code;
     {
         TlsSessionScope tlsSession;
-        HTTPClient http;
+        ApiHttpClient http;
         http.begin(apiClient(), NET_DIAG_HTTPS_URL);
         http.setReuse(false);
         http.setConnectTimeout(HTTPS_CONNECT_TIMEOUT_MS);
@@ -2221,6 +2477,68 @@ static int httpsProbe(uint32_t &elapsedMs)
     return code;
 }
 
+#if defined(BORNE_TCALL)
+/** Hôte de l'API, sans schéma ni chemin. */
+static String apiHost()
+{
+    String host = API_BASE_URL;
+    host.remove(0, host.indexOf("://") + 3);
+    const int slash = host.indexOf('/');
+    if (slash >= 0)
+        host.remove(slash);
+    return host;
+}
+
+/**
+ * Auto-diagnostic GPRS, lancé quand l'API ne répond pas :
+ *  1. état du modem : signal, enregistrement, opérateur, contexte GPRS, IP ;
+ *  2. TCP seul vers l'API (socket 1 du modem, ni TLS ni HTTP) ;
+ *  3. HTTPS vers un site de référence : le TLS fonctionne-t-il ailleurs ?
+ * Remède : sans réponse TCP de l'API, le contexte GPRS est refermé — le
+ * suivant est ouvert à neuf par superviseGsm() (un PDP « ouvert » mais mort
+ * est fréquent après une longue session sur le SIM800).
+ */
+static void diagnoseConnectivity()
+{
+    const int16_t csq = g_modem.getSignalQuality();
+    const SIM800RegStatus reg = g_modem.getRegistrationStatus();
+    g_log.printf("[net] test 1/3, modem : signal %d/31 (99 = inconnu), enregistrement %d (1 = local, 5 = itinérance), operateur %s, GPRS %s, IP %s\n",
+                 (int)csq, (int)reg, g_modem.getOperator().c_str(),
+                 g_modem.isGprsConnected() ? "actif" : "INACTIF", g_modem.getLocalIP().c_str());
+
+    const String host = apiHost();
+    int32_t tcpMs = -1;
+    {
+        TinyGsmClient probe(g_modem, 1);
+        const uint32_t startedAt = millis();
+        if (probe.connect(host.c_str(), 443, NET_DIAG_TCP_TIMEOUT_MS / 1000))
+            tcpMs = (int32_t)(millis() - startedAt);
+        probe.stop();
+    }
+    g_log.printf("[net] test 2/3, TCP seul vers l'API (%s:443) : %d ms (-1 = aucune reponse)\n", host.c_str(), (int)tcpMs);
+
+    uint32_t elapsed = 0;
+    const int code = httpsProbe(elapsed);
+    g_log.printf("[net] test 3/3, HTTPS vers %s : %d en %u ms (code > 0 = TLS fonctionnel)\n", NET_DIAG_HTTPS_URL, code, (unsigned)elapsed);
+
+    if (csq == 0 || csq == 99)
+        g_log.println("[net] verdict : pas de signal GSM (antenne branchee ? couverture 2G sur le site ?)");
+    else if (tcpMs < 0 && code <= 0)
+        g_log.println("[net] verdict : rien ne passe par le GPRS (forfait epuise, APN errone ou contexte mort) — contexte GPRS reouvert");
+    else if (tcpMs < 0)
+        g_log.println("[net] verdict : internet fonctionne mais l'API ne repond pas en TCP (serveur ou filtrage operateur)");
+    else if (code <= 0)
+        g_log.println("[net] verdict : TCP passe mais le TLS echoue (liaison trop lente ou pertes en GPRS)");
+    else
+        g_log.println("[net] verdict : liaison fonctionnelle cette fois, pertes intermittentes en GPRS");
+
+    if (tcpMs < 0)
+    {
+        g_modem.gprsDisconnect();
+        g_netUp = false;
+    }
+}
+#else
 /** Ouverture TCP seule (ni TLS ni HTTP) vers l'API, avec un délai long.
  * `pauseBle` : publicité BLE suspendue le temps de la sonde.
  * Renvoie la durée d'ouverture en ms, ou -1 si rien n'a répondu. */
@@ -2392,6 +2710,7 @@ static void diagnoseConnectivity()
     WiFi.setTxPower(WIFI_POWER_19_5dBm);
     g_log.println("[net] verdict : TLS impossible même sans BLE et à puissance réduite (voir les tests 1 et 2)");
 }
+#endif
 
 /**
  * Tâche dédiée (pile 16 Ko) pour la synchro périodique : la poignée de main
@@ -2404,7 +2723,11 @@ static void diagnoseConnectivity()
  * connexion) gardent chacune leur propre minuterie. Les trois s'enchaînent
  * dans cette seule tâche : jamais deux connexions TLS simultanées.
  */
+#if defined(BORNE_TCALL)
+static void superviseGsm();
+#else
 static void connectWifiIfNeeded();
+#endif
 
 static void syncTask(void *)
 {
@@ -2420,11 +2743,24 @@ static void syncTask(void *)
     uint32_t lastWifiConfigCheck = 0;
     bool otaCheckedOnce = false;
     bool wifiConfigCheckedOnce = false;
+#if defined(BORNE_TCALL)
+    (void)lastWifiConfigCheck;
+    (void)wifiConfigCheckedOnce;
+    superviseGsm();
+#else
     connectWifiIfNeeded();
+#endif
     for (;;)
     {
         vTaskDelay(pdMS_TO_TICKS(tickMs));
         superviseStorage();
+#if defined(BORNE_TCALL)
+        // Connexion, surveillance et reprise du GPRS : tout se passe ici, dans
+        // la seule tâche qui parle au modem.
+        superviseGsm();
+        if (!g_netUp)
+            continue;
+#else
         if (WiFi.status() != WL_CONNECTED)
         {
             connectWifiIfNeeded();
@@ -2442,6 +2778,7 @@ static void syncTask(void *)
                 ESP.restart();
             }
         }
+#endif
 
         // Après un échec, la tentative suivante attend SYNC_RETRY_INTERVAL_MS
         // (compté à partir de la FIN de la tentative ratée, qui peut elle-même
@@ -2902,6 +3239,186 @@ static void handleNotFound()
 
 // ---------------------------------------------------------------------------
 
+#if defined(BORNE_TCALL)
+/**
+ * Mise sous tension du SIM800L (appelée dans setup()). Le démarrage complet
+ * du modem — plusieurs secondes de commandes AT — est laissé à syncTask.
+ */
+static void modemPowerOn()
+{
+    // IP5306 : garder le boost 5 V allumé même à faible consommation, sinon
+    // il coupe le modem entre deux émissions (voir config.h).
+    Wire.begin(IP5306_SDA_GPIO, IP5306_SCL_GPIO);
+    Wire.beginTransmission(IP5306_I2C_ADDR);
+    Wire.write(IP5306_REG_SYS_CTL0);
+    Wire.write(IP5306_BOOST_KEEP_ON);
+    const bool ip5306Ok = Wire.endTransmission() == 0;
+    g_log.printf("[gsm] IP5306 keep-on : %s\n", ip5306Ok ? "ok" : "sans reponse (alimentation USB seule ?)");
+
+    pinMode(MODEM_PWKEY_GPIO, OUTPUT);
+    pinMode(MODEM_RST_GPIO, OUTPUT);
+    pinMode(MODEM_POWER_ON_GPIO, OUTPUT);
+    digitalWrite(MODEM_PWKEY_GPIO, LOW);
+    digitalWrite(MODEM_RST_GPIO, HIGH);
+    digitalWrite(MODEM_POWER_ON_GPIO, HIGH);
+
+    g_modemSerial.begin(MODEM_BAUD, SERIAL_8N1, MODEM_RX_GPIO, MODEM_TX_GPIO);
+}
+
+/** Coupe l'alimentation du modem puis la rétablit : seul remède à un SIM800
+ * qui ne répond plus aux commandes AT. */
+static void modemHardReset()
+{
+    g_log.println("[gsm] modem sans reponse : coupure de son alimentation");
+    g_modemReady = false;
+    g_netUp = false;
+    digitalWrite(MODEM_POWER_ON_GPIO, LOW);
+    vTaskDelay(pdMS_TO_TICKS(1500));
+    digitalWrite(MODEM_POWER_ON_GPIO, HIGH);
+    vTaskDelay(pdMS_TO_TICKS(1000));
+}
+
+/** Initialisation AT du modem et déverrouillage de la SIM. */
+static bool modemStart()
+{
+    g_log.println("[gsm] initialisation du modem SIM800L...");
+    if (!g_modem.restart() && !g_modem.init())
+    {
+        g_log.println("[gsm] le modem ne repond pas aux commandes AT");
+        return false;
+    }
+    g_log.printf("[gsm] modem : %s\n", g_modem.getModemInfo().c_str());
+
+    SimStatus sim = g_modem.getSimStatus();
+    if (sim != SIM_READY && !g_identity.simPin.isEmpty())
+    {
+        g_modem.simUnlock(g_identity.simPin.c_str());
+        sim = g_modem.getSimStatus();
+    }
+    if (sim != SIM_READY)
+    {
+        g_log.printf("[gsm] SIM non prete (etat %d : 0 = absente/erreur, 2 = PIN requis%s)\n",
+                     (int)sim, g_identity.simPin.isEmpty() ? ", aucun PIN enregistre ('set pin')" : ", PIN refuse ?");
+        return false;
+    }
+
+    g_modemReady = true;
+    return true;
+}
+
+/** Heure UTC depuis le réseau : NTP via le modem (AT+CNTP), puis lecture de
+ * son horloge (AT+CCLK). configTime()/SNTP de l'ESP32 ne passent pas par le
+ * GPRS. */
+static void syncTimeFromModem()
+{
+    const int ntp = g_modem.NTPServerSync(NTP_SERVER, 0);
+    int year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
+    float tzHours = 0;
+    if (!g_modem.getNetworkTime(&year, &month, &day, &hour, &minute, &second, &tzHours) || year < 2024)
+    {
+        g_log.printf("[time] heure reseau indisponible (NTP modem : %d)\n", ntp);
+        return;
+    }
+
+    struct tm t = {};
+    t.tm_year = year - 1900;
+    t.tm_mon = month - 1;
+    t.tm_mday = day;
+    t.tm_hour = hour;
+    t.tm_min = minute;
+    t.tm_sec = second;
+    // Fuseau UTC (jamais changé sur la borne) : mktime() lit t comme de
+    // l'UTC ; CCLK donne l'heure locale du modem, d'où le décalage retiré.
+    const time_t epoch = mktime(&t) - (time_t)(tzHours * 3600.0f);
+    const struct timeval tv = {epoch, 0};
+    settimeofday(&tv, nullptr);
+    g_time_ready = true;
+    g_log.printf("[time] heure synchronisee par le modem (NTP %s)\n", ntp == 1 ? "ok" : "en echec, horloge reseau");
+}
+
+static bool gsmConnect()
+{
+    if (!g_modemReady && !modemStart())
+        return false;
+
+    if (!g_modem.isNetworkConnected())
+    {
+        g_log.println("[gsm] attente du reseau GSM...");
+        if (!g_modem.waitForNetwork(GSM_NETWORK_WAIT_MS))
+        {
+            g_log.printf("[gsm] pas de reseau (signal %d/31, enregistrement %d)\n",
+                         (int)g_modem.getSignalQuality(), (int)g_modem.getRegistrationStatus());
+            return false;
+        }
+    }
+
+    g_log.printf("[gsm] reseau %s, signal %d/31 ; ouverture GPRS (APN %s)...\n",
+                 g_modem.getOperator().c_str(), (int)g_modem.getSignalQuality(), g_identity.apn.c_str());
+    if (!g_modem.gprsConnect(g_identity.apn.c_str(), g_identity.apnUser.c_str(), g_identity.apnPass.c_str()))
+    {
+        g_log.println("[gsm] echec d'ouverture GPRS (APN, forfait data ?)");
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Appelée à chaque tour de syncTask. Garde le contexte GPRS ouvert : contrôle
+ * périodique, reconnexion espacée de GSM_CONNECT_RETRY_MS, et redémarrage
+ * matériel du modem après GSM_FAILURES_BEFORE_MODEM_RESET échecs d'affilée.
+ */
+static void superviseGsm()
+{
+    static uint32_t lastPoll = 0;
+    static uint32_t lastAttempt = 0;
+    static uint32_t lastTimeSync = 0;
+    static bool attempted = false;
+    static uint8_t failures = 0;
+
+    if (g_netUp)
+    {
+        if (millis() - lastPoll < GSM_STATUS_POLL_MS)
+            return;
+        lastPoll = millis();
+        if (g_modem.isGprsConnected())
+        {
+            // Heure toujours inconnue (NTP en échec au premier essai) : on
+            // retente, sans quoi les pointages partent sans horodatage local.
+            if (!g_time_ready && millis() - lastTimeSync >= 10UL * 60UL * 1000UL)
+            {
+                lastTimeSync = millis();
+                syncTimeFromModem();
+            }
+            return;
+        }
+        g_netUp = false;
+        g_log.println("[gsm] contexte GPRS perdu, reconnexion");
+    }
+
+    if (attempted && millis() - lastAttempt < GSM_CONNECT_RETRY_MS)
+        return;
+    attempted = true;
+
+    const bool ok = gsmConnect();
+    lastAttempt = millis();
+    if (!ok)
+    {
+        if (++failures >= GSM_FAILURES_BEFORE_MODEM_RESET)
+        {
+            failures = 0;
+            modemHardReset();
+        }
+        return;
+    }
+
+    failures = 0;
+    g_netUp = true;
+    lastPoll = millis();
+    g_log.printf("[gsm] connecte, IP=%s\n", g_modem.getLocalIP().c_str());
+    lastTimeSync = millis();
+    syncTimeFromModem();
+}
+#else
 static void connectWifiIfNeeded()
 {
     if (WiFi.status() == WL_CONNECTED)
@@ -2954,6 +3471,7 @@ static void onWifiConnected()
         g_log.println("[time] NTP synchronisé");
     }
 }
+#endif
 
 void setup()
 {
@@ -2978,8 +3496,8 @@ void setup()
 
     // Cause du dernier redémarrage : permet de repérer depuis le backoffice
     // un brownout (voir ci-dessus) ou un crash (panic/watchdog) sans câble USB.
-    g_log.printf("[boot] firmware %s, cause du reset=%d (1=mise sous tension, 3=redémarrage logiciel, 4=panic, 5-7=watchdog, 9=brownout)\n",
-                 FIRMWARE_VERSION, (int)esp_reset_reason());
+    g_log.printf("[boot] firmware %s (carte %s), cause du reset=%d (1=mise sous tension, 3=redémarrage logiciel, 4=panic, 5-7=watchdog, 9=brownout)\n",
+                 FIRMWARE_VERSION, FIRMWARE_VARIANT, (int)esp_reset_reason());
 
     // Avant tout le reste : sans identité, il n'y a ni établissement à qui
     // envoyer les pointages ni WiFi auquel se connecter.
@@ -3026,7 +3544,14 @@ void setup()
     // trafic radio significatif) mais la recherche WiFi est décalée après
     // l'init BLE (voir plus bas) pour étaler les pics de courant plutôt que
     // de les cumuler, même précaution que sur esp32_borne/.
+#if defined(BORNE_TCALL)
+    // Modem alimenté AVANT le BLE : son appel de courant au démarrage (pics
+    // de 2 A) ne se cumule pas avec celui de l'initialisation radio.
+    modemPowerOn();
+    delay(1000);
+#else
     WiFi.mode(WIFI_STA);
+#endif
 
     setupBle();
 
@@ -3038,6 +3563,10 @@ void setup()
 
     WiFi.setTxPower(STA_TX_POWER);
 
+#if defined(BORNE_TCALL)
+    g_log.println("[gsm] connexion GPRS geree par la tache reseau");
+#else
+
     // Rien n'est tente ici : la premiere connexion part de la tache reseau,
     // qui essaie les reseaux renseignes tour a tour (connectWifiIfNeeded()).
     size_t configures = 0;
@@ -3048,6 +3577,7 @@ void setup()
     }
     g_log.printf("[wifi] %u reseau(x) configure(s), connexion geree par la tache reseau\n",
                  (unsigned)configures);
+#endif
 
     // Cœur 1 (APP_CPU), comme loopTask par défaut sur Arduino-ESP32 — la pile
     // dédiée de 16 Ko est la partie qui compte ici, pas l'affinité de cœur.
@@ -3078,11 +3608,15 @@ void loop()
     processPendingBleScan();
     superviseBle();
 
+#if !defined(BORNE_TCALL)
+    // T-Call : connexion et heure gérées dans syncTask (superviseGsm()), la
+    // seule tâche autorisée à parler au modem.
     static bool wasConnected = false;
     bool isConnected = WiFi.status() == WL_CONNECTED;
     if (isConnected && !wasConnected)
         onWifiConnected();
     wasConnected = isConnected;
+#endif
 
     // La synchro périodique tourne dans sa propre tâche (syncTask, voir
     // setup()) — pile dédiée assez grande pour la poignée de main TLS.
