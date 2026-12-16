@@ -184,7 +184,7 @@
             <tr>
                 <th style="width:56%">Module</th>
                 <th style="width:10%">Élèves notés</th>
-                <th style="width:12%">Compétences validées</th>
+                <th style="width:12%">Élèves ayant validé</th>
                 <th style="width:10%">Taux</th>
                 <th style="width:12%">Moyenne du module</th>
             </tr>
