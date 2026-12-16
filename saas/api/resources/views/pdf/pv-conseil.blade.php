@@ -182,8 +182,7 @@
     <table class="grille">
         <thead>
             <tr>
-                <th style="width:8%">Code</th>
-                <th style="width:48%">Module</th>
+                <th style="width:56%">Module</th>
                 <th style="width:10%">Élèves notés</th>
                 <th style="width:12%">Compétences validées</th>
                 <th style="width:10%">Taux</th>
@@ -193,7 +192,6 @@
         <tbody>
             @foreach ($modules as $m)
                 <tr>
-                    <td class="c">{{ $m['code'] }}</td>
                     <td>{{ $m['intitule'] }}</td>
                     <td class="c">{{ $m['notes'] }}</td>
                     <td class="c">{{ $m['validees'] }}</td>
