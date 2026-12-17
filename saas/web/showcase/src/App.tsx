@@ -2,6 +2,7 @@ import { Header } from '@/components/Header';
 import { Hero } from '@/components/Hero';
 import { ProblemSolution } from '@/components/ProblemSolution';
 import { Features } from '@/components/Features';
+import { BulletinsApc } from '@/components/BulletinsApc';
 import { Screenshots } from '@/components/Screenshots';
 import { MobileShowcase } from '@/components/MobileShowcase';
 import { Benefits } from '@/components/Benefits';
@@ -28,6 +29,7 @@ function App() {
             <Hero />
             <ProblemSolution />
             <Features />
+            <BulletinsApc />
             <Screenshots />
             <MobileShowcase />
             <Benefits />

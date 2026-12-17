@@ -3,6 +3,7 @@ import { Menu, X } from 'lucide-react';
 
 const NAV_LINKS = [
   { label: 'Fonctionnalités', href: '/#features' },
+  { label: 'Bulletins', href: '/#bulletins' },
   { label: 'Avantages', href: '/#benefits' },
   { label: 'Écrans', href: '/#screenshots' },
   { label: 'Tarifs', href: '/#pricing' },
