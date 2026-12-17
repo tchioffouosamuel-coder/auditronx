@@ -50,12 +50,25 @@ const BULLETINS = [
 
 export function BulletinsApc() {
   return (
-    <section id="bulletins" className="relative py-20 md:py-28 overflow-hidden">
+    <section
+      id="bulletins"
+      className="relative py-20 md:py-28 overflow-hidden bg-gradient-to-b from-brand-50/70 via-white to-white border-y border-brand-100 scroll-mt-20"
+    >
       <div className="absolute inset-0 bg-dots opacity-40 pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-brand-400/10 rounded-full blur-[120px] pointer-events-none" />
       <div className="relative max-w-7xl mx-auto px-4 md:px-6">
         <Reveal className="mb-14 text-center max-w-2xl mx-auto">
-          <div className="inline-block px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold mb-3">
-            Bulletins de compétences
+          <div className="inline-flex items-center gap-2 mb-4">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-500/30">
+              <span className="relative flex w-2 h-2">
+                <span className="absolute inline-flex w-full h-full rounded-full bg-white animate-ping opacity-75" />
+                <span className="relative inline-flex w-2 h-2 rounded-full bg-white" />
+              </span>
+              Nouveau
+            </span>
+            <span className="px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold border border-brand-200">
+              Bulletins de compétences
+            </span>
           </div>
           <h2 className="text-3xl md:text-4xl font-bold text-ink-900 tracking-tight mb-3">
             Les bulletins et le conseil de classe, de bout en bout

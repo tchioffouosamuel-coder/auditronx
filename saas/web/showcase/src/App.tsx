@@ -28,8 +28,8 @@ function App() {
           <>
             <Hero />
             <ProblemSolution />
-            <Features />
             <BulletinsApc />
+            <Features />
             <Screenshots />
             <MobileShowcase />
             <Benefits />

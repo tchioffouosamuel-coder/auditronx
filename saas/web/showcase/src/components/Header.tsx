@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 
-const NAV_LINKS = [
+const NAV_LINKS: { label: string; href: string; badge?: string }[] = [
   { label: 'Fonctionnalités', href: '/#features' },
-  { label: 'Bulletins', href: '/#bulletins' },
+  { label: 'Bulletins', href: '/#bulletins', badge: 'Nouveau' },
   { label: 'Avantages', href: '/#benefits' },
   { label: 'Écrans', href: '/#screenshots' },
   { label: 'Tarifs', href: '/#pricing' },
@@ -43,9 +43,14 @@ export function Header({ solid = false }: { solid?: boolean }) {
               <a
                 key={link.href}
                 href={link.href}
-                className="text-sm font-medium text-ink-600 hover:text-brand-700 transition-colors relative group"
+                className="text-sm font-medium text-ink-600 hover:text-brand-700 transition-colors relative group inline-flex items-center gap-1.5"
               >
                 {link.label}
+                {link.badge && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-bold leading-none">
+                    {link.badge}
+                  </span>
+                )}
                 <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-cyan-500 rounded-full scale-x-0 group-hover:scale-x-100 transition-transform origin-left" />
               </a>
             ))}
