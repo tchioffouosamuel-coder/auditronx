@@ -13,23 +13,20 @@
 --}}
 @php
     $cfg = array_merge([
-        'pays_fr' => 'RÉPUBLIQUE DU CAMEROUN',
-        'devise_fr' => 'Paix — Travail — Patrie',
-        'ministere_fr' => "MINISTÈRE DE L'ENSEIGNEMENT SECONDAIRE",
-        'pays_en' => 'REPUBLIC OF CAMEROON',
-        'devise_en' => 'Peace — Work — Fatherland',
-        'ministere_en' => 'MINISTRY OF SECONDARY EDUCATION',
+        // Lignes officielles de l'en-tête (hiérarchie géographique) ; le nom de
+        // l'école vient à part (ecole_fr/ecole_en) pour la phrase « Le … félicite ».
+        'entete_gauche' => ['RÉPUBLIQUE DU CAMEROUN', 'Paix — Travail — Patrie', "MINISTÈRE DE L'ENSEIGNEMENT SECONDAIRE"],
+        'entete_droite' => ['REPUBLIC OF CAMEROON', 'Peace — Work — Fatherland', 'MINISTRY OF SECONDARY EDUCATION'],
         'ecole_fr' => '',
         'ecole_en' => '',
         'ville' => '',
         'signataire' => "LE CHEF D'ÉTABLISSEMENT",
         'signataire_en' => 'The Principal',
-    ], array_filter($etablissement ?? [], fn ($v) => $v !== null && $v !== ''));
+    ], array_filter($etablissement ?? [], fn ($v) => $v !== null && $v !== '' && $v !== []));
 
     $liste = isset($eleves) ? $eleves : [$eleve ?? null];
-
-    $ecoleFrMaj = mb_strtoupper($cfg['ecole_fr'], 'UTF-8');
-    $ecoleEnMaj = mb_strtoupper($cfg['ecole_en'], 'UTF-8');
+    $ecoleFr = (string) $cfg['ecole_fr'];
+    $ecoleEn = (string) ($cfg['ecole_en'] ?: $cfg['ecole_fr']);
 
     $or = '#C9A227'; $orFonce = '#8A5F16'; $nuit = '#10233F'; $ardoise = '#5A6B84'; $ivoire = '#FCFAF4';
 @endphp
@@ -89,20 +86,20 @@
     {{-- En-tête bilingue --}}
     <table style="position:absolute;top:56px;left:78px;right:78px;border-collapse:collapse;width:auto">
         <tr>
-            <td style="width:330px;text-align:center;vertical-align:top;line-height:1.45">
-                <div class="entete">{{ $cfg['pays_fr'] }}</div>
-                <div class="devise serif">{{ $cfg['devise_fr'] }}</div>
-                <div class="min">{{ $cfg['ministere_fr'] }}</div>
-                <div class="ecole">{{ $ecoleFrMaj }}</div>
+            <td style="width:330px;text-align:center;vertical-align:top;line-height:1.4">
+                @foreach($cfg['entete_gauche'] as $k => $ligne)
+                    <div class="{{ $k === 0 ? 'entete' : ($k === 1 ? 'devise serif' : 'min') }}">{{ $ligne }}</div>
+                @endforeach
+                @if($ecoleFr)<div class="ecole">{{ mb_strtoupper($ecoleFr, 'UTF-8') }}</div>@endif
             </td>
             <td style="text-align:center;vertical-align:top;padding-top:6px">
                 <div style="font-size:18px;color:{{ $or }};line-height:1.1">&#9830;</div>
             </td>
-            <td style="width:330px;text-align:center;vertical-align:top;line-height:1.45">
-                <div class="entete">{{ $cfg['pays_en'] }}</div>
-                <div class="devise serif">{{ $cfg['devise_en'] }}</div>
-                <div class="min">{{ $cfg['ministere_en'] }}</div>
-                <div class="ecole">{{ $ecoleEnMaj }}</div>
+            <td style="width:330px;text-align:center;vertical-align:top;line-height:1.4">
+                @foreach($cfg['entete_droite'] as $k => $ligne)
+                    <div class="{{ $k === 0 ? 'entete' : ($k === 1 ? 'devise serif' : 'min') }}">{{ $ligne }}</div>
+                @endforeach
+                @if($ecoleEn)<div class="ecole">{{ mb_strtoupper($ecoleEn, 'UTF-8') }}</div>@endif
             </td>
         </tr>
     </table>
@@ -111,8 +108,8 @@
     <div style="position:absolute;top:198px;left:60px;right:60px;text-align:center">
         <div class="serif" style="font-size:54px;font-weight:bold;letter-spacing:0.05em;color:{{ $nuit }}">TABLEAU D'HONNEUR</div>
         <div style="font-size:16px;font-weight:bold;letter-spacing:0.3em;color:{{ $orFonce }};margin-top:8px">— HONOR ROLL —</div>
-        <div class="serif" style="font-size:21px;color:{{ $nuit }};margin-top:16px">Le {{ $cfg['ecole_fr'] }} félicite</div>
-        <div class="serif" style="font-size:14px;font-style:italic;color:{{ $ardoise }}">The {{ $cfg['ecole_en'] }} congratulates</div>
+        <div class="serif" style="font-size:21px;color:{{ $nuit }};margin-top:16px">Le {{ $ecoleFr ?: '…' }} félicite</div>
+        <div class="serif" style="font-size:14px;font-style:italic;color:{{ $ardoise }}">The {{ $ecoleEn ?: '…' }} congratulates</div>
     </div>
 
     {{-- Nom de l'élève --}}

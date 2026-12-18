@@ -443,19 +443,25 @@ class ImpressionBulletin
     {
         $service = app(EnteteEtablissement::class);
         $e = $service->valeurs();
-        $ecoleFr = (string) ($e['etablissement'] ?? '');
 
-        return array_filter([
-            'pays_fr' => $e['republique'] ?? '',
-            'devise_fr' => $e['devise'] ?? '',
-            'ministere_fr' => $e['ministere'] ?? '',
-            'ecole_fr' => $ecoleFr,
-            'pays_en' => $e['republique_en'] ?? '',
-            'devise_en' => $e['devise_en'] ?? '',
-            'ministere_en' => $e['ministere_en'] ?? '',
-            'ecole_en' => ($e['etablissement_en'] ?? '') ?: $ecoleFr,
+        // Les champs nommés portent la hiérarchie géographique officielle ; le
+        // vrai nom de l'école est le nom de la fiche centrale (les écoles
+        // rangent la sous-préfecture dans « etablissement »). On garde donc les
+        // lignes d'en-tête telles quelles et on nomme l'école à part.
+        $ligne = fn (array $cles) => array_values(array_filter(
+            array_map(fn (string $c) => trim((string) ($e[$c] ?? '')), $cles),
+            fn (string $v) => $v !== '',
+        ));
+
+        $nom = (string) (app(\App\Tenancy\TenantManager::class)->courant()?->nom ?? ($e['etablissement'] ?? ''));
+
+        return [
+            'entete_gauche' => $ligne(['republique', 'devise', 'ministere', 'delegation', 'etablissement']),
+            'entete_droite' => $ligne(['republique_en', 'devise_en', 'ministere_en', 'delegation_en', 'etablissement_en']),
+            'ecole_fr' => $nom,
+            'ecole_en' => $nom,
             'ville' => $service->ville(),
-        ], fn ($v) => $v !== null && $v !== '');
+        ];
     }
 
 
