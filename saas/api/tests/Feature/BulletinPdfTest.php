@@ -351,22 +351,24 @@ class BulletinPdfTest extends TestCase
         $this->assertSame('67 %', $c11['taux']);
     }
 
-    public function test_le_tableau_honneur_groupe_les_eleves_par_distinction(): void
+    public function test_le_tableau_honneur_sort_un_certificat_par_eleve_distingue(): void
     {
         $this->actingAsBackoffice();
         $this->conseilValide('1');
 
-        $bulletins = Bulletin::duConseil($this->classe->id, AnneeScolaire::courante(), '1')->courants()->get();
-        $data = ImpressionBulletin::tableauHonneur($this->classe, AnneeScolaire::courante(), '1', $bulletins);
-
-        // NGONO (forte moyenne) figure dans une distinction ; les groupes sont
-        // ordonnés du plus haut au plus bas.
-        $noms = collect($data['distinctions'])->flatMap(fn ($g) => array_column($g['eleves'], 'nom_complet'));
-        $this->assertTrue($noms->contains(fn ($n) => str_contains((string) $n, 'NGONO')));
-        $this->assertGreaterThan(0, $data['total']);
+        // Nombre d'élèves distingués attendu : bulletins complets ayant une
+        // distinction d'après le barème. Le PDF doit compter autant de pages.
+        $distingues = Bulletin::duConseil($this->classe->id, AnneeScolaire::courante(), '1')->courants()->get()
+            ->filter(fn (Bulletin $b) => $b->notes_manquantes === 0 && $b->moyenne_generale !== null
+                && \App\Services\BaremeDistinctions::distinction($b->moyenne_generale, $b->absences_non_justifiees) !== null)
+            ->count();
+        $this->assertGreaterThan(0, $distingues, 'Il faut au moins un élève distingué pour ce test.');
 
         $pdf = $this->assertPdf($this->get("/api/bulletins/classe/{$this->classe->id}/tableau-honneur?periode=1"));
         $this->deposer('tableau-honneur-t1.pdf', $pdf);
+
+        // Une page de certificat par élève distingué.
+        $this->assertSame($distingues, preg_match_all('/\/Type\s*\/Page[^s]/', $pdf));
     }
 
     public function test_le_palmares_et_les_tableaux_honneur_etablissement_se_telechargent(): void

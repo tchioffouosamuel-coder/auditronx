@@ -362,22 +362,21 @@ class ImpressionBulletin
     }
 
     /**
-     * Tableau d'honneur d'une classe (inspiré de smapp) : les élèves classés,
-     * regroupés par distinction (Félicitations, Encouragements, Tableau
-     * d'honneur) selon leur moyenne et le barème des distinctions, triés par
-     * rang. Un PDF A4 portrait.
+     * Tableau d'honneur d'une classe : un **certificat A4 paysage bilingue**
+     * par élève distingué (une page chacun). La sélection réutilise le barème
+     * des distinctions ; l'en-tête provient de la configuration établissement.
      *
      * @param  Collection<int, Bulletin>  $bulletins
      */
     public static function pdfTableauHonneur(Classe $classe, string $anneeScolaire, string $periode, Collection $bulletins): DocumentPdf
     {
-        return Pdf::loadView('pdf.tableau-honneur', ['pages' => [self::tableauHonneur($classe, $anneeScolaire, $periode, $bulletins)]])
-            ->setPaper('a4', 'portrait');
+        return self::pdfDiplomesHonneur(self::fichesHonneur($bulletins, $periode, $anneeScolaire));
     }
 
     /**
-     * Les tableaux d'honneur de **toutes les classes** en un seul PDF, une
-     * classe par page. Les classes sans aucun élève classé sont ignorées.
+     * Les tableaux d'honneur de **toutes les classes** en un seul PDF : un
+     * certificat par élève distingué, classes puis rang. Les classes sans élève
+     * distingué n'ajoutent aucune page.
      *
      * @param  Collection<int, Bulletin>  $bulletins  tous les bulletins courants de la période
      */
@@ -385,68 +384,80 @@ class ImpressionBulletin
     {
         $bulletins = CollectionEloquent::make($bulletins->all())->loadMissing(['inscription.eleve', 'classe']);
 
-        $pages = $bulletins->groupBy('classe_id')
-            ->map(fn (Collection $groupe) => self::tableauHonneur($groupe->first()->classe, $anneeScolaire, $periode, $groupe))
-            ->filter(fn (array $page) => $page['total'] > 0)
-            ->sortBy(fn (array $page) => $page['classe']['code'])
-            ->values()
+        $fiches = $bulletins->groupBy('classe_id')
+            ->sortBy(fn (Collection $groupe) => $groupe->first()->classe_code)
+            ->flatMap(fn (Collection $groupe) => self::fichesHonneur($groupe, $periode, $anneeScolaire))
             ->all();
 
-        return Pdf::loadView('pdf.tableau-honneur', ['pages' => $pages])->setPaper('a4', 'portrait');
+        return self::pdfDiplomesHonneur($fiches);
     }
 
     /**
-     * @param  Collection<int, Bulletin>  $bulletins
-     * @return array<string, mixed>
+     * Le PDF des certificats à partir des fiches déjà préparées.
+     *
+     * @param  array<int, array<string, mixed>>  $eleves
      */
-    public static function tableauHonneur(?Classe $classe, string $anneeScolaire, string $periode, Collection $bulletins): array
+    private static function pdfDiplomesHonneur(array $eleves): DocumentPdf
     {
-        $bulletins = CollectionEloquent::make($bulletins->all())->loadMissing('inscription.eleve');
-        $premier = $bulletins->first();
-        $annuel = $periode === Bulletin::PERIODE_ANNUELLE;
-        $seuils = BaremeDistinctions::valeurs();
-
-        $groupes = [];
-        foreach (BaremeDistinctions::NIVEAUX as $cle) {
-            $groupes[$cle] = ['cle' => $cle, 'libelle' => BaremeDistinctions::libelle($cle), 'seuil' => self::note($seuils[$cle]), 'eleves' => []];
-        }
-
-        $classes = $bulletins
-            ->filter(fn (Bulletin $b) => $b->notes_manquantes === 0 && $b->moyenne_generale !== null)
-            ->sortBy('rang');
-
-        foreach ($classes as $b) {
-            $cle = BaremeDistinctions::distinction($b->moyenne_generale, $b->absences_non_justifiees);
-            if ($cle === null) {
-                continue;
-            }
-            $groupes[$cle]['eleves'][] = [
-                'rang' => self::rang($b->rang, $b->ex_aequo),
-                'matricule' => $b->inscription?->eleve?->matricule_national,
-                'nom_complet' => $b->inscription?->eleve?->nom_complet,
-                'sexe' => $b->inscription?->eleve?->sexe ?? '',
-                'moyenne' => self::note($b->moyenne_generale),
-                'mention' => $b->mention ?? self::TIRET,
-            ];
-        }
-
-        // Seules les distinctions ayant au moins un élève, dans l'ordre haut→bas.
-        $distinctions = array_values(array_filter($groupes, fn (array $g) => $g['eleves'] !== []));
-        $total = array_sum(array_map(fn (array $g) => count($g['eleves']), $groupes));
-
-        return [
-            'titre' => "TABLEAU D'HONNEUR",
-            'periode' => $annuel ? 'Bilan annuel' : self::ordinal((int) $periode, false).' trimestre',
-            'annee' => AnneeScolaire::affichage($anneeScolaire),
-            'classe' => ['code' => $premier?->classe_code ?? $classe->code, 'nom' => $premier?->classe_nom ?? $classe->nom],
-            'filigrane' => $premier ? self::filigrane($premier) : null,
-            'effectif' => $premier?->effectif ?? 0,
-            'heures_nj_max' => $seuils['heures_nj_max'],
-            'distinctions' => $distinctions,
-            'total' => $total,
-            'valide_le' => $premier?->valide_at?->format('d/m/Y'),
-        ];
+        return Pdf::loadView('pdf.tableau-honneur', [
+            'eleves' => $eleves,
+            'etablissement' => self::configEtablissement(),
+        ])->setPaper('a4', 'landscape');
     }
+
+    /**
+     * Les fiches des élèves distingués d'une classe (bulletins complets ayant
+     * une distinction), triées par rang, au format attendu par le gabarit.
+     *
+     * @param  Collection<int, Bulletin>  $bulletins
+     * @return array<int, array<string, mixed>>
+     */
+    private static function fichesHonneur(Collection $bulletins, string $periode, string $anneeScolaire): array
+    {
+        $annuel = $periode === Bulletin::PERIODE_ANNUELLE;
+
+        return CollectionEloquent::make($bulletins->all())->loadMissing('inscription.eleve')
+            ->filter(fn (Bulletin $b) => $b->notes_manquantes === 0 && $b->moyenne_generale !== null
+                && BaremeDistinctions::distinction($b->moyenne_generale, $b->absences_non_justifiees) !== null)
+            ->sortBy('rang')
+            ->map(fn (Bulletin $b) => [
+                'nom' => $b->inscription?->eleve?->nom_complet,
+                'classe' => $b->classe_nom ?: $b->classe_code,
+                'trimestre' => $annuel ? 'Annuel' : self::ordinal((int) $periode, false).' trimestre',
+                'moyenne' => self::note($b->moyenne_generale).' / 100',
+                'annee_scolaire' => AnneeScolaire::affichage($anneeScolaire),
+                'date' => $b->valide_at?->format('d/m/Y'),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Les libellés d'en-tête du certificat, repris de la configuration
+     * établissement (par tenant). L'anglais retombe sur le français quand il
+     * n'est pas renseigné, pour ne pas imprimer une ligne vide.
+     *
+     * @return array<string, string>
+     */
+    private static function configEtablissement(): array
+    {
+        $service = app(EnteteEtablissement::class);
+        $e = $service->valeurs();
+        $ecoleFr = (string) ($e['etablissement'] ?? '');
+
+        return array_filter([
+            'pays_fr' => $e['republique'] ?? '',
+            'devise_fr' => $e['devise'] ?? '',
+            'ministere_fr' => $e['ministere'] ?? '',
+            'ecole_fr' => $ecoleFr,
+            'pays_en' => $e['republique_en'] ?? '',
+            'devise_en' => $e['devise_en'] ?? '',
+            'ministere_en' => $e['ministere_en'] ?? '',
+            'ecole_en' => ($e['etablissement_en'] ?? '') ?: $ecoleFr,
+            'ville' => $service->ville(),
+        ], fn ($v) => $v !== null && $v !== '');
+    }
+
 
     /**
      * Palmarès de l'établissement (inspiré de smapp) : le Top 10 toutes classes
