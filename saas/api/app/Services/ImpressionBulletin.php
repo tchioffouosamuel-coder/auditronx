@@ -448,10 +448,10 @@ class ImpressionBulletin
         // vrai nom de l'école est le nom de la fiche centrale (les écoles
         // rangent la sous-préfecture dans « etablissement »). On garde donc les
         // lignes d'en-tête telles quelles et on nomme l'école à part.
-        $ligne = fn (array $cles) => array_values(array_filter(
-            array_map(fn (string $c) => trim((string) ($e[$c] ?? '')), $cles),
-            fn (string $v) => $v !== '',
-        ));
+        // Positions fixes (pays, devise, ministère, délégation, établissement) :
+        // une ligne vide est sautée à l'impression mais ne décale pas le style
+        // des suivantes (la devise reste en italique même sans ligne « pays »).
+        $ligne = fn (array $cles) => array_map(fn (string $c) => trim((string) ($e[$c] ?? '')), $cles);
 
         $nom = (string) (app(\App\Tenancy\TenantManager::class)->courant()?->nom ?? ($e['etablissement'] ?? ''));
 

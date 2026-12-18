@@ -88,7 +88,7 @@
         <tr>
             <td style="width:330px;text-align:center;vertical-align:top;line-height:1.4">
                 @foreach($cfg['entete_gauche'] as $k => $ligne)
-                    <div class="{{ $k === 0 ? 'entete' : ($k === 1 ? 'devise serif' : 'min') }}">{{ $ligne }}</div>
+                    @if($ligne !== '')<div class="{{ $k === 0 ? 'entete' : ($k === 1 ? 'devise serif' : 'min') }}">{{ $ligne }}</div>@endif
                 @endforeach
                 @if($ecoleFr)<div class="ecole">{{ mb_strtoupper($ecoleFr, 'UTF-8') }}</div>@endif
             </td>
@@ -97,7 +97,7 @@
             </td>
             <td style="width:330px;text-align:center;vertical-align:top;line-height:1.4">
                 @foreach($cfg['entete_droite'] as $k => $ligne)
-                    <div class="{{ $k === 0 ? 'entete' : ($k === 1 ? 'devise serif' : 'min') }}">{{ $ligne }}</div>
+                    @if($ligne !== '')<div class="{{ $k === 0 ? 'entete' : ($k === 1 ? 'devise serif' : 'min') }}">{{ $ligne }}</div>@endif
                 @endforeach
                 @if($ecoleEn)<div class="ecole">{{ mb_strtoupper($ecoleEn, 'UTF-8') }}</div>@endif
             </td>
