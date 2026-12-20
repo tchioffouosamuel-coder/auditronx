@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import ElevePhotoButton from '../components/ElevePhotoButton'
 import MatriculeNationalField from '../components/MatriculeNationalField'
 import Modal from '../components/Modal'
 import ResourceTable from '../components/ResourceTable'
@@ -455,6 +456,14 @@ export default function ElevesPage() {
               { key: 'telephone', label: 'Téléphone' },
             ]}
             columns={[
+              {
+                // Photo de la fiche : la vignette sert de bouton (ajout /
+                // remplacement / retrait), sans recharger toute la table.
+                key: 'photo_url',
+                label: 'Photo',
+                sortable: false,
+                render: (row) => <ElevePhotoButton eleve={row} />,
+              },
               {
                 key: 'matricule_national',
                 label: 'Matricule national',

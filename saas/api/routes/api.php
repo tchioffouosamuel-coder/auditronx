@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DeviceLogController;
 use App\Http\Controllers\Api\DisciplineController;
 use App\Http\Controllers\Api\EleveController;
+use App\Http\Controllers\Api\ElevePhotoController;
 use App\Http\Controllers\Api\EmploiDuTempsController;
 use App\Http\Controllers\Api\EmploiDuTempsSpecialController;
 use App\Http\Controllers\Api\EnseignantController;
@@ -163,6 +164,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/eleves/bulk-delete', [EleveController::class, 'bulkDelete'])->middleware('backoffice');
     Route::post('/eleves/bulk-update', [EleveController::class, 'bulkUpdate'])->middleware('backoffice');
     Route::post('/eleves/transferer', [EleveController::class, 'transferer'])->middleware('backoffice');
+
+    // Photo de la fiche élève : téléversement et retrait, réservés au
+    // backoffice comme l'écriture des fiches. Déclarées avant l'apiResource
+    // pour que le segment « photo » ne soit pas pris pour une action REST.
+    Route::post('/eleves/{eleve}/photo', [ElevePhotoController::class, 'store'])->middleware('backoffice');
+    Route::delete('/eleves/{eleve}/photo', [ElevePhotoController::class, 'destroy'])->middleware('backoffice');
+
     // `parameters` explicite : le singulier déduit de « eleves » est
     // « elefe », qui ne correspond à aucun paramètre type-hinté et casse la
     // liaison de modèle sans rien dire.
