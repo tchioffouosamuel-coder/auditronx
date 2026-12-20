@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import api from '../lib/api'
 
 /**
@@ -28,6 +28,24 @@ export default function MatriculeNationalField({
   const [recherche, setRecherche] = useState(false)
   const [enregistrement, setEnregistrement] = useState(false)
   const [message, setMessage] = useState(null)
+  // Position de la modale draggable des résultats, et décalage de prise.
+  const [pos, setPos] = useState({ x: 0, y: 0 })
+  const dragOffset = useRef(null)
+
+  function onDragStart(e) {
+    dragOffset.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }
+    window.addEventListener('pointermove', onDragMove)
+    window.addEventListener('pointerup', onDragEnd)
+  }
+  function onDragMove(e) {
+    if (!dragOffset.current) return
+    setPos({ x: e.clientX - dragOffset.current.dx, y: e.clientY - dragOffset.current.dy })
+  }
+  function onDragEnd() {
+    dragOffset.current = null
+    window.removeEventListener('pointermove', onDragMove)
+    window.removeEventListener('pointerup', onDragEnd)
+  }
 
   const nom = nomChamps
     .map((cle) => String(values[cle] ?? '').trim())
@@ -45,9 +63,13 @@ export default function MatriculeNationalField({
     setMessage(null)
     try {
       const { data } = await api.get('/matricule-national/recherche', { params: { nom } })
-      setResultats(data.resultats ?? [])
-      if ((data.resultats ?? []).length === 0) {
+      const trouves = data.resultats ?? []
+      setResultats(trouves)
+      if (trouves.length === 0) {
         setMessage(`Aucun élève nommé « ${nom} » au registre national.`)
+      } else {
+        // Ouvre la modale à peu près centrée ; elle est ensuite déplaçable.
+        setPos({ x: Math.max(16, Math.round((window.innerWidth - 360) / 2)), y: 110 })
       }
     } catch (error) {
       setResultats([])
@@ -111,26 +133,35 @@ export default function MatriculeNationalField({
 
       {message && <p className="mt-1 text-xs font-medium text-ink-500">{message}</p>}
 
+      {/* Résultats dans une petite modale DÉPLAÇABLE : plutôt qu'injectés dans
+          la ligne (qui en bousculait la mise en page). Pas d'overlay plein
+          écran — z-index modéré, comme le reste du contenu — mais une ombre
+          marquée dessine ses contours pour qu'on la distingue. */}
       {resultats.length > 0 && (
-        <div className="mt-2 rounded-xl border border-brand-200 bg-brand-50/50 p-2">
-          <div className="mb-2 flex items-center justify-between gap-2 px-1">
-            <p className="text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
-              {resultats.length} résultat{resultats.length > 1 ? 's' : ''} au registre — choisissez l’élève
-            </p>
+        <div
+          className="fixed z-30 w-[360px] max-w-[92vw] overflow-hidden rounded-xl border border-brand-200 bg-white shadow-2xl ring-1 ring-black/5"
+          style={{ left: pos.x, top: pos.y }}
+        >
+          <div
+            onPointerDown={onDragStart}
+            className="flex cursor-move touch-none items-center justify-between gap-2 border-b border-brand-100 bg-brand-50 px-3 py-2 select-none"
+          >
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-ink-600 uppercase">
+              <span aria-hidden="true" className="material-symbols-rounded text-[16px] text-ink-400">drag_indicator</span>
+              {resultats.length} résultat{resultats.length > 1 ? 's' : ''} — choisissez l’élève
+            </span>
             <button
               type="button"
               onClick={() => setResultats([])}
               disabled={enregistrement}
-              title="Fermer les résultats"
+              title="Fermer"
               aria-label="Fermer les résultats du registre"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-500 transition hover:bg-brand-100 hover:text-ink-900 disabled:opacity-50"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-ink-500 transition hover:bg-brand-100 hover:text-ink-900 disabled:opacity-50"
             >
-              <span aria-hidden="true" className="material-symbols-rounded text-[18px]">
-                close
-              </span>
+              <span aria-hidden="true" className="material-symbols-rounded text-[18px]">close</span>
             </button>
           </div>
-          <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+          <div className="flex max-h-72 flex-col gap-1 overflow-y-auto p-2">
             {resultats.map((resultat, index) => (
               <button
                 type="button"
@@ -142,8 +173,6 @@ export default function MatriculeNationalField({
                   <span className="block truncate text-sm font-medium text-ink-900">
                     {resultat.nom_complet || resultat.etablissement || 'Élève'}
                   </span>
-                  {/* Classe, date de naissance et sexe : de quoi départager
-                      deux homonymes sans ouvrir le registre à côté. */}
                   <span className="mt-0.5 block truncate text-xs text-ink-500">
                     {[resultat.classe, resultat.date_naissance, resultat.sexe].filter(Boolean).join(' · ') || '—'}
                   </span>

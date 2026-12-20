@@ -469,28 +469,30 @@ export default function ElevesPage() {
                 label: 'Matricule national',
                 searchValue: (row) => row.matricule_national || row.matricule,
                 sortValue: (row) => row.matricule_national || row.matricule,
-                render: (row) => (
-                  <div className="flex items-center gap-2">
-                    <MatriculeNationalField
-                      value={row.matricule_national}
-                      displayOnly
-                      values={{ nom: row.nom, prenoms: row.prenoms }}
-                      setValue={(matricule_national) => enregistrerMatriculeNational(row, matricule_national)}
-                    />
-                    {row.matricule_national && (
+                render: (row) =>
+                  row.matricule_national ? (
+                    // Matricule + Retirer réunis dans un badge coloré.
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 py-1 pr-1 pl-2.5 text-xs font-semibold text-brand-800">
+                      <span className="font-mono tracking-wide">{row.matricule_national}</span>
                       <button
                         type="button"
                         disabled={matriculeEnCours === row.id}
                         onClick={() => retirerMatriculeNational(row)}
                         aria-label="Retirer le matricule national"
                         title="Retirer le matricule national"
-                        className="btn-ghost shrink-0 px-2 py-1 text-red-600 disabled:opacity-50"
+                        className="inline-flex items-center rounded-full bg-white/70 px-1.5 py-0.5 text-[11px] font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
                       >
                         {matriculeEnCours === row.id ? 'Retrait…' : 'Retirer'}
                       </button>
-                    )}
-                  </div>
-                ),
+                    </span>
+                  ) : (
+                    <MatriculeNationalField
+                      value={row.matricule_national}
+                      displayOnly
+                      values={{ nom: row.nom, prenoms: row.prenoms }}
+                      setValue={(matricule_national) => enregistrerMatriculeNational(row, matricule_national)}
+                    />
+                  ),
               },
               { key: 'nom_complet', label: 'Nom' },
               { key: 'sexe', label: 'Sexe' },
