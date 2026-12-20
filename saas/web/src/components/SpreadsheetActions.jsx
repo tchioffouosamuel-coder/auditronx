@@ -19,7 +19,7 @@ function sortErreurs(erreurs) {
  * comme pour les autres entités. Il reçoit `{ onConfirm, onCancel, busy }` ;
  * `onConfirm(champs)` fusionne `champs` dans le FormData et lance l'envoi.
  */
-export default function SpreadsheetActions({ entity, label, hint, onImported, renderImportModal }) {
+export default function SpreadsheetActions({ entity, label, hint, onImported, renderImportModal, trailing }) {
   const fileInputRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
@@ -110,6 +110,8 @@ export default function SpreadsheetActions({ entity, label, hint, onImported, re
       >
         Importer un fichier {label ?? entity} (XLSX)
       </button>
+      {/* Contenu optionnel poussé à droite de la barre (ex. recherche). */}
+      {trailing && <div className="ml-auto w-full sm:w-auto">{trailing}</div>}
       <input
         ref={fileInputRef}
         type="file"

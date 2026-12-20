@@ -130,9 +130,7 @@ function TransfertModal({ classes, count, busy, onConfirm, onCancel }) {
  * liste complète ne s'affiche plus d'emblée — elle n'aide personne à 1 800
  * lignes.
  */
-function ClassesTiles({ effectifs, loading, onPick }) {
-  const [recherche, setRecherche] = useState('')
-
+function ClassesTiles({ effectifs, loading, onPick, recherche = '' }) {
   if (loading && !effectifs) {
     return <p className="py-10 text-center text-sm text-ink-400">Chargement des classes…</p>
   }
@@ -154,23 +152,6 @@ function ClassesTiles({ effectifs, loading, onPick }) {
 
   return (
     <div>
-      <div className="relative mb-3 w-full max-w-xs">
-        <span
-          aria-hidden="true"
-          className="material-symbols-rounded absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-ink-300"
-        >
-          search
-        </span>
-        <input
-          type="search"
-          value={recherche}
-          onChange={(e) => setRecherche(e.target.value)}
-          placeholder="Rechercher une classe…"
-          aria-label="Rechercher une classe"
-          className="field w-full py-2 pl-9"
-        />
-      </div>
-
       <p className="mb-3 text-sm text-ink-500">
         {classes.length} classe(s) · <strong className="text-ink-900">{totaux.total}</strong> inscrit(s)
         {' '}({totaux.filles} F / {totaux.garcons} G)
@@ -178,34 +159,34 @@ function ClassesTiles({ effectifs, loading, onPick }) {
       {classes.length === 0 ? (
         <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
       ) : (
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {classes.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => onPick(c.id)}
-            className="card p-4 text-left transition hover:border-brand-300 hover:shadow-md"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-semibold text-ink-900">{c.code}</p>
-                <p className="text-xs text-ink-500">{c.nom}{c.niveau ? ` · ${c.niveau}` : ''}</p>
-              </div>
-              <span className="rounded-lg bg-brand-50 px-2 py-1 text-sm font-bold text-brand-800">
-                {c.total}
-              </span>
-            </div>
-            <div className="mt-3 flex gap-4 text-sm">
-              <span className="text-ink-600">
-                <span className="font-semibold text-pink-700">{c.filles}</span> filles
-              </span>
-              <span className="text-ink-600">
-                <span className="font-semibold text-blue-700">{c.garcons}</span> garçons
-              </span>
-            </div>
-          </button>
-        ))}
-      </div>
+        <div className="card overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-brand-50/80 text-xs font-bold tracking-wide text-ink-500 uppercase">
+              <tr>
+                <th className="px-4 py-2.5 text-left">Classe</th>
+                <th className="px-4 py-2.5 text-left">Nom</th>
+                <th className="px-4 py-2.5 text-right">Filles</th>
+                <th className="px-4 py-2.5 text-right">Garçons</th>
+                <th className="px-4 py-2.5 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ink-100">
+              {classes.map((c) => (
+                <tr
+                  key={c.id}
+                  onClick={() => onPick(c.id)}
+                  className="cursor-pointer transition-colors hover:bg-brand-50/60"
+                >
+                  <td className="px-4 py-2.5 font-semibold whitespace-nowrap text-ink-900">{c.code}</td>
+                  <td className="px-4 py-2.5 text-ink-600">{c.nom}{c.niveau ? ` · ${c.niveau}` : ''}</td>
+                  <td className="px-4 py-2.5 text-right font-semibold text-pink-700 tabular-nums">{c.filles}</td>
+                  <td className="px-4 py-2.5 text-right font-semibold text-blue-700 tabular-nums">{c.garcons}</td>
+                  <td className="px-4 py-2.5 text-right font-bold text-brand-800 tabular-nums">{c.total}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   )
@@ -233,6 +214,8 @@ export default function ElevesPage() {
   // Transfert de classe : { ids, apres? } ; `apres` vide la sélection en lot.
   const [transfert, setTransfert] = useState(null)
   const [transfertBusy, setTransfertBusy] = useState(false)
+  // Recherche de classe, remontée dans la barre d'import (même ligne).
+  const [rechercheClasse, setRechercheClasse] = useState('')
 
   useEffect(() => {
     fetchAllPages('/classes').then(setClasses)
@@ -373,52 +356,39 @@ export default function ElevesPage() {
             renderImportModal={(props) => (
               <ImportElevesModal {...props} classes={classes} />
             )}
+            trailing={
+              !filtres.classe_id ? (
+                <div className="relative w-full sm:w-72">
+                  <span
+                    aria-hidden="true"
+                    className="material-symbols-rounded absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-ink-300"
+                  >
+                    search
+                  </span>
+                  <input
+                    type="search"
+                    value={rechercheClasse}
+                    onChange={(e) => setRechercheClasse(e.target.value)}
+                    placeholder="Rechercher une classe…"
+                    aria-label="Rechercher une classe"
+                    className="field w-full py-2 pl-9"
+                  />
+                </div>
+              ) : undefined
+            }
           />
 
-          <div className="mb-4 flex flex-wrap items-end gap-3">
-            <label className="text-sm">
-              <span className="mb-1 block text-ink-700">Classe</span>
-              <select
-                value={filtres.classe_id}
-                onChange={(e) => navigate(e.target.value ? `/eleves/classe/${e.target.value}` : '/eleves')}
-                className="field w-56 py-2"
-              >
-                <option value="">Toutes</option>
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} · {c.nom}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="text-sm">
-              <span className="mb-1 block text-ink-700">Année scolaire</span>
-              <select
-                value={filtres.annee}
-                onChange={(e) => definir('annee', e.target.value)}
-                className="field w-40 py-2"
-              >
-                <option value="">En cours</option>
-                {annees.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {effectif !== null && (
-              <span className="pb-2 text-sm text-ink-500">
-                Effectif inscrit : <strong className="text-ink-900">{effectif}</strong>
-              </span>
-            )}
-          </div>
+          {filtres.classe_id && effectif !== null && (
+            <p className="mb-4 text-sm text-ink-500">
+              Effectif inscrit : <strong className="text-ink-900">{effectif}</strong>
+            </p>
+          )}
 
           {!filtres.classe_id ? (
             <ClassesTiles
               effectifs={effectifs}
               loading={effectifsLoading}
+              recherche={rechercheClasse}
               onPick={(id) => navigate(`/eleves/classe/${id}`)}
             />
           ) : (
