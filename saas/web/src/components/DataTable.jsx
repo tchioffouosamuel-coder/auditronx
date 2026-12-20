@@ -32,6 +32,14 @@ export default function DataTable({
   // Clic sur une ligne (hors cases et actions) : ouvre la ligne. Les cellules
   // restent lisibles au clavier via les actions ; c'est un raccourci souris.
   onRowClick,
+  /*
+    Affichage en tuiles (cartes) à TOUTES les largeurs plutôt qu'en tableau.
+    Une table à beaucoup de colonnes déborde en scroll horizontal sur desktop
+    (illisible) ; la tuile empile « libellé : valeur » et tient toujours en
+    largeur. `cards` force ce mode ; par défaut on y bascule automatiquement
+    dès qu'il y a beaucoup de colonnes.
+  */
+  cards,
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: null, dir: "asc" });
@@ -104,6 +112,13 @@ export default function DataTable({
   const colSpan =
     columns.length + (renderActions ? 1 : 0) + (selection ? 1 : 0);
 
+  // Beaucoup de colonnes → tuiles partout (sinon la table scrolle en X sur
+  // desktop). Seuil : 6 colonnes effectives (une cellule d'actions large, comme
+  // « Reconfigurer · Nouveau token · Révoquer », suffit à faire déborder).
+  const useCards =
+    cards === true ||
+    (cards === undefined && columns.length + (renderActions ? 1 : 0) >= 6);
+
   const filteredIds = selection ? filtered.map((row) => row[idKey]) : [];
   const toutFiltreCoche =
     selection &&
@@ -149,8 +164,10 @@ export default function DataTable({
 
       {/* Le tableau n'apparaît qu'à partir de `md` : sur téléphone, dix
           colonnes déborderaient en un défilement horizontal illisible. En
-          dessous, chaque ligne devient une tuile (plus bas). */}
-      <div className="card hidden overflow-hidden md:block">
+          dessous, chaque ligne devient une tuile (plus bas). En mode `useCards`
+          (beaucoup de colonnes), la table est masquée partout au profit des
+          tuiles — pour ne jamais scroller en X. */}
+      <div className={`card overflow-hidden ${useCards ? "hidden" : "hidden md:block"}`}>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-ink-100 text-sm">
             {/*
@@ -325,8 +342,10 @@ export default function DataTable({
         </div>
       </div>
 
-      {/* Rendu téléphone : une tuile par ligne, en paires libellé / valeur. */}
-      <div className="space-y-2 md:hidden">
+      {/* Rendu en tuiles : une carte par ligne, paires « libellé : valeur » en
+          grille responsive. Sur mobile toujours ; en mode `useCards`, à toutes
+          les largeurs (actions à droite sur desktop). */}
+      <div className={`space-y-2.5 ${useCards ? "" : "md:hidden"}`}>
         {loading && (
           <div className="card p-4">
             <LoadingState />
@@ -346,40 +365,47 @@ export default function DataTable({
           pageRows.map((row, i) => (
             <div
               key={getRowKey ? getRowKey(row, i) : (row[idKey] ?? i)}
-              className={`card p-3 ${
+              className={`card p-4 transition-colors ${onRowClick ? 'hover:border-brand-200' : ''} ${
                 selection && selection.selectedIds.has(row[idKey]) ? 'border-brand-300 bg-brand-50/60' : ''
               }`}
             >
-              {selection && (
-                <label className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-500">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
+                {selection && (
                   <input
                     type="checkbox"
+                    aria-label="Sélectionner la ligne"
                     checked={selection.selectedIds.has(row[idKey])}
                     onChange={() => selection.onToggleRow(row[idKey])}
-                    className="h-4 w-4 rounded border-brand-200 accent-brand-700"
+                    className="h-4 w-4 shrink-0 self-start rounded border-brand-200 accent-brand-700 lg:self-center"
                   />
-                  Sélectionner
-                </label>
-              )}
-              {/* Le corps de la tuile (hors case et actions) ouvre la ligne. */}
-              <dl
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`space-y-1.5 ${onRowClick ? 'cursor-pointer' : ''}`}
-              >
-                {columns.map((c) => (
-                  <div key={c.key} className="flex items-start justify-between gap-3 text-sm">
-                    <dt className="shrink-0 text-xs font-medium tracking-wide text-ink-400 uppercase">
-                      {c.label}
-                    </dt>
-                    <dd className="min-w-0 text-right text-ink-800">
-                      {c.render ? c.render(row) : String(row[c.key] ?? '—')}
-                    </dd>
+                )}
+                {/* Les champs (hors case et actions) ouvrent la ligne. */}
+                <dl
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={`grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-2.5 sm:grid-cols-3 xl:grid-cols-4 ${
+                    onRowClick ? 'cursor-pointer' : ''
+                  }`}
+                >
+                  {columns.map((c) => (
+                    <div key={c.key} className="min-w-0">
+                      <dt className="text-[11px] font-semibold tracking-wide text-ink-400 uppercase">
+                        {c.label}
+                      </dt>
+                      <dd className="mt-0.5 text-sm break-words text-ink-800">
+                        {c.render ? c.render(row) : String(row[c.key] ?? '—')}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {renderActions && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex shrink-0 flex-wrap items-center gap-2 border-t border-ink-100 pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4"
+                  >
+                    {renderActions(row)}
                   </div>
-                ))}
-              </dl>
-              {renderActions && (
-                <div className="mt-2 flex justify-end border-t border-ink-100 pt-2">{renderActions(row)}</div>
-              )}
+                )}
+              </div>
             </div>
           ))}
       </div>
