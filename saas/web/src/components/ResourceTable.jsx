@@ -34,6 +34,10 @@ const SELECT_STYLES = {
     overflow: 'hidden',
     border: '1px solid var(--color-brand-200)',
   }),
+  // Le menu est porté dans <body> (menuPortalTarget) : il sort du conteneur
+  // scrollable de la modale, donc le défilement de la liste ne déclenche plus
+  // le scroll de la modale (le « double scroll » qui bloquait la sélection).
+  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
   placeholder: (base) => ({ ...base, color: 'var(--color-ink-300)' }),
 }
 
@@ -522,6 +526,8 @@ export default function ResourceTable({
                         <Select
                           inputId={`field-${f.key}`}
                           styles={SELECT_STYLES}
+                          menuPortalTarget={typeof document !== 'undefined' ? document.body : undefined}
+                          menuPosition="fixed"
                           isClearable={!f.required}
                           placeholder="Rechercher…"
                           noOptionsMessage={() => 'Aucun résultat'}
@@ -629,6 +635,8 @@ export default function ResourceTable({
                     <Select
                       inputId="bulk-valeur"
                       styles={SELECT_STYLES}
+                      menuPortalTarget={typeof document !== 'undefined' ? document.body : undefined}
+                      menuPosition="fixed"
                       isClearable
                       placeholder="Rechercher…"
                       noOptionsMessage={() => 'Aucun résultat'}
