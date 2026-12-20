@@ -368,6 +368,15 @@ function ParEnseignant() {
   const [donnees, setDonnees] = useState(null)
   const [filtre, setFiltre] = useState('')
   const [avecModules, setAvecModules] = useState(true)
+  const [ouverts, setOuverts] = useState(() => new Set())
+
+  function basculer(id) {
+    setOuverts((set) => {
+      const copie = new Set(set)
+      copie.has(id) ? copie.delete(id) : copie.add(id)
+      return copie
+    })
+  }
 
   useEffect(() => {
     api.get('/attributions/enseignants').then(({ data }) => setDonnees(data))
@@ -403,38 +412,64 @@ function ParEnseignant() {
         )}
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {/* Un enseignant par ligne, chevron pour dérouler ses modules : la liste
+          tient en largeur (le code de classe devient une pastille qui ne
+          chevauche plus le nom du module). */}
+      <div className="card divide-y divide-ink-100 overflow-hidden">
         {liste.map((e) => {
           const heures = e.modules.reduce((total, m) => total + (m.volume_horaire ?? 0), 0)
+          const ouvert = ouverts.has(e.id)
           return (
-            <section key={e.id} className="card p-4">
-              <div className="mb-2 flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h3 className="truncate font-medium text-ink-900">{e.nom}</h3>
-                  <p className="text-xs text-ink-500">{[e.matricule, e.fonction].filter(Boolean).join(' · ')}</p>
-                </div>
-                <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800">
+            <div key={e.id}>
+              <button
+                type="button"
+                onClick={() => basculer(e.id)}
+                aria-expanded={ouvert}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-brand-50/50"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`material-symbols-rounded shrink-0 text-[20px] text-ink-400 transition-transform ${ouvert ? 'rotate-90' : ''}`}
+                >
+                  chevron_right
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium text-ink-900">{e.nom}</span>
+                  <span className="block truncate text-xs text-ink-500">
+                    {[e.matricule, e.fonction].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-800">
                   {e.modules.length} module(s){heures ? ` · ${heures} h` : ''}
                 </span>
-              </div>
-              {e.modules.length === 0 ? (
-                <p className="text-sm text-ink-400">Aucun module attribué.</p>
-              ) : (
-                <ul className="space-y-1 text-sm">
-                  {e.modules.map((m) => (
-                    <li key={m.classe_module_id} className="flex gap-2">
-                      <span className="w-16 shrink-0 font-medium text-ink-700">{m.classe_code}</span>
-                      <span className="min-w-0 text-ink-600">
-                        <strong className="font-medium">{m.code}</strong> · {m.intitule}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+              </button>
+
+              {ouvert && (
+                <div className="bg-ink-50/40 px-4 pb-3">
+                  {e.modules.length === 0 ? (
+                    <p className="py-2 text-sm text-ink-400">Aucun module attribué.</p>
+                  ) : (
+                    <ul className="divide-y divide-ink-100/70">
+                      {e.modules.map((m) => (
+                        <li key={m.classe_module_id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-2 text-sm">
+                          <span className="rounded bg-brand-100 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-brand-700">
+                            {m.classe_code}
+                          </span>
+                          <strong className="font-semibold text-ink-800">{m.code}</strong>
+                          <span className="min-w-0 text-ink-600">· {m.intitule}</span>
+                          {m.volume_horaire ? (
+                            <span className="ml-auto shrink-0 text-xs text-ink-400">{m.volume_horaire} h</span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               )}
-            </section>
+            </div>
           )
         })}
-        {liste.length === 0 && <p className="text-sm text-ink-500">Aucun enseignant ne correspond.</p>}
+        {liste.length === 0 && <p className="px-4 py-6 text-sm text-ink-500">Aucun enseignant ne correspond.</p>}
       </div>
     </>
   )
