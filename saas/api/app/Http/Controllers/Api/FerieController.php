@@ -48,4 +48,22 @@ class FerieController extends Controller
 
         return response()->json(status: 204);
     }
+
+    /**
+     * POST /api/feries/bulk-delete — supprime plusieurs jours fériés.
+     *
+     * Pas de `bulk-update` : la date est unique et le libellé nomme chaque jour
+     * — rien ne se partage utilement sur une sélection.
+     */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:feries,id'],
+        ]);
+
+        $supprimes = Ferie::whereIn('id', $data['ids'])->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
 }

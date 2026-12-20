@@ -97,6 +97,14 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('technique');
     Route::post('/devices/provision-relay', [DeviceController::class, 'provisionRelay'])
         ->middleware('technique');
+    // Suppression définitive d'un appareil (distincte de la révocation) et sa
+    // variante groupée. Avant une éventuelle liaison `{device}`, et réservées
+    // aux accréditations techniques comme les autres actions sur les appareils.
+    Route::post('/devices/bulk-delete', [DeviceController::class, 'bulkDelete'])
+        ->middleware('technique');
+    Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])
+        ->whereNumber('device')
+        ->middleware('technique');
     Route::post('/devices/fcm-token', [DeviceController::class, 'updateFcmToken']);
 
     Route::post('/attendance/scan', [AttendanceController::class, 'scan']);
@@ -121,11 +129,20 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/mes-cours-du-jour/lecon-toggle', [CoursEnseignantController::class, 'toggleLecon']);
 
     Route::get('/fiche-progression', [FicheProgressionController::class, 'index']);
+    // Actions groupées avant l'apiResource (sinon « bulk-… » serait pris pour
+    // un {programme}).
+    Route::post('/programmes/bulk-delete', [ProgrammeController::class, 'bulkDelete'])->middleware('backoffice');
+    Route::post('/programmes/bulk-update', [ProgrammeController::class, 'bulkUpdate'])->middleware('backoffice');
     Route::apiResource('programmes', ProgrammeController::class)
         ->except(['show']);
 
     // Gestion (§4.2 / §4.3) — équivalent JSON des routes web de gestion existantes
     Route::get('/personnel/{enseignant}/assiduite', [EnseignantController::class, 'assiduite']);
+    // Actions groupées sur le personnel : avant l'apiResource, et réservées aux
+    // comptes d'administration (le périmètre par section est appliqué fiche par
+    // fiche dans le contrôleur, comme en suppression/édition unitaire).
+    Route::post('/personnel/bulk-delete', [EnseignantController::class, 'bulkDelete'])->middleware('backoffice');
+    Route::post('/personnel/bulk-update', [EnseignantController::class, 'bulkUpdate'])->middleware('backoffice');
     Route::apiResource('personnel', EnseignantController::class)
         ->parameters(['personnel' => 'enseignant']);
     /*
@@ -143,8 +160,18 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Avant l'apiResource, sinon « effectifs » serait pris pour un {classe}.
     Route::get('/classes/effectifs', [ClasseController::class, 'effectifs']);
+    // Actions groupées : avant l'apiResource (sinon « bulk-… » serait pris pour
+    // un {classe}), réservées au backoffice comme un geste d'administration.
+    Route::post('/classes/bulk-delete', [ClasseController::class, 'bulkDelete'])->middleware('backoffice');
+    Route::post('/classes/bulk-update', [ClasseController::class, 'bulkUpdate'])->middleware('backoffice');
     Route::apiResource('classes', ClasseController::class)
         ->parameters(['classes' => 'classe']);
+    // Disciplines : actions groupées avant l'apiResource. Pas de middleware
+    // `backoffice` (comme les routes unitaires de la ressource) — le contrôleur
+    // réserve l'écriture aux comptes d'administration et vérifie le périmètre
+    // par département, matière par matière.
+    Route::post('/disciplines/bulk-delete', [DisciplineController::class, 'bulkDelete']);
+    Route::post('/disciplines/bulk-update', [DisciplineController::class, 'bulkUpdate']);
     Route::apiResource('disciplines', DisciplineController::class);
 
     /*
@@ -295,6 +322,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // accréditation 1 : le verrou vit dans le contrôleur).
     Route::get('/specialites/etablissements-cibles', [CopieModulesController::class, 'etablissements']);
     Route::post('/specialites/{specialite}/copier-modules', [CopieModulesController::class, 'copier']);
+    // Actions groupées avant l'apiResource (sinon « bulk-… » serait pris pour
+    // un {specialite}), écriture réservée au backoffice comme le reste.
+    Route::post('/specialites/bulk-delete', [SpecialiteController::class, 'bulkDelete'])->middleware('backoffice');
+    Route::post('/specialites/bulk-update', [SpecialiteController::class, 'bulkUpdate'])->middleware('backoffice');
     Route::apiResource('specialites', SpecialiteController::class)
         ->only(['index', 'show']);
     Route::apiResource('specialites', SpecialiteController::class)
@@ -344,7 +375,12 @@ Route::middleware('auth:sanctum')->group(function () {
         ->parameters(['emplois-speciaux' => 'emploiSpecial'])
         ->middleware(['backoffice', 'accreditation-admin']);
     Route::post('/signalements/bulk', [SignalementController::class, 'storeBulk']);
+    // Actions groupées (suppression / valeur commune) avant l'apiResource.
+    Route::post('/signalements/bulk-delete', [SignalementController::class, 'bulkDelete'])->middleware('backoffice');
+    Route::post('/signalements/bulk-update', [SignalementController::class, 'bulkUpdate'])->middleware('backoffice');
     Route::apiResource('signalements', SignalementController::class);
+    // Suppression groupée des jours fériés avant l'apiResource.
+    Route::post('/feries/bulk-delete', [FerieController::class, 'bulkDelete'])->middleware('backoffice');
     Route::apiResource('feries', FerieController::class)
         ->parameters(['feries' => 'ferie']);
     Route::apiResource('accreditations', AccreditationController::class)
@@ -490,10 +526,15 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::get('/relay/firmware/manifest', [FirmwareController::class, 'manifest']);
     Route::get('/relay/firmware/{firmware}/download', [FirmwareController::class, 'download']);
+    // Suppressions groupées avant les apiResource (sinon « bulk-delete » serait
+    // pris pour un {accessPoint} / {qrPoint}), réservées aux accréditations
+    // techniques comme le reste de la gestion des appareils.
+    Route::post('/access-points/bulk-delete', [AccessPointController::class, 'bulkDelete'])->middleware('technique');
     Route::apiResource('access-points', AccessPointController::class)
         ->parameters(['access-points' => 'accessPoint'])
         ->except(['show'])
         ->middleware('technique');
+    Route::post('/qr-points/bulk-delete', [QrPointController::class, 'bulkDelete'])->middleware('technique');
     Route::apiResource('qr-points', QrPointController::class)
         ->parameters(['qr-points' => 'qrPoint'])
         ->except(['show'])

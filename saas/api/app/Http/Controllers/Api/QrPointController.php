@@ -41,4 +41,22 @@ class QrPointController extends Controller
 
         return response()->json(status: 204);
     }
+
+    /**
+     * POST /api/qr-points/bulk-delete — supprime plusieurs points QR.
+     *
+     * Pas de `bulk-update` : le seul champ saisissable est le libellé, qui
+     * désigne chaque point et n'a pas de sens posé en commun sur une sélection.
+     */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:qr_points,id'],
+        ]);
+
+        $supprimes = QrPoint::whereIn('id', $data['ids'])->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
 }

@@ -15,6 +15,14 @@ export default function ClassesPage() {
         key={refreshKey}
         title="Classes"
         resource="/classes"
+        bulkConfig={{
+          deleteEndpoint: '/classes/bulk-delete',
+          updateEndpoint: '/classes/bulk-update',
+          // Seule l'option (métier) se pose en commun : le niveau et la
+          // spécialité rattachent la maquette APC et restent à l'édition
+          // ligne à ligne (voir ClasseController::bulkUpdate).
+          champs: ['option'],
+        }}
         // Cliquer une ligne ouvre la liste des élèves de la classe. Les actions
         // (Maquette, Enseignants, éditer, supprimer) ne la déclenchent pas.
         onRowClick={(row) => navigate(`/eleves/classe/${row.id}`)}

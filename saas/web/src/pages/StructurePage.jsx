@@ -150,6 +150,13 @@ export default function StructurePage() {
         <ResourceTable
           title="Spécialités"
           resource="/specialites"
+          bulkConfig={{
+            deleteEndpoint: '/specialites/bulk-delete',
+            updateEndpoint: '/specialites/bulk-update',
+            // Le code et le nom identifient la spécialité : le département et
+            // le cycle, eux, se posent en commun sur une sélection.
+            champs: ['departement_id', 'cycle'],
+          }}
           fields={[
             { key: 'code', label: 'Code', required: true },
             { key: 'nom', label: 'Nom', required: true },

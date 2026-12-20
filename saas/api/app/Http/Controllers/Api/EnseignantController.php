@@ -214,6 +214,98 @@ class EnseignantController extends Controller
         return response()->json(status: 204);
     }
 
+    /**
+     * POST /api/personnel/bulk-delete — supprime plusieurs fiches de personnel.
+     *
+     * Le même geste que la suppression unitaire, répété : la gestion du
+     * personnel n'est ouverte qu'aux comptes d'administration (jamais à un
+     * token enseignant de l'app mobile), et chaque fiche visée doit tomber dans
+     * le périmètre de l'auteur — un censeur ne supprime pas en lot ce qu'il ne
+     * pourrait pas supprimer une à une.
+     */
+    public function bulkDelete(Request $request)
+    {
+        $auteur = $this->auteurBackoffice($request);
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:enseignants,id'],
+        ]);
+
+        // Un seul chargement, puis contrôle du périmètre en mémoire : pas de
+        // requête par ligne.
+        $enseignants = Enseignant::whereIn('id', $data['ids'])->get();
+        foreach ($enseignants as $enseignant) {
+            abort_unless($this->peutAccederA($auteur, $enseignant), 403);
+        }
+
+        $supprimes = Enseignant::whereIn('id', $enseignants->pluck('id'))->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
+
+    /**
+     * POST /api/personnel/bulk-update — pose la même valeur d'une colonne sur
+     * plusieurs fiches. Limité aux attributs qu'une sélection peut légitimement
+     * partager : ni le nom, ni le matricule, ni l'email (l'identité et les
+     * identifiants de connexion ne se saisissent pas en lot), ni `est_admin`
+     * (qui déclencherait une synchronisation de compte par fiche).
+     *
+     * Même garde que l'unitaire : auteur d'administration, chaque fiche dans le
+     * périmètre, et déplacer une sélection vers une section administrative reste
+     * interdit à qui ne gère pas l'administration.
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $auteur = $this->auteurBackoffice($request);
+
+        $champs = [
+            'fonction' => ['nullable', 'string', 'max:255'],
+            'section' => ['nullable', 'string', 'max:255'],
+            'grade' => ['nullable', 'string', 'max:255'],
+            'poste' => ['nullable', 'string', 'max:255'],
+        ];
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:enseignants,id'],
+            'champ' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($champs))],
+            'valeur' => array_merge(['present'], $champs[$request->input('champ')] ?? []),
+        ]);
+
+        $enseignants = Enseignant::whereIn('id', $data['ids'])->get();
+        foreach ($enseignants as $enseignant) {
+            abort_unless($this->peutAccederA($auteur, $enseignant), 403);
+        }
+
+        $valeur = $data['valeur'] === '' ? null : $data['valeur'];
+
+        if ($data['champ'] === 'section') {
+            $this->refuserSectionInterdite($auteur, $valeur);
+        }
+
+        $modifies = Enseignant::whereIn('id', $enseignants->pluck('id'))
+            ->update([$data['champ'] => $valeur]);
+
+        return response()->json(['modifies' => $modifies]);
+    }
+
+    /**
+     * L'auteur d'une action groupée sur le personnel : un compte
+     * d'administration (User). Les routes de gestion du personnel ne portent
+     * pas le middleware `backoffice` — elles laissent un enseignant lire sa
+     * propre fiche — mais supprimer ou modifier en lot est un geste
+     * d'administration, qu'un token enseignant ne doit pas pouvoir déclencher.
+     */
+    private function auteurBackoffice(Request $request): User
+    {
+        $auteur = $request->user();
+
+        abort_unless($auteur instanceof User, 403, 'Réservé aux administrateurs.');
+
+        return $auteur;
+    }
+
     /** POST /api/personnel/import — import en masse (JSON), §4.2. */
     public function import(Request $request)
     {

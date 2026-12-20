@@ -79,6 +79,13 @@ export default function FicheProgressionPage() {
           <ResourceTable
             title=""
             resource="/programmes"
+            bulkConfig={{
+              deleteEndpoint: '/programmes/bulk-delete',
+              updateEndpoint: '/programmes/bulk-update',
+              // La classe et la discipline désignent le programme ; l'année et
+              // le nombre de séances prévues se posent en commun.
+              champs: ['annee_scolaire', 'nb_seances_prevues'],
+            }}
             columns={[
               { key: "classe", label: "Classe", render: (r) => r.classe?.nom },
               {

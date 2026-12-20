@@ -74,4 +74,42 @@ class SignalementController extends Controller
 
         return response()->json(status: 204);
     }
+
+    /** POST /api/signalements/bulk-delete — supprime plusieurs signalements. */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:signalements,id'],
+        ]);
+
+        $supprimes = Signalement::whereIn('id', $data['ids'])->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
+
+    /**
+     * POST /api/signalements/bulk-update — pose la même valeur d'une colonne
+     * sur une sélection (motif, durée). L'enseignant et la date restent propres
+     * à chaque signalement : hors liste blanche.
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $champs = [
+            'motif' => ['required', 'string', 'max:255'],
+            'duree_jours' => ['required', 'integer', 'min:1'],
+        ];
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:signalements,id'],
+            'champ' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($champs))],
+            'valeur' => array_merge(['present'], $champs[$request->input('champ')] ?? []),
+        ]);
+
+        $modifies = Signalement::whereIn('id', $data['ids'])
+            ->update([$data['champ'] => $data['valeur']]);
+
+        return response()->json(['modifies' => $modifies]);
+    }
 }

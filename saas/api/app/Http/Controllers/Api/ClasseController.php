@@ -101,6 +101,55 @@ class ClasseController extends Controller
     }
 
     /**
+     * POST /api/classes/bulk-delete — supprime plusieurs classes.
+     *
+     * Même geste que la suppression unitaire, répété : une classe encore liée
+     * (inscriptions, emploi du temps, maquette) est refusée par la base,
+     * exactement comme en suppression ligne à ligne.
+     */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:classes,id'],
+        ]);
+
+        $supprimes = Classe::whereIn('id', $data['ids'])->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
+
+    /**
+     * POST /api/classes/bulk-update — pose la même valeur d'une colonne sur une
+     * sélection de classes.
+     *
+     * Volontairement limité à l'option (métier), seule colonne qu'un lot de
+     * classes peut légitimement partager. Le niveau et la spécialité restent à
+     * l'édition ligne à ligne : ce sont eux qui rattachent la maquette APC
+     * (`MaquetteClasse::rattacherAutomatiquement`), et les poser en masse
+     * déclencherait ce rattachement classe par classe — un effet de bord qui
+     * n'a pas sa place dans un « définir une valeur commune ».
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $champs = [
+            'option' => ['nullable', 'string', 'max:255'],
+        ];
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:classes,id'],
+            'champ' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($champs))],
+            'valeur' => array_merge(['present'], $champs[$request->input('champ')] ?? []),
+        ]);
+
+        $valeur = $data['valeur'] === '' ? null : $data['valeur'];
+        $modifies = Classe::whereIn('id', $data['ids'])->update([$data['champ'] => $valeur]);
+
+        return response()->json(['modifies' => $modifies]);
+    }
+
+    /**
      * Règles communes à la création et à la modification.
      *
      * La colonne texte `specialite` est tenue en miroir du code de la

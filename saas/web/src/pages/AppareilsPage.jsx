@@ -32,6 +32,9 @@ function DevicesTable() {
   const [miseEnService, setMiseEnService] = useState(null);
   // Modification des données enregistrées dans une borne déjà en service.
   const [reconfiguration, setReconfiguration] = useState(null);
+  // Sélection multiple (ids) pour la suppression groupée.
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   function load(silent = false) {
     if (!silent) setLoading(true);
@@ -52,6 +55,87 @@ function DevicesTable() {
     const timer = setInterval(() => load(true), 30000);
     return () => clearInterval(timer);
   }, []);
+
+  // Le rechargement (polling, suppression) peut retirer des bornes cochées :
+  // on purge la sélection des ids disparus, sinon un bulk porterait sur des
+  // bornes fantômes.
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      if (prev.size === 0) return prev;
+      const presents = new Set(devices.map((d) => d.id));
+      const next = new Set([...prev].filter((id) => presents.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [devices]);
+
+  function toggleRow(id) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleFiltered(ids, coche) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => (coche ? next.add(id) : next.delete(id)));
+      return next;
+    });
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+  }
+
+  async function supprimer(device) {
+    if (
+      !(await confirmAction(
+        `Supprimer définitivement la borne ${device.label || device.device_uuid} ? ` +
+          `Sa fiche, ses journaux et ses firmwares seront effacés ; c'est différent d'une simple révocation.`,
+        { title: "Supprimer la borne", confirmText: "Supprimer" },
+      ))
+    )
+      return;
+
+    try {
+      await api.delete(`/devices/${device.id}`);
+      notify("Borne supprimée.", { icon: "success" });
+      load();
+    } catch (err) {
+      notify(err.response?.data?.message ?? "Suppression impossible.", {
+        title: "Échec",
+        icon: "error",
+      });
+    }
+  }
+
+  async function supprimerSelection() {
+    const ids = [...selectedIds];
+    if (
+      !(await confirmAction(`Supprimer ${ids.length} borne(s) ?`, {
+        title: "Supprimer les bornes",
+        confirmText: "Supprimer",
+      }))
+    )
+      return;
+
+    setBulkBusy(true);
+    try {
+      await api.post("/devices/bulk-delete", { ids });
+      clearSelection();
+      notify(`${ids.length} borne(s) supprimée(s).`, { icon: "success" });
+      load();
+    } catch (err) {
+      notify(err.response?.data?.message ?? "Suppression groupée impossible.", {
+        title: "Échec",
+        icon: "error",
+      });
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   async function revoke(device) {
     if (
@@ -130,10 +214,39 @@ function DevicesTable() {
         </button>
       </div>
 
+      {selectedIds.size > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm">
+          <span className="font-semibold text-brand-900">
+            {selectedIds.size} sélectionnée{selectedIds.size > 1 ? "s" : ""}
+          </span>
+          <span className="mx-1 h-4 w-px bg-brand-200" aria-hidden="true" />
+          <button
+            type="button"
+            disabled={bulkBusy}
+            onClick={supprimerSelection}
+            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+          >
+            Supprimer
+          </button>
+          <button
+            type="button"
+            onClick={clearSelection}
+            className="ml-auto text-xs text-ink-500 hover:underline"
+          >
+            Tout désélectionner
+          </button>
+        </div>
+      )}
+
       <DataTable
       loading={loading}
       emptyMessage="Aucune borne déclarée."
       rows={devices}
+      selection={{
+        selectedIds,
+        onToggleRow: toggleRow,
+        onToggleFiltered: toggleFiltered,
+      }}
       columns={[
         {
           key: "label",
@@ -217,6 +330,14 @@ function DevicesTable() {
               hidden={Boolean(d.revoked_at)}
             >
               Révoquer
+            </button>
+            {/* Suppression définitive, distincte de la révocation : elle efface
+                la fiche (et ses journaux/firmwares en cascade). */}
+            <button
+              onClick={() => supprimer(d)}
+              className="text-red-600 hover:text-red-800"
+            >
+              Supprimer
             </button>
           </div>
         )
@@ -361,6 +482,7 @@ export default function AppareilsPage() {
           title=""
           resource="/access-points"
           pollIntervalMs={30000}
+          bulkConfig={{ deleteEndpoint: '/access-points/bulk-delete' }}
           fields={[
             {
               key: "bssid",
@@ -400,6 +522,7 @@ export default function AppareilsPage() {
         <ResourceTable
           title=""
           resource="/qr-points"
+          bulkConfig={{ deleteEndpoint: '/qr-points/bulk-delete' }}
           fields={[{ key: "label", label: "Libellé" }]}
           columns={[
             { key: "code", label: "Code" },

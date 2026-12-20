@@ -44,4 +44,42 @@ class ProgrammeController extends Controller
 
         return response()->json(status: 204);
     }
+
+    /** POST /api/programmes/bulk-delete — supprime plusieurs programmes. */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:programmes,id'],
+        ]);
+
+        $supprimes = Programme::whereIn('id', $data['ids'])->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
+
+    /**
+     * POST /api/programmes/bulk-update — pose la même valeur d'une colonne sur
+     * une sélection (année scolaire, nombre de séances prévues). La classe et
+     * la discipline désignent le programme : hors liste blanche.
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $champs = [
+            'annee_scolaire' => ['required', 'string', 'max:20'],
+            'nb_seances_prevues' => ['required', 'integer', 'min:1'],
+        ];
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:programmes,id'],
+            'champ' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($champs))],
+            'valeur' => array_merge(['present'], $champs[$request->input('champ')] ?? []),
+        ]);
+
+        $modifies = Programme::whereIn('id', $data['ids'])
+            ->update([$data['champ'] => $data['valeur']]);
+
+        return response()->json(['modifies' => $modifies]);
+    }
 }

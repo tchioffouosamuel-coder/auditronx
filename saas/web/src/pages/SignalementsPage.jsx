@@ -5,6 +5,13 @@ export default function SignalementsPage() {
     <ResourceTable
       title="Signalements & justificatifs"
       resource="/signalements"
+      bulkConfig={{
+        deleteEndpoint: '/signalements/bulk-delete',
+        updateEndpoint: '/signalements/bulk-update',
+        // L'enseignant et la date restent propres à chaque signalement ; le
+        // motif et la durée peuvent se poser en commun.
+        champs: ['motif', 'duree_jours'],
+      }}
       columns={[
         { key: 'enseignant', label: 'Enseignant', render: (r) => r.enseignant?.nom },
         { key: 'date', label: 'Date' },

@@ -12,6 +12,13 @@ export default function DisciplinesPage() {
         key={refreshKey}
         title="Disciplines"
         resource="/disciplines"
+        bulkConfig={{
+          deleteEndpoint: '/disciplines/bulk-delete',
+          updateEndpoint: '/disciplines/bulk-update',
+          // Le nom et le code identifient la matière : seuls le coefficient et
+          // le département se posent en commun.
+          champs: ['coefficient', 'departement'],
+        }}
         fields={[
           { key: 'nom', label: 'Nom', required: true },
           { key: 'code', label: 'Code', required: true },

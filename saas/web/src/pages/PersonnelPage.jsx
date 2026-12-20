@@ -14,6 +14,13 @@ export default function PersonnelPage() {
         key={refreshKey}
         title="Personnel"
         resource="/personnel"
+        bulkConfig={{
+          deleteEndpoint: '/personnel/bulk-delete',
+          updateEndpoint: '/personnel/bulk-update',
+          // Pas l'identité ni les identifiants (nom, matricule, email, mot de
+          // passe, accès admin) : seulement ce qu'une sélection peut partager.
+          champs: ['fonction', 'section', 'grade', 'poste'],
+        }}
         fields={[
           { key: 'nom', label: 'Nom', required: true },
           { key: 'matricule', label: 'Matricule', required: true },

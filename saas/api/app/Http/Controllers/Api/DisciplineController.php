@@ -78,6 +78,75 @@ class DisciplineController extends Controller
     }
 
     /**
+     * POST /api/disciplines/bulk-delete — supprime plusieurs matières.
+     *
+     * Chaque matière visée doit relever d'un département que l'auteur a le
+     * droit de gérer : la même garde que la suppression unitaire, appliquée à
+     * chaque ligne avant d'écrire quoi que ce soit.
+     */
+    public function bulkDelete(Request $request)
+    {
+        $auteur = $this->auteurModification($request);
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:disciplines,id'],
+        ]);
+
+        $disciplines = Discipline::whereIn('id', $data['ids'])->get();
+        foreach ($disciplines as $discipline) {
+            $this->assertPeutModifierDiscipline($auteur, $discipline->departement);
+        }
+
+        $supprimes = Discipline::whereIn('id', $disciplines->pluck('id'))->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
+
+    /**
+     * POST /api/disciplines/bulk-update — pose la même valeur d'une colonne sur
+     * une sélection (coefficient, département). Le nom et le code identifient la
+     * matière : hors liste blanche.
+     *
+     * Le département est contrôlé des deux côtés, comme à l'édition unitaire :
+     * l'auteur doit pouvoir gérer chaque matière de départ, et le département
+     * d'arrivée doit lui aussi relever de son périmètre — sinon un censeur
+     * s'approprierait en masse les matières d'une autre section.
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $auteur = $this->auteurModification($request);
+
+        $champs = [
+            'coefficient' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'departement' => ['nullable', 'string', 'max:255'],
+        ];
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:disciplines,id'],
+            'champ' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($champs))],
+            'valeur' => array_merge(['present'], $champs[$request->input('champ')] ?? []),
+        ]);
+
+        $valeur = $data['valeur'] === '' ? null : $data['valeur'];
+
+        $disciplines = Discipline::whereIn('id', $data['ids'])->get();
+        foreach ($disciplines as $discipline) {
+            $this->assertPeutModifierDiscipline($auteur, $discipline->departement);
+        }
+
+        if ($data['champ'] === 'departement') {
+            $this->assertPeutModifierDiscipline($auteur, $valeur);
+        }
+
+        $modifies = Discipline::whereIn('id', $disciplines->pluck('id'))
+            ->update([$data['champ'] => $valeur]);
+
+        return response()->json(['modifies' => $modifies]);
+    }
+
+    /**
      * L'app mobile enseignant consulte aussi les disciplines (cahier de texte,
      * progression) avec un token `Enseignant`, qui ne porte pas
      * d'accréditation : on la traite comme un accès en lecture non restreint,

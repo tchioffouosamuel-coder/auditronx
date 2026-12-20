@@ -106,6 +106,60 @@ class DeviceController extends Controller
         return response()->json($device);
     }
 
+    /**
+     * DELETE /api/devices/{device} — suppression définitive d'un appareil.
+     *
+     * À distinguer de la révocation : révoquer invalide le token mais garde la
+     * fiche (historique, réactivation possible) ; supprimer efface la fiche.
+     * Les journaux de la borne et ses firmwares partent en cascade (contrainte
+     * de clé étrangère), les pointages déjà enregistrés gardent leur trace mais
+     * voient leur `device_id` mis à NULL (`nullOnDelete`). On retire d'abord les
+     * tokens Sanctum, comme à la révocation, pour qu'aucun jeton ne survive à la
+     * fiche.
+     */
+    public function destroy(Device $device)
+    {
+        $this->retirerTokens($device);
+        $device->delete();
+
+        return response()->json(status: 204);
+    }
+
+    /**
+     * POST /api/devices/bulk-delete — supprime plusieurs appareils.
+     *
+     * Même geste que la suppression unitaire, répété sur la sélection : on
+     * retire les tokens de chaque appareil avant de les effacer (les cascades
+     * et les mises à NULL des pointages jouent ensuite côté base).
+     */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:devices,id'],
+        ]);
+
+        $devices = Device::whereIn('id', $data['ids'])->get();
+        foreach ($devices as $device) {
+            $this->retirerTokens($device);
+        }
+
+        $supprimes = Device::whereIn('id', $devices->pluck('id'))->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
+
+    /**
+     * Retire tous les tokens Sanctum liés à un appareil avant sa suppression ou
+     * sa révocation : ceux portés par l'appareil lui-même (borne relais) et
+     * celui de l'enseignant nommé d'après son device_uuid (téléphone).
+     */
+    private function retirerTokens(Device $device): void
+    {
+        $device->tokens()->delete();
+        $device->teacher?->tokens()->where('name', $device->device_uuid)->delete();
+    }
+
     /** POST /api/devices/{device}/rotate-token — renouvelle le token d'une borne relais. */
     public function rotateToken(Device $device)
     {

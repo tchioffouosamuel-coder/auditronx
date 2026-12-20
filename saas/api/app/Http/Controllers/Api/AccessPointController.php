@@ -44,4 +44,22 @@ class AccessPointController extends Controller
 
         return response()->json(status: 204);
     }
+
+    /**
+     * POST /api/access-points/bulk-delete — supprime plusieurs bornes BLE.
+     *
+     * Pas de `bulk-update` : l'adresse BLE est unique et le libellé désigne
+     * chaque borne — aucune colonne ne se partage en lot.
+     */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:access_points,id'],
+        ]);
+
+        $supprimes = AccessPoint::whereIn('id', $data['ids'])->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
 }
