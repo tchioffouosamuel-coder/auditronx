@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import api from '../lib/api'
 
 /**
@@ -137,9 +138,9 @@ export default function MatriculeNationalField({
           la ligne (qui en bousculait la mise en page). Pas d'overlay plein
           écran — z-index modéré, comme le reste du contenu — mais une ombre
           marquée dessine ses contours pour qu'on la distingue. */}
-      {resultats.length > 0 && (
+      {resultats.length > 0 && createPortal(
         <div
-          className="fixed z-30 w-[360px] max-w-[92vw] overflow-hidden rounded-xl border border-brand-200 bg-white shadow-2xl ring-1 ring-black/5"
+          className="fixed z-[60] w-[360px] max-w-[92vw] overflow-hidden rounded-xl border border-brand-200 bg-white shadow-2xl ring-1 ring-black/10"
           style={{ left: pos.x, top: pos.y }}
         >
           <div
@@ -183,7 +184,8 @@ export default function MatriculeNationalField({
               </button>
             ))}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
