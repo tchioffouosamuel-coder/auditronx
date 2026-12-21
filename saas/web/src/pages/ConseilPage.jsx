@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
 import Modal from '../components/Modal'
 import api from '../lib/api'
@@ -35,6 +36,7 @@ const nombre = (valeur) => (valeur === null || valeur === undefined ? '—' : St
  */
 export default function ConseilPage() {
   const [classes, setClasses] = useState([])
+  const [recherche, setRecherche] = useState('')
   const [contexte, setContexte] = useState({ classe_id: '', periode: '1', annee: '' })
   const [etat, setEtat] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -291,7 +293,13 @@ export default function ConseilPage() {
       </div>
 
       {!contexte.classe_id ? (
-        <GrilleClasses classes={classes} onPick={(id) => setContexte((c) => ({ ...c, classe_id: String(id) }))} />
+        <ClassesTable
+          classes={classes}
+          recherche={recherche}
+          onRecherche={setRecherche}
+          onPick={(id) => setContexte((c) => ({ ...c, classe_id: String(id) }))}
+          effectifs
+        />
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -471,69 +479,6 @@ export default function ConseilPage() {
       )}
 
       {detail && <DetailBulletin bulletin={detail} onClose={() => setDetail(null)} />}
-    </div>
-  )
-}
-
-/**
- * Grille d'entrée : une carte par classe (code, niveau, effectif filles /
- * garçons / total). On clique une carte pour ouvrir le conseil de la classe.
- */
-function GrilleClasses({ classes, onPick }) {
-  const [q, setQ] = useState('')
-
-  if (!classes.length) {
-    return <div className="card p-6 text-sm text-ink-500">Aucune classe.</div>
-  }
-
-  const terme = q.trim().toLowerCase()
-  const visibles = terme
-    ? classes.filter((c) => `${c.code} ${c.nom}`.toLowerCase().includes(terme))
-    : classes
-
-  return (
-    <div>
-      <input
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Rechercher une classe…"
-        aria-label="Rechercher une classe"
-        className="field mb-4 w-full max-w-sm"
-      />
-
-      {visibles.length === 0 ? (
-        <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {visibles.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => onPick(c.id)}
-              className="card p-4 text-left transition hover:border-brand-300 hover:shadow-md"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-ink-900">{c.code}</p>
-                  <p className="text-xs text-ink-500">
-                    {c.nom}
-                    {c.niveau ? ` · ${c.niveau}` : ''}
-                  </p>
-                </div>
-                <span className="rounded-lg bg-brand-50 px-2 py-1 text-sm font-bold text-brand-800">{c.total}</span>
-              </div>
-              <div className="mt-3 flex gap-4 text-sm">
-                <span className="text-ink-600">
-                  <span className="font-semibold text-pink-700">{c.filles}</span> filles
-                </span>
-                <span className="text-ink-600">
-                  <span className="font-semibold text-blue-700">{c.garcons}</span> garçons
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   )
 }

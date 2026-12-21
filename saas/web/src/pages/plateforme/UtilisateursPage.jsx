@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DataTable from "../../components/DataTable";
 import LoadingState from "../../components/LoadingState";
 import Modal from "../../components/Modal";
 import { usePlatformAuth } from "../../context/PlatformAuthContext";
@@ -85,51 +86,61 @@ export default function UtilisateursPage() {
 
       {erreur && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</div>}
 
-      <div className="overflow-x-auto card">
-        <table className="w-full text-sm">
-          <thead className="bg-ink-50 text-left text-xs uppercase text-ink-500">
-            <tr>
-              <th className="px-4 py-3">Nom</th>
-              <th className="px-4 py-3">E-mail</th>
-              <th className="px-4 py-3">Rôle</th>
-              <th className="px-4 py-3">Statut</th>
-              <th className="px-4 py-3">Dernière activité</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {utilisateurs.map((utilisateur) => (
-              <tr key={utilisateur.id} className="border-t border-ink-100">
-                <td className="px-4 py-3 font-medium text-ink-800">
-                  {utilisateur.name}{estMoi(utilisateur) && <span className="ml-2 text-xs text-ink-400">Vous</span>}
-                </td>
-                <td className="px-4 py-3">{utilisateur.email}</td>
-                <td className="px-4 py-3">{ROLES.find((role) => role.value === utilisateur.role)?.label ?? utilisateur.role}</td>
-                <td className="px-4 py-3">{utilisateur.actif ? "Actif" : "Désactivé"}</td>
-                <td className="px-4 py-3 text-ink-500">
-                  {utilisateur.tokens_max_last_used_at ? new Date(utilisateur.tokens_max_last_used_at).toLocaleString("fr-FR") : "—"}
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap gap-3">
-                    <button type="button" onClick={() => setEdition({ ...utilisateur, password: "" })} className="text-brand-800 hover:underline">
-                      Modifier
-                    </button>
-                    <button
-                      type="button"
-                      disabled={estMoi(utilisateur) || (utilisateur.actif && utilisateur.role === "super_admin" && utilisateurs.filter((u) => u.actif && u.role === "super_admin").length === 1)}
-                      onClick={() => changerActif(utilisateur)}
-                      className="text-red-700 hover:underline disabled:cursor-not-allowed disabled:opacity-40"
-                      title={estMoi(utilisateur) ? "Vous ne pouvez pas désactiver votre propre compte" : undefined}
-                    >
-                      {utilisateur.actif ? "Désactiver" : "Réactiver"}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        idKey="id"
+        rows={utilisateurs}
+        searchPlaceholder="Rechercher un compte…"
+        emptyMessage="Aucun compte."
+        columns={[
+          {
+            key: "name",
+            label: "Nom",
+            searchValue: (u) => u.name,
+            render: (u) => (
+              <span className="font-medium text-ink-800">
+                {u.name}
+                {estMoi(u) && <span className="ml-2 text-xs text-ink-400">Vous</span>}
+              </span>
+            ),
+          },
+          { key: "email", label: "E-mail" },
+          {
+            key: "role",
+            label: "Rôle",
+            render: (u) => ROLES.find((role) => role.value === u.role)?.label ?? u.role,
+          },
+          {
+            key: "actif",
+            label: "Statut",
+            sortValue: (u) => (u.actif ? 1 : 0),
+            render: (u) => (u.actif ? "Actif" : "Désactivé"),
+          },
+          {
+            key: "tokens_max_last_used_at",
+            label: "Dernière activité",
+            sortValue: (u) => (u.tokens_max_last_used_at ? new Date(u.tokens_max_last_used_at).getTime() : 0),
+            render: (u) =>
+              u.tokens_max_last_used_at ? new Date(u.tokens_max_last_used_at).toLocaleString("fr-FR") : "—",
+          },
+        ]}
+        actionsLabel="Actions"
+        renderActions={(utilisateur) => (
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={() => setEdition({ ...utilisateur, password: "" })} className="text-brand-800 hover:underline">
+              Modifier
+            </button>
+            <button
+              type="button"
+              disabled={estMoi(utilisateur) || (utilisateur.actif && utilisateur.role === "super_admin" && utilisateurs.filter((u) => u.actif && u.role === "super_admin").length === 1)}
+              onClick={() => changerActif(utilisateur)}
+              className="text-red-700 hover:underline disabled:cursor-not-allowed disabled:opacity-40"
+              title={estMoi(utilisateur) ? "Vous ne pouvez pas désactiver votre propre compte" : undefined}
+            >
+              {utilisateur.actif ? "Désactiver" : "Réactiver"}
+            </button>
+          </div>
+        )}
+      />
 
       {edition && (
         <Modal title={edition.id ? "Modifier un compte Auditron" : "Créer un compte Auditron"} onClose={() => setEdition(null)}>

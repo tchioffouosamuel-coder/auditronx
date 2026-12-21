@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
 import { messageErreur } from '../lib/notes'
 import api from '../lib/api'
@@ -28,11 +29,6 @@ export default function AbsencesPage() {
   }, [])
 
   if (!classeId) {
-    const terme = q.trim().toLowerCase()
-    const visibles = terme
-      ? classes.filter((c) => `${c.code} ${c.nom ?? ''} ${c.niveau ?? ''}`.toLowerCase().includes(terme))
-      : classes
-
     return (
       <div>
         <h1 className="page-title mb-1">Absences des élèves</h1>
@@ -41,36 +37,7 @@ export default function AbsencesPage() {
           bulletin.
         </p>
 
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Rechercher une classe…"
-          aria-label="Rechercher une classe"
-          className="field mb-4 w-full max-w-sm"
-        />
-
-        {classes.length === 0 ? (
-          <div className="card p-6 text-sm text-ink-500">Aucune classe.</div>
-        ) : visibles.length === 0 ? (
-          <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {visibles.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setClasseId(String(c.id))}
-                className="card p-4 text-left transition hover:border-brand-300 hover:shadow-md"
-              >
-                <p className="font-semibold text-ink-900">{c.code}</p>
-                <p className="truncate text-xs text-ink-500">
-                  {[c.nom, c.niveau].filter(Boolean).join(' · ') || 'Niveau à renseigner'}
-                </p>
-              </button>
-            ))}
-          </div>
-        )}
+        <ClassesTable classes={classes} recherche={q} onRecherche={setQ} onPick={setClasseId} />
       </div>
     )
   }
@@ -180,25 +147,42 @@ function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimes
       ) : (
         <>
           <p className="mb-2 text-xs text-ink-500">
-            Laissez la sanction vide pour qu’elle soit déduite automatiquement des heures non justifiées (barème dans
-            Configuration). La saisie s’enregistre quand vous quittez la case.
+            La colonne <strong>Cumul appels</strong> est le total (lecture seule) des absences pointées en séance : c’est
+            ce que le bulletin retient tant qu’aucune heure n’est saisie à la main sur la ligne. Une heure saisie ici
+            remplace le cumul pour ce trimestre. Laissez la sanction vide pour qu’elle soit déduite du barème
+            (Configuration). La saisie s’enregistre quand vous quittez la case.
           </p>
           <div className="card overflow-x-auto p-0">
-            <table className="w-full min-w-[44rem] text-sm">
+            <table className="w-full min-w-[48rem] text-sm">
               <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
                 <tr>
                   <th className="px-3 py-2">Élève</th>
+                  <th className="px-3 py-2" title="Total des absences pointées en séance (lecture seule)">Cumul appels</th>
                   <th className="w-28 px-3 py-2" title="Heures d’absences non justifiées">Abs. NJ (h)</th>
                   <th className="w-28 px-3 py-2" title="Heures d’absences justifiées">Abs. J (h)</th>
                   <th className="px-3 py-2">Sanction (facultatif)</th>
                 </tr>
               </thead>
               <tbody>
-                {lignes.map((l) => (
+                {lignes.map((l) => {
+                  const cumulNj = l.cumul_non_justifiees ?? 0
+                  const cumulJ = l.cumul_justifiees ?? 0
+                  return (
                   <tr key={l.inscription_id} className="border-t border-ink-100">
                     <td className="px-3 py-2">
                       <div className="font-medium text-ink-900">{l.nom_complet}</div>
                       <div className="text-xs text-ink-500">{l.matricule_national || l.matricule}</div>
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {cumulNj === 0 && cumulJ === 0 ? (
+                        <span className="text-ink-400">—</span>
+                      ) : (
+                        <span className="text-xs">
+                          <span className="font-semibold text-red-700">{cumulNj} NJ</span>
+                          <span className="text-ink-300"> / </span>
+                          <span className="font-semibold text-brand-700">{cumulJ} J</span>
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       <input
@@ -206,6 +190,7 @@ function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimes
                         min="0"
                         max="999"
                         value={l.heures_non_justifiees ?? ''}
+                        placeholder={`cumul ${cumulNj}`}
                         onChange={(e) => modifier(l.inscription_id, 'heures_non_justifiees', nombre(e.target.value))}
                         onBlur={() => enregistrer(l)}
                         className="field w-20 py-1"
@@ -217,6 +202,7 @@ function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimes
                         min="0"
                         max="999"
                         value={l.heures_justifiees ?? ''}
+                        placeholder={`cumul ${cumulJ}`}
                         onChange={(e) => modifier(l.inscription_id, 'heures_justifiees', nombre(e.target.value))}
                         onBlur={() => enregistrer(l)}
                         className="field w-20 py-1"
@@ -233,7 +219,8 @@ function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimes
                       />
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>

@@ -52,6 +52,7 @@ const NAV_SECTIONS = [
       { to: "/eleves", label: "Élèves", icon: "groups" },
       { to: "/attributions", label: "Attribution des modules", icon: "assignment_ind" },
       { to: "/notes", label: "Saisie des notes", icon: "grading" },
+      { to: "/appel", label: "Appel du jour", icon: "fact_check" },
       { to: "/absences", label: "Absences des élèves", icon: "person_off" },
       // Barème des sanctions (réglage) : près des absences, mais réservé à la
       // Direction comme les autres réglages.

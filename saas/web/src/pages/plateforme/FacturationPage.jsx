@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DataTable from "../../components/DataTable";
 import LoadingState from "../../components/LoadingState";
 import Modal from "../../components/Modal";
 import { usePlatformAuth } from "../../context/PlatformAuthContext";
@@ -275,8 +276,8 @@ export default function FacturationPage() {
         </div>
       </section>
 
-      <section className="card">
-        <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-ink-900">Abonnements</h2>
           {estSuperAdmin && (
             <button
@@ -289,46 +290,49 @@ export default function FacturationPage() {
           )}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-ink-50 text-left text-xs uppercase text-ink-500">
-              <tr>
-                <th className="px-4 py-2">Établissement</th>
-                <th className="px-4 py-2">Plan</th>
-                <th className="px-4 py-2">Début</th>
-                <th className="px-4 py-2">Échéance</th>
-                <th className="px-4 py-2">Statut</th>
-                {estSuperAdmin && <th className="px-4 py-2" />}
-              </tr>
-            </thead>
-            <tbody>
-              {donnees.abonnements.map((abonnement) => (
-                <tr key={abonnement.id} className="border-t border-ink-100">
-                  <td className="px-4 py-2">{abonnement.etablissement?.nom}</td>
-                  <td className="px-4 py-2">{abonnement.plan?.nom}</td>
-                  <td className="px-4 py-2">{abonnement.debut_le?.slice(0, 10)}</td>
-                  <td className="px-4 py-2">{abonnement.fin_le?.slice(0, 10) ?? "—"}</td>
-                  <td className="px-4 py-2">{abonnement.statut}</td>
-                  {estSuperAdmin && (
-                    <td className="px-4 py-2">
-                      <button
-                        type="button"
-                        onClick={() => renouveler(abonnement)}
-                        className="btn-secondary px-2 py-1 text-xs"
-                      >
-                        Renouveler
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          idKey="id"
+          rows={donnees.abonnements}
+          searchPlaceholder="Rechercher un abonnement…"
+          emptyMessage="Aucun abonnement."
+          columns={[
+            {
+              key: "etablissement",
+              label: "Établissement",
+              searchValue: (a) => a.etablissement?.nom ?? "",
+              sortValue: (a) => a.etablissement?.nom ?? "",
+              render: (a) => a.etablissement?.nom ?? "—",
+            },
+            {
+              key: "plan",
+              label: "Plan",
+              searchValue: (a) => a.plan?.nom ?? "",
+              sortValue: (a) => a.plan?.nom ?? "",
+              render: (a) => a.plan?.nom ?? "—",
+            },
+            { key: "debut_le", label: "Début", render: (a) => a.debut_le?.slice(0, 10) ?? "—" },
+            { key: "fin_le", label: "Échéance", render: (a) => a.fin_le?.slice(0, 10) ?? "—" },
+            { key: "statut", label: "Statut" },
+          ]}
+          actionsLabel=""
+          renderActions={
+            estSuperAdmin
+              ? (abonnement) => (
+                  <button
+                    type="button"
+                    onClick={() => renouveler(abonnement)}
+                    className="btn-secondary px-2 py-1 text-xs"
+                  >
+                    Renouveler
+                  </button>
+                )
+              : undefined
+          }
+        />
       </section>
 
-      <section className="card">
-        <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-ink-900">Factures</h2>
           {estSuperAdmin && (
             <button
@@ -341,63 +345,62 @@ export default function FacturationPage() {
           )}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-ink-50 text-left text-xs uppercase text-ink-500">
-              <tr>
-                <th className="px-4 py-2">Numéro</th>
-                <th className="px-4 py-2">Établissement</th>
-                <th className="px-4 py-2">Montant</th>
-                <th className="px-4 py-2">Échéance</th>
-                <th className="px-4 py-2">Statut</th>
-                <th className="px-4 py-2">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {donnees.factures.map((facture) => (
-                <tr key={facture.id} className="border-t border-ink-100">
-                  <td className="px-4 py-2 font-mono text-xs">{facture.numero}</td>
-                  <td className="px-4 py-2">{facture.etablissement?.nom}</td>
-                  <td className="px-4 py-2">{money(facture.montant, facture.devise)}</td>
-                  <td className="px-4 py-2">{facture.echeance_le?.slice(0, 10) ?? "—"}</td>
-                  <td className="px-4 py-2">{facture.statut}</td>
-                  <td className="px-4 py-2">
-                    {estSuperAdmin && (
-                      <>
-                      {facture.statut !== "payee" && (
-                        <>
-                          {facture.statut === "emise" && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => setPaiement({ ...facture, moyen_paiement: facture.moyen_paiement ?? "mobile_money", payee_le: new Date().toISOString().slice(0, 10) })}
-                                className="rounded border border-brand-200 px-2 py-1 text-xs text-brand-800 hover:bg-brand-50"
-                              >
-                                Enregistrer paiement
-                              </button>
-                              <button
-                                type="button"
-                                disabled={enCours}
-                                onClick={() => annulerFacture(facture)}
-                                className="rounded border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
-                              >
-                                Annuler
-                              </button>
-                            </>
-                          )}
-                        </>
-                      )}
-                      </>
-                    )}
-                    <button type="button" onClick={() => telechargerFacture(facture)} className="text-xs text-brand-800 hover:underline">
-                      Télécharger PDF
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          idKey="id"
+          rows={donnees.factures}
+          searchPlaceholder="Rechercher une facture…"
+          emptyMessage="Aucune facture."
+          columns={[
+            {
+              key: "numero",
+              label: "Numéro",
+              render: (f) => <span className="font-mono text-xs">{f.numero}</span>,
+            },
+            {
+              key: "etablissement",
+              label: "Établissement",
+              searchValue: (f) => f.etablissement?.nom ?? "",
+              sortValue: (f) => f.etablissement?.nom ?? "",
+              render: (f) => f.etablissement?.nom ?? "—",
+            },
+            {
+              key: "montant",
+              label: "Montant",
+              align: "right",
+              sortValue: (f) => Number(f.montant ?? 0),
+              render: (f) => money(f.montant, f.devise),
+            },
+            { key: "echeance_le", label: "Échéance", render: (f) => f.echeance_le?.slice(0, 10) ?? "—" },
+            { key: "statut", label: "Statut" },
+          ]}
+          actionsLabel="Actions"
+          renderActions={(facture) => (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {estSuperAdmin && facture.statut === "emise" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setPaiement({ ...facture, moyen_paiement: facture.moyen_paiement ?? "mobile_money", payee_le: new Date().toISOString().slice(0, 10) })}
+                    className="rounded border border-brand-200 px-2 py-1 text-xs text-brand-800 hover:bg-brand-50"
+                  >
+                    Enregistrer paiement
+                  </button>
+                  <button
+                    type="button"
+                    disabled={enCours}
+                    onClick={() => annulerFacture(facture)}
+                    className="rounded border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    Annuler
+                  </button>
+                </>
+              )}
+              <button type="button" onClick={() => telechargerFacture(facture)} className="text-xs text-brand-800 hover:underline">
+                Télécharger PDF
+              </button>
+            </div>
+          )}
+        />
       </section>
 
       {souscription && (

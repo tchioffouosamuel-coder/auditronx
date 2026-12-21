@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DataTable from "../../components/DataTable";
 import LoadingState from "../../components/LoadingState";
 import Modal from "../../components/Modal";
 import { usePlatformAuth } from "../../context/PlatformAuthContext";
@@ -216,95 +217,107 @@ export default function EtablissementsPage() {
         <div className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{erreur}</div>
       )}
 
-      <div className="overflow-x-auto card">
-        <table className="w-full text-sm">
-          <thead className="bg-ink-50 text-left text-xs uppercase text-ink-500">
-            <tr>
-              <th className="px-4 py-2">Établissement</th>
-              <th className="px-4 py-2">Code</th>
-              <th className="px-4 py-2">Statut</th>
-              <th className="px-4 py-2">Plan</th>
-              <th className="px-4 py-2">Échéance</th>
-              <th className="px-4 py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {etablissements.map((etablissement) => (
-              <tr key={etablissement.id} className="border-t border-ink-100">
-                <td className="px-4 py-2">
-                  <span className="font-medium text-ink-800">{etablissement.nom}</span>
-                  {etablissement.ville && (
-                    <span className="ml-2 text-xs text-ink-400">{etablissement.ville}</span>
-                  )}
-                </td>
-                <td className="px-4 py-2 font-mono text-xs">{etablissement.code}</td>
-                <td className="px-4 py-2">
-                  {estSuperAdmin ? (
-                    <select
-                      value={etablissement.statut}
-                      onChange={(e) => changerStatut(etablissement, e.target.value)}
-                      className="rounded border border-ink-100 px-2 py-1 text-xs"
-                    >
-                      {STATUTS.map((statut) => (
-                        <option key={statut} value={statut}>
-                          {statut}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    etablissement.statut
-                  )}
-                </td>
-                <td className="px-4 py-2">{etablissement.abonnement_actif?.plan?.nom ?? "—"}</td>
-                <td className="px-4 py-2 text-ink-500">
-                  {etablissement.abonnement_actif?.fin_le ?? "sans échéance"}
-                </td>
-                <td className="px-4 py-2">
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <button
-                      type="button"
-                      disabled={enCours}
-                      onClick={() => ouvrirDetails(etablissement)}
-                      className="rounded border border-brand-200 px-2 py-1 text-brand-800 hover:bg-brand-50"
-                    >
-                      Fiche
-                    </button>
-                    {estSuperAdmin && (
-                      <>
-                      {!etablissement.provisionne_le && (
-                        <button
-                          type="button"
-                          disabled={enCours}
-                          onClick={() => provisionner(etablissement)}
-                          className="rounded border border-brand-200 px-2 py-1 text-brand-800 hover:bg-brand-50"
-                        >
-                          Provisionner
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={enCours}
-                        onClick={() => migrer(etablissement)}
-                        className="btn-secondary px-2 py-1 text-xs"
-                      >
-                        Migrer
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSuppression(etablissement)}
-                        className="rounded border border-red-200 px-2 py-1 text-red-700 hover:bg-red-50"
-                      >
-                        Supprimer
-                      </button>
-                      </>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        idKey="id"
+        rows={etablissements}
+        searchPlaceholder="Rechercher un établissement…"
+        emptyMessage="Aucun établissement."
+        columns={[
+          {
+            key: "nom",
+            label: "Établissement",
+            searchValue: (e) => `${e.nom} ${e.ville ?? ""}`,
+            render: (e) => (
+              <span>
+                <span className="font-medium text-ink-800">{e.nom}</span>
+                {e.ville && <span className="ml-2 text-xs text-ink-400">{e.ville}</span>}
+              </span>
+            ),
+          },
+          {
+            key: "code",
+            label: "Code",
+            render: (e) => <span className="font-mono text-xs">{e.code}</span>,
+          },
+          {
+            key: "statut",
+            label: "Statut",
+            render: (e) =>
+              estSuperAdmin ? (
+                <select
+                  value={e.statut}
+                  onChange={(ev) => changerStatut(e, ev.target.value)}
+                  className="rounded border border-ink-100 px-2 py-1 text-xs"
+                >
+                  {STATUTS.map((statut) => (
+                    <option key={statut} value={statut}>
+                      {statut}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                e.statut
+              ),
+          },
+          {
+            key: "plan",
+            label: "Plan",
+            searchValue: (e) => e.abonnement_actif?.plan?.nom ?? "",
+            sortValue: (e) => e.abonnement_actif?.plan?.nom ?? "",
+            render: (e) => e.abonnement_actif?.plan?.nom ?? "—",
+          },
+          {
+            key: "echeance",
+            label: "Échéance",
+            sortValue: (e) => e.abonnement_actif?.fin_le ?? "",
+            render: (e) => (
+              <span className="text-ink-500">{e.abonnement_actif?.fin_le ?? "sans échéance"}</span>
+            ),
+          },
+        ]}
+        actionsLabel="Actions"
+        renderActions={(etablissement) => (
+          <div className="flex flex-wrap gap-2 text-xs">
+            <button
+              type="button"
+              disabled={enCours}
+              onClick={() => ouvrirDetails(etablissement)}
+              className="rounded border border-brand-200 px-2 py-1 text-brand-800 hover:bg-brand-50"
+            >
+              Fiche
+            </button>
+            {estSuperAdmin && (
+              <>
+                {!etablissement.provisionne_le && (
+                  <button
+                    type="button"
+                    disabled={enCours}
+                    onClick={() => provisionner(etablissement)}
+                    className="rounded border border-brand-200 px-2 py-1 text-brand-800 hover:bg-brand-50"
+                  >
+                    Provisionner
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={enCours}
+                  onClick={() => migrer(etablissement)}
+                  className="btn-secondary px-2 py-1 text-xs"
+                >
+                  Migrer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSuppression(etablissement)}
+                  className="rounded border border-red-200 px-2 py-1 text-red-700 hover:bg-red-50"
+                >
+                  Supprimer
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      />
 
       {creation && (
         <Modal title="Ouvrir un établissement" onClose={() => setCreation(null)}>

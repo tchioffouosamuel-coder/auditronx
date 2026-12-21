@@ -11,6 +11,7 @@ import UtilisateursPage from "./pages/UtilisateursPage";
 import AlertesPage from "./pages/AlertesPage";
 import AbsencesPage from "./pages/AbsencesPage";
 import AppareilsPage from "./pages/AppareilsPage";
+import AppelPage from "./pages/AppelPage";
 import AssiduitePersonnelPage from "./pages/AssiduitePersonnelPage";
 import AttributionsPage from "./pages/AttributionsPage";
 import CahierTextePage from "./pages/CahierTextePage";
@@ -114,6 +115,7 @@ export default function App() {
             <Route path="/attributions" element={<AttributionsPage />} />
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/absences" element={<AbsencesPage />} />
+            <Route path="/appel" element={<AppelPage />} />
             <Route path="/sanctions" element={<SanctionsPage />} />
             <Route path="/conseil" element={<ConseilPage />} />
             <Route path="/disciplines" element={<DisciplinesPage />} />

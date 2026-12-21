@@ -194,7 +194,12 @@ class CalculBulletin
             ->get()
             ->groupBy('inscription_id');
 
-        return ['lignes' => $lignes, 'inscriptions' => $inscriptions, 'notes' => $notes, 'absences' => $absences];
+        // Cumul automatique issu des appels par séance, par inscription et par
+        // trimestre. La saisie manuelle ci-dessus reste prioritaire (override),
+        // trimestre par trimestre (voir conduite()).
+        $appels = CumulAppels::heures($inscriptions->pluck('id'), $anneeScolaire, self::trimestresDe($periode));
+
+        return ['lignes' => $lignes, 'inscriptions' => $inscriptions, 'notes' => $notes, 'absences' => $absences, 'appels' => $appels];
     }
 
     /**
@@ -295,10 +300,14 @@ class CalculBulletin
                             ? BaremeApc::decisionAnnuelle($synthese['moyenne_generale'], $synthese['competences_non_validees'])
                             : BaremeApc::decisionTrimestre($synthese['moyenne_generale'], $synthese['competences_non_validees']))
                         : null,
-                    // Conduite figée (bloc CONDUITE) : rien quand l'élève n'a
-                    // aucune absence saisie, pour laisser la valeur déjà portée
-                    // au bulletin intacte (voir generer()).
-                    ...self::conduite($donnees['absences'][$inscription->id] ?? collect()),
+                    // Conduite figée (bloc CONDUITE) : cumul des appels par
+                    // séance, la saisie manuelle par trimestre prenant le dessus
+                    // quand elle est renseignée (voir conduite()).
+                    ...self::conduite(
+                        $donnees['absences'][$inscription->id] ?? collect(),
+                        $donnees['appels'][$inscription->id] ?? [],
+                        self::trimestresDe($periode),
+                    ),
                 ],
                 'lignes' => $lignes,
             ];
@@ -365,19 +374,46 @@ class CalculBulletin
     }
 
     /**
-     * Conduite figée au bulletin à partir des absences saisies : heures
-     * sommées (un trimestre, ou l'année entière pour l'annuel) et sanction.
+     * Conduite figée au bulletin : heures d'absences sommées sur les trimestres
+     * de la période (un trimestre, ou l'année entière pour l'annuel) et
+     * sanction.
      *
-     * Calculée même sans ligne d'absence (0 h) : une sanction peut couvrir 0 h
+     * Deux sources par trimestre : le **cumul automatique des appels** par
+     * séance, et la **saisie manuelle** par trimestre qui, dès qu'elle y pose
+     * une heure, prend entièrement le dessus pour ce trimestre (override).
+     *
+     * Calculée même sans aucune absence (0 h) : une sanction peut couvrir 0 h
      * (ex. [0–6 h] → RAS), elle doit alors s'appliquer à tous les élèves. Une
      * sanction saisie à la main sur la page des absences reste prioritaire.
      *
-     * @param  Collection<int, AbsenceEleve>  $rows
+     * @param  Collection<int, AbsenceEleve>  $rows  saisie manuelle du ou des trimestres
+     * @param  array<int, array{nj?: int, j?: int}>  $appels  cumul des appels, par trimestre
+     * @param  array<int, int>  $trimestres  trimestres de la période
      * @return array<string, mixed>
      */
-    private static function conduite(Collection $rows): array
+    private static function conduite(Collection $rows, array $appels, array $trimestres): array
     {
-        $nonJustifiees = (int) $rows->sum(fn (AbsenceEleve $a) => (int) ($a->heures_non_justifiees ?? 0));
+        $manuel = $rows->keyBy('trimestre');
+
+        $nonJustifiees = 0;
+        $justifiees = 0;
+
+        foreach ($trimestres as $trimestre) {
+            $ligne = $manuel->get($trimestre);
+
+            // Override manuel dès qu'une heure est posée sur ce trimestre (une
+            // ligne qui ne porte qu'une sanction ne masque pas le cumul).
+            if ($ligne && ($ligne->heures_non_justifiees !== null || $ligne->heures_justifiees !== null)) {
+                $nonJustifiees += (int) ($ligne->heures_non_justifiees ?? 0);
+                $justifiees += (int) ($ligne->heures_justifiees ?? 0);
+
+                continue;
+            }
+
+            $cumul = $appels[$trimestre] ?? [];
+            $nonJustifiees += (int) ($cumul['nj'] ?? 0);
+            $justifiees += (int) ($cumul['j'] ?? 0);
+        }
 
         // Une sanction saisie à la main prime ; sinon, celle que le barème
         // attribue d'après les heures non justifiées (voir BaremeSanctions).
@@ -389,7 +425,7 @@ class CalculBulletin
 
         return [
             'absences_non_justifiees' => $nonJustifiees,
-            'absences_justifiees' => (int) $rows->sum(fn (AbsenceEleve $a) => (int) ($a->heures_justifiees ?? 0)),
+            'absences_justifiees' => $justifiees,
             'sanctions' => $manuelle !== '' ? $manuelle : BaremeSanctions::pour($nonJustifiees),
         ];
     }

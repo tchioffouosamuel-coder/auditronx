@@ -494,6 +494,7 @@ export default function TeacherPortalPage() {
           setDrafts={setDrafts}
           onToggle={toggleLesson}
           onOpenNotebook={(course) => setSheet({ type: "notebook", course })}
+          onOpenAppel={(course) => setSheet({ type: "appel", course })}
         />
       )}
 
@@ -540,6 +541,18 @@ export default function TeacherPortalPage() {
           busy={busy === sheet.course.emploi_du_temps_id}
           onSubmit={() => saveEntry(sheet.course)}
           onClose={() => setSheet(null)}
+        />
+      )}
+
+      {sheet?.type === "appel" && (
+        <AppelSheet
+          course={sheet.course}
+          date={date}
+          onClose={() => setSheet(null)}
+          onSaved={(message) => {
+            setSheet(null);
+            setNotice(message);
+          }}
         />
       )}
     </Frame>
@@ -622,6 +635,7 @@ function CoursesScreen({
   setDrafts,
   onToggle,
   onOpenNotebook,
+  onOpenAppel,
 }) {
   if (loading) return <Loader />;
 
@@ -679,7 +693,15 @@ function CoursesScreen({
                 </div>
               )}
             </div>
-            <div className="flex justify-end px-2 pb-2">
+            <div className="flex justify-end gap-1 px-2 pb-2">
+              <button
+                type="button"
+                onClick={() => onOpenAppel(course)}
+                className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50"
+              >
+                <Icon name="fact_check" className="text-[20px]" />
+                Appel
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -799,6 +821,214 @@ function NotebookSheet({
           )}
         </button>
       </div>
+    </BottomSheet>
+  );
+}
+
+// Statuts proposés à l'appel. « Renvoyé » existe côté API (compté comme une
+// absence) mais reste hors de cet écran, volontairement simple sur mobile.
+const APPEL_STATUTS = [
+  ["present", "Présent", "bg-green-600"],
+  ["retard", "Retard", "bg-amber-500"],
+  ["absent", "Absent", "bg-red-600"],
+];
+
+// Motif d'une absence : vide = non justifié. Les autres justifient l'absence
+// (voir AppelEleve::MOTIFS_JUSTIFIES côté API).
+const APPEL_MOTIFS = [
+  ["", "Non justifié"],
+  ["maladie", "Maladie"],
+  ["permission", "Permission"],
+  ["scolarite", "Scolarité"],
+  ["infirmerie", "Infirmerie"],
+];
+
+function AppelSheet({ course, date, onClose, onSaved }) {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [feuille, setFeuille] = useState(null);
+  // inscription_id -> { statut, motif }
+  const [statuts, setStatuts] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    api
+      .get("/mes-cours-du-jour/appel", {
+        params: { emploi_du_temps_id: course.emploi_du_temps_id, date },
+      })
+      .then((response) => {
+        if (!active) return;
+        const data = response.data;
+        setFeuille(data);
+        setStatuts(
+          Object.fromEntries(
+            (data.eleves ?? []).map((e) => [
+              e.inscription_id,
+              { statut: e.statut ?? "present", motif: e.motif ?? "" },
+            ]),
+          ),
+        );
+        setError("");
+      })
+      .catch((loadError) => {
+        if (active) setError(apiError(loadError));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [course.emploi_du_temps_id, date]);
+
+  function setStatut(inscriptionId, statut) {
+    setStatuts((current) => ({
+      ...current,
+      [inscriptionId]: {
+        statut,
+        // Le motif n'a de sens que pour une absence : on le purge sinon.
+        motif: statut === "absent" ? (current[inscriptionId]?.motif ?? "") : "",
+      },
+    }));
+  }
+
+  function setMotif(inscriptionId, motif) {
+    setStatuts((current) => ({
+      ...current,
+      [inscriptionId]: { ...(current[inscriptionId] ?? { statut: "absent" }), motif },
+    }));
+  }
+
+  async function save() {
+    setSaving(true);
+    setError("");
+    try {
+      const lignes = (feuille?.eleves ?? []).map((e) => {
+        const ligne = statuts[e.inscription_id] ?? { statut: "present", motif: "" };
+        return {
+          inscription_id: e.inscription_id,
+          statut: ligne.statut,
+          motif: ligne.statut === "absent" ? ligne.motif || null : null,
+        };
+      });
+      await api.post("/mes-cours-du-jour/appel", {
+        emploi_du_temps_id: course.emploi_du_temps_id,
+        date,
+        lignes,
+      });
+      onSaved("Appel enregistré.");
+    } catch (saveError) {
+      setError(apiError(saveError));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const absents = Object.values(statuts).filter(
+    (s) => s.statut === "absent" || s.statut === "renvoye",
+  ).length;
+  const retards = Object.values(statuts).filter((s) => s.statut === "retard").length;
+
+  return (
+    <BottomSheet onClose={onClose}>
+      <h2 className="text-xl font-bold text-ink-900">Appel</h2>
+      <p className="mt-1 text-sm text-ink-500">
+        {course.discipline} - {course.classe} · {course.heure_debut} - {course.heure_fin}
+      </p>
+
+      {error && <Alert type="error">{error}</Alert>}
+
+      {loading ? (
+        <Loader />
+      ) : (
+        <>
+          <div className="mt-3 flex items-center gap-4 text-sm font-semibold">
+            <span className="text-red-700">{absents} absent(s)</span>
+            <span className="text-amber-700">{retards} en retard</span>
+            {feuille?.periodes != null && (
+              <span className="text-ink-400">
+                {feuille.periodes} période(s)/absence
+              </span>
+            )}
+          </div>
+
+          <div className="mt-3 space-y-2">
+            {(feuille?.eleves ?? []).map((eleve) => {
+              const ligne = statuts[eleve.inscription_id] ?? {
+                statut: "present",
+                motif: "",
+              };
+              return (
+                <div
+                  key={eleve.inscription_id}
+                  className="rounded-2xl border border-ink-100 bg-white p-3"
+                >
+                  <p className="truncate text-sm font-semibold text-ink-900">
+                    {eleve.nom_complet}
+                  </p>
+                  {eleve.matricule && (
+                    <p className="text-xs text-ink-400">{eleve.matricule}</p>
+                  )}
+                  <div className="mt-2 flex gap-1">
+                    {APPEL_STATUTS.map(([value, label, color]) => {
+                      const active = ligne.statut === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => setStatut(eleve.inscription_id, value)}
+                          className={`flex-1 rounded-lg py-2 text-xs font-bold transition ${
+                            active
+                              ? `${color} text-white`
+                              : "bg-ink-50 text-ink-500 hover:bg-ink-100"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {ligne.statut === "absent" && (
+                    <select
+                      value={ligne.motif ?? ""}
+                      onChange={(event) =>
+                        setMotif(eleve.inscription_id, event.target.value)
+                      }
+                      className="mt-2 block w-full rounded-lg border border-ink-100 bg-white px-2 py-2 text-sm outline-none focus:border-brand-700"
+                    >
+                      {APPEL_MOTIFS.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              );
+            })}
+            {(feuille?.eleves ?? []).length === 0 && (
+              <p className="py-6 text-center text-sm text-ink-500">
+                Aucun élève inscrit dans cette classe.
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving || (feuille?.eleves ?? []).length === 0}
+            className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition hover:bg-brand-800 disabled:opacity-50"
+          >
+            {saving ? (
+              <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            ) : (
+              "Enregistrer l’appel"
+            )}
+          </button>
+        </>
+      )}
     </BottomSheet>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
 import GrilleNotes from '../components/notes/GrilleNotes'
 import { messageErreur, telechargerReleve } from '../lib/notes'
@@ -20,6 +21,7 @@ import { notify } from '../lib/swal'
 export default function NotesPage() {
   const [classes, setClasses] = useState([])
   const [annees, setAnnees] = useState([])
+  const [recherche, setRecherche] = useState('')
   const [contexte, setContexte] = useState({ classe_id: '', trimestre: 1, annee: '' })
 
   const [avancement, setAvancement] = useState(null)
@@ -133,28 +135,24 @@ export default function NotesPage() {
   }
 
   const trimestres = [1, 2, 3]
+  const classeCourante = classes.find((c) => String(c.id) === String(contexte.classe_id))
 
   return (
     <div>
-      <h1 className="page-title mb-4">Saisie des notes</h1>
+      {contexte.classe_id && (
+        <button
+          type="button"
+          onClick={() => setContexte((c) => ({ ...c, classe_id: '' }))}
+          className="btn-ghost mb-2 inline-flex items-center gap-1 text-sm"
+        >
+          ← Toutes les classes
+        </button>
+      )}
+      <h1 className="page-title mb-4">
+        Saisie des notes{classeCourante ? ` — ${classeCourante.code} · ${classeCourante.nom}` : ''}
+      </h1>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="text-sm">
-          <span className="mb-1 block text-ink-700">Classe</span>
-          <select
-            value={contexte.classe_id}
-            onChange={(e) => setContexte((c) => ({ ...c, classe_id: e.target.value }))}
-            className="field w-56 py-2"
-          >
-            <option value="">Choisir…</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.code} · {c.nom}
-              </option>
-            ))}
-          </select>
-        </label>
-
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Trimestre</span>
           <select
@@ -231,7 +229,12 @@ export default function NotesPage() {
       </div>
 
       {!contexte.classe_id && (
-        <div className="card p-6 text-sm text-ink-500">Choisissez une classe pour commencer.</div>
+        <ClassesTable
+          classes={classes}
+          recherche={recherche}
+          onRecherche={setRecherche}
+          onPick={(id) => setContexte((c) => ({ ...c, classe_id: id }))}
+        />
       )}
 
       {contexte.classe_id && !avancement && <LoadingState />}

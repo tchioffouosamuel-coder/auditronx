@@ -8,6 +8,7 @@ use App\Models\Classe;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
+use App\Services\CumulAppels;
 use App\Services\SaisieNotes;
 use Illuminate\Http\Request;
 
@@ -35,6 +36,10 @@ class AbsenceEleveController extends Controller
             ->get()
             ->keyBy('inscription_id');
 
+        // Cumul (lecture seule) des appels par séance : ce que le bulletin
+        // retiendra si aucune heure n'est saisie à la main sur la ligne.
+        $cumul = CumulAppels::heures($inscriptions->pluck('id'), $annee, [$trimestre]);
+
         return response()->json([
             'classe' => $classe->only(['id', 'code', 'nom', 'niveau']),
             'annee_scolaire' => $annee,
@@ -47,6 +52,8 @@ class AbsenceEleveController extends Controller
                 'heures_non_justifiees' => $absences->get($i->id)?->heures_non_justifiees,
                 'heures_justifiees' => $absences->get($i->id)?->heures_justifiees,
                 'sanctions' => $absences->get($i->id)?->sanctions,
+                'cumul_non_justifiees' => $cumul[$i->id][$trimestre]['nj'] ?? 0,
+                'cumul_justifiees' => $cumul[$i->id][$trimestre]['j'] ?? 0,
             ])->values(),
         ]);
     }

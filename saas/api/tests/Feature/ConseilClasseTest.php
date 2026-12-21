@@ -497,6 +497,72 @@ class ConseilClasseTest extends TestCase
         $this->assertSame(0, $this->bulletinDe($ngono)->absences_non_justifiees);
     }
 
+    /**
+     * L'appel par séance alimente la conduite du bulletin (cumul des périodes
+     * manquées, réparties J/NJ selon le motif) ; la saisie manuelle par
+     * trimestre prime dès qu'elle y pose une heure.
+     */
+    public function test_les_appels_par_seance_alimentent_la_conduite_puis_la_saisie_manuelle_prime(): void
+    {
+        $this->actingAsBackoffice();
+        $this->maquetteDeReference();
+        $ngono = $this->ngono();
+        $annee = AnneeScolaire::courante();
+
+        \App\Services\BaremeSanctions::definir([
+            ['min' => 0, 'max' => 3, 'libelle' => 'RAS'],
+            ['min' => 4, 'libelle' => 'Avertissement'],
+        ]);
+
+        $enseignant = Enseignant::factory()->create();
+        $discipline = \App\Models\Discipline::create(['nom' => 'Maths', 'code' => 'MA']);
+
+        // Un créneau 08:10–09:30 = 2 périodes (durée 40 min par défaut, sans pause).
+        $cours = \App\Models\EmploiDuTemps::create([
+            'enseignant_id' => $enseignant->id,
+            'classe_id' => $this->classe->id,
+            'discipline_id' => $discipline->id,
+            'jour' => 1,
+            'heure_debut' => '08:10',
+            'heure_fin' => '09:30',
+        ]);
+
+        $appel = function (string $date, string $statut, ?string $motif) use ($ngono, $cours, $annee) {
+            \App\Models\AppelEleve::create([
+                'inscription_id' => $ngono->id,
+                'emploi_du_temps_id' => $cours->id,
+                'date' => $date,
+                'annee_scolaire' => $annee,
+                'trimestre' => 3,
+                'statut' => $statut,
+                'motif' => $motif,
+                'justifie' => \App\Models\AppelEleve::estJustifiee($statut, $motif),
+            ]);
+        };
+
+        // Deux séances manquées sans motif (2 + 2 = 4 h NJ) et une pour maladie (2 h J).
+        $appel('2026-05-04', 'absent', null);
+        $appel('2026-05-11', 'absent', null);
+        $appel('2026-05-18', 'absent', 'maladie');
+
+        $this->conseil('generer')->assertOk();
+        $bulletin = $this->bulletinDe($ngono);
+        $this->assertSame(4, $bulletin->absences_non_justifiees);
+        $this->assertSame(2, $bulletin->absences_justifiees);
+        $this->assertSame('Avertissement', $bulletin->sanctions); // 4 h ≥ 4
+
+        // La saisie manuelle par trimestre prime (override) sur le cumul des appels.
+        $this->putJson('/api/absences-eleves', [
+            'classe_id' => $this->classe->id, 'trimestre' => 3,
+            'absences' => [['inscription_id' => $ngono->id, 'heures_non_justifiees' => 1]],
+        ])->assertOk();
+        $this->conseil('generer')->assertOk();
+        $apres = $this->bulletinDe($ngono);
+        $this->assertSame(1, $apres->absences_non_justifiees);
+        $this->assertSame(0, $apres->absences_justifiees);
+        $this->assertSame('RAS', $apres->sanctions); // 1 h ∈ [0–3]
+    }
+
     /* ------------------------------------------------------------------ */
     /* Validation, verrous, réouverture                                    */
     /* ------------------------------------------------------------------ */

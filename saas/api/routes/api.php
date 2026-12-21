@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AbsenceAlertController;
 use App\Http\Controllers\Api\AbsenceEleveController;
 use App\Http\Controllers\Api\AccessPointController;
 use App\Http\Controllers\Api\AccreditationController;
+use App\Http\Controllers\Api\AppelEleveController;
 use App\Http\Controllers\Api\AssiduiteController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AttributionModuleController;
@@ -127,6 +128,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/cahier-texte', [CahierTexteController::class, 'store']);
     Route::get('/mes-cours-du-jour', [CoursEnseignantController::class, 'index']);
     Route::post('/mes-cours-du-jour/lecon-toggle', [CoursEnseignantController::class, 'toggleLecon']);
+
+    /*
+     * Appel des élèves pendant un cours (une séance = un créneau + une date).
+     * Hors du groupe `backoffice` : l'enseignant saisit sur ses propres
+     * créneaux, le back-office sur tous — le périmètre est tenu dans le
+     * contrôleur. Le cumul alimente le bloc CONDUITE du bulletin.
+     */
+    Route::get('/mes-cours-du-jour/appel', [AppelEleveController::class, 'feuille']);
+    Route::post('/mes-cours-du-jour/appel', [AppelEleveController::class, 'enregistrer']);
 
     Route::get('/fiche-progression', [FicheProgressionController::class, 'index']);
     // Actions groupées avant l'apiResource (sinon « bulk-… » serait pris pour
