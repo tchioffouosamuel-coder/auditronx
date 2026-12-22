@@ -20,6 +20,7 @@ import { notify } from '../lib/swal'
  */
 export default function NotesPage() {
   const [classes, setClasses] = useState([])
+  const [chargementClasses, setChargementClasses] = useState(true)
   const [annees, setAnnees] = useState([])
   const [recherche, setRecherche] = useState('')
   const [contexte, setContexte] = useState({ classe_id: '', trimestre: 1, annee: '' })
@@ -30,7 +31,7 @@ export default function NotesPage() {
   const fichierRef = useRef(null)
 
   useEffect(() => {
-    fetchAllPages('/classes').then(setClasses)
+    fetchAllPages('/classes').then(setClasses).finally(() => setChargementClasses(false))
     api.get('/eleves/annees').then(({ data }) => setAnnees(data))
   }, [])
 
@@ -234,6 +235,7 @@ export default function NotesPage() {
           recherche={recherche}
           onRecherche={setRecherche}
           onPick={(id) => setContexte((c) => ({ ...c, classe_id: id }))}
+          loading={chargementClasses}
         />
       )}
 

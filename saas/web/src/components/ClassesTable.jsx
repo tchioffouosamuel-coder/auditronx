@@ -6,8 +6,11 @@
  *
  * Avec `effectifs`, trois colonnes de plus — filles / garçons / total — pour
  * les écrans dont la liste des classes porte déjà cet effectif (ex. Conseil).
+ *
+ * `loading` évite le faux « Aucune classe » tant que la première requête n'est
+ * pas revenue.
  */
-export default function ClassesTable({ classes, recherche, onRecherche, onPick, effectifs = false }) {
+export default function ClassesTable({ classes, recherche, onRecherche, onPick, effectifs = false, loading = false }) {
   const terme = recherche.trim().toLowerCase()
   const visibles = terme
     ? classes.filter((c) => `${c.code} ${c.nom ?? ''} ${c.niveau ?? ''}`.toLowerCase().includes(terme))
@@ -46,7 +49,9 @@ export default function ClassesTable({ classes, recherche, onRecherche, onPick, 
         </p>
       )}
 
-      {classes.length === 0 ? (
+      {loading && classes.length === 0 ? (
+        <p className="py-8 text-center text-sm text-ink-400">Chargement des classes…</p>
+      ) : classes.length === 0 ? (
         <div className="card p-6 text-sm text-ink-500">Aucune classe.</div>
       ) : visibles.length === 0 ? (
         <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>

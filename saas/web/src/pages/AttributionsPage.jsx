@@ -298,9 +298,9 @@ function ParClasse() {
 }
 
 /**
- * Grille d'entrée des classes (même esprit que le conseil de classe) : une
- * carte par classe, avec l'état d'attribution (modules pourvus / total). On
- * clique une carte pour ouvrir l'écran d'attribution de la classe.
+ * Tableau d'entrée des classes (même présentation que ClassesTable) : une ligne
+ * par classe, avec l'état d'attribution (modules pourvus / total). On clique une
+ * ligne pour ouvrir l'écran d'attribution de la classe.
  */
 function GrilleClasses({ resume, onPick }) {
   const [q, setQ] = useState('')
@@ -318,46 +318,66 @@ function GrilleClasses({ resume, onPick }) {
 
   return (
     <div>
-      <input
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Rechercher une classe…"
-        aria-label="Rechercher une classe"
-        className="field mb-4 w-full max-w-sm"
-      />
+      <div className="relative mb-4 w-full max-w-sm">
+        <span
+          aria-hidden="true"
+          className="material-symbols-rounded absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-ink-300"
+        >
+          search
+        </span>
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Rechercher une classe…"
+          aria-label="Rechercher une classe"
+          className="field w-full py-2 pl-9"
+        />
+      </div>
 
       {visibles.length === 0 ? (
         <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {visibles.map((c) => {
-            const complet = c.modules > 0 && c.attribues === c.modules
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => onPick(c.id)}
-                className="card p-4 text-left transition hover:border-brand-300 hover:shadow-md"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-ink-900">{c.code}</p>
-                    <p className="truncate text-xs text-ink-500">
-                      {[c.nom, c.niveau, c.specialite?.code].filter(Boolean).join(' · ') || 'Niveau et spécialité à renseigner'}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      c.modules === 0 ? 'bg-ink-100 text-ink-500' : complet ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
-                    }`}
+        <div className="card overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-brand-50/80 text-xs font-bold tracking-wide text-ink-500 uppercase">
+              <tr>
+                <th className="px-4 py-2.5 text-left">Classe</th>
+                <th className="px-4 py-2.5 text-left">Nom</th>
+                <th className="px-4 py-2.5 text-right">Attribution</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ink-100">
+              {visibles.map((c) => {
+                const complet = c.modules > 0 && c.attribues === c.modules
+                return (
+                  <tr
+                    key={c.id}
+                    onClick={() => onPick(c.id)}
+                    className="cursor-pointer transition-colors hover:bg-brand-50/60"
                   >
-                    {c.modules === 0 ? 'sans module' : `${c.attribues}/${c.modules}`}
-                  </span>
-                </div>
-              </button>
-            )
-          })}
+                    <td className="px-4 py-2.5 font-semibold whitespace-nowrap text-ink-900">{c.code}</td>
+                    <td className="px-4 py-2.5 text-ink-600">
+                      {[c.nom, c.niveau, c.specialite?.code].filter(Boolean).join(' · ') || 'Niveau et spécialité à renseigner'}
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <span
+                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          c.modules === 0
+                            ? 'bg-ink-100 text-ink-500'
+                            : complet
+                              ? 'bg-green-100 text-green-800'
+                              : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {c.modules === 0 ? 'sans module' : `${c.attribues}/${c.modules}`}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

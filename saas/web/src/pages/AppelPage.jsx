@@ -38,13 +38,16 @@ function jourIso(dateIso) {
 
 export default function AppelPage() {
   const [classes, setClasses] = useState([])
+  const [chargement, setChargement] = useState(true)
   const [recherche, setRecherche] = useState('')
   const [classeId, setClasseId] = useState('')
   const [date, setDate] = useState(todayIso)
   const [creneau, setCreneau] = useState(null)
 
   useEffect(() => {
-    fetchAllPages('/classes').then(setClasses)
+    fetchAllPages('/classes')
+      .then(setClasses)
+      .finally(() => setChargement(false))
   }, [])
 
   const classeCourante = classes.find((c) => String(c.id) === String(classeId))
@@ -56,7 +59,7 @@ export default function AppelPage() {
         <p className="page-subtitle mb-4">
           Pointez les élèves par séance. Les absences cumulées alimentent le bloc CONDUITE du bulletin.
         </p>
-        <ClassesTable classes={classes} recherche={recherche} onRecherche={setRecherche} onPick={setClasseId} />
+        <ClassesTable classes={classes} recherche={recherche} onRecherche={setRecherche} onPick={setClasseId} loading={chargement} />
       </div>
     )
   }

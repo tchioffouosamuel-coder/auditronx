@@ -17,6 +17,7 @@ import { notify } from '../lib/swal'
  */
 export default function AbsencesPage() {
   const [classes, setClasses] = useState([])
+  const [chargementClasses, setChargementClasses] = useState(true)
   const [annees, setAnnees] = useState([])
   const [classeId, setClasseId] = useState('')
   const [trimestre, setTrimestre] = useState(1)
@@ -24,7 +25,7 @@ export default function AbsencesPage() {
   const [q, setQ] = useState('')
 
   useEffect(() => {
-    fetchAllPages('/classes').then(setClasses)
+    fetchAllPages('/classes').then(setClasses).finally(() => setChargementClasses(false))
     api.get('/eleves/annees').then(({ data }) => setAnnees(data))
   }, [])
 
@@ -37,7 +38,7 @@ export default function AbsencesPage() {
           bulletin.
         </p>
 
-        <ClassesTable classes={classes} recherche={q} onRecherche={setQ} onPick={setClasseId} />
+        <ClassesTable classes={classes} recherche={q} onRecherche={setQ} onPick={setClasseId} loading={chargementClasses} />
       </div>
     )
   }

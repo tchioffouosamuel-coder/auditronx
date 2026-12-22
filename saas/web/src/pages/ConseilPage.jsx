@@ -36,6 +36,7 @@ const nombre = (valeur) => (valeur === null || valeur === undefined ? '—' : St
  */
 export default function ConseilPage() {
   const [classes, setClasses] = useState([])
+  const [chargementClasses, setChargementClasses] = useState(true)
   const [recherche, setRecherche] = useState('')
   const [contexte, setContexte] = useState({ classe_id: '', periode: '1', annee: '' })
   const [etat, setEtat] = useState(null)
@@ -50,7 +51,9 @@ export default function ConseilPage() {
   // l'établissement ; la période est le dernier trimestre ouvert (le travail
   // en cours). Le conseil, les PDF et le PV s'alignent dessus.
   useEffect(() => {
-    api.get('/classes/effectifs').then(({ data }) => setClasses(data.classes ?? []))
+    api.get('/classes/effectifs')
+      .then(({ data }) => setClasses(data.classes ?? []))
+      .finally(() => setChargementClasses(false))
     api.get('/parametres/trimestres').then(({ data }) => {
       const ouverts = data.ouverts?.length ? data.ouverts : [1]
       const t = String(Math.max(...ouverts))
@@ -299,6 +302,7 @@ export default function ConseilPage() {
           onRecherche={setRecherche}
           onPick={(id) => setContexte((c) => ({ ...c, classe_id: String(id) }))}
           effectifs
+          loading={chargementClasses}
         />
       ) : (
         <>
