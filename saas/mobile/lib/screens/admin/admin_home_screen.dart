@@ -100,9 +100,35 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
     return accreditation is Map && accreditation['acces_technique'] == true;
   }
 
+  /// Rôles par portée (refonte spécialités). On ne filtre finement que les
+  /// accréditations « structurées » (spécialités et/ou classes) ; une
+  /// accréditation sans portée structurée garde le menu complet d'avant.
+  static bool _nonVide(AdminSession session, String cle) {
+    final a = session.user?['accreditation'];
+    return a is Map && a[cle] is List && (a[cle] as List).isNotEmpty;
+  }
+
+  static bool _aPorteeStructuree(AdminSession session) =>
+      _nonVide(session, 'specialites') || _nonVide(session, 'classes');
+
+  /// Pédagogie (animateur / censeur) : EDT, notes, conseil, progression.
+  static bool _pedagogie(AdminSession session) =>
+      _aAccesTotal(session) || !_aPorteeStructuree(session) || _nonVide(session, 'specialites');
+
+  /// Discipline (surveillant général) : signalements, alertes.
+  static bool _discipline(AdminSession session) =>
+      _aAccesTotal(session) || !_aPorteeStructuree(session) || _nonVide(session, 'classes');
+
+  /// Suivi du personnel (validation, bilans) : Direction et rôles non structurés.
+  static bool _suiviPersonnel(AdminSession session) =>
+      _aAccesTotal(session) || !_aPorteeStructuree(session);
+
   static List<_AdminMenuGroup> _groupesPour({
     required bool accesTotal,
     required bool accesTechnique,
+    required bool pedagogie,
+    required bool discipline,
+    required bool suiviPersonnel,
     VoidCallback? onSignalements,
     VoidCallback? onAssiduite,
   }) => [
@@ -127,116 +153,132 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
     _AdminMenuGroup(
       title: 'Personnel & structure',
       entries: [
-        _AdminMenuEntry(
-          title: 'Personnel',
-          icon: Icons.badge,
-          screen: AdminPersonnelScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Classes',
-          icon: Icons.school,
-          screen: const AdminClassesScreen(),
-        ),
+        if (pedagogie)
+          _AdminMenuEntry(
+            title: 'Personnel',
+            icon: Icons.badge,
+            screen: AdminPersonnelScreen(),
+          ),
+        if (accesTotal)
+          _AdminMenuEntry(
+            title: 'Classes',
+            icon: Icons.school,
+            screen: const AdminClassesScreen(),
+          ),
         _AdminMenuEntry(
           title: 'Élèves',
           icon: Icons.groups_outlined,
           screen: const AdminElevesScreen(),
         ),
-        _AdminMenuEntry(
-          title: 'Disciplines',
-          icon: Icons.menu_book,
-          screen: const AdminDisciplinesScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Structure',
-          icon: Icons.account_tree_outlined,
-          screen: const AdminStructureScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Référentiel APC',
-          icon: Icons.view_module_outlined,
-          screen: const AdminReferentielScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Emplois du temps',
-          icon: Icons.schedule,
-          screen: const AdminEmploisScreen(),
-        ),
+        if (accesTotal)
+          _AdminMenuEntry(
+            title: 'Disciplines',
+            icon: Icons.menu_book,
+            screen: const AdminDisciplinesScreen(),
+          ),
+        if (accesTotal)
+          _AdminMenuEntry(
+            title: 'Structure',
+            icon: Icons.account_tree_outlined,
+            screen: const AdminStructureScreen(),
+          ),
+        if (accesTotal)
+          _AdminMenuEntry(
+            title: 'Référentiel APC',
+            icon: Icons.view_module_outlined,
+            screen: const AdminReferentielScreen(),
+          ),
+        if (pedagogie)
+          _AdminMenuEntry(
+            title: 'Emplois du temps',
+            icon: Icons.schedule,
+            screen: const AdminEmploisScreen(),
+          ),
       ],
     ),
     _AdminMenuGroup(
       title: 'Présence',
       entries: [
-        _AdminMenuEntry(
-          title: 'Validation',
-          icon: Icons.fact_check,
-          screen: const AdminValidationScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Retards',
-          icon: Icons.timer_outlined,
-          screen: const AdminRetardsScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Classement de ponctualité',
-          icon: Icons.military_tech_outlined,
-          screen: const AdminPonctualiteScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Classement d’assiduité',
-          icon: Icons.insights,
-          screen: const AdminAssiduiteScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Signalements',
-          icon: Icons.flag,
-          screen: const AdminSignalementsScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Fériés',
-          icon: Icons.event_busy,
-          screen: const AdminFeriesScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Alertes',
-          icon: Icons.warning_amber,
-          screen: const AdminAlertesScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Sans présence',
-          icon: Icons.person_off_outlined,
-          screen: const AdminSansPresenceScreen(),
-        ),
+        if (suiviPersonnel)
+          _AdminMenuEntry(
+            title: 'Validation',
+            icon: Icons.fact_check,
+            screen: const AdminValidationScreen(),
+          ),
+        if (suiviPersonnel)
+          _AdminMenuEntry(
+            title: 'Retards',
+            icon: Icons.timer_outlined,
+            screen: const AdminRetardsScreen(),
+          ),
+        if (suiviPersonnel)
+          _AdminMenuEntry(
+            title: 'Classement de ponctualité',
+            icon: Icons.military_tech_outlined,
+            screen: const AdminPonctualiteScreen(),
+          ),
+        if (suiviPersonnel)
+          _AdminMenuEntry(
+            title: 'Classement d’assiduité',
+            icon: Icons.insights,
+            screen: const AdminAssiduiteScreen(),
+          ),
+        if (discipline)
+          _AdminMenuEntry(
+            title: 'Signalements',
+            icon: Icons.flag,
+            screen: const AdminSignalementsScreen(),
+          ),
+        if (accesTotal)
+          _AdminMenuEntry(
+            title: 'Fériés',
+            icon: Icons.event_busy,
+            screen: const AdminFeriesScreen(),
+          ),
+        if (discipline)
+          _AdminMenuEntry(
+            title: 'Alertes',
+            icon: Icons.warning_amber,
+            screen: const AdminAlertesScreen(),
+          ),
+        if (suiviPersonnel)
+          _AdminMenuEntry(
+            title: 'Sans présence',
+            icon: Icons.person_off_outlined,
+            screen: const AdminSansPresenceScreen(),
+          ),
       ],
     ),
     _AdminMenuGroup(
       title: 'Pédagogie',
       entries: [
-        _AdminMenuEntry(
-          title: 'Cahier de texte',
-          icon: Icons.import_contacts,
-          screen: const AdminCahierTexteScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Fiche de progression',
-          icon: Icons.auto_stories,
-          screen: const AdminFicheProgressionScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Attribution des modules',
-          icon: Icons.assignment_ind_outlined,
-          screen: const AdminAttributionsScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Saisie des notes',
-          icon: Icons.grading,
-          screen: const AdminNotesScreen(),
-        ),
-        _AdminMenuEntry(
-          title: 'Conseil de classe',
-          icon: Icons.how_to_vote_outlined,
-          screen: const AdminConseilScreen(),
-        ),
+        if (pedagogie) ...[
+          _AdminMenuEntry(
+            title: 'Cahier de texte',
+            icon: Icons.import_contacts,
+            screen: const AdminCahierTexteScreen(),
+          ),
+          _AdminMenuEntry(
+            title: 'Fiche de progression',
+            icon: Icons.auto_stories,
+            screen: const AdminFicheProgressionScreen(),
+          ),
+          _AdminMenuEntry(
+            title: 'Attribution des modules',
+            icon: Icons.assignment_ind_outlined,
+            screen: const AdminAttributionsScreen(),
+          ),
+          _AdminMenuEntry(
+            title: 'Saisie des notes',
+            icon: Icons.grading,
+            screen: const AdminNotesScreen(),
+          ),
+          _AdminMenuEntry(
+            title: 'Conseil de classe',
+            icon: Icons.how_to_vote_outlined,
+            screen: const AdminConseilScreen(),
+          ),
+        ],
       ],
     ),
     _AdminMenuGroup(
@@ -265,22 +307,24 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
             screen: const AdminFirmwaresScreen(),
           ),
         ],
-        _AdminMenuEntry(
-          title: 'Accréditations',
-          icon: Icons.verified_user_outlined,
-          screen: const AdminAccreditationsScreen(),
-        ),
+        if (accesTotal)
+          _AdminMenuEntry(
+            title: 'Accréditations',
+            icon: Icons.verified_user_outlined,
+            screen: const AdminAccreditationsScreen(),
+          ),
         if (accesTotal)
           _AdminMenuEntry(
             title: "Journal d'audit",
             icon: Icons.fact_check_outlined,
             screen: const AdminJournalAuditScreen(),
           ),
-        _AdminMenuEntry(
-          title: 'Configuration',
-          icon: Icons.tune,
-          screen: const AdminConfigurationScreen(),
-        ),
+        if (accesTotal)
+          _AdminMenuEntry(
+            title: 'Configuration',
+            icon: Icons.tune,
+            screen: const AdminConfigurationScreen(),
+          ),
         // La configuration directe d'une borne par son WiFi est un détail
         // technique, au même titre que les écrans ci-dessus.
         if (accesTechnique)
@@ -296,6 +340,9 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
   List<_AdminMenuGroup> _groups = _groupesPour(
     accesTotal: false,
     accesTechnique: false,
+    pedagogie: true,
+    discipline: true,
+    suiviPersonnel: true,
   );
   List<_AdminMenuEntry> _flatEntries = const [];
 
@@ -424,9 +471,15 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
     _groups = _groupesPour(
       accesTotal: _aAccesTotal(session),
       accesTechnique: _aAccesTechnique(session),
+      pedagogie: _pedagogie(session),
+      discipline: _discipline(session),
+      suiviPersonnel: _suiviPersonnel(session),
       onSignalements: () => _selectByTitle('Signalements'),
       onAssiduite: () => _selectByTitle('Classement d’assiduité'),
-    );
+    )
+        // Un groupe dont toutes les entrées sont masquées disparaît (titre compris).
+        .where((g) => g.entries.isNotEmpty)
+        .toList();
     _flatEntries = [for (final g in _groups) ...g.entries];
     if (_index >= _flatEntries.length) _index = 0;
 

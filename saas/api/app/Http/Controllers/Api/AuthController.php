@@ -28,7 +28,7 @@ class AuthController extends Controller
 
             return response()->json([
                 'token' => $token,
-                'user' => $user->load('accreditation'),
+                'user' => $user->load(['accreditation.specialites:id', 'accreditation.classes:id']),
             ]);
         }
 
@@ -63,7 +63,9 @@ class AuthController extends Controller
         $principal = $request->user();
 
         return response()->json(
-            $principal instanceof User ? $principal->load('accreditation') : $principal
+            $principal instanceof User
+                ? $principal->load(['accreditation.specialites:id', 'accreditation.classes:id'])
+                : $principal
         );
     }
 

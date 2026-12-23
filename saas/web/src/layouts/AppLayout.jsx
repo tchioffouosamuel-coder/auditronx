@@ -31,6 +31,33 @@ function aAccesTechnique(user) {
 }
 
 /**
+ * Rôles par portée (refonte spécialités). Une accréditation « structurée »
+ * déclare des spécialités (rôle pédagogique : animateur / censeur) et/ou des
+ * classes (rôle disciplinaire : surveillant général). On ne filtre finement que
+ * ces rôles-là : une accréditation sans portée structurée (ancien périmètre
+ * texte) garde le menu complet d'avant, pour ne rien casser.
+ */
+function aPorteeStructuree(user) {
+  const a = user?.accreditation;
+  return (a?.specialites?.length ?? 0) > 0 || (a?.classes?.length ?? 0) > 0;
+}
+
+/** Pédagogie (animateur / censeur) : EDT, notes, conseil, progression. */
+function aPedagogie(user) {
+  return aAccesTotal(user) || !aPorteeStructuree(user) || (user?.accreditation?.specialites?.length ?? 0) > 0;
+}
+
+/** Discipline (surveillant général) : appel, absences, signalements, alertes. */
+function aDiscipline(user) {
+  return aAccesTotal(user) || !aPorteeStructuree(user) || (user?.accreditation?.classes?.length ?? 0) > 0;
+}
+
+/** Suivi du PERSONNEL (validation, bilans) : Direction et anciens rôles non structurés. */
+function aSuiviPersonnel(user) {
+  return aAccesTotal(user) || !aPorteeStructuree(user);
+}
+
+/**
  * Chaque lien porte une icône Material Symbols : la police était déjà chargée
  * mais la navigation restait une liste de vingt libellés texte, où l'on relit
  * tout pour retrouver un écran. L'icône donne un point d'ancrage visuel stable
@@ -50,33 +77,33 @@ const NAV_SECTIONS = [
     title: "Scolarité",
     links: [
       { to: "/eleves", label: "Élèves", icon: "groups" },
-      { to: "/attributions", label: "Attribution des modules", icon: "assignment_ind" },
-      { to: "/notes", label: "Saisie des notes", icon: "grading" },
-      { to: "/appel", label: "Appel du jour", icon: "fact_check" },
-      { to: "/absences", label: "Absences des élèves", icon: "person_off" },
+      { to: "/attributions", label: "Attribution des modules", icon: "assignment_ind", visible: aPedagogie },
+      { to: "/notes", label: "Saisie des notes", icon: "grading", visible: aPedagogie },
+      { to: "/appel", label: "Appel du jour", icon: "fact_check", visible: aDiscipline },
+      { to: "/absences", label: "Absences des élèves", icon: "person_off", visible: aDiscipline },
       // Barème des sanctions (réglage) : près des absences, mais réservé à la
       // Direction comme les autres réglages.
       { to: "/sanctions", label: "Sanctions par absences", icon: "report", visible: aAccesTotal },
-      { to: "/conseil", label: "Conseil de classe", icon: "gavel" },
+      { to: "/conseil", label: "Conseil de classe", icon: "gavel", visible: aPedagogie },
     ],
   },
   {
     title: "Assiduité du personnel",
     links: [
-      { to: "/validation", label: "Validation des présences", icon: "how_to_reg" },
+      { to: "/validation", label: "Validation des présences", icon: "how_to_reg", visible: aSuiviPersonnel },
       // Un seul écran à onglets (Retards & bilans · Ponctualité · Assiduité),
       // au lieu de trois entrées de menu.
-      { to: "/assiduite-personnel", label: "Bilans & classements", icon: "leaderboard" },
-      { to: "/signalements", label: "Signalements", icon: "flag" },
-      { to: "/alertes", label: "Alertes d’absences", icon: "notifications" },
+      { to: "/assiduite-personnel", label: "Bilans & classements", icon: "leaderboard", visible: aSuiviPersonnel },
+      { to: "/signalements", label: "Signalements", icon: "flag", visible: aDiscipline },
+      { to: "/alertes", label: "Alertes d’absences", icon: "notifications", visible: aDiscipline },
     ],
   },
   {
     title: "Pédagogie",
     links: [
-      { to: "/emplois", label: "Emplois du temps", icon: "calendar_month" },
-      { to: "/cahier-texte", label: "Cahier de texte", icon: "edit_note" },
-      { to: "/fiche-progression", label: "Fiche de progression", icon: "trending_up" },
+      { to: "/emplois", label: "Emplois du temps", icon: "calendar_month", visible: aPedagogie },
+      { to: "/cahier-texte", label: "Cahier de texte", icon: "edit_note", visible: aPedagogie },
+      { to: "/fiche-progression", label: "Fiche de progression", icon: "trending_up", visible: aPedagogie },
     ],
   },
   {
@@ -98,7 +125,7 @@ const NAV_SECTIONS = [
   {
     title: "Personnel & accès",
     links: [
-      { to: "/personnel", label: "Personnel", icon: "badge" },
+      { to: "/personnel", label: "Personnel", icon: "badge", visible: aPedagogie },
       { to: "/accreditations", label: "Accréditations", icon: "key", visible: aAccesTotal },
       { to: "/utilisateurs", label: "Utilisateurs", icon: "manage_accounts", visible: aAccesTotal },
     ],
