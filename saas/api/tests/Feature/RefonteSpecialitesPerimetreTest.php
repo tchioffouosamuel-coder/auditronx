@@ -1,0 +1,122 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\Traits\AccessibleEnseignants;
+use App\Http\Controllers\Traits\AccessiblesDisciplines;
+use App\Models\Accreditation;
+use App\Models\Classe;
+use App\Models\Discipline;
+use App\Models\EmploiDuTemps;
+use App\Models\Enseignant;
+use App\Models\Specialite;
+use App\Models\User;
+use App\Services\PerimetreEncadrement;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Refonte « autour de la Spécialité » — périmètre structuré (phase 2).
+ *
+ * Mode dual : une accréditation à portée structurée (spécialités/classes) filtre
+ * par ces rattachements ; sans portée structurée, l'ancien périmètre texte reste
+ * en vigueur (couvert par les autres tests, non régressés).
+ */
+class RefonteSpecialitesPerimetreTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function enseignantIdsVus(User $user): array
+    {
+        return (new class
+        {
+            use AccessibleEnseignants;
+
+            public function ids(User $user): array
+            {
+                return $this->enseignantsAccessibles($user)->pluck('id')->all();
+            }
+        })->ids($user);
+    }
+
+    private function disciplineIdsVues(User $user): array
+    {
+        return (new class
+        {
+            use AccessiblesDisciplines;
+
+            public function ids(User $user): array
+            {
+                return $this->disciplinesAccessibles($user)->pluck('id')->all();
+            }
+        })->ids($user);
+    }
+
+    public function test_une_accreditation_par_specialite_voit_son_perimetre(): void
+    {
+        $specA = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
+        $specB = Specialite::create(['code' => 'B', 'nom' => 'Spé B']);
+        $classeA = Classe::create(['nom' => '1A', 'code' => '1A', 'specialite_id' => $specA->id]);
+
+        // Enseignants : eA (spécialité de base A), eB (base B), eC (enseigne en A).
+        $eA = Enseignant::factory()->create(['specialite_id' => $specA->id]);
+        $eB = Enseignant::factory()->create(['specialite_id' => $specB->id]);
+        $eC = Enseignant::factory()->create();
+
+        // Disciplines : dA liée à A, dB liée à B, dT transversale, maths enseignée en A.
+        $dA = Discipline::create(['nom' => 'Méca', 'code' => 'MEC']);
+        $dA->specialites()->attach($specA->id);
+        $dB = Discipline::create(['nom' => 'Compta', 'code' => 'CPT']);
+        $dB->specialites()->attach($specB->id);
+        $dT = Discipline::create(['nom' => 'EPS', 'code' => 'EPS']);
+        $maths = Discipline::create(['nom' => 'Maths', 'code' => 'MA']);
+
+        EmploiDuTemps::create([
+            'enseignant_id' => $eC->id,
+            'classe_id' => $classeA->id,
+            'discipline_id' => $maths->id,
+            'jour' => 1,
+            'heure_debut' => '08:00',
+            'heure_fin' => '09:00',
+        ]);
+
+        $acc = Accreditation::create(['label' => 'Animateur A']);
+        $acc->specialites()->attach($specA->id);
+        $user = User::factory()->create(['accreditation_id' => $acc->id]);
+
+        $enseignants = $this->enseignantIdsVus($user);
+        $this->assertContains($eA->id, $enseignants); // spécialité de base A
+        $this->assertContains($eC->id, $enseignants); // enseigne dans une classe de A
+        $this->assertNotContains($eB->id, $enseignants); // spécialité B hors périmètre
+
+        $disciplines = $this->disciplineIdsVues($user);
+        $this->assertContains($dA->id, $disciplines);    // liée à A
+        $this->assertContains($dT->id, $disciplines);    // transversale
+        $this->assertContains($maths->id, $disciplines); // enseignée dans une classe de A
+        $this->assertNotContains($dB->id, $disciplines); // liée à B seulement
+    }
+
+    public function test_surveillant_general_voit_son_groupe_de_classes(): void
+    {
+        $specA = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
+        $c1 = Classe::create(['nom' => '1', 'code' => 'C1', 'specialite_id' => $specA->id]);
+        $c2 = Classe::create(['nom' => '2', 'code' => 'C2', 'specialite_id' => $specA->id]);
+
+        $sg = Accreditation::create(['label' => 'Surveillant général']);
+        $sg->classes()->attach($c1->id);
+        $user = User::factory()->create(['accreditation_id' => $sg->id]);
+
+        $this->assertSame([$c1->id], PerimetreEncadrement::classeIds($user));
+        $this->assertNotContains($c2->id, PerimetreEncadrement::classeIds($user));
+    }
+
+    public function test_acces_total_voit_tout(): void
+    {
+        $dir = Accreditation::create(['label' => 'Direction', 'acces_total' => true]);
+        $user = User::factory()->create(['accreditation_id' => $dir->id]);
+
+        $this->assertNull(PerimetreEncadrement::classeIds($user));
+        $this->assertNull(PerimetreEncadrement::enseignantIds($user));
+        $this->assertFalse(PerimetreEncadrement::aPorteeStructuree($dir));
+    }
+}

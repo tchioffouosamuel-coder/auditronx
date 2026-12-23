@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Models\Accreditation;
+use App\Models\EmploiDuTemps;
 use App\Models\Enseignant;
 use App\Models\User;
+use App\Services\PerimetreEncadrement;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -48,11 +50,21 @@ trait AccessibleEnseignants
         }
 
         if (! $accreditation->estAccesTotal()) {
-            $query->where(function (Builder $q) use ($accreditation, $user) {
-                $q->whereRaw('LOWER(section) = LOWER(?)', [$accreditation->groupe]);
-
-                $this->ouSaPropreFiche($q, $user);
-            });
+            if (PerimetreEncadrement::aPorteeStructuree($accreditation)) {
+                // Portée par spécialités/classes : spécialité de base suivie, ou
+                // enseigne dans une classe accessible.
+                $ids = PerimetreEncadrement::enseignantIds($user) ?? [];
+                $query->where(function (Builder $q) use ($ids, $user) {
+                    $q->whereIn('id', $ids);
+                    $this->ouSaPropreFiche($q, $user);
+                });
+            } else {
+                // Ancien périmètre texte (section ↔ groupe), le temps de la transition.
+                $query->where(function (Builder $q) use ($accreditation, $user) {
+                    $q->whereRaw('LOWER(section) = LOWER(?)', [$accreditation->groupe]);
+                    $this->ouSaPropreFiche($q, $user);
+                });
+            }
         }
 
         if ($accreditation->exclutAdministration()) {
@@ -95,6 +107,18 @@ trait AccessibleEnseignants
 
         if ($accreditation->estAccesTotal()) {
             return true;
+        }
+
+        if (PerimetreEncadrement::aPorteeStructuree($accreditation)) {
+            $specialiteIds = PerimetreEncadrement::specialiteIds($user) ?? [];
+            if ($enseignant->specialite_id && in_array($enseignant->specialite_id, $specialiteIds, true)) {
+                return true;
+            }
+            $classeIds = PerimetreEncadrement::classeIds($user) ?? [];
+
+            return EmploiDuTemps::where('enseignant_id', $enseignant->id)
+                ->whereIn('classe_id', $classeIds)
+                ->exists();
         }
 
         return mb_strtolower((string) $enseignant->section) === mb_strtolower((string) $accreditation->groupe);

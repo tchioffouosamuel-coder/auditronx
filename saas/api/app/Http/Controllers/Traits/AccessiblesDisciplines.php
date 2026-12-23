@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Models\Discipline;
+use App\Models\EmploiDuTemps;
 use App\Models\User;
+use App\Services\PerimetreEncadrement;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -31,6 +33,20 @@ trait AccessiblesDisciplines
             return $query;
         }
 
+        if (PerimetreEncadrement::aPorteeStructuree($accreditation)) {
+            $specialiteIds = PerimetreEncadrement::specialiteIds($user) ?? [];
+            $classeIds = PerimetreEncadrement::classeIds($user) ?? [];
+
+            return $query->where(function (Builder $q) use ($specialiteIds, $classeIds) {
+                // Liée (pivot) à une spécialité suivie, OU enseignée dans une
+                // classe accessible, OU transversale (aucune spécialité liée).
+                $q->whereHas('specialites', fn (Builder $s) => $s->whereIn('specialites.id', $specialiteIds))
+                    ->orWhereIn('id', EmploiDuTemps::whereIn('classe_id', $classeIds)->select('discipline_id'))
+                    ->orWhereDoesntHave('specialites');
+            });
+        }
+
+        // Ancien périmètre texte (departement ↔ groupe), le temps de la transition.
         return $query->where(function (Builder $q) use ($accreditation) {
             $q->whereRaw('LOWER(departement) = LOWER(?)', [$accreditation->groupe])
                 ->orWhereNull('departement')
@@ -51,6 +67,22 @@ trait AccessiblesDisciplines
 
         if (! $accreditation || $accreditation->estAccesTotal()) {
             return true;
+        }
+
+        if (PerimetreEncadrement::aPorteeStructuree($accreditation)) {
+            $specialiteIds = PerimetreEncadrement::specialiteIds($user) ?? [];
+            // Transversale (aucune spécialité) : utilisable par tous.
+            if (! $discipline->specialites()->exists()) {
+                return true;
+            }
+            if ($discipline->specialites()->whereIn('specialites.id', $specialiteIds)->exists()) {
+                return true;
+            }
+            $classeIds = PerimetreEncadrement::classeIds($user) ?? [];
+
+            return EmploiDuTemps::where('discipline_id', $discipline->id)
+                ->whereIn('classe_id', $classeIds)
+                ->exists();
         }
 
         if (trim((string) $discipline->departement) === '') {
