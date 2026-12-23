@@ -327,70 +327,62 @@ class AdminCrudScreenState extends State<AdminCrudScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Titre sur sa propre ligne (jamais partagé avec les boutons) :
-              // un Row Expanded+boutons fixes déborde dès que le titre est
-              // long (ex. "Fiche de progression") cumulé aux boutons Modèle/
-              // Exporter/Importer + Nouveau sur un écran étroit. Un Wrap ne
-              // peut pas se substituer ici : placé comme enfant non-flex d'un
-              // Row, il reçoit une largeur non bornée et ne retourne jamais à
-              // la ligne — il lui faut la largeur bornée de ce Column.
-              Text(
-                widget.title,
-                style: Theme.of(context).textTheme.titleLarge,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (widget.headerActions != null || !widget.readOnly) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (widget.headerActions != null)
-                      ...widget.headerActions!(context, () => refresh()),
-                    if (!widget.readOnly)
-                      FilledButton.icon(
-                        onPressed: () => _openForm(),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Nouveau'),
+        // Barre compacte sur une seule ligne — recherche + actions — pour
+        // laisser le maximum de hauteur à la liste. Plus de titre d'écran ici :
+        // l'en-tête vert de la coquille porte déjà le nom de l'écran (c'était
+        // une redondance qui, cumulée aux filtres, écrasait la liste).
+        if (widget.searchFields != null ||
+            widget.headerActions != null ||
+            !widget.readOnly)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
+              children: [
+                if (widget.searchFields != null)
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (v) => setState(() => _query = v),
+                      decoration: InputDecoration(
+                        hintText: widget.searchHint,
+                        isDense: true,
+                        prefixIcon: const Icon(Icons.search, size: 20),
+                        suffixIcon: _query.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.clear, size: 18),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _query = '');
+                                },
+                              ),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
-                  ],
-                ),
-              ],
-              if (widget.searchFields != null) ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _searchController,
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    hintText: widget.searchHint,
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search, size: 20),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _query = '');
-                            },
-                          ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                if (widget.headerActions != null)
+                  ...widget.headerActions!(context, () => refresh()),
+                if (!widget.readOnly)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: IconButton.filled(
+                      onPressed: () => _openForm(),
+                      icon: const Icon(Icons.add),
+                      tooltip: 'Nouveau',
+                      style: IconButton.styleFrom(
+                        backgroundColor: AuditronColors.orange700,
+                        foregroundColor: Colors.white,
+                      ),
                     ),
                   ),
-                ),
               ],
-            ],
+            ),
           ),
-        ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: refresh,

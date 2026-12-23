@@ -26,13 +26,7 @@ class AdminElevesScreen extends StatelessWidget {
       length: 2,
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Text(
-              'Élèves',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
+          // Pas de titre d'écran ici : l'en-tête vert porte déjà « Élèves ».
           TabBar(
             labelColor: AuditronColors.brand700,
             unselectedLabelColor: AuditronColors.ink500,
