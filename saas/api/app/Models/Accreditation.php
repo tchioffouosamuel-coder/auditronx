@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Accreditation extends Model
@@ -21,9 +22,10 @@ class Accreditation extends Model
      */
     public const PREFIXE_SECTION_ADMINISTRATIVE = 'admin';
 
-    protected $fillable = ['label', 'groupe', 'niveau', 'exclut_administration', 'acces_technique', 'systeme'];
+    protected $fillable = ['label', 'groupe', 'acces_total', 'niveau', 'exclut_administration', 'acces_technique', 'systeme'];
 
     protected $casts = [
+        'acces_total' => 'boolean',
         'exclut_administration' => 'boolean',
         'acces_technique' => 'boolean',
         'systeme' => 'boolean',
@@ -34,10 +36,29 @@ class Accreditation extends Model
         return $this->hasMany(User::class);
     }
 
+    /**
+     * Portée pédagogique : spécialités dont l'accréditation est responsable
+     * (animateur pédagogique / censeur). Voir PerimetreEncadrement.
+     */
+    public function specialites(): BelongsToMany
+    {
+        return $this->belongsToMany(Specialite::class, 'accreditation_specialite')->withTimestamps();
+    }
+
+    /**
+     * Portée disciplinaire : groupe de classes confié (surveillant général :
+     * absences, justifications, sanctions des élèves de ces classes).
+     */
+    public function classes(): BelongsToMany
+    {
+        return $this->belongsToMany(Classe::class, 'accreditation_classe')->withTimestamps();
+    }
+
     /** Accréditation à périmètre total (direction/admin). */
     public function estAccesTotal(): bool
     {
-        return $this->groupe === '*';
+        // `groupe === '*'` reste reconnu tant que la phase 3 ne l'a pas retiré.
+        return (bool) $this->acces_total || $this->groupe === '*';
     }
 
     /**

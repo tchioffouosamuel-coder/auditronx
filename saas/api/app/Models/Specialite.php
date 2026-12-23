@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -27,6 +28,18 @@ class Specialite extends Model
     public function modules(): HasMany
     {
         return $this->hasMany(Module::class);
+    }
+
+    /** Matières (disciplines) enseignées dans cette spécialité. */
+    public function disciplines(): BelongsToMany
+    {
+        return $this->belongsToMany(Discipline::class, 'discipline_specialite')->withTimestamps();
+    }
+
+    /** Classes de cette spécialité (porte la portée pédagogique/disciplinaire). */
+    public function classes(): HasMany
+    {
+        return $this->hasMany(Classe::class);
     }
 
     /**

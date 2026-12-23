@@ -6,6 +6,7 @@ use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -39,6 +40,7 @@ class Enseignant extends Model implements AuthenticatableContract
         'email',
         'fonction',
         'section',
+        'specialite_id',
         'grade',
         'tel',
         'poste',
@@ -53,6 +55,13 @@ class Enseignant extends Model implements AuthenticatableContract
         'password' => 'hashed',
         'est_admin' => 'boolean',
     ];
+
+    /** Spécialité « de base » (affectation MINESEC) ; les matières réellement
+     *  enseignées peuvent déborder de cette spécialité (attribution locale). */
+    public function specialite(): BelongsTo
+    {
+        return $this->belongsTo(Specialite::class);
+    }
 
     public function activationRequests(): HasMany
     {
