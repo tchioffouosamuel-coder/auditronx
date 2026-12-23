@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/admin_session.dart';
 import '../../theme.dart';
+import '../../widgets/admin/admin_chrome.dart';
 import '../../widgets/auditron_app_bar.dart';
 import '../../widgets/sync_status_banner.dart';
 import '../change_password_screen.dart';
@@ -315,6 +316,27 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
 
   int _index = 0;
 
+  /// Boutons d'action de l'écran actif (filtres, import/export, « + »),
+  /// publiés dans l'AppBar verte. Vide quand l'écran n'en a pas.
+  final ValueNotifier<List<Widget>> _appBarActions = ValueNotifier(const []);
+
+  @override
+  void initState() {
+    super.initState();
+    _appBarActions.addListener(_onChromeChanged);
+  }
+
+  @override
+  void dispose() {
+    _appBarActions.removeListener(_onChromeChanged);
+    _appBarActions.dispose();
+    super.dispose();
+  }
+
+  void _onChromeChanged() {
+    if (mounted) setState(() {});
+  }
+
   Future<void> _logout() async {
     await context.read<AdminSession>().logout();
   }
@@ -329,6 +351,9 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
   }
 
   void _select(int index) {
+    // Les boutons d'AppBar appartiennent à l'écran : en changer les efface, le
+    // nouvel écran republie les siens.
+    _appBarActions.value = const [];
     setState(() => _index = index);
   }
 
@@ -423,6 +448,8 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
               : 'Espace direction',
           automaticallyImplyLeading: false,
           actions: [
+            // Boutons publiés par l'écran actif (filtres, import/export, « + »).
+            ..._appBarActions.value,
             PopupMenuButton<String>(
               tooltip: 'Compte direction',
               onSelected: (value) {
@@ -490,11 +517,14 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
             ),
           ],
         ),
-        body: Column(
-          children: [
-            const SyncStatusBanner(),
-            Expanded(child: _flatEntries[_index].screen),
-          ],
+        body: AdminChrome(
+          appBarActions: _appBarActions,
+          child: Column(
+            children: [
+              const SyncStatusBanner(),
+              Expanded(child: _flatEntries[_index].screen),
+            ],
+          ),
         ),
       ),
     );

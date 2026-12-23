@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/admin_api_client.dart';
 import '../../services/offline/offline_cache.dart';
 import '../../theme.dart';
+import '../../widgets/admin/admin_chrome.dart';
 import '../../widgets/admin/admin_crud_screen.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../widgets/admin/admin_select_field.dart';
@@ -17,30 +18,125 @@ import '../../widgets/admin/spreadsheet_actions.dart';
 /// classe, statut régulier ou redoublant. C'est l'inscription que désigneront
 /// les notes et les bulletins, et c'est elle qui permet à un redoublant de
 /// garder son année précédente intacte.
-class AdminElevesScreen extends StatelessWidget {
+class AdminElevesScreen extends StatefulWidget {
   const AdminElevesScreen({super.key});
 
   @override
+  State<AdminElevesScreen> createState() => _AdminElevesScreenState();
+}
+
+class _AdminElevesScreenState extends State<AdminElevesScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tab;
+  final _fichesTabKey = GlobalKey<_FichesTabState>();
+  final _fichesCrudKey = GlobalKey<AdminCrudScreenState>();
+  final _inscriptionsCrudKey = GlobalKey<AdminCrudScreenState>();
+
+  ValueNotifier<List<Widget>>? _chromeSlot;
+  List<Widget>? _published;
+
+  @override
+  void initState() {
+    super.initState();
+    _tab = TabController(length: 2, vsync: this)..addListener(_onTab);
+  }
+
+  void _onTab() {
+    if (!_tab.indexIsChanging) _publishChrome();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _publishChrome();
+  }
+
+  Widget _plus(VoidCallback onPressed, String tooltip) => IconButton.filled(
+    onPressed: onPressed,
+    icon: const Icon(Icons.add),
+    tooltip: tooltip,
+    style: IconButton.styleFrom(
+      backgroundColor: AuditronColors.orange700,
+      foregroundColor: Colors.white,
+    ),
+  );
+
+  // Chrome propre à l'onglet actif : les deux onglets portent chacun un
+  // AdminCrudScreen monté, c'est donc le parent (et non eux) qui publie, pour
+  // éviter qu'ils se marchent dessus dans l'AppBar.
+  List<Widget> _chromeActions() {
+    if (_tab.index == 0) {
+      return [
+        IconButton(
+          tooltip: 'Filtres',
+          icon: const Icon(Icons.filter_list),
+          onPressed: () => _fichesTabKey.currentState?.openFilters(),
+        ),
+        SpreadsheetActionsBar(
+          entity: 'eleves',
+          onImported: () => _fichesCrudKey.currentState?.refresh(),
+        ),
+        _plus(
+          () => _fichesCrudKey.currentState?.createItem(),
+          'Nouvel élève',
+        ),
+      ];
+    }
+    return [
+      _plus(
+        () => _inscriptionsCrudKey.currentState?.createItem(),
+        'Nouvelle inscription',
+      ),
+    ];
+  }
+
+  void _publishChrome() {
+    final slot = AdminChrome.of(context);
+    if (slot == null) return;
+    _chromeSlot = slot;
+    final actions = _chromeActions();
+    _published = actions;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) slot.value = actions;
+    });
+  }
+
+  @override
+  void dispose() {
+    final slot = _chromeSlot;
+    if (slot != null && identical(slot.value, _published)) {
+      slot.value = const [];
+    }
+    _tab.removeListener(_onTab);
+    _tab.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Column(
-        children: [
-          // Pas de titre d'écran ici : l'en-tête vert porte déjà « Élèves ».
-          TabBar(
-            labelColor: AuditronColors.brand700,
-            unselectedLabelColor: AuditronColors.ink500,
-            indicatorColor: AuditronColors.brand700,
-            tabs: const [
-              Tab(text: 'Fiches élèves'),
-              Tab(text: 'Inscriptions'),
+    // Pas de titre d'écran ici : l'en-tête vert porte déjà « Élèves ».
+    return Column(
+      children: [
+        TabBar(
+          controller: _tab,
+          labelColor: AuditronColors.brand700,
+          unselectedLabelColor: AuditronColors.ink500,
+          indicatorColor: AuditronColors.brand700,
+          tabs: const [
+            Tab(text: 'Fiches élèves'),
+            Tab(text: 'Inscriptions'),
+          ],
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: _tab,
+            children: [
+              _FichesTab(key: _fichesTabKey, crudKey: _fichesCrudKey),
+              _InscriptionsTab(crudKey: _inscriptionsCrudKey),
             ],
           ),
-          const Expanded(
-            child: TabBarView(children: [_FichesTab(), _InscriptionsTab()]),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -49,7 +145,8 @@ class AdminElevesScreen extends StatelessWidget {
 /// celui des inscriptions actives, pas la valeur saisie sur la fiche de
 /// classe — c'est lui qu'imprimera le bulletin.
 class _FichesTab extends StatefulWidget {
-  const _FichesTab();
+  final GlobalKey<AdminCrudScreenState> crudKey;
+  const _FichesTab({super.key, required this.crudKey});
 
   @override
   State<_FichesTab> createState() => _FichesTabState();
@@ -67,7 +164,6 @@ class _FichesTabState extends State<_FichesTab> {
   dynamic _classeId;
   String _annee = '';
   List<String> _annees = const [];
-  int? _effectif;
 
   @override
   void initState() {
@@ -90,26 +186,87 @@ class _FichesTabState extends State<_FichesTab> {
     }
   }
 
-  Future<void> _chargerEffectif() async {
-    if (_classeId == null) {
-      setState(() => _effectif = null);
-      return;
-    }
-    try {
-      final data = await AdminApiClient.instance.get(
-        '/classes/$_classeId/eleves',
-        query: {if (_annee.isNotEmpty) 'annee': _annee},
-      );
-      if (mounted) {
-        setState(
-          () => _effectif = data is Map
-              ? (data['effectif'] as num?)?.toInt()
-              : null,
-        );
-      }
-    } catch (_) {
-      if (mounted) setState(() => _effectif = null);
-    }
+  /// Filtres (classe, année) en feuille, ouverte par le bouton « filtres » de
+  /// l'AppBar verte. Chaque choix recharge la liste (setState) et rafraîchit la
+  /// feuille (setSheet).
+  void openFilters() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheet) {
+          void apply(VoidCallback fn) {
+            setState(fn);
+            setSheet(() {});
+          }
+
+          final actif = _classeId != null || _annee.isNotEmpty;
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 16,
+                bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Filtrer les élèves',
+                          style: Theme.of(sheetContext).textTheme.titleLarge,
+                        ),
+                      ),
+                      if (actif)
+                        TextButton.icon(
+                          onPressed: () => apply(() {
+                            _classeId = null;
+                            _annee = '';
+                          }),
+                          icon: const Icon(
+                            Icons.filter_alt_off_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Effacer'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  AdminSelectField(
+                    field: _classeField,
+                    value: _classeId,
+                    onChanged: (v) => apply(() => _classeId = v),
+                  ),
+                  const SizedBox(height: 8),
+                  AdminSearchableSelect(
+                    label: 'Année scolaire',
+                    value: _annee,
+                    options: [
+                      const AdminFieldOption('', 'En cours'),
+                      for (final a in _annees) AdminFieldOption(a, a),
+                    ],
+                    onChanged: (v) =>
+                        apply(() => _annee = v == null ? '' : '$v'),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      child: const Text('Fermer'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Map<String, String> get _filtres => {
@@ -127,83 +284,23 @@ class _FichesTabState extends State<_FichesTab> {
         ? ''
         : '_${_filtres.values.join('_')}';
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AdminSelectField(
-                field: _classeField,
-                value: _classeId,
-                onChanged: (v) {
-                  setState(() => _classeId = v);
-                  _chargerEffectif();
-                },
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: AdminSearchableSelect(
-                      label: 'Année scolaire',
-                      value: _annee,
-                      options: [
-                        const AdminFieldOption('', 'En cours'),
-                        for (final a in _annees) AdminFieldOption(a, a),
-                      ],
-                      onChanged: (v) {
-                        setState(() => _annee = v == null ? '' : '$v');
-                        _chargerEffectif();
-                      },
-                    ),
-                  ),
-                  if (_classeId != null || _annee.isNotEmpty)
-                    IconButton(
-                      tooltip: 'Retirer les filtres',
-                      icon: const Icon(Icons.filter_alt_off_outlined),
-                      onPressed: () {
-                        setState(() {
-                          _classeId = null;
-                          _annee = '';
-                          _effectif = null;
-                        });
-                      },
-                    ),
-                ],
-              ),
-              if (_effectif != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    'Effectif inscrit : $_effectif',
-                    style: const TextStyle(color: AuditronColors.ink500),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: AdminCrudScreen(
-            key: ValueKey(_resource),
-            title: '',
-            resourcePath: '/eleves',
-            listPath: _resource,
-            cacheKey: 'admin_eleves$suffixe',
-            icon: Icons.person_outline,
-            searchFields: const [
-              'matricule',
-              'matricule_national',
-              'nom',
-              'prenoms',
-              'nom_complet',
-            ],
-            searchHint: 'Nom, matricule…',
-            headerActions: (context, refresh) => [
-              SpreadsheetActionsBar(entity: 'eleves', onImported: refresh),
-            ],
-            fields: [
+    return AdminCrudScreen(
+      key: widget.crudKey,
+      publishChrome: false,
+      title: '',
+      resourcePath: '/eleves',
+      listPath: _resource,
+      cacheKey: 'admin_eleves$suffixe',
+      icon: Icons.person_outline,
+      searchFields: const [
+        'matricule',
+        'matricule_national',
+        'nom',
+        'prenoms',
+        'nom_complet',
+      ],
+      searchHint: 'Nom, matricule…',
+      fields: [
               const AdminFieldSpec(key: 'nom', label: 'Nom', required: true),
               const AdminFieldSpec(key: 'prenoms', label: 'Prénoms'),
               AdminFieldSpec(
@@ -269,9 +366,6 @@ class _FichesTabState extends State<_FichesTab> {
                       : 'Régulier',
               ].where((v) => v != null && '$v'.isNotEmpty).join(' · ');
             },
-          ),
-        ),
-      ],
     );
   }
 }
@@ -279,11 +373,14 @@ class _FichesTabState extends State<_FichesTab> {
 /// Inscriptions : un élève n'en a qu'une par année — changer de classe en
 /// cours d'année modifie celle-ci, il n'y en a pas deux.
 class _InscriptionsTab extends StatelessWidget {
-  const _InscriptionsTab();
+  final GlobalKey<AdminCrudScreenState> crudKey;
+  const _InscriptionsTab({required this.crudKey});
 
   @override
   Widget build(BuildContext context) {
     return AdminCrudScreen(
+      key: crudKey,
+      publishChrome: false,
       title: '',
       resourcePath: '/inscriptions',
       cacheKey: 'admin_inscriptions',

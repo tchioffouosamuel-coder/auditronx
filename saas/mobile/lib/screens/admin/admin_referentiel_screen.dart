@@ -98,63 +98,104 @@ class _AdminReferentielScreenState extends State<AdminReferentielScreen> {
       ? '/modules'
       : '/modules?${Uri(queryParameters: _filtres).query}';
 
+  /// Filtres (spécialité, niveau, bloc) en feuille, ouverte par le bouton
+  /// « filtres » de l'AppBar verte. Chaque choix recharge la liste (setState de
+  /// l'écran) et rafraîchit la feuille (setSheet).
+  void _openFiltres() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheet) {
+          void apply(VoidCallback fn) {
+            setState(fn);
+            setSheet(() {});
+          }
+
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 16,
+                bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Filtrer les modules',
+                    style: Theme.of(sheetContext).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  AdminSelectField(
+                    field: _specialiteField,
+                    value: _specialiteId,
+                    onChanged: (v) => apply(() => _specialiteId = v),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AdminSearchableSelect(
+                          label: 'Niveau',
+                          value: _niveau,
+                          options: [
+                            const AdminFieldOption('', 'Tous'),
+                            for (final n in _niveaux) AdminFieldOption(n, n),
+                          ],
+                          onChanged: (v) =>
+                              apply(() => _niveau = v == null ? '' : '$v'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: AdminSearchableSelect(
+                          label: 'Bloc',
+                          value: _bloc,
+                          options: [
+                            const AdminFieldOption('', 'Tous'),
+                            for (final b in _blocs)
+                              AdminFieldOption(b['valeur'], '${b['libelle']}'),
+                          ],
+                          onChanged: (v) =>
+                              apply(() => _bloc = v == null ? '' : '$v'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      child: const Text('Fermer'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final suffixe = _filtres.isEmpty ? '' : '_${_filtres.values.join('_')}';
 
     return Column(
       children: [
-        // Pas de titre d'écran ici : la barre du haut porte déjà
-        // « Référentiel APC », et la hauteur gagnée évite que l'en-tête fixe
-        // (import + trois filtres) ne mange la liste en paysage.
+        // Pas de titre ni de filtres ici : la barre verte porte « Référentiel
+        // APC » et un bouton « filtres » (voir _openFiltres), la hauteur gagnée
+        // revient à la liste.
         ReferentielApcImport(
           onImported: () {
             _chargerListes();
             setState(() => _refreshKey++);
           },
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-          child: Column(
-            children: [
-              AdminSelectField(
-                field: _specialiteField,
-                value: _specialiteId,
-                onChanged: (v) => setState(() => _specialiteId = v),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: AdminSearchableSelect(
-                      label: 'Niveau',
-                      value: _niveau,
-                      options: [
-                        const AdminFieldOption('', 'Tous'),
-                        for (final n in _niveaux) AdminFieldOption(n, n),
-                      ],
-                      onChanged: (v) =>
-                          setState(() => _niveau = v == null ? '' : '$v'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: AdminSearchableSelect(
-                      label: 'Bloc',
-                      value: _bloc,
-                      options: [
-                        const AdminFieldOption('', 'Tous'),
-                        for (final b in _blocs)
-                          AdminFieldOption(b['valeur'], '${b['libelle']}'),
-                      ],
-                      onChanged: (v) =>
-                          setState(() => _bloc = v == null ? '' : '$v'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
         ),
         Expanded(
           child: AdminCrudScreen(
@@ -164,6 +205,7 @@ class _AdminReferentielScreenState extends State<AdminReferentielScreen> {
             listPath: _resource,
             cacheKey: 'admin_modules$suffixe',
             icon: Icons.view_module_outlined,
+            onOpenFilters: _openFiltres,
             searchFields: const ['code', 'intitule', 'niveau'],
             searchHint: 'Code, intitulé…',
             fields: [

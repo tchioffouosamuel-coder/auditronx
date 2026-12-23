@@ -10,6 +10,7 @@ import '../../services/offline/pending_action.dart';
 import '../../services/offline/pending_actions_queue.dart';
 import '../../services/offline/sync_engine.dart';
 import '../../theme.dart';
+import 'admin_chrome.dart';
 import 'admin_field_spec.dart';
 import 'admin_select_field.dart';
 
@@ -72,6 +73,15 @@ class AdminCrudScreen extends StatefulWidget {
   final String searchHint;
   final Duration? refreshInterval;
 
+  /// Ouvre les filtres de l'écran (feuille), via un bouton « filtres » placé
+  /// dans l'AppBar verte. `null` : pas de bouton filtres.
+  final VoidCallback? onOpenFilters;
+
+  /// Publie les boutons (filtres, import/export, « + ») dans l'AppBar verte.
+  /// À mettre à `false` quand plusieurs AdminCrudScreen coexistent (onglets) et
+  /// qu'un parent gère lui-même le chrome selon l'onglet actif.
+  final bool publishChrome;
+
   const AdminCrudScreen({
     super.key,
     required this.title,
@@ -93,6 +103,8 @@ class AdminCrudScreen extends StatefulWidget {
     this.searchFields,
     this.searchHint = 'Rechercher…',
     this.refreshInterval,
+    this.onOpenFilters,
+    this.publishChrome = true,
   });
 
   @override
@@ -106,6 +118,11 @@ class AdminCrudScreenState extends State<AdminCrudScreen> {
   Timer? _refreshTimer;
   bool _refreshing = false;
 
+  // Emplacement des boutons d'AppBar (coquille admin) et la liste qu'on y a
+  // publiée — pour ne retirer que la nôtre à la fermeture.
+  ValueNotifier<List<Widget>>? _chromeSlot;
+  List<Widget>? _published;
+
   @override
   void initState() {
     super.initState();
@@ -118,9 +135,78 @@ class AdminCrudScreenState extends State<AdminCrudScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Publié ici (et pas dans build) : une seule fois par montage, en dehors
+    // de la phase de build — publier déclenche un setState de la coquille.
+    _publishChrome();
+  }
+
+  @override
+  void didUpdateWidget(AdminCrudScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // La liste est chargée au montage : sans clé changeante, il faut recharger
+    // quand la source change (ex. un filtre passe une nouvelle `listPath`).
+    if (widget.listPath != oldWidget.listPath ||
+        widget.resourcePath != oldWidget.resourcePath ||
+        widget.cacheKey != oldWidget.cacheKey) {
+      refresh();
+    }
+  }
+
+  /// Ouvre le formulaire de création — exposé pour qu'un parent à onglets
+  /// (ex. Élèves) puisse déclencher « + » depuis l'AppBar verte.
+  Future<void> createItem() => _openForm();
+
+  /// Boutons à placer dans l'AppBar verte : filtres, import/export, « + ».
+  List<Widget> buildChromeActions() => [
+    if (widget.onOpenFilters != null)
+      IconButton(
+        tooltip: 'Filtres',
+        icon: const Icon(Icons.filter_list),
+        onPressed: widget.onOpenFilters,
+      ),
+    if (widget.headerActions != null)
+      ...widget.headerActions!(context, () => refresh()),
+    if (!widget.readOnly)
+      IconButton.filled(
+        onPressed: () => _openForm(),
+        icon: const Icon(Icons.add),
+        tooltip: 'Nouveau',
+        style: IconButton.styleFrom(
+          backgroundColor: AuditronColors.orange700,
+          foregroundColor: Colors.white,
+        ),
+      ),
+  ];
+
+  void _publishChrome() {
+    if (!widget.publishChrome) return;
+    final slot = AdminChrome.of(context);
+    if (slot == null) return;
+    _chromeSlot = slot;
+    final actions = buildChromeActions();
+    _published = actions;
+    // Après le frame courant : on ne notifie pas un ValueNotifier pendant que
+    // la coquille est en train de se construire.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) slot.value = actions;
+    });
+  }
+
+  void _clearChrome() {
+    final slot = _chromeSlot;
+    // Ne retirer que notre propre lot : un autre écran a pu déjà publier le sien.
+    if (slot != null && identical(slot.value, _published)) {
+      slot.value = const [];
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     _refreshTimer?.cancel();
+    _clearChrome();
     super.dispose();
   }
 
@@ -327,60 +413,33 @@ class AdminCrudScreenState extends State<AdminCrudScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Barre compacte sur une seule ligne — recherche + actions — pour
-        // laisser le maximum de hauteur à la liste. Plus de titre d'écran ici :
-        // l'en-tête vert de la coquille porte déjà le nom de l'écran (c'était
-        // une redondance qui, cumulée aux filtres, écrasait la liste).
-        if (widget.searchFields != null ||
-            widget.headerActions != null ||
-            !widget.readOnly)
+        // Seule la recherche reste dans le corps : titre, filtres, import/export
+        // et « + » sont remontés dans l'en-tête vert (voir buildChromeActions /
+        // AdminChrome), pour laisser le maximum de hauteur à la liste.
+        if (widget.searchFields != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: [
-                if (widget.searchFields != null)
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (v) => setState(() => _query = v),
-                      decoration: InputDecoration(
-                        hintText: widget.searchHint,
-                        isDense: true,
-                        prefixIcon: const Icon(Icons.search, size: 20),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                icon: const Icon(Icons.clear, size: 18),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _query = '');
-                                },
-                              ),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                hintText: widget.searchHint,
+                isDense: true,
+                prefixIcon: const Icon(Icons.search, size: 20),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear, size: 18),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
                       ),
-                    ),
-                  )
-                else
-                  const Spacer(),
-                if (widget.headerActions != null)
-                  ...widget.headerActions!(context, () => refresh()),
-                if (!widget.readOnly)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: IconButton.filled(
-                      onPressed: () => _openForm(),
-                      icon: const Icon(Icons.add),
-                      tooltip: 'Nouveau',
-                      style: IconButton.styleFrom(
-                        backgroundColor: AuditronColors.orange700,
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
-                  ),
-              ],
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
             ),
           ),
         Expanded(
