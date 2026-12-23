@@ -27,6 +27,13 @@ export default function PersonnelPage() {
           { key: 'email', label: 'Email', type: 'email' },
           { key: 'fonction', label: 'Fonction' },
           { key: 'section', label: 'Section' },
+          {
+            key: 'specialite_id',
+            label: 'Spécialité de base (affectation)',
+            type: 'select',
+            optionsUrl: '/specialites',
+            optionLabel: 'nom',
+          },
           { key: 'grade', label: 'Grade' },
           { key: 'tel', label: 'Téléphone' },
           { key: 'poste', label: 'Poste' },

@@ -44,6 +44,7 @@ class EnseignantController extends Controller
             'email' => ['nullable', 'email', 'unique:enseignants,email'],
             'fonction' => ['nullable', 'string', 'max:255'],
             'section' => ['nullable', 'string', 'max:255'],
+            'specialite_id' => ['nullable', 'integer', 'exists:specialites,id'],
             'grade' => ['nullable', 'string', 'max:255'],
             'tel' => ['nullable', 'string', 'max:50', 'unique:enseignants,tel'],
             'poste' => ['nullable', 'string', 'max:255'],
@@ -91,6 +92,7 @@ class EnseignantController extends Controller
             'email' => ['nullable', 'email', 'unique:enseignants,email,' . $enseignant->id],
             'fonction' => ['nullable', 'string', 'max:255'],
             'section' => ['nullable', 'string', 'max:255'],
+            'specialite_id' => ['nullable', 'integer', 'exists:specialites,id'],
             'grade' => ['nullable', 'string', 'max:255'],
             'tel' => ['nullable', 'string', 'max:50', 'unique:enseignants,tel,' . $enseignant->id],
             'poste' => ['nullable', 'string', 'max:255'],
@@ -262,6 +264,7 @@ class EnseignantController extends Controller
         $champs = [
             'fonction' => ['nullable', 'string', 'max:255'],
             'section' => ['nullable', 'string', 'max:255'],
+            'specialite_id' => ['nullable', 'integer', 'exists:specialites,id'],
             'grade' => ['nullable', 'string', 'max:255'],
             'poste' => ['nullable', 'string', 'max:255'],
         ];

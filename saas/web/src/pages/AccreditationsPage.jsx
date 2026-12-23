@@ -1,18 +1,41 @@
+import MultiSelectField from '../components/MultiSelectField'
 import ResourceTable from '../components/ResourceTable'
+
+/** Codes d'une liste de { code } liée, pour l'affichage compact en colonne. */
+const codes = (liste) => (liste ?? []).map((o) => o.code).join(', ') || '—'
 
 export default function AccreditationsPage() {
   return (
     <ResourceTable
       title="Accréditations"
+      subtitle="La portée se décrit par accès total, par spécialités (animateur / censeur) et/ou par classes (surveillant général)."
       resource="/accreditations"
       // Les accréditations système (ex. « Conception ») s'assignent mais ne se
-      // gèrent pas comme les accréditations de section : masquées de la liste.
-      // Le drapeau en base résiste au renommage, contrairement au libellé.
+      // gèrent pas comme les autres : masquées de la liste.
       filterRows={(a) => !a.systeme}
       fields={[
         { key: 'label', label: 'Libellé', required: true },
-        { key: 'groupe', label: "Groupe (section, ou '*' pour accès total)" },
-        { key: 'niveau', label: 'Niveau (1-4)', type: 'number' },
+        {
+          key: 'acces_total',
+          label: 'Accès total (Direction) — voit et gère tout',
+          type: 'checkbox',
+        },
+        {
+          key: 'specialites',
+          label: 'Spécialités suivies (animateur pédagogique / censeur)',
+          toForm: (v) => (v ?? []).map((s) => s.id),
+          renderInput: (props) => (
+            <MultiSelectField {...props} optionsUrl="/specialites" placeholder="Spécialités…" />
+          ),
+        },
+        {
+          key: 'classes',
+          label: 'Classes confiées (surveillant général)',
+          toForm: (v) => (v ?? []).map((c) => c.id),
+          renderInput: (props) => (
+            <MultiSelectField {...props} optionsUrl="/classes" placeholder="Classes…" />
+          ),
+        },
         {
           key: 'exclut_administration',
           label: 'Exclure le personnel administratif (surveillance générale)',
@@ -23,11 +46,19 @@ export default function AccreditationsPage() {
           label: 'Accès aux détails techniques (appareils, bornes, points QR, firmwares, WiFi des bornes)',
           type: 'checkbox',
         },
+        // Hérité : l'ancien périmètre texte, conservé le temps de la transition.
+        { key: 'groupe', label: "Groupe texte (hérité, optionnel)" },
       ]}
       columns={[
         { key: 'label', label: 'Libellé' },
-        { key: 'groupe', label: 'Groupe' },
-        { key: 'niveau', label: 'Niveau' },
+        {
+          key: 'acces_total',
+          label: 'Accès total',
+          render: (a) => (a.acces_total ? 'Oui' : '—'),
+          sortValue: (a) => (a.acces_total ? 1 : 0),
+        },
+        { key: 'specialites', label: 'Spécialités', render: (a) => codes(a.specialites), sortable: false },
+        { key: 'classes', label: 'Classes', render: (a) => codes(a.classes), sortable: false },
         {
           key: 'exclut_administration',
           label: 'Administration',

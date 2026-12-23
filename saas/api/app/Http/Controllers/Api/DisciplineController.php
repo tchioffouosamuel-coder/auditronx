@@ -16,6 +16,7 @@ class DisciplineController extends Controller
     {
         return response()->json(
             $this->disciplinesAccessibles($this->auteur($request))
+                ->with('specialites:id,code,nom')
                 ->orderBy('nom')
                 ->get(),
         );
@@ -32,14 +33,30 @@ class DisciplineController extends Controller
 
         $this->assertPeutModifierDiscipline($this->auteurModification($request), $data['departement'] ?? null);
 
-        return response()->json(Discipline::create($data), 201);
+        $discipline = Discipline::create($data);
+        $this->synchroniserSpecialites($request, $discipline);
+
+        return response()->json($discipline->load('specialites:id,code,nom'), 201);
     }
 
     public function show(Request $request, Discipline $discipline)
     {
         abort_unless($this->peutUtiliserDiscipline($this->auteur($request), $discipline), 403);
 
-        return response()->json($discipline);
+        return response()->json($discipline->load('specialites:id,code,nom'));
+    }
+
+    /** Synchronise les spécialités qui enseignent cette matière (pivot). */
+    private function synchroniserSpecialites(Request $request, Discipline $discipline): void
+    {
+        $request->validate([
+            'specialites' => ['sometimes', 'array'],
+            'specialites.*' => ['integer', 'exists:specialites,id'],
+        ]);
+
+        if ($request->has('specialites')) {
+            $discipline->specialites()->sync($request->input('specialites', []));
+        }
     }
 
     public function update(Request $request, Discipline $discipline)
@@ -64,8 +81,9 @@ class DisciplineController extends Controller
         }
 
         $discipline->update($data);
+        $this->synchroniserSpecialites($request, $discipline);
 
-        return response()->json($discipline);
+        return response()->json($discipline->load('specialites:id,code,nom'));
     }
 
     public function destroy(Request $request, Discipline $discipline)

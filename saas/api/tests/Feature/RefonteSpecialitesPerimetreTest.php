@@ -141,4 +141,27 @@ class RefonteSpecialitesPerimetreTest extends TestCase
         $this->getJson("/api/absences-eleves?classe_id={$c1->id}&trimestre=1")->assertOk();
         $this->getJson("/api/absences-eleves?classe_id={$c2->id}&trimestre=1")->assertForbidden();
     }
+
+    public function test_editeur_accreditation_rattache_specialites_et_classes(): void
+    {
+        $spec = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
+        $classe = Classe::create(['nom' => '1', 'code' => 'C1', 'specialite_id' => $spec->id]);
+
+        $admin = User::factory()->create([
+            'accreditation_id' => Accreditation::create(['label' => 'Direction', 'acces_total' => true])->id,
+        ]);
+        $this->withToken($admin->createToken('backoffice')->plainTextToken);
+
+        $this->postJson('/api/accreditations', [
+            'label' => 'Animateur A',
+            'specialites' => [$spec->id],
+            'classes' => [$classe->id],
+        ])
+            ->assertCreated()
+            ->assertJsonPath('specialites.0.id', $spec->id)
+            ->assertJsonPath('classes.0.id', $classe->id);
+
+        $this->assertDatabaseHas('accreditation_specialite', ['specialite_id' => $spec->id]);
+        $this->assertDatabaseHas('accreditation_classe', ['classe_id' => $classe->id]);
+    }
 }
