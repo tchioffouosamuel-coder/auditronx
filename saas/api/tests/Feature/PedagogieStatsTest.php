@@ -1,0 +1,111 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Accreditation;
+use App\Models\Classe;
+use App\Models\Discipline;
+use App\Models\EmploiDuTemps;
+use App\Models\Enseignant;
+use App\Models\LeconRealisee;
+use App\Models\Programme;
+use App\Models\ProgressionLecon;
+use App\Models\Specialite;
+use App\Models\User;
+use App\Services\AnneeScolaire;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Stats pédagogiques par matière (phase 5), scopées au périmètre. */
+class PedagogieStatsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function lecon(Programme $programme, int $ordre): ProgressionLecon
+    {
+        return ProgressionLecon::create([
+            'programme_id' => $programme->id,
+            'trimestre' => 1,
+            'unite_enseignement' => "Leçon $ordre",
+            'ordre' => $ordre,
+        ]);
+    }
+
+    public function test_recouvrement_par_matiere_scope_par_specialite(): void
+    {
+        $annee = AnneeScolaire::courante();
+        $specA = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
+        $specB = Specialite::create(['code' => 'B', 'nom' => 'Spé B']);
+        $cA = Classe::create(['nom' => '1A', 'code' => '1A', 'specialite_id' => $specA->id]);
+        $cB = Classe::create(['nom' => '1B', 'code' => '1B', 'specialite_id' => $specB->id]);
+
+        $maths = Discipline::create(['nom' => 'Maths', 'code' => 'MA']);
+        $maths->specialites()->attach($specA->id);
+
+        // Classe A : 2 leçons planifiées, 1 réalisée → 50 %.
+        $progA = Programme::create(['discipline_id' => $maths->id, 'classe_id' => $cA->id, 'annee_scolaire' => $annee, 'nb_seances_prevues' => 10]);
+        $l1 = $this->lecon($progA, 1);
+        $this->lecon($progA, 2);
+
+        $enseignant = Enseignant::factory()->create();
+        $edt = EmploiDuTemps::create([
+            'enseignant_id' => $enseignant->id,
+            'classe_id' => $cA->id,
+            'discipline_id' => $maths->id,
+            'jour' => 1,
+            'heure_debut' => '08:00',
+            'heure_fin' => '09:00',
+        ]);
+        LeconRealisee::create([
+            'enseignant_id' => $enseignant->id,
+            'emploi_du_temps_id' => $edt->id,
+            'progression_lecon_id' => $l1->id,
+            'date' => now()->toDateString(),
+        ]);
+
+        // Classe B (hors périmètre) : des leçons, qui ne doivent pas compter.
+        $progB = Programme::create(['discipline_id' => $maths->id, 'classe_id' => $cB->id, 'annee_scolaire' => $annee, 'nb_seances_prevues' => 10]);
+        $this->lecon($progB, 1);
+        $this->lecon($progB, 2);
+        $this->lecon($progB, 3);
+
+        // Animateur de la spécialité A.
+        $acc = Accreditation::create(['label' => 'Animateur A']);
+        $acc->specialites()->attach($specA->id);
+        $user = User::factory()->create(['accreditation_id' => $acc->id]);
+        $this->withToken($user->createToken('backoffice')->plainTextToken);
+
+        $reponse = $this->getJson('/api/stats/pedagogie?trimestre=1')->assertOk();
+
+        $reponse->assertJsonPath('disciplines.0.code', 'MA');
+        // 1 réalisée / 2 planifiées de la classe A SEULEMENT (B hors périmètre).
+        $reponse->assertJsonPath('disciplines.0.recouvrement.planifiees', 2);
+        $reponse->assertJsonPath('disciplines.0.recouvrement.realisees', 1);
+        $reponse->assertJsonPath('disciplines.0.recouvrement.taux', 50);
+    }
+
+    public function test_acces_total_voit_toutes_les_classes(): void
+    {
+        $annee = AnneeScolaire::courante();
+        $spec = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
+        $c1 = Classe::create(['nom' => '1', 'code' => 'C1', 'specialite_id' => $spec->id]);
+        $c2 = Classe::create(['nom' => '2', 'code' => 'C2', 'specialite_id' => $spec->id]);
+        $maths = Discipline::create(['nom' => 'Maths', 'code' => 'MA']);
+
+        foreach ([$c1, $c2] as $classe) {
+            $prog = Programme::create(['discipline_id' => $maths->id, 'classe_id' => $classe->id, 'annee_scolaire' => $annee, 'nb_seances_prevues' => 10]);
+            $this->lecon($prog, 1);
+            $this->lecon($prog, 2);
+        }
+
+        $dir = User::factory()->create([
+            'accreditation_id' => Accreditation::create(['label' => 'Direction', 'acces_total' => true])->id,
+        ]);
+        $this->withToken($dir->createToken('backoffice')->plainTextToken);
+
+        $this->getJson('/api/stats/pedagogie?trimestre=1')
+            ->assertOk()
+            // 2 classes × 2 leçons = 4 planifiées pour la Direction.
+            ->assertJsonPath('disciplines.0.recouvrement.planifiees', 4);
+    }
+}

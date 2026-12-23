@@ -104,6 +104,7 @@ const NAV_SECTIONS = [
       { to: "/emplois", label: "Emplois du temps", icon: "calendar_month", visible: aPedagogie },
       { to: "/cahier-texte", label: "Cahier de texte", icon: "edit_note", visible: aPedagogie },
       { to: "/fiche-progression", label: "Fiche de progression", icon: "trending_up", visible: aPedagogie },
+      { to: "/stats-pedagogie", label: "Statistiques pédagogiques", icon: "insights", visible: aPedagogie },
     ],
   },
   {

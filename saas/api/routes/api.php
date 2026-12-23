@@ -42,6 +42,7 @@ use App\Http\Controllers\Api\NotesClasseurController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OtpController;
 use App\Http\Controllers\Api\ParametreController;
+use App\Http\Controllers\Api\PedagogieStatsController;
 use App\Http\Controllers\Api\PeriodeCoursController;
 use App\Http\Controllers\Api\PresenceValidationController;
 use App\Http\Controllers\Api\ProgrammeController;
@@ -469,6 +470,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/assiduite/sans-presence', [AssiduiteController::class, 'sansPresence']);
     Route::get('/assiduite/sans-presence/pdf', [AssiduiteController::class, 'sansPresencePdf']);
     Route::get('/statistiques/export-zip', [StatistiquesController::class, 'exportZip']);
+
+    // Stats pédagogiques par matière (animateur de spécialité / Direction),
+    // scopées au périmètre de l'utilisateur.
+    Route::get('/stats/pedagogie', [PedagogieStatsController::class, 'index'])->middleware('backoffice');
 
     // Configuration (§4.2) — grille horaire : durée d'une période.
     Route::get('/parametres/grille-horaire', [ParametreController::class, 'grilleHoraire']);

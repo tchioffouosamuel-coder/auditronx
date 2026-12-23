@@ -23,6 +23,7 @@ import 'admin_eleves_screen.dart';
 import 'admin_emplois_screen.dart';
 import 'admin_feries_screen.dart';
 import 'admin_fiche_progression_screen.dart';
+import 'admin_stats_pedagogie_screen.dart';
 import 'admin_firmwares_screen.dart';
 import 'admin_journal_audit_screen.dart';
 import 'admin_notes_screen.dart';
@@ -262,6 +263,11 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
             title: 'Fiche de progression',
             icon: Icons.auto_stories,
             screen: const AdminFicheProgressionScreen(),
+          ),
+          _AdminMenuEntry(
+            title: 'Statistiques',
+            icon: Icons.insights,
+            screen: const AdminStatsPedagogieScreen(),
           ),
           _AdminMenuEntry(
             title: 'Attribution des modules',

@@ -20,6 +20,7 @@ import ConfigurationPage from "./pages/ConfigurationPage";
 import ConseilPage from "./pages/ConseilPage";
 import DashboardPage from "./pages/DashboardPage";
 import DisciplinesPage from "./pages/DisciplinesPage";
+import StatsPedagogiePage from "./pages/StatsPedagogiePage";
 import ElevesPage from "./pages/ElevesPage";
 import EnseignantNotesPage from "./pages/EnseignantNotesPage";
 import EmploisPage from "./pages/EmploisPage";
@@ -138,6 +139,7 @@ export default function App() {
               path="/fiche-progression"
               element={<FicheProgressionPage />}
             />
+            <Route path="/stats-pedagogie" element={<StatsPedagogiePage />} />
             <Route path="/appareils" element={<AppareilsPage />} />
             <Route path="/moniteur-bornes" element={<MoniteurBornesPage />} />
             <Route path="/firmwares" element={<FirmwaresPage />} />
