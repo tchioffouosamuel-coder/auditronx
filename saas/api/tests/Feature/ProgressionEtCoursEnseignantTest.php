@@ -95,4 +95,79 @@ class ProgressionEtCoursEnseignantTest extends TestCase
         ])->assertOk()->assertJson(['faite' => true]);
         $this->assertDatabaseHas('lecons_realisees', ['enseignant_id' => $enseignant->id, 'progression_lecon_id' => $lecon->id]);
     }
+
+    /** Par défaut, le pointage est requis : sans présence, pas de déclaration de leçon. */
+    public function test_pointage_requis_par_defaut_bloque_la_lecon_sans_presence(): void
+    {
+        [$enseignant, $cours, $lecon] = $this->coursDuJourSansPresence();
+        $this->withToken($enseignant->createToken('mobile')->plainTextToken);
+
+        $this->getJson('/api/mes-cours-du-jour')
+            ->assertOk()
+            ->assertJsonPath('present', false)
+            ->assertJsonPath('pointage_requis', true);
+
+        $this->postJson('/api/mes-cours-du-jour/lecon-toggle', [
+            'emploi_du_temps_id' => $cours->id,
+            'progression_lecon_id' => $lecon->id,
+            'date' => now()->toDateString(),
+        ])->assertForbidden();
+    }
+
+    /** Pointage facultatif : l'enseignant déclare une leçon même sans avoir pointé. */
+    public function test_pointage_facultatif_autorise_la_lecon_sans_presence(): void
+    {
+        \App\Services\PointageParametre::definir(false);
+        [$enseignant, $cours, $lecon] = $this->coursDuJourSansPresence();
+        $this->withToken($enseignant->createToken('mobile')->plainTextToken);
+
+        $this->getJson('/api/mes-cours-du-jour')
+            ->assertOk()
+            ->assertJsonPath('present', false)
+            ->assertJsonPath('pointage_requis', false);
+
+        $this->postJson('/api/mes-cours-du-jour/lecon-toggle', [
+            'emploi_du_temps_id' => $cours->id,
+            'progression_lecon_id' => $lecon->id,
+            'date' => now()->toDateString(),
+        ])->assertOk()->assertJson(['faite' => true]);
+        $this->assertDatabaseHas('lecons_realisees', ['enseignant_id' => $enseignant->id, 'progression_lecon_id' => $lecon->id]);
+    }
+
+    /** Le backoffice bascule le réglage via l'API. */
+    public function test_le_backoffice_definit_le_reglage_pointage(): void
+    {
+        $admin = \App\Models\User::factory()->create();
+        $this->withToken($admin->createToken('backoffice')->plainTextToken);
+
+        $this->getJson('/api/parametres/pointage')->assertOk()->assertJsonPath('pointage_requis', true);
+        $this->putJson('/api/parametres/pointage', ['pointage_requis' => false])
+            ->assertOk()->assertJsonPath('pointage_requis', false);
+        $this->assertFalse(\App\Services\PointageParametre::requis());
+    }
+
+    /** @return array{0: Enseignant, 1: EmploiDuTemps, 2: ProgressionLecon} */
+    private function coursDuJourSansPresence(): array
+    {
+        $enseignant = Enseignant::factory()->create();
+        $classe = Classe::factory()->create();
+        $discipline = Discipline::factory()->create();
+        $programme = Programme::create([
+            'classe_id' => $classe->id,
+            'discipline_id' => $discipline->id,
+            'annee_scolaire' => now()->year . '/' . (now()->year + 1),
+            'nb_seances_prevues' => 1,
+        ]);
+        $lecon = ProgressionLecon::create(['programme_id' => $programme->id, 'unite_enseignement' => 'Leçon du jour', 'ordre' => 1]);
+        $cours = EmploiDuTemps::create([
+            'enseignant_id' => $enseignant->id,
+            'classe_id' => $classe->id,
+            'discipline_id' => $discipline->id,
+            'jour' => now()->isoWeekday(),
+            'heure_debut' => '08:00',
+            'heure_fin' => '09:00',
+        ]);
+
+        return [$enseignant, $cours, $lecon];
+    }
 }

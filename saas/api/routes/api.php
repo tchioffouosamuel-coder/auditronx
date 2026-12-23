@@ -474,6 +474,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/parametres/reseaux-borne', [ParametreController::class, 'reseauxBorne'])->middleware('technique');
     Route::put('/parametres/reseaux-borne', [ParametreController::class, 'definirReseauxBorne'])->middleware('technique');
 
+    // Configuration — pointage requis ou facultatif pour accéder à l'appel et
+    // au cahier de texte. Lecture ouverte (l'app enseignant en a besoin).
+    Route::get('/parametres/pointage', [ParametreController::class, 'pointage']);
+    Route::put('/parametres/pointage', [ParametreController::class, 'definirPointage'])->middleware(['backoffice', 'accreditation-admin']);
+
     // Configuration (§4.2) — horaire fixe du personnel administratif.
     Route::get('/parametres/horaires-administratifs', [ParametreController::class, 'horairesAdministratifs']);
     Route::put('/parametres/horaires-administratifs', [ParametreController::class, 'definirHorairesAdministratifs'])->middleware(['backoffice', 'accreditation-admin']);

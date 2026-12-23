@@ -8,6 +8,7 @@ use App\Models\Enseignant;
 use App\Models\LeconRealisee;
 use App\Models\Presence;
 use App\Services\AnneeScolaire;
+use App\Services\PointageParametre;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -38,6 +39,9 @@ class CoursEnseignantController extends Controller
         return response()->json([
             'date' => $date->toDateString(),
             'present' => $present,
+            // Quand le pointage est facultatif, l'app enseignant ne verrouille
+            // plus l'appel / le cahier de texte derrière la présence du jour.
+            'pointage_requis' => PointageParametre::requis(),
             'cours' => $cours->map(fn(EmploiDuTemps $cours) => [
                 'emploi_du_temps_id' => $cours->id,
                 'classe' => $cours->classe->nom,
@@ -70,7 +74,12 @@ class CoursEnseignantController extends Controller
         $enseignant = $this->enseignant($request);
         $date = Carbon::parse($data['date']);
 
-        abort_unless(Presence::where('enseignant_id', $enseignant->id)->where('date', $date->toDateString())->whereNotNull('heure_arrivee')->exists(), 403, 'Présence requise pour déclarer une leçon.');
+        abort_unless(
+            ! PointageParametre::requis()
+                || Presence::where('enseignant_id', $enseignant->id)->where('date', $date->toDateString())->whereNotNull('heure_arrivee')->exists(),
+            403,
+            'Présence requise pour déclarer une leçon.'
+        );
         $cours = EmploiDuTemps::where('id', $data['emploi_du_temps_id'])->where('enseignant_id', $enseignant->id)->firstOrFail();
 
         $lecon = LeconRealisee::where([

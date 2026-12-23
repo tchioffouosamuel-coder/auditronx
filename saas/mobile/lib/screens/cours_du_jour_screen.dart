@@ -121,7 +121,11 @@ class _CoursDuJourScreenState extends State<CoursDuJourScreen> {
           }
 
           final data = snapshot.data!;
-          if (data['present'] != true) {
+          // Pointage facultatif (réglé par l'établissement) : l'appel et le
+          // cahier de texte restent accessibles même sans avoir pointé. Par
+          // défaut (clé absente, ancienne API) le pointage reste requis.
+          final pointageRequis = data['pointage_requis'] != false;
+          if (pointageRequis && data['present'] != true) {
             return ListView(
               children: const [
                 Padding(

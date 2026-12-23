@@ -11,6 +11,7 @@ use App\Services\EnteteEtablissement;
 use App\Services\GrilleHoraire;
 use App\Services\AnneeScolaire;
 use App\Services\HoraireAttendu;
+use App\Services\PointageParametre;
 use App\Services\TrimestresOuverts;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -388,5 +389,29 @@ class ParametreController extends Controller
             'nombre_trimestres' => BaremeApc::nombreTrimestres(),
             'ouverts' => TrimestresOuverts::definir($annee, $data['ouverts']),
         ]);
+    }
+
+    /**
+     * GET /api/parametres/pointage
+     *
+     * Le pointage est-il requis pour accéder à l'appel et au cahier de texte ?
+     * Lu sans restriction de rôle : l'app enseignant en a besoin pour savoir si
+     * elle doit verrouiller ces écrans tant que la présence n'est pas pointée.
+     */
+    public function pointage()
+    {
+        return response()->json(PointageParametre::valeurs());
+    }
+
+    /** PUT /api/parametres/pointage */
+    public function definirPointage(Request $request)
+    {
+        $data = $request->validate([
+            'pointage_requis' => ['required', 'boolean'],
+        ]);
+
+        PointageParametre::definir((bool) $data['pointage_requis']);
+
+        return response()->json(PointageParametre::valeurs());
     }
 }

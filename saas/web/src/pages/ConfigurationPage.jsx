@@ -1608,6 +1608,72 @@ function Distinctions() {
   )
 }
 
+/**
+ * Pointage requis ou facultatif pour accéder à l'appel et au cahier de texte.
+ * Chaque choix s'enregistre au clic (pas de bouton séparé) — c'est un réglage
+ * unique, binaire.
+ */
+function ReglagePointage() {
+  const [requis, setRequis] = useState(true)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.get('/parametres/pointage').then(({ data }) => {
+      setRequis(data.pointage_requis !== false)
+      setLoading(false)
+    })
+  }, [])
+
+  async function enregistrer(valeur) {
+    if (valeur === requis) return
+    setSaving(true)
+    try {
+      const { data } = await api.put('/parametres/pointage', { pointage_requis: valeur })
+      setRequis(data.pointage_requis !== false)
+      notify(
+        valeur
+          ? 'Pointage requis pour l’appel et le cahier de texte.'
+          : 'Pointage facultatif : l’appel et le cahier de texte restent accessibles sans pointer.',
+        { icon: 'success' },
+      )
+    } catch (error) {
+      notify(messageErreur(error, "L'enregistrement a échoué."), { icon: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) return <LoadingState />
+
+  return (
+    <div className={`max-w-2xl ${CARTE}`}>
+      <h2 className="text-sm font-medium text-ink-900">Pointage des enseignants</h2>
+      <p className="mt-1 text-sm text-ink-500">
+        Faut-il qu’un enseignant ait pointé sa présence du jour pour accéder à l’appel des élèves et au cahier de texte ?
+      </p>
+      <div className="mt-4 space-y-3">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="radio" name="pointage" checked={requis} disabled={saving} onChange={() => enregistrer(true)} className="mt-1" />
+          <span className="text-sm">
+            <span className="font-medium text-ink-900">Pointage requis</span>
+            <span className="block text-ink-500">
+              L’appel et le cahier de texte restent verrouillés tant que l’enseignant n’a pas pointé (comportement par défaut).
+            </span>
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="radio" name="pointage" checked={!requis} disabled={saving} onChange={() => enregistrer(false)} className="mt-1" />
+          <span className="text-sm">
+            <span className="font-medium text-ink-900">Pointage facultatif</span>
+            <span className="block text-ink-500">L’enseignant accède à l’appel et au cahier de texte même sans avoir pointé.</span>
+          </span>
+        </label>
+      </div>
+    </div>
+  )
+}
+
 export default function ConfigurationPage() {
   const [tab, setTab] = useState('periodes')
   const { user } = useAuth()
@@ -1622,6 +1688,7 @@ export default function ConfigurationPage() {
     ['pauses', 'Pauses'],
     ['speciaux', 'Emplois du temps spéciaux'],
     ['administratif', 'Horaires administratifs'],
+    ['pointage', 'Pointage'],
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
     ['distinctions', 'Tableau d’honneur'],
@@ -1652,6 +1719,7 @@ export default function ConfigurationPage() {
       {tab === 'pauses' && <Pauses />}
       {tab === 'speciaux' && <EmploisSpeciaux />}
       {tab === 'administratif' && <HorairesAdministratifs />}
+      {tab === 'pointage' && <ReglagePointage />}
       {tab === 'entete' && <EnteteEtablissement />}
       {tab === 'bareme-apc' && <BaremeApc />}
       {tab === 'distinctions' && <Distinctions />}
