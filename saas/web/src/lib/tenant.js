@@ -53,8 +53,12 @@ export function brandingEnCache() {
 export function oublierEtablissement() {
   localStorage.removeItem(CLE_CODE)
   localStorage.removeItem(CLE_BRANDING)
-  localStorage.removeItem('auditron_token')
-  localStorage.removeItem('auditron_user')
+  // Jeton et utilisateur peuvent vivre en localStorage (« se souvenir de moi »)
+  // ou en sessionStorage : on purge les deux.
+  for (const store of [localStorage, sessionStorage]) {
+    store.removeItem('auditron_token')
+    store.removeItem('auditron_user')
+  }
 }
 
 export function normaliserCode(code) {

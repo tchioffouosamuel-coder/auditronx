@@ -1,25 +1,26 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api from "../lib/api";
+import { clearSession, getToken, getUser, setSession, setUser as persistUser } from "../lib/sessionStore";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const raw = localStorage.getItem("auditron_user");
+    const raw = getUser();
     if (!raw) return null;
     try {
       return JSON.parse(raw);
     } catch {
       // Valeur corrompue (ex: "undefined" littéral stocké par erreur) : on
       // repart d'un état déconnecté plutôt que de faire planter le rendu.
-      localStorage.removeItem("auditron_user");
+      clearSession();
       return null;
     }
   });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("auditron_token");
+    const token = getToken();
     if (!token) {
       setLoading(false);
       return;
@@ -29,7 +30,7 @@ export function AuthProvider({ children }) {
       .then(({ data }) => {
         if (!data) throw new Error("/me a renvoyé une réponse vide");
         setUser(data);
-        localStorage.setItem("auditron_user", JSON.stringify(data));
+        persistUser(data);
       })
       .catch(() => {
         // `clearAuthToken()` était appelé ici sans exister nulle part : la
@@ -37,19 +38,20 @@ export function AuthProvider({ children }) {
         // suspendu) levait une ReferenceError AVANT setUser(null). La session
         // restait donc ouverte côté interface avec un jeton mort, et toutes
         // les requêtes suivantes partaient en 401.
-        localStorage.removeItem("auditron_token");
-        localStorage.removeItem("auditron_user");
+        clearSession();
         setUser(null);
       })
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(identifier, password) {
+  // `remember` (défaut vrai) : coché, la session va dans localStorage et
+  // survit à la fermeture du navigateur ; décoché, dans sessionStorage et
+  // s'efface à la fermeture de l'onglet.
+  async function login(identifier, password, remember = true) {
     const { data } = await api.post("/login", { identifier, password });
     if (!data?.token || !data?.user)
       throw new Error("/login a renvoyé une réponse invalide");
-    localStorage.setItem("auditron_token", data.token);
-    localStorage.setItem("auditron_user", JSON.stringify(data.user));
+    setSession(data.token, data.user, remember);
     setUser(data.user);
     return data.user;
   }
@@ -58,8 +60,7 @@ export function AuthProvider({ children }) {
     try {
       await api.post("/logout");
     } finally {
-      localStorage.removeItem("auditron_token");
-      localStorage.removeItem("auditron_user");
+      clearSession();
       setUser(null);
     }
   }

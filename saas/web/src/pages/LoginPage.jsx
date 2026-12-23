@@ -12,6 +12,7 @@ export default function LoginPage() {
   const [parametres] = useSearchParams();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -26,7 +27,7 @@ export default function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const authenticatedUser = await login(identifier, password);
+      const authenticatedUser = await login(identifier, password, remember);
       navigate(authenticatedUser.nom ? "/enseignant" : "/");
     } catch {
       setError("Identifiants invalides.");
@@ -110,7 +111,7 @@ export default function LoginPage() {
                 />
               </label>
 
-              <label className="mb-6 block text-sm">
+              <label className="mb-4 block text-sm">
                 <span className="field-label">Mot de passe</span>
                 <PasswordInput
                   required
@@ -119,6 +120,16 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   className="field w-full"
                 />
+              </label>
+
+              <label className="mb-6 flex cursor-pointer items-center gap-2 text-sm text-ink-600">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="h-4 w-4 rounded border-brand-200 text-brand-700 accent-brand-700"
+                />
+                Se souvenir de moi
               </label>
 
               <button

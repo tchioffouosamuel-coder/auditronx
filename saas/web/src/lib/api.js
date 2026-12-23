@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { clearSession, getToken } from './sessionStore'
 import { codeEtablissement, oublierEtablissement } from './tenant'
 
 // Une seule URL pour tous les établissements abonnés : l'API est unique, et
@@ -12,7 +13,7 @@ const api = axios.create({
 })
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('auditron_token')
+  const token = getToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
 
   const etablissement = codeEtablissement()
@@ -28,8 +29,7 @@ api.interceptors.response.use(
     const motif = error.response?.data?.erreur
 
     if (statut === 401) {
-      localStorage.removeItem('auditron_token')
-      localStorage.removeItem('auditron_user')
+      clearSession()
       redirigerVersConnexion()
     }
 
