@@ -8,6 +8,7 @@ import '../../services/admin_api_client.dart';
 import '../../services/api_client.dart';
 import '../../services/offline/offline_cache.dart';
 import '../../theme.dart';
+import '../../widgets/admin/admin_chrome.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../widgets/admin/admin_select_field.dart';
 
@@ -61,11 +62,50 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
   bool _busy = false;
   String? _erreur;
 
+  // Emplacement du bouton « Actions » dans l'AppBar verte (coquille admin).
+  ValueNotifier<List<Widget>>? _chromeSlot;
+  List<Widget>? _published;
+
   @override
   void initState() {
     super.initState();
     _chargerAnnees();
     _chargerClasses();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _chromeSlot = AdminChrome.of(context);
+    if (_classeId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _publierActions();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _effacerChrome();
+    super.dispose();
+  }
+
+  /// Un unique bouton « Actions » dans l'AppBar verte, dont le menu est calculé
+  /// à l'ouverture (il reflète alors l'état courant) : rien à republier à chaque
+  /// changement d'état.
+  void _publierActions() {
+    final slot = _chromeSlot;
+    if (slot == null) return;
+    final actions = [_boutonActions()];
+    _published = actions;
+    slot.value = actions;
+  }
+
+  void _effacerChrome() {
+    final slot = _chromeSlot;
+    if (slot != null && identical(slot.value, _published)) {
+      slot.value = const [];
+    }
   }
 
   Future<void> _chargerClasses() async {
@@ -95,10 +135,12 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
       _etat = null;
       _erreur = null;
     });
+    _publierActions();
     _charger();
   }
 
   void _retour() {
+    _effacerChrome();
     setState(() {
       _classeId = null;
       _etat = null;
@@ -352,6 +394,108 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
       );
   }
 
+  /// Le bouton « Actions » (en-tête vert) et son menu déroulant, qui regroupe
+  /// recalcul, validation, impressions et exports — selon l'état courant.
+  Widget _boutonActions() => PopupMenuButton<String>(
+    tooltip: 'Actions',
+    position: PopupMenuPosition.under,
+    onSelected: _onAction,
+    itemBuilder: (_) => _menuItems(),
+    child: const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Actions',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
+          Icon(Icons.arrow_drop_down, color: Colors.white),
+        ],
+      ),
+    ),
+  );
+
+  PopupMenuItem<String> _item(String value, IconData icon, String label, {bool enabled = true}) =>
+      PopupMenuItem<String>(
+        value: value,
+        enabled: enabled,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: AuditronColors.brand700),
+            const SizedBox(width: 12),
+            Text(label),
+          ],
+        ),
+      );
+
+  List<PopupMenuEntry<String>> _menuItems() {
+    final etat = _etat;
+    if (etat == null) {
+      return const [
+        PopupMenuItem<String>(enabled: false, child: Text('Chargement…')),
+      ];
+    }
+    final statut = etat['statut'];
+    final modifiable = statut == 'brouillon';
+    final obstacles = etat['obstacles'] is List && (etat['obstacles'] as List).isNotEmpty;
+
+    return [
+      if (statut != 'valide')
+        _item(
+          'generer',
+          Icons.calculate_outlined,
+          statut == 'aucun' ? 'Calculer les bulletins' : 'Recalculer',
+        ),
+      if (modifiable)
+        _item(
+          'valider',
+          Icons.verified_outlined,
+          'Valider le conseil',
+          enabled: !obstacles,
+        ),
+      if (statut == 'valide')
+        _item('rouvrir', Icons.lock_open_outlined, 'Rouvrir'),
+      if (statut != 'aucun') ...[
+        _item('bulletins', Icons.picture_as_pdf_outlined, 'Bulletins (PDF)'),
+        _item('pv', Icons.assignment_outlined, 'PV du conseil'),
+        _item('tableau', Icons.emoji_events_outlined, 'Tableau d\'honneur'),
+        _item('certificats', Icons.workspace_premium_outlined, 'Certificats'),
+      ],
+      const PopupMenuDivider(),
+      _item('palmares', Icons.military_tech_outlined, 'Palmarès'),
+      _item('tableaux', Icons.emoji_events_outlined, 'Tableaux d\'honneur'),
+      _item('archive', Icons.folder_zip_outlined, 'Archive établissement'),
+    ];
+  }
+
+  void _onAction(String value) {
+    if (_busy) return;
+    final code = _etat?['classe']?['code'] ?? _classeId;
+    switch (value) {
+      case 'generer':
+        _action('generer');
+      case 'valider':
+        _valider();
+      case 'rouvrir':
+        _rouvrir();
+      case 'bulletins':
+        _partager('/bulletins/classe/$_classeId/pdf', _requete, 'bulletins-$code-$_suffixe.pdf');
+      case 'pv':
+        _partager('/bulletins/classe/$_classeId/pv', _requete, 'pv-conseil-$code-$_suffixe.pdf');
+      case 'tableau':
+        _partager('/bulletins/classe/$_classeId/tableau-honneur', _requete, 'tableau-honneur-$code-$_suffixe.pdf');
+      case 'certificats':
+        _partager('/bulletins/classe/$_classeId/certificats', _requete, 'certificats-honneur-$code-$_suffixe.pdf');
+      case 'palmares':
+        _partager('/bulletins/palmares', _requete, 'palmares-$_suffixe.pdf');
+      case 'tableaux':
+        _partager('/bulletins/tableaux-honneur', _requete, 'tableaux-honneur-$_suffixe.pdf');
+      case 'archive':
+        _partager('/bulletins/export-zip', _requete, 'bulletins-$_suffixe.zip');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return _classeId == null ? _listeClasses(context) : _detailConseil(context);
@@ -541,107 +685,6 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
           ),
 
         if (etat != null && !_chargement) ...[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (etat['statut'] != 'valide')
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _action('generer'),
-                  icon: const Icon(Icons.calculate_outlined, size: 18),
-                  label: Text(
-                    etat['statut'] == 'aucun'
-                        ? 'Calculer les bulletins'
-                        : 'Recalculer',
-                  ),
-                ),
-              if (modifiable)
-                FilledButton.icon(
-                  onPressed: _busy || obstacles.isNotEmpty ? null : _valider,
-                  icon: const Icon(Icons.verified_outlined, size: 18),
-                  label: const Text('Valider le conseil'),
-                ),
-              if (etat['statut'] == 'valide')
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _rouvrir,
-                  icon: const Icon(Icons.lock_open_outlined, size: 18),
-                  label: const Text('Rouvrir'),
-                ),
-              if (etat['statut'] != 'aucun') ...[
-                OutlinedButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => _partager(
-                          '/bulletins/classe/$_classeId/pdf',
-                          _requete,
-                          'bulletins-${etat['classe']?['code'] ?? _classeId}-$_suffixe.pdf',
-                        ),
-                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                  label: const Text('Bulletins (PDF)'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => _partager(
-                          '/bulletins/classe/$_classeId/pv',
-                          _requete,
-                          'pv-conseil-${etat['classe']?['code'] ?? _classeId}-$_suffixe.pdf',
-                        ),
-                  icon: const Icon(Icons.assignment_outlined, size: 18),
-                  label: const Text('PV du conseil'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => _partager(
-                          '/bulletins/classe/$_classeId/tableau-honneur',
-                          _requete,
-                          'tableau-honneur-${etat['classe']?['code'] ?? _classeId}-$_suffixe.pdf',
-                        ),
-                  icon: const Icon(Icons.emoji_events_outlined, size: 18),
-                  label: const Text('Tableau d\'honneur'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => _partager(
-                          '/bulletins/classe/$_classeId/certificats',
-                          _requete,
-                          'certificats-honneur-${etat['classe']?['code'] ?? _classeId}-$_suffixe.pdf',
-                        ),
-                  icon: const Icon(Icons.workspace_premium_outlined, size: 18),
-                  label: const Text('Certificats'),
-                ),
-              ],
-              OutlinedButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _partager('/bulletins/palmares', _requete, 'palmares-$_suffixe.pdf'),
-                icon: const Icon(Icons.military_tech_outlined, size: 18),
-                label: const Text('Palmarès'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _partager('/bulletins/tableaux-honneur', _requete, 'tableaux-honneur-$_suffixe.pdf'),
-                icon: const Icon(Icons.emoji_events_outlined, size: 18),
-                label: const Text('Tableaux d\'honneur'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _partager(
-                        '/bulletins/export-zip',
-                        _requete,
-                        'bulletins-$_suffixe.zip',
-                      ),
-                icon: const Icon(Icons.folder_zip_outlined, size: 18),
-                label: const Text('Archive établissement'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
