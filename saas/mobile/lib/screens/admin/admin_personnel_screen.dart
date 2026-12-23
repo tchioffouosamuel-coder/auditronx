@@ -39,6 +39,13 @@ class AdminPersonnelScreen extends StatelessWidget {
       type: AdminFieldType.select,
       options: _sections,
     ),
+    AdminFieldSpec(
+      key: 'specialite_id',
+      label: 'Spécialité de base (affectation)',
+      type: AdminFieldType.select,
+      optionsEndpoint: '/specialites',
+      optionLabel: (s) => '${s['code']} · ${s['nom']}',
+    ),
     const AdminFieldSpec(key: 'grade', label: 'Grade'),
     const AdminFieldSpec(key: 'tel', label: 'Téléphone'),
     const AdminFieldSpec(key: 'poste', label: 'Poste'),
