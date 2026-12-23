@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\AppelEleve;
 use App\Models\EmploiDuTemps;
 use App\Models\Enseignant;
@@ -27,6 +28,8 @@ use Illuminate\Validation\Rule;
  */
 class AppelEleveController extends Controller
 {
+    use AccessiblesClasses;
+
     /** GET /mes-cours-du-jour/appel?emploi_du_temps_id=&date= — la feuille d'appel. */
     public function feuille(Request $request)
     {
@@ -144,13 +147,21 @@ class AppelEleveController extends Controller
         return $ouverts === [] ? 1 : max($ouverts);
     }
 
-    /** L'enseignant ne saisit que sur ses propres créneaux ; le back-office sur tous. */
+    /**
+     * L'enseignant ne saisit que sur ses propres créneaux ; le back-office sur
+     * les classes de son périmètre (toutes pour la Direction, un sous-ensemble
+     * pour un surveillant général / censeur à portée structurée).
+     */
     private function autoriser(Request $request, EmploiDuTemps $cours): void
     {
         $user = $request->user();
 
         if ($user instanceof Enseignant) {
             abort_unless((int) $cours->enseignant_id === (int) $user->id, 403, "Ce cours n'est pas le vôtre.");
+
+            return;
         }
+
+        $this->assertPeutAccederClasse($user, (int) $cours->classe_id);
     }
 }

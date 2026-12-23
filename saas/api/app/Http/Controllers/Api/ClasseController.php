@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Inscription;
@@ -13,10 +14,13 @@ use Illuminate\Http\Request;
 
 class ClasseController extends Controller
 {
-    public function index()
+    use AccessiblesClasses;
+
+    public function index(Request $request)
     {
         return response()->json(
-            Classe::with('specialiteApc:id,code,nom')->withCount('maquette')->orderBy('nom')->paginate(50)
+            $this->classesAccessibles($request->user())
+                ->with('specialiteApc:id,code,nom')->withCount('maquette')->orderBy('nom')->paginate(50)
         );
     }
 
@@ -41,7 +45,7 @@ class ClasseController extends Controller
             ->groupBy('inscriptions.classe_id', 'eleves.sexe')
             ->get();
 
-        $classes = Classe::orderBy('nom')->get(['id', 'code', 'nom', 'niveau']);
+        $classes = $this->classesAccessibles($request->user())->orderBy('nom')->get(['id', 'code', 'nom', 'niveau']);
 
         return response()->json([
             'annee' => $annee,

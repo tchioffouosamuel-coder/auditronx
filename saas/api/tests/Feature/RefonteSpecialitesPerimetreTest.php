@@ -119,4 +119,26 @@ class RefonteSpecialitesPerimetreTest extends TestCase
         $this->assertNull(PerimetreEncadrement::enseignantIds($user));
         $this->assertFalse(PerimetreEncadrement::aPorteeStructuree($dir));
     }
+
+    public function test_perimetre_classe_restreint_classes_et_absences(): void
+    {
+        $spec = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
+        $c1 = Classe::create(['nom' => '1', 'code' => 'C1', 'specialite_id' => $spec->id]);
+        $c2 = Classe::create(['nom' => '2', 'code' => 'C2', 'specialite_id' => $spec->id]);
+
+        $acc = Accreditation::create(['label' => 'Surveillant général']);
+        $acc->classes()->attach($c1->id);
+        $user = User::factory()->create(['accreditation_id' => $acc->id]);
+        $this->withToken($user->createToken('backoffice')->plainTextToken);
+
+        // La liste des classes ne montre que celles du périmètre.
+        $codes = collect($this->getJson('/api/classes')->assertOk()->json('data'))
+            ->pluck('code')->all();
+        $this->assertContains('C1', $codes);
+        $this->assertNotContains('C2', $codes);
+
+        // Les absences : sa classe OK, une autre refusée (403).
+        $this->getJson("/api/absences-eleves?classe_id={$c1->id}&trimestre=1")->assertOk();
+        $this->getJson("/api/absences-eleves?classe_id={$c2->id}&trimestre=1")->assertForbidden();
+    }
 }

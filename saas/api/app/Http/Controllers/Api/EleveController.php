@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Bulletin;
 use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
+use App\Services\PerimetreEncadrement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -18,12 +20,22 @@ use Illuminate\Validation\Rule;
  */
 class EleveController extends Controller
 {
+    use AccessiblesClasses;
+
     public function index(Request $request)
     {
         $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
 
+        // Portée disciplinaire : un surveillant général / censeur à portée
+        // structurée ne voit que les élèves inscrits dans ses classes.
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+
         $eleves = Eleve::query()
             ->with(['inscriptions' => fn ($q) => $q->where('annee_scolaire', $annee)->with('classe:id,code,nom')])
+            ->when($classeIds !== null, fn ($q) => $q->whereHas(
+                'inscriptions',
+                fn ($i) => $i->whereIn('classe_id', $classeIds)->where('annee_scolaire', $annee)
+            ))
             ->when($request->filled('classe_id'), fn ($q) => $q->whereHas(
                 'inscriptions',
                 fn ($i) => $i->where('classe_id', $request->integer('classe_id'))->where('annee_scolaire', $annee)
@@ -54,6 +66,8 @@ class EleveController extends Controller
      */
     public function parClasse(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
 
         $inscriptions = Inscription::activesDe($classe->id, $annee)

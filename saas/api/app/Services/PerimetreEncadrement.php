@@ -24,6 +24,24 @@ use App\Models\User;
  */
 class PerimetreEncadrement
 {
+    /**
+     * L'accréditation du principal, ou null. Seul un compte backoffice (User)
+     * en porte une : un Enseignant (token mobile) n'a pas de périmètre
+     * d'encadrement ici — son accès est tenu par ses propres contrôleurs.
+     */
+    private static function accreditation(mixed $user): ?Accreditation
+    {
+        return $user instanceof User ? $user->accreditation : null;
+    }
+
+    /** $user a-t-il accès à cette classe (par son périmètre d'encadrement) ? */
+    public static function peutAccederClasse(mixed $user, int $classeId): bool
+    {
+        $ids = self::classeIds($user instanceof User ? $user : null);
+
+        return $ids === null || in_array($classeId, $ids, true);
+    }
+
     /** L'accréditation décrit-elle sa portée par spécialités/classes (vs. texte) ? */
     public static function aPorteeStructuree(?Accreditation $accreditation): bool
     {
@@ -40,11 +58,13 @@ class PerimetreEncadrement
      *
      * @return array<int, int>|null
      */
-    public static function classeIds(?User $user): ?array
+    public static function classeIds(mixed $user): ?array
     {
-        $accreditation = $user?->accreditation;
+        $accreditation = self::accreditation($user);
 
-        if (! $accreditation || $accreditation->estAccesTotal()) {
+        // Pas de portée structurée (accès total, aucune accréditation, ou ancien
+        // périmètre texte) = aucune restriction par classe → null.
+        if (! $accreditation || $accreditation->estAccesTotal() || ! self::aPorteeStructuree($accreditation)) {
             return null;
         }
 
@@ -62,11 +82,11 @@ class PerimetreEncadrement
      *
      * @return array<int, int>|null
      */
-    public static function specialiteIds(?User $user): ?array
+    public static function specialiteIds(mixed $user): ?array
     {
-        $accreditation = $user?->accreditation;
+        $accreditation = self::accreditation($user);
 
-        if (! $accreditation || $accreditation->estAccesTotal()) {
+        if (! $accreditation || $accreditation->estAccesTotal() || ! self::aPorteeStructuree($accreditation)) {
             return null;
         }
 
@@ -80,7 +100,7 @@ class PerimetreEncadrement
      *
      * @return array<int, int>|null
      */
-    public static function enseignantIds(?User $user): ?array
+    public static function enseignantIds(mixed $user): ?array
     {
         $specialiteIds = self::specialiteIds($user);
         $classeIds = self::classeIds($user);

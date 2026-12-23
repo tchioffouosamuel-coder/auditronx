@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\AbsenceEleve;
 use App\Models\Classe;
 use App\Models\Inscription;
@@ -23,6 +24,8 @@ use Illuminate\Http\Request;
  */
 class AbsenceEleveController extends Controller
 {
+    use AccessiblesClasses;
+
     /** GET /api/absences-eleves?classe_id=&trimestre=&annee= */
     public function index(Request $request)
     {
@@ -126,10 +129,10 @@ class AbsenceEleveController extends Controller
 
         $annee = AnneeScolaire::normalise($request->input('annee')) ?? AnneeScolaire::courante();
 
-        return [
-            Classe::findOrFail($request->integer('classe_id')),
-            $annee,
-            (int) $request->input('trimestre'),
-        ];
+        $classe = Classe::findOrFail($request->integer('classe_id'));
+        // Surveillant général / censeur à portée structurée : limité à ses classes.
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
+        return [$classe, $annee, (int) $request->input('trimestre')];
     }
 }
