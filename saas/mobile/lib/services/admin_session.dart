@@ -45,15 +45,25 @@ class AdminSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> login(String email, String password) async {
+  /// [remember] faux (« Rester connecté » décoché) : le jeton n'est pas
+  /// persisté (session perdue à la fermeture de l'app) et le nom n'est pas mis
+  /// en cache — utile sur un appareil partagé.
+  Future<void> login(String email, String password, {bool remember = true}) async {
     final response = await AdminApiClient.instance.post('/login', {
       'email': email,
       'password': password,
     });
 
-    await AdminApiClient.instance.saveToken(response['token'] as String);
+    await AdminApiClient.instance.saveToken(
+      response['token'] as String,
+      persist: remember,
+    );
     _user = response['user'] as Map<String, dynamic>;
-    await _cacheUser(_user!);
+    if (remember) {
+      await _cacheUser(_user!);
+    } else {
+      await _storage.delete(key: _userCacheKey);
+    }
     _loggedIn = true;
     notifyListeners();
   }

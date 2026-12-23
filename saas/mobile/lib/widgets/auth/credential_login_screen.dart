@@ -16,16 +16,22 @@ class CredentialLoginScreen extends StatefulWidget {
     this.footerBuilder,
     this.stepOffset = 0,
     this.steps = 2,
+    this.showRemember = false,
   });
   final String scope;
   final bool phone;
   final String? contextLabel;
   final String? contextLogoUrl;
   final Future<String?>? savedIdentifier;
-  final Future<void> Function(String identifier, String password) login;
+  final Future<void> Function(String identifier, String password, bool remember)
+  login;
   final VoidCallback? onSuccess, onBack;
   final Widget Function(bool busy)? footerBuilder;
   final int stepOffset, steps;
+
+  /// Affiche la case « Rester connecté » (sur l'étape mot de passe). Décochée,
+  /// la session n'est pas conservée après fermeture de l'app.
+  final bool showRemember;
 
   @override
   State<CredentialLoginScreen> createState() => _CredentialLoginScreenState();
@@ -36,6 +42,7 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
   final _password = TextEditingController();
   final _form = GlobalKey<FormState>();
   bool _passwordStep = false, _busy = false, _obscure = true;
+  bool _remember = true;
   String? _error;
 
   @override
@@ -87,7 +94,7 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
       _error = null;
     });
     try {
-      await widget.login(_identifier.text.trim(), _password.text);
+      await widget.login(_identifier.text.trim(), _password.text, _remember);
       if (mounted) widget.onSuccess?.call();
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -234,6 +241,20 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                         ),
                 ),
                 if (_error != null) AuthError(_error!),
+                if (_passwordStep && widget.showRemember)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: CheckboxListTile(
+                      value: _remember,
+                      onChanged: _busy
+                          ? null
+                          : (v) => setState(() => _remember = v ?? true),
+                      title: const Text('Rester connecté'),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                    ),
+                  ),
                 const SizedBox(height: 24),
                 FilledButton(
                   onPressed: _busy ? null : _continue,

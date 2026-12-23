@@ -9,7 +9,7 @@ class PlateformeLoginScreen extends StatelessWidget {
   Widget build(BuildContext context) => CredentialLoginScreen(
     scope: 'Équipe Auditron',
     contextLabel: 'Votre compte du portail central Auditron.',
-    login: (email, password) =>
+    login: (email, password, _) =>
         context.read<PlateformeSession>().login(email, password),
     onSuccess: () => Navigator.of(context).popUntil((route) => route.isFirst),
   );

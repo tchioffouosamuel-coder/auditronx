@@ -20,17 +20,35 @@ class AdminApiClient {
   static const _tokenKey = 'auditron_admin_token';
   static const _lastEmailKey = 'auditron_admin_last_email';
 
-  Future<String?> get token => _storage.readOrNull(_tokenKey);
+  /// Jeton gardé en mémoire pour la session en cours. Quand « Rester connecté »
+  /// est décoché, il n'est **que** là (pas écrit dans le stockage sécurisé) :
+  /// il disparaît donc à la fermeture de l'app, qui redemandera la connexion.
+  String? _memoryToken;
+
+  Future<String?> get token async =>
+      _memoryToken ?? await _storage.readOrNull(_tokenKey);
 
   Future<String?> get lastEmail => _storage.readOrNull(_lastEmailKey);
 
   Future<void> saveLastEmail(String email) =>
       _storage.write(key: _lastEmailKey, value: email);
 
-  Future<void> saveToken(String token) =>
-      _storage.write(key: _tokenKey, value: token);
+  /// [persist] faux (« Rester connecté » décoché) : le jeton reste en mémoire
+  /// pour la session en cours mais n'est pas écrit (et une éventuelle valeur
+  /// persistée est effacée, pour ne pas ressusciter une ancienne session).
+  Future<void> saveToken(String token, {bool persist = true}) async {
+    _memoryToken = token;
+    if (persist) {
+      await _storage.write(key: _tokenKey, value: token);
+    } else {
+      await _storage.delete(key: _tokenKey);
+    }
+  }
 
-  Future<void> clearToken() => _storage.delete(key: _tokenKey);
+  Future<void> clearToken() async {
+    _memoryToken = null;
+    await _storage.delete(key: _tokenKey);
+  }
 
   Future<bool> get isLoggedIn async => (await token) != null;
 

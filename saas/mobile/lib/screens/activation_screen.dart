@@ -143,7 +143,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
       contextLabel: '${_branding?['nom'] ?? 'Établissement'} · $_code',
       contextLogoUrl: _branding?['logo_url'] as String?,
       savedIdentifier: context.read<Session>().lastTel,
-      login: (telephone, password) =>
+      login: (telephone, password, _) =>
           context.read<Session>().requestActivation(telephone, password),
       onBack: _change,
       footerBuilder: _footer,

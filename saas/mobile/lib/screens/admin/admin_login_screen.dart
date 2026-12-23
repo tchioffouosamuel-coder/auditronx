@@ -9,10 +9,17 @@ class AdminLoginScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CredentialLoginScreen(
     scope: 'Espace administration',
+    showRemember: true,
     savedIdentifier: AdminApiClient.instance.lastEmail,
-    login: (email, password) async {
-      await context.read<AdminSession>().login(email, password);
-      await AdminApiClient.instance.saveLastEmail(email);
+    login: (email, password, remember) async {
+      await context.read<AdminSession>().login(
+        email,
+        password,
+        remember: remember,
+      );
+      // Sur un appareil partagé (« Rester connecté » décoché), on ne pré-remplit
+      // pas non plus l'email la prochaine fois.
+      if (remember) await AdminApiClient.instance.saveLastEmail(email);
     },
     onSuccess: () => Navigator.of(context).popUntil((route) => route.isFirst),
   );
