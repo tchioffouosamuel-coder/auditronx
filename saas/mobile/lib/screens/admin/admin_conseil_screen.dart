@@ -463,8 +463,8 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
         _item('certificats', Icons.workspace_premium_outlined, 'Certificats'),
       ],
       const PopupMenuDivider(),
-      _item('palmares', Icons.military_tech_outlined, 'Palmarès'),
-      _item('tableaux', Icons.emoji_events_outlined, 'Tableaux d\'honneur'),
+      _item('palmares', Icons.military_tech_outlined, 'Palmarès (établissement)'),
+      _item('tableaux', Icons.emoji_events_outlined, 'Tableaux d\'honneur (toutes classes)'),
       _item('archive', Icons.folder_zip_outlined, 'Archive établissement'),
     ];
   }

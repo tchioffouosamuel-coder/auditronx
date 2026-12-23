@@ -6,6 +6,7 @@ import '../../services/api_client.dart';
 import '../../services/notes_api.dart';
 import '../../services/offline/offline_cache.dart';
 import '../../theme.dart';
+import '../../widgets/admin/admin_chrome.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../widgets/admin/admin_select_field.dart';
 import '../notes/saisie_notes_screen.dart';
@@ -38,6 +39,10 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
   Future<Map<String, dynamic>>? _future;
   bool _busy = false;
 
+  // Bouton « Actions » dans l'AppBar verte (visible quand une classe est choisie).
+  ValueNotifier<List<Widget>>? _chromeSlot;
+  List<Widget>? _published;
+
   NotesContexte get _contexte => NotesContexte(
     classeId: _classeId is int ? _classeId as int : int.parse('$_classeId'),
     trimestre: _trimestre,
@@ -48,6 +53,90 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
   void initState() {
     super.initState();
     _chargerAnnees();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _chromeSlot = AdminChrome.of(context);
+    if (_classeId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _publierActions();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _effacerChrome();
+    super.dispose();
+  }
+
+  /// Bouton « Actions » (en-tête vert) : classeur, relevés — selon le contexte.
+  void _publierActions() {
+    final slot = _chromeSlot;
+    if (slot == null) return;
+    final actions = [_boutonActions()];
+    _published = actions;
+    slot.value = actions;
+  }
+
+  void _effacerChrome() {
+    final slot = _chromeSlot;
+    if (slot != null && identical(slot.value, _published)) {
+      slot.value = const [];
+    }
+  }
+
+  Widget _boutonActions() => PopupMenuButton<String>(
+    tooltip: 'Actions',
+    position: PopupMenuPosition.under,
+    onSelected: _onAction,
+    itemBuilder: (_) => [
+      _menuItem('classeur', Icons.table_view_outlined, 'Classeur de saisie'),
+      _menuItem('reimport', Icons.file_upload_outlined, 'Réimporter le classeur'),
+      _menuItem('releve_vierge', Icons.print_outlined, 'Relevés vierges'),
+      _menuItem('releve_rempli', Icons.download_outlined, 'Relevés remplis'),
+    ],
+    child: const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Actions',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
+          Icon(Icons.arrow_drop_down, color: Colors.white),
+        ],
+      ),
+    ),
+  );
+
+  PopupMenuItem<String> _menuItem(String value, IconData icon, String label) =>
+      PopupMenuItem<String>(
+        value: value,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: AuditronColors.brand700),
+            const SizedBox(width: 12),
+            Text(label),
+          ],
+        ),
+      );
+
+  void _onAction(String value) {
+    if (_busy) return;
+    switch (value) {
+      case 'classeur':
+        _exporterClasseur();
+      case 'reimport':
+        _importerClasseur();
+      case 'releve_vierge':
+        _releve(vierge: true);
+      case 'releve_rempli':
+        _releve(vierge: false);
+    }
   }
 
   Future<void> _chargerAnnees() async {
@@ -183,14 +272,19 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Saisie des notes', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 12),
+        // Pas de titre d'écran ici : l'en-tête vert porte déjà « Saisie des
+        // notes », et les actions (classeur, relevés) y vivent aussi.
         AdminSelectField(
           field: _classeField,
           value: _classeId,
           onChanged: (value) {
             _classeId = value;
             _recharger();
+            if (value == null) {
+              _effacerChrome();
+            } else {
+              _publierActions();
+            }
           },
         ),
         const SizedBox(height: 12),
@@ -220,34 +314,6 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
             _recharger();
           },
         ),
-        const SizedBox(height: 12),
-        if (_classeId != null)
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _exporterClasseur,
-                icon: const Icon(Icons.table_view_outlined, size: 18),
-                label: const Text('Classeur de saisie'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _importerClasseur,
-                icon: const Icon(Icons.file_upload_outlined, size: 18),
-                label: const Text('Réimporter le classeur'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _releve(vierge: true),
-                icon: const Icon(Icons.print_outlined, size: 18),
-                label: const Text('Relevés vierges'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _releve(vierge: false),
-                icon: const Icon(Icons.download_outlined, size: 18),
-                label: const Text('Relevés remplis'),
-              ),
-            ],
-          ),
         const SizedBox(height: 12),
         if (_future == null)
           const Card(

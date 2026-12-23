@@ -21,6 +21,8 @@ class AdminDisciplinesScreen extends StatelessWidget {
         AdminFieldSpec(key: 'coefficient', label: 'Coefficient', type: AdminFieldType.number),
         AdminFieldSpec(key: 'departement', label: 'Département'),
       ],
+      searchFields: const ['nom', 'code', 'departement'],
+      searchHint: 'Nom, code, département…',
       itemTitle: (item) => item['nom']?.toString() ?? '—',
       itemSubtitle: (item) => [
         if (item['code'] != null) item['code'],
