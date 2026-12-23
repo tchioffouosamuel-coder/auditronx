@@ -17,7 +17,6 @@ use App\Http\Controllers\Api\ConseilClasseController;
 use App\Http\Controllers\Api\CopieModulesController;
 use App\Http\Controllers\Api\CoursEnseignantController;
 use App\Http\Controllers\Api\DashboardController;
-use App\Http\Controllers\Api\DepartementController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DeviceLogController;
 use App\Http\Controllers\Api\DisciplineController;
@@ -322,12 +321,6 @@ Route::middleware('auth:sanctum')->group(function () {
      * Lecture ouverte à tout compte authentifié (les écrans de saisie des
      * notes en ont besoin), écriture réservée au backoffice.
      */
-    Route::apiResource('departements', DepartementController::class)
-        ->only(['index', 'show']);
-    Route::apiResource('departements', DepartementController::class)
-        ->except(['index', 'show'])
-        ->middleware('backoffice');
-
     // Avant l'apiResource, sinon « etablissements-cibles » serait pris pour un
     // {specialite}. Copie des modules vers d'autres établissements (LTM +
     // accréditation 1 : le verrou vit dans le contrôleur).

@@ -4,26 +4,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Spécialité de formation (SH, F2, MVT, F6-MIPE…), rattachée à un
- * département.
+ * Spécialité de formation (SH, F2, MVT, F6-MIPE…) : unité de regroupement
+ * pédagogique autour de laquelle s'organisent matières, classes et périmètres.
  */
 class Specialite extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['code', 'nom', 'departement_id', 'cycle', 'actif', 'ordre'];
+    protected $fillable = ['code', 'nom', 'cycle', 'actif', 'ordre'];
 
     protected $casts = ['actif' => 'boolean', 'ordre' => 'integer'];
-
-    public function departement(): BelongsTo
-    {
-        return $this->belongsTo(Departement::class);
-    }
 
     public function modules(): HasMany
     {

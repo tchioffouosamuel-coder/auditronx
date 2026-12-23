@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Accreditation;
 use App\Models\AccessPoint;
 use App\Models\Classe;
-use App\Models\Departement;
 use App\Models\Discipline;
 use App\Models\Enseignant;
 use App\Models\Ferie;
@@ -250,21 +249,20 @@ class GestionBulkTest extends TestCase
         $this->assertDatabaseMissing('specialites', ['id' => $a->id]);
     }
 
-    public function test_specialites_departement_commun(): void
+    public function test_specialites_cycle_commun(): void
     {
         $this->actingAsBackoffice();
-        $dep = Departement::create(['nom' => 'Génie Électrique', 'code' => 'GE']);
         $a = Specialite::create(['code' => 'F3', 'nom' => 'Fab 3']);
         $b = Specialite::create(['code' => 'F4', 'nom' => 'Fab 4']);
 
         $this->postJson('/api/specialites/bulk-update', [
             'ids' => [$a->id, $b->id],
-            'champ' => 'departement_id',
-            'valeur' => $dep->id,
+            'champ' => 'cycle',
+            'valeur' => 'Technique',
         ])->assertOk()->assertJsonPath('modifies', 2);
 
-        $this->assertSame($dep->id, $a->fresh()->departement_id);
-        $this->assertSame($dep->id, $b->fresh()->departement_id);
+        $this->assertSame('Technique', $a->fresh()->cycle);
+        $this->assertSame('Technique', $b->fresh()->cycle);
     }
 
     public function test_specialites_desactivation_groupee(): void

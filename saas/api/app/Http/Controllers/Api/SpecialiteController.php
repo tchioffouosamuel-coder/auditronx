@@ -9,15 +9,13 @@ use Illuminate\Http\Request;
 /**
  * Spécialités de formation (§bulletins APC). Une spécialité naît le plus
  * souvent de l'import du référentiel — l'onglet du classeur porte son code —
- * et reçoit ici son libellé long et son département.
+ * et reçoit ici son libellé long.
  */
 class SpecialiteController extends Controller
 {
     public function index(Request $request)
     {
-        $specialites = Specialite::with('departement:id,code,nom')
-            ->withCount('modules')
-            ->when($request->filled('departement_id'), fn ($q) => $q->where('departement_id', $request->integer('departement_id')))
+        $specialites = Specialite::withCount('modules')
             ->when($request->boolean('actives'), fn ($q) => $q->where('actif', true))
             ->orderBy('ordre')
             ->orderBy('code')
@@ -34,7 +32,7 @@ class SpecialiteController extends Controller
     public function show(Specialite $specialite)
     {
         return response()->json(
-            $specialite->load('departement:id,code,nom')->setAttribute('niveaux', $specialite->niveaux())
+            $specialite->setAttribute('niveaux', $specialite->niveaux())
         );
     }
 
@@ -42,7 +40,7 @@ class SpecialiteController extends Controller
     {
         $specialite->update($this->valide($request, $specialite));
 
-        return response()->json($specialite->load('departement:id,code,nom'));
+        return response()->json($specialite);
     }
 
     /**
@@ -80,13 +78,12 @@ class SpecialiteController extends Controller
 
     /**
      * POST /api/specialites/bulk-update — pose la même valeur d'une colonne sur
-     * une sélection (département, cycle, activation). Le code et le nom
-     * identifient la spécialité : hors liste blanche.
+     * une sélection (cycle, activation). Le code et le nom identifient la
+     * spécialité : hors liste blanche.
      */
     public function bulkUpdate(Request $request)
     {
         $champs = [
-            'departement_id' => ['nullable', 'integer', 'exists:departements,id'],
             'cycle' => ['nullable', 'string', 'max:50'],
             'actif' => ['required', 'boolean'],
         ];
@@ -115,7 +112,6 @@ class SpecialiteController extends Controller
         $data = $request->validate([
             'code' => ['required', 'string', 'max:50', 'unique:specialites,code'.($specialite ? ','.$specialite->id : '')],
             'nom' => ['required', 'string', 'max:255'],
-            'departement_id' => ['nullable', 'integer', 'exists:departements,id'],
             'cycle' => ['nullable', 'string', 'max:50'],
             'actif' => ['nullable', 'boolean'],
             'ordre' => ['nullable', 'integer', 'min:0', 'max:999'],

@@ -179,7 +179,7 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           ),
         if (accesTotal)
           _AdminMenuEntry(
-            title: 'Structure',
+            title: 'Spécialités',
             icon: Icons.account_tree_outlined,
             screen: const AdminStructureScreen(),
           ),

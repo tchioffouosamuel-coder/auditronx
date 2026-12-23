@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Departement;
 use App\Models\Enseignant;
 use App\Models\Module;
 use App\Models\Specialite;
@@ -428,70 +427,8 @@ class ReferentielApcTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
-    /* Structure : départements et spécialités                             */
+    /* Structure : spécialités                                             */
     /* ------------------------------------------------------------------ */
-
-    public function test_une_specialite_se_rattache_a_un_departement(): void
-    {
-        $this->actingAsBackoffice();
-
-        $departement = $this->postJson('/api/departements', [
-            'code' => 'GE',
-            'nom' => 'Génie Électrique',
-        ])->assertCreated()->json();
-
-        $this->importe();
-
-        $specialite = Specialite::where('code', 'F2')->firstOrFail();
-
-        $this->putJson("/api/specialites/{$specialite->id}", [
-            'code' => 'F2',
-            'nom' => 'Électronique',
-            'departement_id' => $departement['id'],
-        ])->assertOk()->assertJsonPath('departement.code', 'GE');
-
-        $this->getJson('/api/specialites?departement_id='.$departement['id'])
-            ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.nom', 'Électronique');
-    }
-
-    /**
-     * Supprimer un département ne doit pas emporter les spécialités : elles
-     * se retrouvent simplement sans rattachement.
-     */
-    public function test_supprimer_un_departement_detache_ses_specialites(): void
-    {
-        $this->actingAsBackoffice();
-
-        $departement = Departement::create(['code' => 'GM', 'nom' => 'Génie Mécanique']);
-        $specialite = Specialite::create(['code' => 'MVT', 'nom' => 'MVT', 'departement_id' => $departement->id]);
-
-        $this->deleteJson("/api/departements/{$departement->id}")->assertNoContent();
-
-        $this->assertNull($specialite->fresh()->departement_id);
-        $this->assertNotNull($specialite->fresh());
-    }
-
-    /**
-     * Le formulaire ne demande que le nom : le code se déduit des initiales,
-     * se départage d'un suffixe, et ne bouge plus quand le nom change.
-     */
-    public function test_le_code_dun_departement_se_deduit_de_son_nom(): void
-    {
-        $this->actingAsBackoffice();
-
-        $ge = $this->postJson('/api/departements', ['nom' => 'Génie Électrique'])->assertCreated()->json();
-        $this->assertSame('GE', $ge['code']);
-
-        $this->assertSame('GE2', $this->postJson('/api/departements', ['nom' => 'Génie Énergétique'])->json('code'));
-        $this->assertSame('IH', $this->postJson('/api/departements', ['nom' => "Industrie de l'Habillement"])->json('code'));
-        $this->assertSame('MEC', $this->postJson('/api/departements', ['nom' => 'Mécanique'])->json('code'));
-
-        $this->putJson("/api/departements/{$ge['id']}", ['nom' => 'Génie Électrique et Électronique'])
-            ->assertOk()
-            ->assertJsonPath('code', 'GE');
-    }
 
     /** Supprimer une spécialité emporte son référentiel : un module n'existe pas sans elle. */
     public function test_supprimer_une_specialite_emporte_ses_modules(): void
@@ -587,15 +524,12 @@ class ReferentielApcTest extends TestCase
 
         $this->getJson('/api/modules')->assertOk()->assertJsonCount(1, 'data');
         $this->getJson('/api/specialites')->assertOk();
-        $this->getJson('/api/departements')->assertOk();
 
-        $this->postJson('/api/departements', ['code' => 'X', 'nom' => 'X'])->assertForbidden();
         $this->postJson('/api/modules', [])->assertForbidden();
         $this->putJson("/api/specialites/{$specialite->id}", ['code' => 'F2', 'nom' => 'Piraté'])->assertForbidden();
         $this->post('/api/spreadsheet/referentiel/import', ['file' => $this->classeurOfficiel()])
             ->assertForbidden();
 
-        $this->assertSame(0, Departement::count());
         $this->assertSame('F2', $specialite->fresh()->nom);
     }
 

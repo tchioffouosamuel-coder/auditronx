@@ -19,8 +19,9 @@ use App\Models\User;
  *
  * Mode **dual** le temps de la transition : si l'accréditation ne porte aucune
  * portée structurée, on retombe sur l'ancien périmètre texte (`groupe` comparé
- * à `section`/`departement`, géré dans les traits). La phase 3 retirera le
- * texte une fois toutes les accréditations re-rattachées.
+ * à `section`/`departement`, géré dans les traits). Ce fallback texte restera
+ * tant que toutes les accréditations n'auront pas été re-rattachées à une
+ * portée structurée (l'entité Département, elle, a déjà été retirée).
  */
 class PerimetreEncadrement
 {

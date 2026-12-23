@@ -108,106 +108,68 @@ function CopierModulesModal({ specialite, onClose }) {
 }
 
 /**
- * Départements et spécialités d'un établissement technique.
+ * Spécialités de formation d'un établissement technique.
  *
- * Les deux vivaient jusqu'ici en texte libre — `disciplines.departement` et
- * `classes.specialite` — saisis à la main et donc orthographiés de plusieurs
- * façons. Ce sont désormais des entités : c'est sur elles que s'accroche le
- * référentiel APC, et c'est par elles que les bulletins se regroupent.
+ * La spécialité (SH, F2, MVT…) est l'entité autour de laquelle s'organise le
+ * référentiel APC et le regroupement des bulletins. Elle apparaît le plus
+ * souvent par l'import du référentiel, qui la crée avec son code pour libellé ;
+ * l'écran sert alors à lui donner son nom complet — un onglet « F2 » ne dit pas
+ * s'il s'agit d'électronique ou d'électrotechnique, et l'application ne
+ * l'invente pas.
  *
- * Les spécialités apparaissent le plus souvent par l'import du référentiel,
- * qui les crée avec leur code pour libellé. L'écran sert alors à leur donner
- * leur nom complet et leur département : un onglet « F2 » ne dit pas s'il
- * s'agit d'électronique ou d'électrotechnique, et l'application ne l'invente
- * pas.
+ * L'ancienne entité « Département » a été retirée : le modèle est désormais
+ * recentré sur la spécialité (les matières et classes s'y rattachent
+ * directement).
  */
 export default function StructurePage() {
-  const [tab, setTab] = useState('specialites')
   const [copie, setCopie] = useState(null)
   const { code } = useTenant()
   const { user } = useAuth()
   // La copie n'est offerte qu'à LTM et à l'accréditation 1 (l'API l'exige).
   const peutCopier = code === 'LTM' && Number(user?.accreditation?.id) === 1
 
-  const onglets = [
-    ['specialites', 'Spécialités'],
-    ['departements', 'Départements'],
-  ]
-
   return (
     <div>
-      <h1 className="page-title mb-4">Structure</h1>
+      <h1 className="page-title mb-4">Spécialités</h1>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {onglets.map(([cle, label]) => (
-          <button key={cle} onClick={() => setTab(cle)} className={tab === cle ? 'btn-primary' : 'btn-secondary'}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'specialites' && (
-        <ResourceTable
-          title="Spécialités"
-          resource="/specialites"
-          bulkConfig={{
-            deleteEndpoint: '/specialites/bulk-delete',
-            updateEndpoint: '/specialites/bulk-update',
-            // Le code et le nom identifient la spécialité : le département et
-            // le cycle, eux, se posent en commun sur une sélection.
-            champs: ['departement_id', 'cycle'],
-          }}
-          fields={[
-            { key: 'code', label: 'Code', required: true },
-            { key: 'nom', label: 'Nom', required: true },
-            {
-              key: 'departement_id',
-              label: 'Département',
-              type: 'select',
-              optionsUrl: '/departements',
-              optionLabel: 'nom',
-            },
-            { key: 'cycle', label: 'Cycle' },
-          ]}
-          columns={[
-            { key: 'code', label: 'Code' },
-            { key: 'nom', label: 'Nom' },
-            { key: 'departement', label: 'Département', render: (row) => row.departement?.nom ?? '—' },
-            { key: 'cycle', label: 'Cycle' },
-            { key: 'modules_count', label: 'Modules' },
-          ]}
-          extraRowActions={
-            peutCopier
-              ? (row) => (
-                  <button
-                    type="button"
-                    onClick={() => setCopie(row)}
-                    className="btn-ghost"
-                    title="Copier les modules vers d'autres établissements"
-                  >
-                    Copier
-                  </button>
-                )
-              : undefined
-          }
-        />
-      )}
+      <ResourceTable
+        title="Spécialités"
+        resource="/specialites"
+        bulkConfig={{
+          deleteEndpoint: '/specialites/bulk-delete',
+          updateEndpoint: '/specialites/bulk-update',
+          // Le code et le nom identifient la spécialité ; le cycle, lui, se pose
+          // en commun sur une sélection.
+          champs: ['cycle'],
+        }}
+        fields={[
+          { key: 'code', label: 'Code', required: true },
+          { key: 'nom', label: 'Nom', required: true },
+          { key: 'cycle', label: 'Cycle' },
+        ]}
+        columns={[
+          { key: 'code', label: 'Code' },
+          { key: 'nom', label: 'Nom' },
+          { key: 'cycle', label: 'Cycle' },
+          { key: 'modules_count', label: 'Modules' },
+        ]}
+        extraRowActions={
+          peutCopier
+            ? (row) => (
+                <button
+                  type="button"
+                  onClick={() => setCopie(row)}
+                  className="btn-ghost"
+                  title="Copier les modules vers d'autres établissements"
+                >
+                  Copier
+                </button>
+              )
+            : undefined
+        }
+      />
 
       {copie && <CopierModulesModal specialite={copie} onClose={() => setCopie(null)} />}
-
-      {tab === 'departements' && (
-        <ResourceTable
-          title="Départements"
-          resource="/departements"
-          // Le nom suffit : le code se déduit côté API (« Génie Électrique » -> GE).
-          fields={[{ key: 'nom', label: 'Nom', required: true }]}
-          columns={[
-            { key: 'code', label: 'Code' },
-            { key: 'nom', label: 'Nom' },
-            { key: 'specialites_count', label: 'Spécialités' },
-          ]}
-        />
-      )}
     </div>
   )
 }
