@@ -45,7 +45,7 @@ AppBar buildAuditronAppBar(
     systemOverlayStyle: SystemUiOverlayStyle.light,
     title: Row(
       children: [
-        Image.asset('assets/logo.png', width: 28, height: 28),
+        Image.asset('assets/logo_blanc.png', width: 28, height: 28),
         const SizedBox(width: 8),
         const Flexible(
           child: Text(
