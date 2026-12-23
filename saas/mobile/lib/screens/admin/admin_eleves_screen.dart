@@ -1,12 +1,12 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/admin_api_client.dart';
-import '../../services/offline/offline_cache.dart';
+import '../../services/api_client.dart';
 import '../../theme.dart';
 import '../../widgets/admin/admin_chrome.dart';
 import '../../widgets/admin/admin_crud_screen.dart';
 import '../../widgets/admin/admin_field_spec.dart';
-import '../../widgets/admin/admin_select_field.dart';
 import '../../widgets/admin/matricule_national_field.dart';
 import '../../widgets/admin/spreadsheet_actions.dart';
 
@@ -29,7 +29,6 @@ class _AdminElevesScreenState extends State<AdminElevesScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tab;
   final _fichesTabKey = GlobalKey<_FichesTabState>();
-  final _fichesCrudKey = GlobalKey<AdminCrudScreenState>();
   final _inscriptionsCrudKey = GlobalKey<AdminCrudScreenState>();
 
   ValueNotifier<List<Widget>>? _chromeSlot;
@@ -61,26 +60,12 @@ class _AdminElevesScreenState extends State<AdminElevesScreen>
     ),
   );
 
-  // Chrome propre à l'onglet actif : les deux onglets portent chacun un
-  // AdminCrudScreen monté, c'est donc le parent (et non eux) qui publie, pour
-  // éviter qu'ils se marchent dessus dans l'AppBar.
+  // Chrome propre à l'onglet actif, dans l'en-tête vert. L'onglet « Fiches »
+  // compose le sien lui-même (il dépend de sa sous-navigation classe → élèves),
+  // le parent ne fait que le relayer et republier quand il change.
   List<Widget> _chromeActions() {
     if (_tab.index == 0) {
-      return [
-        IconButton(
-          tooltip: 'Filtres',
-          icon: const Icon(Icons.filter_list),
-          onPressed: () => _fichesTabKey.currentState?.openFilters(),
-        ),
-        SpreadsheetActionsBar(
-          entity: 'eleves',
-          onImported: () => _fichesCrudKey.currentState?.refresh(),
-        ),
-        _plus(
-          () => _fichesCrudKey.currentState?.createItem(),
-          'Nouvel élève',
-        ),
-      ];
+      return _fichesTabKey.currentState?.chromeActions() ?? const <Widget>[];
     }
     return [
       _plus(
@@ -131,7 +116,7 @@ class _AdminElevesScreenState extends State<AdminElevesScreen>
           child: TabBarView(
             controller: _tab,
             children: [
-              _FichesTab(key: _fichesTabKey, crudKey: _fichesCrudKey),
+              _FichesTab(key: _fichesTabKey, onChromeChanged: _publishChrome),
               _InscriptionsTab(crudKey: _inscriptionsCrudKey),
             ],
           ),
@@ -141,233 +126,603 @@ class _AdminElevesScreenState extends State<AdminElevesScreen>
   }
 }
 
-/// Fiches élèves, filtrables par classe et par année : l'effectif affiché est
-/// celui des inscriptions actives, pas la valeur saisie sur la fiche de
-/// classe — c'est lui qu'imprimera le bulletin.
+/// Fiches élèves : on choisit d'abord une classe (comme sur le web), puis on
+/// voit ses élèves ; taper un élève ouvre une feuille avec sa photo, toutes ses
+/// infos et ses actions (modifier, photo, supprimer).
 class _FichesTab extends StatefulWidget {
-  final GlobalKey<AdminCrudScreenState> crudKey;
-  const _FichesTab({super.key, required this.crudKey});
+  final VoidCallback onChromeChanged;
+  const _FichesTab({super.key, required this.onChromeChanged});
 
   @override
   State<_FichesTab> createState() => _FichesTabState();
 }
 
 class _FichesTabState extends State<_FichesTab> {
-  static final _classeField = AdminFieldSpec(
-    key: 'classe_id',
-    label: 'Classe',
-    type: AdminFieldType.select,
-    optionsEndpoint: '/classes',
-    optionLabel: (c) => '${c['code']} · ${c['nom']}',
-  );
+  final _crudKey = GlobalKey<AdminCrudScreenState>();
 
-  dynamic _classeId;
-  String _annee = '';
-  List<String> _annees = const [];
+  List<Map<String, dynamic>> _classes = const [];
+  bool _chargementClasses = true;
+  String _rechercheClasses = '';
+
+  // Classe ouverte (null = on montre la liste des classes).
+  Map<String, dynamic>? _classe;
+
+  static final List<AdminFieldSpec> _champs = [
+    const AdminFieldSpec(key: 'nom', label: 'Nom', required: true),
+    const AdminFieldSpec(key: 'prenoms', label: 'Prénoms'),
+    AdminFieldSpec(
+      key: 'matricule_national',
+      label: 'Matricule national',
+      type: AdminFieldType.custom,
+      customBuilder: (context, value, onChanged, lireValeurs) =>
+          MatriculeNationalField(
+            value: value?.toString(),
+            onChanged: onChanged,
+            lireNom: () {
+              final valeurs = lireValeurs();
+              return [valeurs['nom'], valeurs['prenoms']]
+                  .where((v) => v != null && v.trim().isNotEmpty)
+                  .map((v) => v!.trim())
+                  .join(' ');
+            },
+          ),
+    ),
+    const AdminFieldSpec(
+      key: 'sexe',
+      label: 'Sexe',
+      type: AdminFieldType.select,
+      options: [
+        AdminFieldOption('F', 'Féminin'),
+        AdminFieldOption('M', 'Masculin'),
+      ],
+    ),
+    AdminFieldSpec(
+      key: 'date_naissance',
+      label: 'Date de naissance',
+      type: AdminFieldType.date,
+      valueFrom: (item) => item['date_naissance'] == null
+          ? null
+          : '${item['date_naissance']}'.substring(0, 10),
+    ),
+    const AdminFieldSpec(key: 'lieu_naissance', label: 'Lieu de naissance'),
+    const AdminFieldSpec(key: 'telephone', label: 'Téléphone'),
+  ];
 
   @override
   void initState() {
     super.initState();
-    _chargerAnnees();
+    _chargerClasses();
+    // Une fois monté, publier le chrome de l'onglet (le parent le lit depuis
+    // notre GlobalKey, encore nulle à son premier passage).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onChromeChanged();
+    });
   }
 
-  Future<void> _chargerAnnees() async {
+  Future<void> _chargerClasses() async {
     try {
-      final data = await OfflineCache.instance.readThrough(
-        'admin_eleves_annees',
-        () => AdminApiClient.instance.get('/eleves/annees'),
-      );
-      final liste = data is Map && data['data'] is List
-          ? data['data'] as List
+      final data = await AdminApiClient.instance.get('/classes/effectifs');
+      final liste = data is Map && data['classes'] is List
+          ? data['classes'] as List
           : (data is List ? data : const []);
-      if (mounted) setState(() => _annees = liste.map((a) => '$a').toList());
+      if (!mounted) return;
+      setState(() {
+        _classes = liste.cast<Map>().map(Map<String, dynamic>.from).toList();
+        _chargementClasses = false;
+      });
     } catch (_) {
-      // Liste d'années indisponible : le filtre reste sur « en cours ».
+      if (mounted) setState(() => _chargementClasses = false);
     }
   }
 
-  /// Filtres (classe, année) en feuille, ouverte par le bouton « filtres » de
-  /// l'AppBar verte. Chaque choix recharge la liste (setState) et rafraîchit la
-  /// feuille (setSheet).
-  void openFilters() {
-    showModalBottomSheet<void>(
+  void _ouvrirClasse(Map<String, dynamic> c) {
+    setState(() => _classe = c);
+    widget.onChromeChanged();
+  }
+
+  void _retourClasses() {
+    setState(() => _classe = null);
+    widget.onChromeChanged();
+    _chargerClasses(); // effectifs à jour après d'éventuels ajouts
+  }
+
+  /// Boutons d'AppBar (verte) selon la sous-vue : liste des classes ou élèves.
+  List<Widget> chromeActions() {
+    if (_classe == null) {
+      return [
+        SpreadsheetActionsBar(entity: 'eleves', onImported: _chargerClasses),
+      ];
+    }
+    return [
+      SpreadsheetActionsBar(
+        entity: 'eleves',
+        onImported: () => _crudKey.currentState?.refresh(),
+      ),
+      IconButton.filled(
+        onPressed: () => _crudKey.currentState?.createItem(),
+        icon: const Icon(Icons.add),
+        tooltip: 'Nouvel élève',
+        style: IconButton.styleFrom(
+          backgroundColor: AuditronColors.orange700,
+          foregroundColor: Colors.white,
+        ),
+      ),
+    ];
+  }
+
+  void _snack(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _changerPhoto(Map<String, dynamic> item) async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    final picked = result?.files.single;
+    if (picked?.bytes == null) return;
+    try {
+      await AdminApiClient.instance.sendMultipart(
+        '/eleves/${item['id']}/photo',
+        fileField: 'photo',
+        fileBytes: picked!.bytes!,
+        filename: picked.name,
+      );
+      await _crudKey.currentState?.refresh();
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  Future<void> _supprimerPhoto(Map<String, dynamic> item) async {
+    try {
+      await AdminApiClient.instance.delete('/eleves/${item['id']}/photo');
+      await _crudKey.currentState?.refresh();
+    } on ApiException catch (e) {
+      _snack(e.message);
+    }
+  }
+
+  Future<void> _gererPhoto(Map<String, dynamic> item) async {
+    final choix = await showModalBottomSheet<String>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Changer la photo'),
+              onTap: () => Navigator.pop(context, 'change'),
+            ),
+            if (item['photo_url'] != null)
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: const Text('Supprimer la photo'),
+                onTap: () => Navigator.pop(context, 'delete'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choix == 'change') {
+      await _changerPhoto(item);
+    } else if (choix == 'delete') {
+      await _supprimerPhoto(item);
+    }
+  }
+
+  Future<void> _openDetails(
+    BuildContext context,
+    Map<String, dynamic> item,
+  ) async {
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheet) {
-          void apply(VoidCallback fn) {
-            setState(fn);
-            setSheet(() {});
-          }
-
-          final actif = _classeId != null || _annee.isNotEmpty;
-          return SafeArea(
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 16,
-                bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Filtrer les élèves',
-                          style: Theme.of(sheetContext).textTheme.titleLarge,
-                        ),
-                      ),
-                      if (actif)
-                        TextButton.icon(
-                          onPressed: () => apply(() {
-                            _classeId = null;
-                            _annee = '';
-                          }),
-                          icon: const Icon(
-                            Icons.filter_alt_off_outlined,
-                            size: 18,
-                          ),
-                          label: const Text('Effacer'),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  AdminSelectField(
-                    field: _classeField,
-                    value: _classeId,
-                    onChanged: (v) => apply(() => _classeId = v),
-                  ),
-                  const SizedBox(height: 8),
-                  AdminSearchableSelect(
-                    label: 'Année scolaire',
-                    value: _annee,
-                    options: [
-                      const AdminFieldOption('', 'En cours'),
-                      for (final a in _annees) AdminFieldOption(a, a),
-                    ],
-                    onChanged: (v) =>
-                        apply(() => _annee = v == null ? '' : '$v'),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(sheetContext),
-                      child: const Text('Fermer'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _EleveDetailsSheet(
+        item: item,
+        onEdit: () async {
+          Navigator.pop(context);
+          await _crudKey.currentState?.editItem(item);
+        },
+        onDelete: () async {
+          Navigator.pop(context);
+          await _crudKey.currentState?.deleteItem(item);
+        },
+        onPhoto: () async {
+          Navigator.pop(context);
+          await _gererPhoto(item);
         },
       ),
     );
   }
 
-  Map<String, String> get _filtres => {
-    if (_classeId != null) 'classe_id': '$_classeId',
-    if (_annee.isNotEmpty) 'annee': _annee,
-  };
+  @override
+  Widget build(BuildContext context) =>
+      _classe == null ? _listeClasses() : _listeEleves();
 
-  String get _resource => _filtres.isEmpty
-      ? '/eleves'
-      : '/eleves?${Uri(queryParameters: _filtres).query}';
+  Widget _listeClasses() {
+    final q = _rechercheClasses.trim().toLowerCase();
+    final visibles = q.isEmpty
+        ? _classes
+        : _classes
+              .where(
+                (c) =>
+                    '${c['code']} ${c['nom'] ?? ''} ${c['niveau'] ?? ''}'
+                        .toLowerCase()
+                        .contains(q),
+              )
+              .toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search, size: 20),
+              hintText: 'Rechercher une classe',
+              isDense: true,
+            ),
+            onChanged: (v) => setState(() => _rechercheClasses = v),
+          ),
+        ),
+        if (_chargementClasses)
+          const Expanded(child: Center(child: CircularProgressIndicator()))
+        else if (_classes.isEmpty)
+          const Expanded(child: Center(child: Text('Aucune classe.')))
+        else if (visibles.isEmpty)
+          const Expanded(
+            child: Center(child: Text('Aucune classe pour cette recherche.')),
+          )
+        else
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _chargerClasses,
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                itemCount: visibles.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (_, i) => _carteClasse(visibles[i]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _carteClasse(Map<String, dynamic> c) {
+    final total = (c['total'] as num?)?.toInt();
+    final filles = (c['filles'] as num?)?.toInt();
+    final garcons = (c['garcons'] as num?)?.toInt();
+    final sous = [
+      c['nom'],
+      c['niveau'],
+    ].where((v) => v != null && '$v'.isNotEmpty).join(' · ');
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        onTap: () => _ouvrirClasse(c),
+        leading: const Icon(
+          Icons.school_outlined,
+          color: AuditronColors.brand700,
+        ),
+        title: Text(
+          '${c['code']}',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          [
+            if (sous.isNotEmpty) sous,
+            if (filles != null && garcons != null) '$filles F · $garcons G',
+          ].join(' — '),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (total != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AuditronColors.brand50,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$total',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AuditronColors.brand700,
+                  ),
+                ),
+              ),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right, color: AuditronColors.ink500),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _listeEleves() {
+    final c = _classe!;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
+          child: Row(
+            children: [
+              TextButton.icon(
+                onPressed: _retourClasses,
+                icon: const Icon(Icons.arrow_back, size: 18),
+                label: const Text('Classes'),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  '${c['code']}${c['nom'] != null ? ' · ${c['nom']}' : ''}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: AdminCrudScreen(
+            key: _crudKey,
+            publishChrome: false,
+            title: '',
+            resourcePath: '/eleves',
+            listPath: '/eleves?classe_id=${c['id']}',
+            cacheKey: 'admin_eleves_${c['id']}',
+            icon: Icons.person_outline,
+            searchFields: const [
+              'matricule',
+              'matricule_national',
+              'nom',
+              'prenoms',
+              'nom_complet',
+            ],
+            searchHint: 'Nom, matricule…',
+            fields: _champs,
+            itemTitle: (item) =>
+                item['nom_complet']?.toString() ??
+                [
+                  item['nom'],
+                  item['prenoms'],
+                ].where((v) => v != null).join(' '),
+            itemSubtitle: (item) => [
+              item['matricule_national'] ?? item['matricule'],
+              if (item['sexe'] != null) item['sexe'],
+            ].where((v) => v != null && '$v'.isNotEmpty).join(' · '),
+            customListBuilder: (context, items, onEdit, onDelete) =>
+                ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final item = Map<String, dynamic>.from(items[index] as Map);
+                    return Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        onTap: () => _openDetails(context, item),
+                        leading: _avatar(item),
+                        title: Text(
+                          item['nom_complet']?.toString() ?? '—',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          [
+                            item['matricule_national'] ?? item['matricule'],
+                            if (item['sexe'] != null) item['sexe'],
+                          ].where((v) => v != null && '$v'.isNotEmpty).join(' · '),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                      ),
+                    );
+                  },
+                ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _avatar(Map<String, dynamic> item) {
+    final url = item['photo_url'];
+    return CircleAvatar(
+      radius: 20,
+      backgroundColor: AuditronColors.brand50,
+      foregroundImage: (url is String && url.isNotEmpty)
+          ? NetworkImage(url)
+          : null,
+      child: const Icon(
+        Icons.person_outline,
+        color: AuditronColors.brand700,
+        size: 20,
+      ),
+    );
+  }
+}
+
+/// Feuille détail d'un élève : photo, toutes ses infos, et ses actions
+/// (modifier, gérer la photo, supprimer).
+class _EleveDetailsSheet extends StatelessWidget {
+  final Map<String, dynamic> item;
+  final Future<void> Function() onEdit;
+  final Future<void> Function() onDelete;
+  final Future<void> Function() onPhoto;
+
+  const _EleveDetailsSheet({
+    required this.item,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onPhoto,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final suffixe = _filtres.isEmpty
-        ? ''
-        : '_${_filtres.values.join('_')}';
+    final inscription =
+        item['inscriptions'] is List && (item['inscriptions'] as List).isNotEmpty
+        ? (item['inscriptions'] as List).first as Map
+        : null;
+    final details =
+        <(String, Object?)>[
+          ('Matricule', item['matricule']),
+          ('Matricule national', item['matricule_national']),
+          (
+            'Sexe',
+            item['sexe'] == 'F'
+                ? 'Féminin'
+                : item['sexe'] == 'M'
+                ? 'Masculin'
+                : item['sexe'],
+          ),
+          (
+            'Né(e) le',
+            item['date_naissance'] == null
+                ? null
+                : '${item['date_naissance']}'.substring(0, 10),
+          ),
+          ('Lieu de naissance', item['lieu_naissance']),
+          ('Téléphone', item['telephone']),
+          (
+            'Classe',
+            inscription?['classe'] is Map ? inscription!['classe']['code'] : null,
+          ),
+          (
+            'Statut',
+            inscription == null
+                ? null
+                : inscription['statut'] == 'redoublant'
+                ? 'Redoublant'
+                : 'Régulier',
+          ),
+        ].where((e) => e.$2 != null && e.$2.toString().isNotEmpty).toList();
 
-    return AdminCrudScreen(
-      key: widget.crudKey,
-      publishChrome: false,
-      title: '',
-      resourcePath: '/eleves',
-      listPath: _resource,
-      cacheKey: 'admin_eleves$suffixe',
-      icon: Icons.person_outline,
-      searchFields: const [
-        'matricule',
-        'matricule_national',
-        'nom',
-        'prenoms',
-        'nom_complet',
-      ],
-      searchHint: 'Nom, matricule…',
-      fields: [
-              const AdminFieldSpec(key: 'nom', label: 'Nom', required: true),
-              const AdminFieldSpec(key: 'prenoms', label: 'Prénoms'),
-              AdminFieldSpec(
-                key: 'matricule_national',
-                label: 'Matricule national',
-                type: AdminFieldType.custom,
-                customBuilder: (context, value, onChanged, lireValeurs) =>
-                    MatriculeNationalField(
-                      value: value?.toString(),
-                      onChanged: onChanged,
-                      lireNom: () {
-                        final valeurs = lireValeurs();
-                        return [valeurs['nom'], valeurs['prenoms']]
-                            .where((v) => v != null && v.trim().isNotEmpty)
-                            .map((v) => v!.trim())
-                            .join(' ');
-                      },
+    final url = item['photo_url'];
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: (url is String && url.isNotEmpty)
+                        ? Image.network(
+                            url,
+                            width: 72,
+                            height: 72,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => _placeholder(),
+                          )
+                        : _placeholder(),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        item['nom_complet']?.toString() ?? '—',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
                     ),
-              ),
-              const AdminFieldSpec(
-                key: 'sexe',
-                label: 'Sexe',
-                type: AdminFieldType.select,
-                options: [
-                  AdminFieldOption('F', 'Féminin'),
-                  AdminFieldOption('M', 'Masculin'),
+                  ),
                 ],
               ),
-              AdminFieldSpec(
-                key: 'date_naissance',
-                label: 'Date de naissance',
-                type: AdminFieldType.date,
-                // L'API renvoie un datetime ISO : la coupe évite un 422 sur
-                // une fiche rouverte pour une simple correction de nom.
-                valueFrom: (item) => item['date_naissance'] == null
-                    ? null
-                    : '${item['date_naissance']}'.substring(0, 10),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  SizedBox.square(
+                    dimension: 48,
+                    child: IconButton.filled(
+                      onPressed: onEdit,
+                      tooltip: 'Modifier',
+                      style: IconButton.styleFrom(
+                        backgroundColor: AuditronColors.orange700,
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
+                  ),
+                  SizedBox.square(
+                    dimension: 48,
+                    child: IconButton.outlined(
+                      onPressed: onPhoto,
+                      tooltip: 'Gérer la photo',
+                      icon: const Icon(Icons.photo_camera_outlined),
+                    ),
+                  ),
+                  SizedBox.square(
+                    dimension: 48,
+                    child: IconButton.outlined(
+                      onPressed: onDelete,
+                      tooltip: 'Supprimer',
+                      style: IconButton.styleFrom(
+                        foregroundColor: Colors.red.shade700,
+                      ),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
+                ],
               ),
-              const AdminFieldSpec(
-                key: 'lieu_naissance',
-                label: 'Lieu de naissance',
+              const SizedBox(height: 12),
+              ...details.map(
+                (entry) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(
+                    entry.$1,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AuditronColors.brand700,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                  subtitle: Text(
+                    entry.$2.toString(),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: AuditronColors.ink900,
+                    ),
+                  ),
+                ),
               ),
-              const AdminFieldSpec(key: 'telephone', label: 'Téléphone'),
             ],
-            itemTitle: (item) =>
-                item['nom_complet']?.toString() ??
-                [item['nom'], item['prenoms']]
-                    .where((v) => v != null)
-                    .join(' '),
-            itemSubtitle: (item) {
-              final inscription = item['inscriptions'] is List &&
-                      (item['inscriptions'] as List).isNotEmpty
-                  ? (item['inscriptions'] as List).first as Map
-                  : null;
-              return [
-                item['matricule_national'],
-                if (item['sexe'] != null) item['sexe'],
-                if (inscription?['classe'] is Map)
-                  inscription!['classe']['code'],
-                if (inscription != null)
-                  inscription['statut'] == 'redoublant'
-                      ? 'Redoublant'
-                      : 'Régulier',
-              ].where((v) => v != null && '$v'.isNotEmpty).join(' · ');
-            },
+          ),
+        ),
+      ),
     );
   }
+
+  Widget _placeholder() => const SizedBox(
+    width: 72,
+    height: 72,
+    child: ColoredBox(
+      color: AuditronColors.brand50,
+      child: Icon(Icons.person_outline, color: AuditronColors.brand700, size: 36),
+    ),
+  );
 }
 
 /// Inscriptions : un élève n'en a qu'une par année — changer de classe en
