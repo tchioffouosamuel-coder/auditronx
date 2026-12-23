@@ -11,6 +11,7 @@ export default defineConfig({
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         terms: fileURLToPath(new URL('./conditions-utilisation/index.html', import.meta.url)),
         privacy: fileURLToPath(new URL('./politique-confidentialite/index.html', import.meta.url)),
+        deletion: fileURLToPath(new URL('./suppression-compte/index.html', import.meta.url)),
       },
     },
   },

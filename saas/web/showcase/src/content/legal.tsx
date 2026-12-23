@@ -193,4 +193,50 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
       },
     ],
   },
+  {
+    kind: 'privacy',
+    path: '/suppression-compte/',
+    title: 'Suppression de compte et de données',
+    description: 'Comment demander la suppression de votre compte Auditron-X et des données personnelles associées, ce qui est effacé, ce qui peut être conservé et sous quel délai.',
+    sections: [
+      {
+        id: 'suppression-principe',
+        title: 'Qui est concerné',
+        content: <>
+          <p>Les comptes Auditron-X sont créés et attribués par l’établissement scolaire qui utilise le service ; l’application n’offre pas d’inscription libre au public. Cette page explique comment un utilisateur (membre du personnel enseignant ou administratif) peut demander la suppression de son compte et des données personnelles associées.</p>
+          <p>Comme l’établissement reste responsable des traitements liés à la scolarité et à l’assiduité, certaines demandes sont traitées avec lui. Nous pouvons supprimer un compte à la demande de la personne concernée ou de son établissement.</p>
+        </>,
+      },
+      {
+        id: 'suppression-demande',
+        title: 'Comment demander la suppression',
+        content: <>
+          <p>Adressez votre demande par e-mail à {supportLink} en indiquant :</p>
+          <ul>
+            <li>le nom de votre établissement ;</li>
+            <li>l’adresse e-mail (ou l’identifiant) de connexion du compte à supprimer ;</li>
+            <li>l’objet de la demande : suppression du compte, suppression des données, ou les deux.</li>
+          </ul>
+          <p>Une vérification d’identité proportionnée peut être demandée avant traitement, par un canal adapté. N’envoyez pas votre mot de passe ni un document sensible tant qu’il n’est pas explicitement demandé. Vous pouvez aussi passer par l’administration de votre établissement, qui gère l’attribution et le retrait des accès.</p>
+        </>,
+      },
+      {
+        id: 'suppression-donnees',
+        title: 'Données supprimées et données conservées',
+        content: <>
+          <p>La suppression du compte efface les informations d’identification et d’accès du compte : nom, adresse e-mail, identifiants de connexion, jeton de notification de l’appareil et paramètres personnels liés au compte.</p>
+          <p>Certaines données peuvent être conservées lorsque la loi ou les obligations de l’établissement l’imposent — par exemple les enregistrements de présence, d’assiduité et les documents pédagogiques ou disciplinaires nécessaires au suivi scolaire et aux obligations légales. Dans ce cas, ces données sont conservées par l’établissement responsable pour la durée strictement nécessaire, puis supprimées ou anonymisées.</p>
+          <p>Lorsque vous demandez la suppression des <strong>données</strong> (et pas seulement du compte), nous supprimons ou anonymisons les données personnelles qui ne sont pas soumises à une obligation de conservation, en lien avec votre établissement.</p>
+        </>,
+      },
+      {
+        id: 'suppression-delai',
+        title: 'Délai de traitement',
+        content: <>
+          <p>Nous accusons réception de votre demande et la traitons dans un délai raisonnable, généralement sous 30 jours après vérification. Les données conservées pour une obligation légale ou scolaire sont supprimées à l’expiration de la durée de conservation applicable.</p>
+          <p>Le cadre applicable dépend du traitement et du pays concerné. Au Cameroun, un texte de référence est la <a href="https://prc.cm/fr/multimedia/documents/10258-loi-n-2024-017-du-23-12-2024-web" target="_blank" rel="noopener noreferrer">loi n° 2024/017 du 23 décembre 2024 relative à la protection des données à caractère personnel</a>. Pour toute question, contactez {supportLink}.</p>
+        </>,
+      },
+    ],
+  },
 ];
