@@ -50,6 +50,9 @@ class TenantSeeder extends Seeder
             ['groupe' => null, 'niveau' => null, 'exclut_administration' => false, 'acces_technique' => true, 'systeme' => true]
         );
 
+        // Catalogue des rôles de l'administration scolaire (Chapitre IX, Art. 32).
+        $this->call(AccreditationCatalogueSeeder::class);
+
         // Catalogue des systèmes d'enseignement (EGF, ETF, EGA, ETA) : posé à
         // l'identique dans chaque établissement, inactif par défaut.
         $this->call(StructureCatalogueSeeder::class);

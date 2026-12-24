@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Accreditation;
 use App\Models\Enseignant;
 use App\Models\Section;
 use App\Models\Specialite;
 use App\Models\Systeme;
 use App\Models\User;
+use Database\Seeders\AccreditationCatalogueSeeder;
 use Database\Seeders\StructureCatalogueSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -48,6 +50,42 @@ class StructureTest extends TestCase
         $this->assertSame(4, Systeme::count());
         $this->assertDatabaseHas('systemes', ['code' => 'ESTP-FRANC', 'abbreviation' => 'ETF', 'actif' => false]);
         $this->assertSame(0, Systeme::where('actif', true)->count());
+    }
+
+    public function test_le_seeder_pose_les_secteurs_des_systemes_techniques(): void
+    {
+        app(StructureCatalogueSeeder::class)->run();
+
+        // Les systèmes techniques reçoivent Industriel + Commercial.
+        $etf = Systeme::where('code', 'ESTP-FRANC')->first();
+        $this->assertEqualsCanonicalizing(
+            ['IND', 'COM'],
+            $etf->sections()->pluck('code')->all(),
+        );
+
+        // Les systèmes généraux n'ont pas de secteur standard.
+        $egf = Systeme::where('code', 'ESG-FRANC')->first();
+        $this->assertSame(0, $egf->sections()->count());
+    }
+
+    public function test_le_catalogue_de_roles_cree_les_accreditations_sans_clobber(): void
+    {
+        // Une accréditation déjà posée par la Direction, avec son périmètre.
+        Accreditation::create(['label' => 'Censorat', 'groupe' => '*', 'acces_total' => true]);
+
+        app(AccreditationCatalogueSeeder::class)->run();
+        app(AccreditationCatalogueSeeder::class)->run(); // idempotent
+
+        // Le rôle existant n'est pas écrasé (firstOrCreate).
+        $censorat = Accreditation::where('label', 'Censorat')->get();
+        $this->assertCount(1, $censorat);
+        $this->assertTrue($censorat->first()->estAccesTotal());
+
+        // Les étiquettes organisationnelles sont créées, à périmètre vide.
+        $sports = Accreditation::where('label', 'Sports scolaires')->first();
+        $this->assertNotNull($sports);
+        $this->assertFalse($sports->estAccesTotal());
+        $this->assertNull($sports->groupe);
     }
 
     public function test_le_seeder_est_idempotent_et_preserve_activation(): void

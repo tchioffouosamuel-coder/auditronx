@@ -41,14 +41,29 @@ class StructureCatalogueSeeder extends Seeder
     ];
 
     /**
-     * Sections par code de système. Vide pour l'instant : chaque établissement
-     * crée ses sections depuis l'écran Structure. Renseigner cette table (code
-     * système => liste de ['code' => ..., 'nom' => ..., 'ordre' => ...]) et
-     * relancer le seeder backfille les sections partout, sans migration.
+     * Sections standard par code de système.
+     *
+     * Les deux secteurs de l'enseignement technique — industriel et commercial —
+     * viennent de l'arrêté d'organisation de l'administration scolaire
+     * (chef d'établissement technique assisté d'un adjoint par secteur). Les
+     * systèmes généraux (EGF/EGA) n'ont pas de secteur de ce type : ils restent
+     * sans section standard, à charge de l'établissement d'en créer au besoin.
+     *
+     * Renseigner davantage cette table puis relancer le seeder backfille les
+     * sections partout, sans migration ni désactivation de l'existant.
      *
      * @var array<string, list<array{code:string, nom:string, ordre:int}>>
      */
-    private const SECTIONS_PAR_SYSTEME = [];
+    private const SECTIONS_PAR_SYSTEME = [
+        'ESTP-FRANC' => [
+            ['code' => 'IND', 'nom' => 'Secteur Industriel', 'ordre' => 1],
+            ['code' => 'COM', 'nom' => 'Secteur Commercial', 'ordre' => 2],
+        ],
+        'ESTP-ANGL' => [
+            ['code' => 'IND', 'nom' => 'Industrial Sector', 'ordre' => 1],
+            ['code' => 'COM', 'nom' => 'Commercial Sector', 'ordre' => 2],
+        ],
+    ];
 
     public function run(): void
     {
