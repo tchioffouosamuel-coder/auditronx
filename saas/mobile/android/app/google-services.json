@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "1026215057369",
-    "project_id": "auditronx",
-    "storage_bucket": "auditronx.firebasestorage.app"
+    "project_number": "207674388568",
+    "project_id": "auditron-x",
+    "storage_bucket": "auditron-x.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1026215057369:android:5b1d31073de6a5b0256bc8",
+        "mobilesdk_app_id": "1:207674388568:android:933daf2fdfc00367f85a2d",
         "android_client_info": {
-          "package_name": "com.auditronx.auditron_x_app"
+          "package_name": "cm.auditronx.app"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyD3BVyz8dduKAPgDM2Md31-O_OU7hp96JM"
+          "current_key": "AIzaSyCysSdPTST-f_zLX-MVSXjUEmuTSLzKecM"
         }
       ],
       "services": {
