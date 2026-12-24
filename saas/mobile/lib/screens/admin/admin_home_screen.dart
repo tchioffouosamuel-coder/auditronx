@@ -389,20 +389,9 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
   final ValueNotifier<List<Widget>> _appBarActions = ValueNotifier(const []);
 
   @override
-  void initState() {
-    super.initState();
-    _appBarActions.addListener(_onChromeChanged);
-  }
-
-  @override
   void dispose() {
-    _appBarActions.removeListener(_onChromeChanged);
     _appBarActions.dispose();
     super.dispose();
-  }
-
-  void _onChromeChanged() {
-    if (mounted) setState(() {});
   }
 
   Future<void> _logout() async {
@@ -527,19 +516,28 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
               : 'Espace direction',
           automaticallyImplyLeading: false,
           actions: [
-            // Boutons publiés par l'écran actif (filtres, import/export, « + »).
-            ..._appBarActions.value,
-            PopupMenuButton<String>(
-              tooltip: 'Compte direction',
-              onSelected: (value) {
-                switch (value) {
-                  case 'password':
-                    _openChangePassword();
-                  case 'logout':
-                    _logout();
-                }
-              },
-              itemBuilder: (_) => const [
+            // Les boutons publiés par l'écran actif (filtres, import/export,
+            // « + ») sont rendus via un ValueListenableBuilder : seul l'AppBar
+            // se reconstruit quand ils changent, PAS tout le home — sinon la
+            // republication des actions par l'écran relançait un rebuild du
+            // home, qui republiait… (boucle infinie « setState pendant lock »).
+            ValueListenableBuilder<List<Widget>>(
+              valueListenable: _appBarActions,
+              builder: (context, extras, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ...extras,
+                  PopupMenuButton<String>(
+                    tooltip: 'Compte direction',
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'password':
+                          _openChangePassword();
+                        case 'logout':
+                          _logout();
+                      }
+                    },
+                    itemBuilder: (_) => const [
                 PopupMenuItem(
                   value: 'password',
                   child: ListTile(
@@ -557,6 +555,9 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
                   ),
                 ),
               ],
+            ),
+                ],
+              ),
             ),
           ],
         ),

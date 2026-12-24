@@ -196,10 +196,15 @@ class AdminCrudScreenState extends State<AdminCrudScreen> {
 
   void _clearChrome() {
     final slot = _chromeSlot;
-    // Ne retirer que notre propre lot : un autre écran a pu déjà publier le sien.
-    if (slot != null && identical(slot.value, _published)) {
-      slot.value = const [];
-    }
+    final mine = _published;
+    if (slot == null || !identical(slot.value, mine)) return;
+    // Déféré après le frame : appelé depuis dispose(), on ne notifie pas le
+    // ValueNotifier pendant que l'arbre est verrouillé (sinon « setState called
+    // when widget tree was locked »). On ne retire que notre propre lot, et
+    // seulement s'il est toujours en place (un autre écran a pu publier depuis).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (identical(slot.value, mine)) slot.value = const [];
+    });
   }
 
   @override
