@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -30,7 +31,9 @@ class OfflineCache {
   Future<Directory> _directory() async {
     if (_override != null) return _override;
     if (_resolved != null) return _resolved!;
-    final base = await getApplicationSupportDirectory();
+    // Timeout défensif : sur certaines ROM, l'appel plateforme peut traîner —
+    // le cache ne doit jamais faire attendre l'écran (voir readThrough).
+    final base = await getApplicationSupportDirectory().timeout(const Duration(seconds: 3));
     final dir = Directory('${base.path}/offline_cache');
     if (!await dir.exists()) {
       await dir.create(recursive: true);
@@ -52,7 +55,10 @@ class OfflineCache {
   Future<dynamic> readThrough(String cacheKey, Future<dynamic> Function() fetch) async {
     try {
       final data = await fetch();
-      await _ecrire(cacheKey, data);
+      // Écriture en arrière-plan : on ne fait JAMAIS attendre l'écran sur le
+      // cache (une écriture disque lente/bloquée figeait l'écran alors que les
+      // données étaient déjà prêtes).
+      unawaited(_ecrire(cacheKey, data));
       return data;
     } catch (e) {
       final cached = await _lire(cacheKey);
