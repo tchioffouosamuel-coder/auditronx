@@ -38,6 +38,10 @@ class AdminSession extends ChangeNotifier {
           _user = null;
           await _storage.delete(key: _userCacheKey);
         }
+        // Autre erreur serveur : on garde l'utilisateur mis en cache.
+      } catch (_) {
+        // Erreur inattendue (réseau, décodage…) : ne jamais bloquer le
+        // démarrage sur le spinner — on repart de l'utilisateur en cache.
       }
     }
 

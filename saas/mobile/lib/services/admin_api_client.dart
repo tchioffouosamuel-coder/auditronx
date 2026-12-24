@@ -234,7 +234,21 @@ class AdminApiClient {
   }
 
   dynamic _decode(http.Response response) {
-    final body = response.body.isEmpty ? null : jsonDecode(response.body);
+    dynamic body;
+    if (response.body.isNotEmpty) {
+      try {
+        body = jsonDecode(response.body);
+      } catch (_) {
+        // Réponse non-JSON (page d'erreur HTML, réponse tronquée par une
+        // connexion instable, portail captif…) : on lève une ApiException
+        // propre plutôt qu'un FormatException brut, que les appelants ne
+        // rattrapent pas — un décodage raté bloquait le démarrage (bootstrap).
+        throw ApiException(
+          'Réponse inattendue du serveur. Vérifiez votre connexion et réessayez.',
+          response.statusCode,
+        );
+      }
+    }
 
     if (response.statusCode == 401) {
       clearToken();
