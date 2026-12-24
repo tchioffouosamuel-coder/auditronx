@@ -140,10 +140,15 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
         _AdminMenuEntry(
           title: 'Tableau de bord',
           icon: Icons.dashboard,
-          screen: AdminDashboardScreen(
-            onSignalements: onSignalements,
-            onAssiduite: onAssiduite,
-          ),
+          // Le Surveillant Général (discipline, sans accès total) atterrit sur
+          // le tableau de bord vie scolaire plutôt que sur le dashboard du
+          // personnel : c'est son écran de travail.
+          screen: (discipline && !accesTotal)
+              ? const AdminSurveillanceScreen()
+              : AdminDashboardScreen(
+                  onSignalements: onSignalements,
+                  onAssiduite: onAssiduite,
+                ),
         ),
         _AdminMenuEntry(
           title: 'Scanner',
@@ -201,7 +206,10 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
     _AdminMenuGroup(
       title: 'Présence',
       entries: [
-        if (discipline)
+        // Pour le SG, le tableau de bord vie scolaire est déjà son écran
+        // d'accueil ci-dessus : on ne le duplique ici que pour la Direction
+        // (accès total), qui garde le dashboard du personnel en accueil.
+        if (accesTotal)
           _AdminMenuEntry(
             title: 'Tableau de bord vie scolaire',
             icon: Icons.monitor_heart_outlined,
