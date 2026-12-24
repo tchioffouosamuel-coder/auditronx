@@ -124,6 +124,10 @@ export default function ResourceTable({
   // Autorise la suppression ligne par ligne. Rendant `false`, le bouton
   // Supprimer de la ligne n'est pas affiché (ex. un compte administrateur).
   canDelete,
+  // Valeurs posées d'office sur chaque création (ex. { systeme_id: 5 }) : un
+  // rattachement imposé par le contexte, qui n'a pas de champ dans le
+  // formulaire. En édition, la valeur de la ligne prime.
+  createDefaults,
 }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
@@ -189,7 +193,7 @@ export default function ResourceTable({
   }, [])
 
   function openCreate() {
-    setFormValues({})
+    setFormValues({ ...(createDefaults ?? {}) })
     setFormErrors({})
     setEditing({})
   }

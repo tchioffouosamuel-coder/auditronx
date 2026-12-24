@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Modal from '../components/Modal'
 import ResourceTable from '../components/ResourceTable'
 import { useAuth } from '../context/AuthContext'
 import { useTenant } from '../context/TenantContext'
 import api from '../lib/api'
-import { notify } from '../lib/swal'
+import { confirmAction, notify } from '../lib/swal'
+
+function Icone({ nom, className = '' }) {
+  return (
+    <span aria-hidden="true" className={`material-symbols-rounded text-[18px] ${className}`}>
+      {nom}
+    </span>
+  )
+}
 
 /**
  * Copier les modules d'une spécialité vers d'autres établissements. Réservé au
@@ -107,69 +116,288 @@ function CopierModulesModal({ specialite, onClose }) {
   )
 }
 
-/**
- * Spécialités de formation d'un établissement technique.
- *
- * La spécialité (SH, F2, MVT…) est l'entité autour de laquelle s'organise le
- * référentiel APC et le regroupement des bulletins. Elle apparaît le plus
- * souvent par l'import du référentiel, qui la crée avec son code pour libellé ;
- * l'écran sert alors à lui donner son nom complet — un onglet « F2 » ne dit pas
- * s'il s'agit d'électronique ou d'électrotechnique, et l'application ne
- * l'invente pas.
- *
- * L'ancienne entité « Département » a été retirée : le modèle est désormais
- * recentré sur la spécialité (les matières et classes s'y rattachent
- * directement).
- */
-export default function StructurePage() {
+/** Carte d'un système d'enseignement : activation + accès à ses éléments. */
+function SystemeCard({ systeme, onToggle, onGerer }) {
+  const actif = systeme.actif
+  return (
+    <div className={`card p-5 ${actif ? 'border-2 border-brand-500' : 'border-2 border-red-200'}`}>
+      <div className="flex items-start gap-4">
+        <span
+          className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white ${
+            actif ? 'bg-brand-700' : 'bg-red-700'
+          }`}
+        >
+          {systeme.abbreviation}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className={`text-lg font-bold ${actif ? 'text-ink-900' : 'text-red-800'}`}>{systeme.nom}</h3>
+          <p className="text-sm text-ink-500">
+            {systeme.code} · {systeme.nb_cycles} Cycles · {systeme.nb_niveaux} Niveaux
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onToggle(systeme)}
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+            actif ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-red-100 text-red-700 hover:bg-red-200'
+          }`}
+          title={actif ? 'Désactiver ce système' : 'Activer ce système'}
+        >
+          {actif ? 'Actif' : 'Inactif'}
+        </button>
+      </div>
+
+      {actif ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => onGerer(systeme, 'sections')} className="btn-secondary">
+            <Icone nom="folder" /> Sections
+          </button>
+          <button type="button" onClick={() => onGerer(systeme, 'specialites')} className="btn-secondary">
+            <Icone nom="sell" /> Séries / Spécialités
+          </button>
+          <button type="button" onClick={() => onGerer(systeme, 'classes')} className="btn-secondary">
+            <Icone nom="home" /> Classes
+          </button>
+        </div>
+      ) : (
+        <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-red-700">
+          <Icone nom="lock" className="!text-[16px]" />
+          Système inactif — activez-le avant de gérer ses éléments.
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Gestion des sections d'un système. */
+function SectionsManager({ systeme }) {
+  return (
+    <ResourceTable
+      title={`Sections — ${systeme.abbreviation}`}
+      subtitle="Les sections regroupent les séries / spécialités d'un système."
+      resource={`/sections?systeme_id=${systeme.id}`}
+      createDefaults={{ systeme_id: systeme.id }}
+      fields={[
+        { key: 'code', label: 'Code', required: true },
+        { key: 'nom', label: 'Nom', required: true },
+        { key: 'ordre', label: 'Ordre', type: 'number' },
+      ]}
+      columns={[
+        { key: 'code', label: 'Code' },
+        { key: 'nom', label: 'Nom' },
+        { key: 'specialites_count', label: 'Spécialités' },
+        { key: 'ordre', label: 'Ordre' },
+      ]}
+    />
+  )
+}
+
+/** Gestion des séries / spécialités d'un système, section par section. */
+function SpecialitesManager({ systeme }) {
+  const [sections, setSections] = useState([])
+  const [sectionId, setSectionId] = useState(null)
   const [copie, setCopie] = useState(null)
   const { code } = useTenant()
   const { user } = useAuth()
-  // La copie n'est offerte qu'à LTM et à l'accréditation 1 (l'API l'exige).
   const peutCopier = code === 'LTM' && Number(user?.accreditation?.id) === 1
 
-  return (
-    <div>
-      <h1 className="page-title mb-4">Spécialités</h1>
+  useEffect(() => {
+    api
+      .get(`/sections?systeme_id=${systeme.id}`)
+      .then(({ data }) => {
+        const liste = Array.isArray(data) ? data : (data.data ?? [])
+        setSections(liste)
+        if (liste.length > 0) setSectionId((actuel) => actuel ?? liste[0].id)
+      })
+      .catch(() => notify('Chargement des sections impossible.', { icon: 'error' }))
+  }, [systeme.id])
 
-      <ResourceTable
-        title="Spécialités"
-        resource="/specialites"
-        bulkConfig={{
-          deleteEndpoint: '/specialites/bulk-delete',
-          updateEndpoint: '/specialites/bulk-update',
-          // Le code et le nom identifient la spécialité ; le cycle, lui, se pose
-          // en commun sur une sélection.
-          champs: ['cycle'],
-        }}
-        fields={[
-          { key: 'code', label: 'Code', required: true },
-          { key: 'nom', label: 'Nom', required: true },
-          { key: 'cycle', label: 'Cycle' },
-        ]}
-        columns={[
-          { key: 'code', label: 'Code' },
-          { key: 'nom', label: 'Nom' },
-          { key: 'cycle', label: 'Cycle' },
-          { key: 'modules_count', label: 'Modules' },
-        ]}
-        extraRowActions={
-          peutCopier
-            ? (row) => (
-                <button
-                  type="button"
-                  onClick={() => setCopie(row)}
-                  className="btn-ghost"
-                  title="Copier les modules vers d'autres établissements"
-                >
-                  Copier
-                </button>
-              )
-            : undefined
-        }
-      />
+  if (sections.length === 0) {
+    return (
+      <p className="rounded-xl border border-ink-100 bg-ink-50 px-4 py-6 text-center text-sm text-ink-500">
+        Aucune section pour ce système. Créez d'abord une section (bouton « Sections ») avant d'y
+        rattacher des spécialités.
+      </p>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium text-ink-600">Section :</span>
+        {sections.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setSectionId(s.id)}
+            className={sectionId === s.id ? 'btn-primary' : 'btn-secondary'}
+          >
+            {s.nom}
+          </button>
+        ))}
+      </div>
+
+      {sectionId && (
+        <ResourceTable
+          key={sectionId}
+          title={`Séries / Spécialités — ${sections.find((s) => s.id === sectionId)?.nom ?? ''}`}
+          resource={`/specialites?section_id=${sectionId}`}
+          createDefaults={{ section_id: sectionId }}
+          bulkConfig={{
+            deleteEndpoint: '/specialites/bulk-delete',
+            updateEndpoint: '/specialites/bulk-update',
+            champs: ['cycle', 'section_id'],
+          }}
+          fields={[
+            { key: 'code', label: 'Code', required: true },
+            { key: 'nom', label: 'Nom', required: true },
+            {
+              key: 'section_id',
+              label: 'Section',
+              type: 'select',
+              optionsUrl: `/sections?systeme_id=${systeme.id}`,
+              optionLabel: 'nom',
+            },
+            { key: 'cycle', label: 'Cycle' },
+          ]}
+          columns={[
+            { key: 'code', label: 'Code' },
+            { key: 'nom', label: 'Nom' },
+            { key: 'cycle', label: 'Cycle' },
+            { key: 'modules_count', label: 'Modules' },
+          ]}
+          extraRowActions={
+            peutCopier
+              ? (row) => (
+                  <button
+                    type="button"
+                    onClick={() => setCopie(row)}
+                    className="btn-ghost"
+                    title="Copier les modules vers d'autres établissements"
+                  >
+                    Copier
+                  </button>
+                )
+              : undefined
+          }
+        />
+      )}
 
       {copie && <CopierModulesModal specialite={copie} onClose={() => setCopie(null)} />}
+    </div>
+  )
+}
+
+/**
+ * Structure de l'établissement : Système → Section → Spécialité → Classe.
+ *
+ * L'écran liste les systèmes d'enseignement (catalogue commun : EGF, ETF, EGA,
+ * ETA). Chaque établissement n'active que ceux qu'il utilise ; un système actif
+ * donne accès à ses sections, ses séries / spécialités et ses classes.
+ */
+export default function StructurePage() {
+  const navigate = useNavigate()
+  const [systemes, setSystemes] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [erreur, setErreur] = useState(null)
+  // null = grille ; { systeme, type } = gestionnaire ouvert.
+  const [gestion, setGestion] = useState(null)
+
+  async function charger() {
+    setLoading(true)
+    setErreur(null)
+    try {
+      const { data } = await api.get('/systemes')
+      setSystemes(Array.isArray(data) ? data : (data.data ?? []))
+    } catch {
+      setErreur('Impossible de charger les systèmes.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    charger()
+  }, [])
+
+  async function basculer(systeme) {
+    const action = systeme.actif ? 'desactiver' : 'activer'
+    if (
+      systeme.actif &&
+      !(await confirmAction(
+        `Désactiver « ${systeme.nom} » ? Ses sections et spécialités ne seront plus gérables tant qu'il n'est pas réactivé.`,
+        { confirmText: 'Désactiver' },
+      ))
+    ) {
+      return
+    }
+    try {
+      await api.patch(`/systemes/${systeme.id}/${action}`)
+      await charger()
+    } catch (error) {
+      notify(error.response?.data?.message ?? 'Action impossible.', { icon: 'error' })
+    }
+  }
+
+  function gerer(systeme, type) {
+    if (type === 'classes') {
+      navigate('/classes')
+      return
+    }
+    setGestion({ systeme, type })
+  }
+
+  // Vue gestionnaire (sections ou spécialités d'un système).
+  if (gestion) {
+    const { systeme, type } = gestion
+    return (
+      <div>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => setGestion(null)} className="btn-secondary">
+            <Icone nom="arrow_back" /> Structure
+          </button>
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-800">
+            {systeme.abbreviation} · {systeme.nom}
+          </span>
+        </div>
+        {type === 'sections' ? (
+          <SectionsManager systeme={systeme} />
+        ) : (
+          <SpecialitesManager systeme={systeme} />
+        )}
+      </div>
+    )
+  }
+
+  // Grille des systèmes.
+  return (
+    <div>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="page-title">Structure de l'établissement</h1>
+        <button type="button" onClick={() => navigate('/configuration')} className="btn-secondary">
+          <Icone nom="arrow_back" /> Centre de paramétrage
+        </button>
+      </div>
+
+      {loading ? (
+        <p className="text-sm text-ink-500">Chargement…</p>
+      ) : erreur ? (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+        >
+          <span>{erreur}</span>
+          <button type="button" onClick={charger} className="btn-secondary px-2.5 py-1 text-xs">
+            Réessayer
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {systemes.map((systeme) => (
+            <SystemeCard key={systeme.id} systeme={systeme} onToggle={basculer} onGerer={gerer} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

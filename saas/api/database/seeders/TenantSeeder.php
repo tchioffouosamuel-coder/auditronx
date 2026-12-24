@@ -49,6 +49,10 @@ class TenantSeeder extends Seeder
             ['label' => 'Conception'],
             ['groupe' => null, 'niveau' => null, 'exclut_administration' => false, 'acces_technique' => true, 'systeme' => true]
         );
+
+        // Catalogue des systèmes d'enseignement (EGF, ETF, EGA, ETA) : posé à
+        // l'identique dans chaque établissement, inactif par défaut.
+        $this->call(StructureCatalogueSeeder::class);
     }
 
     /**

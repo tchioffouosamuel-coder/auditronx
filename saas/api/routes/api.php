@@ -51,10 +51,12 @@ use App\Http\Controllers\Api\RelayImportController;
 use App\Http\Controllers\Api\ReleveNotesController;
 use App\Http\Controllers\Api\RelaySyncController;
 use App\Http\Controllers\Api\RetardsController;
+use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SignalementController;
 use App\Http\Controllers\Api\SpecialiteController;
 use App\Http\Controllers\Api\SpreadsheetController;
 use App\Http\Controllers\Api\StatistiquesController;
+use App\Http\Controllers\Api\SystemeController;
 use App\Http\Controllers\Api\UtilisateurController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -321,6 +323,24 @@ Route::middleware('auth:sanctum')->group(function () {
      * Lecture ouverte à tout compte authentifié (les écrans de saisie des
      * notes en ont besoin), écriture réservée au backoffice.
      */
+    // Systèmes d'enseignement (catalogue figé, activable par établissement).
+    // Lecture ouverte, écriture/activation réservées au backoffice.
+    Route::patch('/systemes/{systeme}/activer', [SystemeController::class, 'activer'])->middleware('backoffice');
+    Route::patch('/systemes/{systeme}/desactiver', [SystemeController::class, 'desactiver'])->middleware('backoffice');
+    Route::apiResource('systemes', SystemeController::class)
+        ->only(['index', 'show']);
+    Route::apiResource('systemes', SystemeController::class)
+        ->only(['update'])
+        ->middleware('backoffice');
+
+    // Sections d'un système. Lecture ouverte, écriture réservée au backoffice ;
+    // le contrôleur refuse l'écriture sous un système inactif.
+    Route::apiResource('sections', SectionController::class)
+        ->only(['index', 'show']);
+    Route::apiResource('sections', SectionController::class)
+        ->except(['index', 'show'])
+        ->middleware('backoffice');
+
     // Avant l'apiResource, sinon « etablissements-cibles » serait pris pour un
     // {specialite}. Copie des modules vers d'autres établissements (LTM +
     // accréditation 1 : le verrou vit dans le contrôleur).

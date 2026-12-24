@@ -118,7 +118,7 @@ const NAV_SECTIONS = [
     links: [
       { to: "/classes", label: "Classes", icon: "meeting_room", visible: aAccesTotal },
       { to: "/disciplines", label: "Disciplines", icon: "menu_book", visible: aAccesTotal },
-      { to: "/structure", label: "Spécialités", icon: "account_tree", visible: aAccesTotal },
+      { to: "/structure", label: "Structure", icon: "account_tree", visible: aAccesTotal },
       { to: "/referentiel", label: "Référentiel APC", icon: "school", visible: aAccesTotal },
       { to: "/feries", label: "Jours fériés", icon: "event_busy", visible: aAccesTotal },
     ],

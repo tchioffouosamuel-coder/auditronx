@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -15,9 +16,15 @@ class Specialite extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['code', 'nom', 'cycle', 'actif', 'ordre'];
+    protected $fillable = ['code', 'nom', 'section_id', 'cycle', 'actif', 'ordre'];
 
-    protected $casts = ['actif' => 'boolean', 'ordre' => 'integer'];
+    protected $casts = ['section_id' => 'integer', 'actif' => 'boolean', 'ordre' => 'integer'];
+
+    /** Section (d'un système d'enseignement) à laquelle la spécialité se rattache. */
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(Section::class);
+    }
 
     public function modules(): HasMany
     {

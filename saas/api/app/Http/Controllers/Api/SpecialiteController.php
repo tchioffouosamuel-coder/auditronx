@@ -17,6 +17,7 @@ class SpecialiteController extends Controller
     {
         $specialites = Specialite::withCount('modules')
             ->when($request->boolean('actives'), fn ($q) => $q->where('actif', true))
+            ->when($request->filled('section_id'), fn ($q) => $q->where('section_id', $request->query('section_id')))
             ->orderBy('ordre')
             ->orderBy('code')
             ->paginate(50);
@@ -86,6 +87,7 @@ class SpecialiteController extends Controller
         $champs = [
             'cycle' => ['nullable', 'string', 'max:50'],
             'actif' => ['required', 'boolean'],
+            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
         ];
 
         $data = $request->validate([
@@ -112,6 +114,7 @@ class SpecialiteController extends Controller
         $data = $request->validate([
             'code' => ['required', 'string', 'max:50', 'unique:specialites,code'.($specialite ? ','.$specialite->id : '')],
             'nom' => ['required', 'string', 'max:255'],
+            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
             'cycle' => ['nullable', 'string', 'max:50'],
             'actif' => ['nullable', 'boolean'],
             'ordre' => ['nullable', 'integer', 'min:0', 'max:999'],
