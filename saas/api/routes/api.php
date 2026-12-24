@@ -56,6 +56,7 @@ use App\Http\Controllers\Api\SignalementController;
 use App\Http\Controllers\Api\SpecialiteController;
 use App\Http\Controllers\Api\SpreadsheetController;
 use App\Http\Controllers\Api\StatistiquesController;
+use App\Http\Controllers\Api\SurveillanceController;
 use App\Http\Controllers\Api\SystemeController;
 use App\Http\Controllers\Api\UtilisateurController;
 use Illuminate\Http\Request;
@@ -487,6 +488,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Stats pédagogiques par matière (animateur de spécialité / Direction),
     // scopées au périmètre de l'utilisateur.
     Route::get('/stats/pedagogie', [PedagogieStatsController::class, 'index'])->middleware('backoffice');
+
+    // Tableau de bord Surveillance Générale (vie scolaire) : bilan journalier
+    // d'assiduité des élèves + stats disciplinaires, scopés au périmètre du SG.
+    Route::get('/surveillance/journee', [SurveillanceController::class, 'journee'])->middleware('backoffice');
+    Route::get('/surveillance/disciplinaire', [SurveillanceController::class, 'disciplinaire'])->middleware('backoffice');
 
     // Configuration (§4.2) — grille horaire : durée d'une période.
     Route::get('/parametres/grille-horaire', [ParametreController::class, 'grilleHoraire']);

@@ -107,6 +107,7 @@ const NAV_SECTIONS = [
     // (validation des présences, bilans) relèvent de ce service.
     title: "Surveillance générale — Vie scolaire",
     links: [
+      { to: "/surveillance", label: "Tableau de bord vie scolaire", icon: "monitoring", visible: aDiscipline },
       { to: "/appel", label: "Appel du jour", icon: "fact_check", visible: aDiscipline },
       { to: "/absences", label: "Absences des élèves", icon: "person_off", visible: aDiscipline },
       { to: "/signalements", label: "Signalements", icon: "flag", visible: aDiscipline },

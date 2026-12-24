@@ -37,6 +37,7 @@ import PersonnelPage from "./pages/PersonnelPage";
 import ReferentielPage from "./pages/ReferentielPage";
 import SignalementsPage from "./pages/SignalementsPage";
 import StructurePage from "./pages/StructurePage";
+import SurveillancePage from "./pages/SurveillancePage";
 import ConnexionPlateformePage from "./pages/plateforme/ConnexionPage";
 import EtablissementsPage from "./pages/plateforme/EtablissementsPage";
 import FacturationPage from "./pages/plateforme/FacturationPage";
@@ -131,6 +132,7 @@ export default function App() {
             <Route path="/ponctualite" element={<Navigate to="/assiduite-personnel?onglet=ponctualite" replace />} />
             <Route path="/assiduite" element={<Navigate to="/assiduite-personnel?onglet=assiduite" replace />} />
             <Route path="/validation" element={<ValidationPage />} />
+            <Route path="/surveillance" element={<SurveillancePage />} />
             <Route path="/signalements" element={<SignalementsPage />} />
             <Route path="/feries" element={<FeriesPage />} />
             <Route path="/alertes" element={<AlertesPage />} />
