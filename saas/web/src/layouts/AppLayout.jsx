@@ -63,6 +63,14 @@ function aSuiviPersonnel(user) {
  * tout pour retrouver un écran. L'icône donne un point d'ancrage visuel stable
  * d'une session à l'autre.
  */
+// Navigation organisée par service de l'administration scolaire (arrêté
+// portant organisation de l'administration des établissements, Chapitre IX,
+// Art. 32) : Censorat, Surveillance générale, Ateliers, Direction. Chaque
+// section regroupe les écrans du service, et sa visibilité est homogène — une
+// section n'apparaît qu'aux rôles qui peuvent en voir au moins un écran (cf.
+// le filtrage dans SidebarContent). Les services sans écran applicatif
+// (intendance, comptabilité-matières, documentation, orientation, santé,
+// activités, sports) restent des accréditations mais n'ont pas d'entrée ici.
 const NAV_SECTIONS = [
   {
     title: "Vue d’ensemble",
@@ -71,75 +79,74 @@ const NAV_SECTIONS = [
     ],
   },
   {
-    // La chaîne du bulletin, dans l'ordre du travail : élèves → attribution →
-    // notes → absences → conseil. C'est le cœur du produit, sorti du fourre-tout
-    // « Personnel & structure » d'avant.
+    // Le répertoire des élèves, porte d'entrée commune à tous les services.
     title: "Scolarité",
     links: [
       { to: "/eleves", label: "Élèves", icon: "groups" },
-      { to: "/attributions", label: "Attribution des modules", icon: "assignment_ind", visible: aPedagogie },
-      { to: "/notes", label: "Saisie des notes", icon: "grading", visible: aPedagogie },
-      { to: "/appel", label: "Appel du jour", icon: "fact_check", visible: aDiscipline },
-      { to: "/absences", label: "Absences des élèves", icon: "person_off", visible: aDiscipline },
-      // Barème des sanctions (réglage) : près des absences, mais réservé à la
-      // Direction comme les autres réglages.
-      { to: "/sanctions", label: "Sanctions par absences", icon: "report", visible: aAccesTotal },
-      { to: "/conseil", label: "Conseil de classe", icon: "gavel", visible: aPedagogie },
     ],
   },
   {
-    title: "Assiduité du personnel",
-    links: [
-      { to: "/validation", label: "Validation des présences", icon: "how_to_reg", visible: aSuiviPersonnel },
-      // Un seul écran à onglets (Retards & bilans · Ponctualité · Assiduité),
-      // au lieu de trois entrées de menu.
-      { to: "/assiduite-personnel", label: "Bilans & classements", icon: "leaderboard", visible: aSuiviPersonnel },
-      { to: "/signalements", label: "Signalements", icon: "flag", visible: aDiscipline },
-      { to: "/alertes", label: "Alertes d’absences", icon: "notifications", visible: aDiscipline },
-    ],
-  },
-  {
-    title: "Pédagogie",
+    // Censorat (Art. 36) : règlements pédagogiques, emplois du temps, contrôle
+    // des connaissances. On y rattache le personnel enseignant, que le censeur
+    // encadre.
+    title: "Censorat — Pédagogie",
     links: [
       { to: "/emplois", label: "Emplois du temps", icon: "calendar_month", visible: aPedagogie },
       { to: "/cahier-texte", label: "Cahier de texte", icon: "edit_note", visible: aPedagogie },
       { to: "/fiche-progression", label: "Fiche de progression", icon: "trending_up", visible: aPedagogie },
       { to: "/stats-pedagogie", label: "Statistiques pédagogiques", icon: "insights", visible: aPedagogie },
+      { to: "/attributions", label: "Attribution des modules", icon: "assignment_ind", visible: aPedagogie },
+      { to: "/notes", label: "Saisie des notes", icon: "grading", visible: aPedagogie },
+      { to: "/conseil", label: "Conseil de classe", icon: "gavel", visible: aPedagogie },
+      { to: "/personnel", label: "Personnel enseignant", icon: "badge", visible: aPedagogie },
     ],
   },
   {
-    // L'ossature de l'école, rarement retouchée : on la descend sous le travail
-    // quotidien. « Jours fériés » y rejoint les réglages (ce n'est pas un écran
-    // de présence). Section réservée à la Direction : une accréditation à
-    // périmètre restreint fait de la scolarité et du suivi de présence, pas du
-    // paramétrage de l'établissement — on lui épargne ces entrées (son travail
-    // scopé passe par Scolarité et Assiduité, qui ont leurs propres sélecteurs).
-    title: "Établissement",
+    // Surveillance générale (Art. 37) : maintien de l'ordre et de la discipline
+    // — l'appel, les absences et leur suivi.
+    title: "Surveillance générale — Vie scolaire",
     links: [
-      { to: "/classes", label: "Classes", icon: "meeting_room", visible: aAccesTotal },
-      { to: "/disciplines", label: "Disciplines", icon: "menu_book", visible: aAccesTotal },
-      { to: "/structure", label: "Structure", icon: "account_tree", visible: aAccesTotal },
-      { to: "/referentiel", label: "Référentiel APC", icon: "school", visible: aAccesTotal },
-      { to: "/feries", label: "Jours fériés", icon: "event_busy", visible: aAccesTotal },
+      { to: "/appel", label: "Appel du jour", icon: "fact_check", visible: aDiscipline },
+      { to: "/absences", label: "Absences des élèves", icon: "person_off", visible: aDiscipline },
+      { to: "/signalements", label: "Signalements", icon: "flag", visible: aDiscipline },
+      { to: "/alertes", label: "Alertes d’absences", icon: "notifications", visible: aDiscipline },
     ],
   },
   {
-    title: "Personnel & accès",
+    // Suivi de l'assiduité du personnel : validation des présences, bilans et
+    // classements (un écran à onglets Retards & bilans · Ponctualité · Assiduité).
+    title: "Assiduité du personnel",
     links: [
-      { to: "/personnel", label: "Personnel", icon: "badge", visible: aPedagogie },
-      { to: "/accreditations", label: "Accréditations", icon: "key", visible: aAccesTotal },
-      { to: "/utilisateurs", label: "Utilisateurs", icon: "manage_accounts", visible: aAccesTotal },
+      { to: "/validation", label: "Validation des présences", icon: "how_to_reg", visible: aSuiviPersonnel },
+      { to: "/assiduite-personnel", label: "Bilans & classements", icon: "leaderboard", visible: aSuiviPersonnel },
     ],
   },
   {
-    title: "Système",
+    // Ateliers (Art. 38) : le chef des travaux et le secteur technique —
+    // appareils, bornes et firmwares (accès technique « Conception »).
+    title: "Ateliers — Technique",
     links: [
       { to: "/appareils", label: "Appareils & points d’accès", icon: "qr_code_scanner", visible: aAccesTechnique },
       { to: "/moniteur-bornes", label: "Moniteur des bornes", icon: "sensors", visible: aAccesTechnique },
       { to: "/firmwares", label: "Mises à jour firmware", icon: "memory", visible: aAccesTechnique },
+    ],
+  },
+  {
+    // Direction (Art. 33-34) : la gouvernance de l'établissement — structure
+    // pédagogique, référentiels, personnels & accès, réglages et journal
+    // d'audit. Réservé à l'accès total : un rôle à périmètre restreint fait de
+    // la scolarité ou du suivi, pas du paramétrage de l'établissement.
+    title: "Direction",
+    links: [
+      { to: "/structure", label: "Structure", icon: "account_tree", visible: aAccesTotal },
+      { to: "/classes", label: "Classes", icon: "meeting_room", visible: aAccesTotal },
+      { to: "/disciplines", label: "Disciplines", icon: "menu_book", visible: aAccesTotal },
+      { to: "/referentiel", label: "Référentiel APC", icon: "school", visible: aAccesTotal },
+      { to: "/accreditations", label: "Accréditations", icon: "key", visible: aAccesTotal },
+      { to: "/utilisateurs", label: "Utilisateurs", icon: "manage_accounts", visible: aAccesTotal },
+      { to: "/sanctions", label: "Sanctions par absences", icon: "report", visible: aAccesTotal },
+      { to: "/feries", label: "Jours fériés", icon: "event_busy", visible: aAccesTotal },
       { to: "/journal-audit", label: "Journal d’audit", icon: "history", visible: aAccesTotal },
-      // Réglages généraux (barème, périodes, sanctions, en-tête…) : Direction
-      // uniquement.
       { to: "/configuration", label: "Configuration", icon: "settings", visible: aAccesTotal },
     ],
   },
