@@ -466,7 +466,10 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
                           color: AuditronColors.brand700,
                         ),
                         title: Text(entry.title),
-                        trailing: _flatEntries[_index] == entry
+                        // Comparaison par titre, pas par instance : `_flatEntries`
+                        // est reconstruit à chaque build, donc l'entrée capturée
+                        // par cette feuille n'est plus la même instance.
+                        trailing: _flatEntries[_index].title == entry.title
                             ? const Icon(
                                 Icons.check,
                                 color: AuditronColors.orange700,
@@ -474,7 +477,9 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
                             : null,
                         onTap: () {
                           Navigator.pop(context);
-                          _select(_flatEntries.indexOf(entry));
+                          // Par titre : `indexOf(entry)` renvoyait -1 après un
+                          // rebuild (instance périmée) → `_select(-1)` plantait.
+                          _selectByTitle(entry.title);
                         },
                       ),
                   ],
@@ -502,7 +507,7 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
         .where((g) => g.entries.isNotEmpty)
         .toList();
     _flatEntries = [for (final g in _groups) ...g.entries];
-    if (_index >= _flatEntries.length) _index = 0;
+    if (_index < 0 || _index >= _flatEntries.length) _index = 0;
 
     // Coquille "one page" : les destinations se pilotent par setState, pas par
     // le Navigator, donc rien à empiler pour le bouton retour système. Sans ce
