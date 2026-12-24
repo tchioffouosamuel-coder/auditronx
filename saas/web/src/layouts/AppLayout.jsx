@@ -102,29 +102,23 @@ const NAV_SECTIONS = [
     ],
   },
   {
-    // Surveillance générale (Art. 37) : maintien de l'ordre et de la discipline
-    // — l'appel, les absences et leur suivi.
+    // Surveillance générale (Art. 37) : maintien de l'ordre et de la discipline.
+    // L'assiduité des élèves (appel, absences) comme celle du personnel
+    // (validation des présences, bilans) relèvent de ce service.
     title: "Surveillance générale — Vie scolaire",
     links: [
       { to: "/appel", label: "Appel du jour", icon: "fact_check", visible: aDiscipline },
       { to: "/absences", label: "Absences des élèves", icon: "person_off", visible: aDiscipline },
       { to: "/signalements", label: "Signalements", icon: "flag", visible: aDiscipline },
       { to: "/alertes", label: "Alertes d’absences", icon: "notifications", visible: aDiscipline },
-    ],
-  },
-  {
-    // Suivi de l'assiduité du personnel : validation des présences, bilans et
-    // classements (un écran à onglets Retards & bilans · Ponctualité · Assiduité).
-    title: "Assiduité du personnel",
-    links: [
       { to: "/validation", label: "Validation des présences", icon: "how_to_reg", visible: aSuiviPersonnel },
-      { to: "/assiduite-personnel", label: "Bilans & classements", icon: "leaderboard", visible: aSuiviPersonnel },
+      { to: "/assiduite-personnel", label: "Assiduité du personnel", icon: "leaderboard", visible: aSuiviPersonnel },
     ],
   },
   {
-    // Ateliers (Art. 38) : le chef des travaux et le secteur technique —
-    // appareils, bornes et firmwares (accès technique « Conception »).
-    title: "Ateliers — Technique",
+    // Appareils de pointage et points d'accès (bornes, firmwares) : accès
+    // technique « Conception ».
+    title: "Appareils et points d’accès",
     links: [
       { to: "/appareils", label: "Appareils & points d’accès", icon: "qr_code_scanner", visible: aAccesTechnique },
       { to: "/moniteur-bornes", label: "Moniteur des bornes", icon: "sensors", visible: aAccesTechnique },
