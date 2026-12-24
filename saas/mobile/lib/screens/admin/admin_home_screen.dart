@@ -36,6 +36,7 @@ import 'admin_sans_presence_screen.dart';
 import 'admin_scan_screen.dart';
 import 'admin_signalements_screen.dart';
 import 'admin_structure_screen.dart';
+import 'admin_surveillance_screen.dart';
 import 'admin_validation_screen.dart';
 
 class _AdminMenuEntry {
@@ -200,6 +201,12 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
     _AdminMenuGroup(
       title: 'Présence',
       entries: [
+        if (discipline)
+          _AdminMenuEntry(
+            title: 'Tableau de bord vie scolaire',
+            icon: Icons.monitor_heart_outlined,
+            screen: const AdminSurveillanceScreen(),
+          ),
         if (suiviPersonnel)
           _AdminMenuEntry(
             title: 'Validation',
