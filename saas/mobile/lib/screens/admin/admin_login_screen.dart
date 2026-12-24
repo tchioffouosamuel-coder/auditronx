@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/admin_api_client.dart';
 import '../../services/admin_session.dart';
 import '../../widgets/auth/credential_login_screen.dart';
@@ -8,7 +9,7 @@ class AdminLoginScreen extends StatelessWidget {
   const AdminLoginScreen({super.key});
   @override
   Widget build(BuildContext context) => CredentialLoginScreen(
-    scope: 'Espace administration',
+    scope: AppLocalizations.of(context).t('auth.scope.admin'),
     showRemember: true,
     savedIdentifier: AdminApiClient.instance.lastEmail,
     login: (email, password, remember) async {

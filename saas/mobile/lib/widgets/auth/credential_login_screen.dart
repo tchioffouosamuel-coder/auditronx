@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/api_client.dart';
 import 'auth_scaffold.dart';
 
@@ -102,8 +103,7 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
       debugPrint('Connexion impossible : $error');
       if (mounted) {
         setState(
-          () => _error =
-              'Connexion impossible. Vérifiez votre connexion et réessayez.',
+          () => _error = AppLocalizations.of(context).t('login.connectionFailed'),
         );
       }
     } finally {
@@ -120,6 +120,7 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final canGoBack =
         _passwordStep ||
         widget.onBack != null ||
@@ -141,16 +142,16 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
             ? Icons.phone_iphone_rounded
             : Icons.alternate_email_rounded,
         title: _passwordStep
-            ? 'Votre mot de passe'
+            ? l10n.t('login.passwordTitle')
             : widget.phone
-            ? 'Votre téléphone'
-            : 'Votre adresse email',
+            ? l10n.t('login.phoneTitle')
+            : l10n.t('login.emailTitle'),
         subtitle: _passwordStep
             ? _identifier.text.trim()
             : widget.contextLabel ??
                   (widget.phone
-                      ? 'Le numéro associé à votre compte enseignant.'
-                      : 'L’adresse associée à votre compte.'),
+                      ? l10n.t('login.phoneSubtitle')
+                      : l10n.t('login.emailSubtitle')),
         onBack: canGoBack && !_busy ? _back : null,
         footer: widget.footerBuilder?.call(_busy),
         contextLogoUrl: _passwordStep ? null : widget.contextLogoUrl,
@@ -173,14 +174,14 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                           autofillHints: const [AutofillHints.password],
                           textInputAction: TextInputAction.done,
                           decoration: InputDecoration(
-                            labelText: 'Mot de passe',
+                            labelText: l10n.t('common.password'),
                             floatingLabelBehavior: FloatingLabelBehavior.always,
                             errorMaxLines: 3,
                             prefixIcon: const Icon(Icons.lock_outline_rounded),
                             suffixIcon: IconButton(
                               tooltip: _obscure
-                                  ? 'Afficher le mot de passe'
-                                  : 'Masquer le mot de passe',
+                                  ? l10n.t('common.showPassword')
+                                  : l10n.t('common.hidePassword'),
                               onPressed: _busy
                                   ? null
                                   : () => setState(() => _obscure = !_obscure),
@@ -192,7 +193,7 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                             ),
                           ),
                           validator: (value) => value == null || value.isEmpty
-                              ? 'Saisissez votre mot de passe.'
+                              ? l10n.t('common.enterPassword')
                               : null,
                           onFieldSubmitted: (_) => _continue(),
                         )
@@ -210,7 +211,9 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                           ],
                           textInputAction: TextInputAction.next,
                           decoration: InputDecoration(
-                            labelText: widget.phone ? 'Téléphone' : 'Email',
+                            labelText: widget.phone
+                                ? l10n.t('login.phoneLabel')
+                                : l10n.t('login.emailLabel'),
                             floatingLabelBehavior: FloatingLabelBehavior.always,
                             errorMaxLines: 3,
                             prefixIcon: Icon(
@@ -223,8 +226,8 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                             final text = value?.trim() ?? '';
                             if (text.isEmpty) {
                               return widget.phone
-                                  ? 'Saisissez votre numéro.'
-                                  : 'Saisissez votre adresse email.';
+                                  ? l10n.t('login.enterPhone')
+                                  : l10n.t('login.enterEmail');
                             }
                             if (widget.phone
                                 ? !RegExp(r'\d').hasMatch(text)
@@ -232,8 +235,8 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                                     r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
                                   ).hasMatch(text)) {
                               return widget.phone
-                                  ? 'Vérifiez votre numéro.'
-                                  : 'Vérifiez votre adresse email.';
+                                  ? l10n.t('login.checkPhone')
+                                  : l10n.t('login.checkEmail');
                             }
                             return null;
                           },
@@ -249,7 +252,7 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                       onChanged: _busy
                           ? null
                           : (v) => setState(() => _remember = v ?? true),
-                      title: const Text('Rester connecté'),
+                      title: Text(l10n.t('login.rememberMe')),
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: EdgeInsets.zero,
                       dense: true,
@@ -271,7 +274,9 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                             children: [
                               Flexible(
                                 child: Text(
-                                  _passwordStep ? 'Se connecter' : 'Continuer',
+                                  _passwordStep
+                                      ? l10n.t('auth.signIn')
+                                      : l10n.t('common.continue'),
                                   textAlign: TextAlign.center,
                                 ),
                               ),

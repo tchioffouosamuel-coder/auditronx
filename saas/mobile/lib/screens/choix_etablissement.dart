@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../l10n/app_localizations.dart';
 import '../services/api_client.dart';
 import '../services/etablissement_service.dart';
 import '../widgets/auth/auth_scaffold.dart';
@@ -42,8 +43,9 @@ class _ChoixEtablissementState extends State<ChoixEtablissement> {
 
   Future<void> _retenir(String code) async {
     if (_validation) return;
+    final l10n = AppLocalizations.of(context);
     if (code.trim().isEmpty) {
-      setState(() => _erreur = 'Saisissez le code de votre établissement.');
+      setState(() => _erreur = l10n.t('establishment.enterCode'));
       return;
     }
     setState(() {
@@ -57,7 +59,7 @@ class _ChoixEtablissementState extends State<ChoixEtablissement> {
       if (!mounted) return;
 
       if (branding == null) {
-        setState(() => _erreur = 'Code d’établissement invalide.');
+        setState(() => _erreur = l10n.t('establishment.invalidCode'));
         return;
       }
 
@@ -66,7 +68,7 @@ class _ChoixEtablissementState extends State<ChoixEtablissement> {
       if (mounted) setState(() => _erreur = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _erreur = 'Vérification impossible. Réessayez.');
+        setState(() => _erreur = l10n.t('establishment.verifyFailed'));
       }
     } finally {
       if (mounted) {
@@ -86,6 +88,7 @@ class _ChoixEtablissementState extends State<ChoixEtablissement> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -95,11 +98,11 @@ class _ChoixEtablissementState extends State<ChoixEtablissement> {
           autocorrect: false,
           textInputAction: TextInputAction.next,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            labelText: 'Code de l’établissement',
+          decoration: InputDecoration(
+            labelText: l10n.t('establishment.codeLabel'),
             floatingLabelBehavior: FloatingLabelBehavior.always,
-            hintText: 'Ex. LTM2026',
-            prefixIcon: Icon(Icons.apartment_outlined),
+            hintText: l10n.t('establishment.codeHint'),
+            prefixIcon: const Icon(Icons.apartment_outlined),
           ),
           onSubmitted: (v) => _retenir(v),
         ),
@@ -116,13 +119,16 @@ class _ChoixEtablissementState extends State<ChoixEtablissement> {
                     color: Colors.white,
                   ),
                 )
-              : const Text('Continuer'),
+              : Text(l10n.t('common.continue')),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _validation ? null : _scanner,
           icon: const Icon(Icons.qr_code_scanner),
-          label: const Text('Scanner un QR', textAlign: TextAlign.center),
+          label: Text(
+            l10n.t('establishment.scanQr'),
+            textAlign: TextAlign.center,
+          ),
         ),
       ],
     );
@@ -143,7 +149,9 @@ class _ScanEnrolementState extends State<_ScanEnrolement> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('QR de l’établissement')),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context).t('establishment.qrTitle')),
+      ),
       body: MobileScanner(
         onDetect: (capture) {
           if (_rendu) return;

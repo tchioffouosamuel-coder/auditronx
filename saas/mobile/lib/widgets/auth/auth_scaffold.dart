@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_localizations.dart';
 import '../../theme.dart';
 import 'auth_pattern_background.dart';
 
@@ -25,7 +26,9 @@ class AuthScaffold extends StatelessWidget {
   final String? contextLogoUrl;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
     backgroundColor: Colors.white,
     body: Stack(
       fit: StackFit.expand,
@@ -75,7 +78,7 @@ class AuthScaffold extends StatelessWidget {
                                   child: onBack == null
                                       ? null
                                       : IconButton(
-                                          tooltip: 'Retour',
+                                          tooltip: l10n.t('common.back'),
                                           onPressed: onBack,
                                           icon: const Icon(
                                             Icons.arrow_back_rounded,
@@ -86,7 +89,7 @@ class AuthScaffold extends StatelessWidget {
                             ),
                             const SizedBox(height: 30),
                             Semantics(
-                              label: 'Etape ${step + 1} sur $steps',
+                              label: l10n.step(step + 1, steps),
                               child: Row(
                                 children: List.generate(
                                   steps,
@@ -187,19 +190,19 @@ class AuthScaffold extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 36),
                           child:
                               footer ??
-                              const Row(
+                              Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.lock_outline_rounded,
                                     size: 14,
                                     color: AuditronColors.ink500,
                                   ),
-                                  SizedBox(width: 6),
+                                  const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
-                                      'Connexion sécurisée',
-                                      style: TextStyle(
+                                      l10n.t('common.secureConnection'),
+                                      style: const TextStyle(
                                         fontSize: 12,
                                         color: AuditronColors.ink500,
                                       ),
@@ -219,6 +222,7 @@ class AuthScaffold extends StatelessWidget {
       ],
     ),
   );
+  }
 }
 
 class AuthError extends StatelessWidget {

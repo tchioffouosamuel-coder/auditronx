@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../services/api_client.dart';
 import '../services/session.dart';
 import '../widgets/auth/auth_scaffold.dart';
@@ -31,7 +32,7 @@ class _SessionRecoveryScreenState extends State<SessionRecoveryScreen> {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Connexion impossible. Réessayez.');
+        setState(() => _error = AppLocalizations.of(context).t('recovery.failed'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -46,11 +47,12 @@ class _SessionRecoveryScreenState extends State<SessionRecoveryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final session = context.watch<Session>();
     return PopScope(
       canPop: false,
       child: AuthScaffold(
-        title: 'Rétablir ma session',
+        title: l10n.t('recovery.title'),
         subtitle: [
           if (session.nom.isNotEmpty) session.nom,
           if (session.boundTelephone != null) session.boundTelephone!,
@@ -74,14 +76,14 @@ class _SessionRecoveryScreenState extends State<SessionRecoveryScreen> {
                 autofillHints: const [AutofillHints.password],
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
-                  labelText: 'Mot de passe',
+                  labelText: l10n.t('common.password'),
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                   errorMaxLines: 3,
                   prefixIcon: const Icon(Icons.lock_outline_rounded),
                   suffixIcon: IconButton(
                     tooltip: _obscure
-                        ? 'Afficher le mot de passe'
-                        : 'Masquer le mot de passe',
+                        ? l10n.t('common.showPassword')
+                        : l10n.t('common.hidePassword'),
                     onPressed: _busy
                         ? null
                         : () => setState(() => _obscure = !_obscure),
@@ -93,7 +95,7 @@ class _SessionRecoveryScreenState extends State<SessionRecoveryScreen> {
                   ),
                 ),
                 validator: (value) => value == null || value.isEmpty
-                    ? 'Saisissez votre mot de passe.'
+                    ? l10n.t('common.enterPassword')
                     : null,
                 onFieldSubmitted: (_) => _restore(),
               ),
@@ -107,17 +109,17 @@ class _SessionRecoveryScreenState extends State<SessionRecoveryScreen> {
                         height: 22,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Row(
+                    : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Flexible(
                             child: Text(
-                              'Rétablir',
+                              l10n.t('recovery.action'),
                               textAlign: TextAlign.center,
                             ),
                           ),
-                          SizedBox(width: 10),
-                          Icon(Icons.refresh_rounded, size: 20),
+                          const SizedBox(width: 10),
+                          const Icon(Icons.refresh_rounded, size: 20),
                         ],
                       ),
               ),

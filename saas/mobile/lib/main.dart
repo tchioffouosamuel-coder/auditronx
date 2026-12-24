@@ -6,12 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
+import 'l10n/app_localizations.dart';
 import 'screens/activation_screen.dart';
 import 'screens/admin/admin_home_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/language_screen.dart';
 import 'screens/session_recovery_screen.dart';
 import 'screens/plateforme/plateforme_home_screen.dart';
 import 'services/admin_session.dart';
+import 'services/locale_provider.dart';
 import 'services/offline/sync_engine.dart';
 import 'services/plateforme_session.dart';
 import 'services/push_notifications.dart';
@@ -21,7 +24,11 @@ import 'widgets/app_update_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Les sélecteurs de date sont utilisés dans les deux langues : on initialise
+  // les symboles français ET anglais pour éviter un repli sur la locale
+  // système quand l'utilisateur choisit l'anglais.
   await initializeDateFormatting('fr');
+  await initializeDateFormatting('en');
   await Firebase.initializeApp();
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
@@ -39,6 +46,9 @@ class AuditronXApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // Langue choisie par l'utilisateur : lue avant tout pour afficher
+        // l'écran de sélection au tout premier lancement.
+        ChangeNotifierProvider(create: (_) => LocaleProvider()..bootstrap()),
         ChangeNotifierProvider(create: (_) => Session()..bootstrap()),
         // Espace admin (§admin-mobile) : session indépendante de l'enseignant
         // — un même téléphone peut avoir les deux actives à la fois.
@@ -46,27 +56,48 @@ class AuditronXApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => PlateformeSession()..bootstrap()),
         ChangeNotifierProvider.value(value: SyncEngine.instance),
       ],
-      child: MaterialApp(
-        title: 'Auditron X',
-        debugShowCheckedModeBanner: false,
-        theme: buildAuditronTheme(),
-        // L'établissement travaille en français : la langue est imposée plutôt
-        // que déduite du téléphone, pour que les sélecteurs de date et les
-        // libellés système restent cohérents avec le reste de l'interface.
-        locale: const Locale('fr'),
-        supportedLocales: const [Locale('fr'), Locale('en')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        // Mise à jour in-app (§maj-app) : la modale est montée sous le
-        // Navigator (et non dans `builder`, qui n'en a aucun au-dessus de
-        // lui) pour pouvoir s'afficher par-dessus l'écran courant, quel que
-        // soit l'espace — enseignant, admin ou plateforme.
-        home: const AppUpdateGate(child: _RootGate()),
+      child: Consumer<LocaleProvider>(
+        builder: (context, localeProvider, _) => MaterialApp(
+          title: 'Auditron X',
+          debugShowCheckedModeBanner: false,
+          theme: buildAuditronTheme(),
+          // La langue suit le choix de l'utilisateur (défaut français tant
+          // qu'aucun choix n'a été fait), ce qui garde les sélecteurs de date
+          // et les libellés système cohérents avec le reste de l'interface.
+          locale: localeProvider.locale ?? const Locale('fr'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          // Mise à jour in-app (§maj-app) : la modale est montée sous le
+          // Navigator (et non dans `builder`, qui n'en a aucun au-dessus de
+          // lui) pour pouvoir s'afficher par-dessus l'écran courant, quel que
+          // soit l'espace — enseignant, admin ou plateforme.
+          home: const _LanguageGate(),
+        ),
       ),
     );
+  }
+}
+
+/// Affiche l'écran de choix de langue tant qu'aucune langue n'a été choisie,
+/// puis laisse place au parcours normal de l'app.
+class _LanguageGate extends StatelessWidget {
+  const _LanguageGate();
+
+  @override
+  Widget build(BuildContext context) {
+    final localeProvider = context.watch<LocaleProvider>();
+    if (localeProvider.loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!localeProvider.chosen) {
+      return const LanguageScreen();
+    }
+    return const AppUpdateGate(child: _RootGate());
   }
 }
 
