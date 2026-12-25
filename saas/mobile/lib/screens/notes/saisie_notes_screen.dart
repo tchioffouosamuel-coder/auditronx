@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/api_client.dart';
@@ -269,7 +270,7 @@ class _SaisieNotesScreenState extends State<SaisieNotesScreen> {
         body: _erreur != null
             ? _Message(texte: _erreur!, onRetry: _charger)
             : _grille == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: AuditronLoaderLogo(height: 64))
             : RefreshIndicator(
                 onRefresh: _charger,
                 child: ListView(

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -260,7 +261,7 @@ class _AdminPonctualiteScreenState extends State<AdminPonctualiteScreen> {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const SliverFillRemaining(
                   hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: AuditronLoaderLogo(height: 64)),
                 );
               }
               if (snapshot.hasError) {

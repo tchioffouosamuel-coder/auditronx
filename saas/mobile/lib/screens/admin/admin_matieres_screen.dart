@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import '../../services/admin_api_client.dart';
 import '../../services/api_client.dart';
@@ -226,7 +227,7 @@ class _AdminMatieresScreenState extends State<AdminMatieresScreen> {
               ],
             )
           : _donnees == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AuditronLoaderLogo(height: 64))
           : RefreshIndicator(
               onRefresh: _charger,
               child: ListView(

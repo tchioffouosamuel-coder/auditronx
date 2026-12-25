@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import '../../services/admin_api_client.dart';
 import '../../services/api_client.dart';
@@ -189,7 +190,7 @@ class _ParClasseState extends State<_ParClasse> {
   /// (modules pourvus / total). On tape une carte pour ouvrir la classe.
   Widget _listeClasses() {
     if (_chargementClasses) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AuditronLoaderLogo(height: 64));
     }
 
     final recherche = _recherche.trim().toLowerCase();
@@ -483,7 +484,7 @@ class _ParEnseignantState extends State<_ParEnseignant> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AuditronLoaderLogo(height: 64));
         }
         if (snapshot.hasError) {
           return Center(

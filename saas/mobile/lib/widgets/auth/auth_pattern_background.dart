@@ -5,7 +5,9 @@ class AuthPatternBackground extends StatelessWidget {
   const AuthPatternBackground({super.key});
 
   static const assetPath = 'assets/patterns/auth-pattern.svg';
-  static const tileSize = 240.0;
+  // Tuile « fond clair » de la charte (brume + motif vert à 16 %), sans
+  // raccord. Taille conseillée 360–520 px.
+  static const tileSize = 480.0;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
@@ -29,14 +31,11 @@ class AuthPatternBackground extends StatelessWidget {
                     top: row * tileSize,
                     width: tileSize,
                     height: tileSize,
-                    // Filigrane discret (charte : motif vert à 8–18 %), la
-                    // tuile fournie est en vert plein.
-                    child: Opacity(
-                      opacity: 0.1,
-                      child: SvgPicture.asset(
-                        assetPath,
-                        excludeFromSemantics: true,
-                      ),
+                    // L'opacité du motif (16 %) est déjà dans la tuile.
+                    child: SvgPicture.asset(
+                      assetPath,
+                      excludeFromSemantics: true,
+                      fit: BoxFit.cover,
                     ),
                   ),
             ],

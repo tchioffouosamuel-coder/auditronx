@@ -36,24 +36,12 @@ class LanguageScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Row(
-                            children: [
-                              Image.asset(
-                                'assets/logo.png',
-                                width: 40,
-                                height: 40,
-                              ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                'Auditron-X',
-                                style: TextStyle(
-                                  fontFamily: AuditronFonts.display,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: AuditronColors.ink900,
-                                ),
-                              ),
-                            ],
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Image.asset(
+                              'assets/logo_horizontal.png',
+                              height: 64,
+                            ),
                           ),
                           const SizedBox(height: 44),
                           Container(

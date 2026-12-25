@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import '../../services/admin_api_client.dart';
 import '../../services/api_client.dart';
 import '../../services/offline/offline_cache.dart';
@@ -140,7 +141,7 @@ class _BulkSignalementFormState extends State<_BulkSignalementForm> {
             FutureBuilder<List<Map<String, dynamic>>>(
               future: _enseignants,
               builder: (context, snapshot) {
-                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                if (!snapshot.hasData) return const Center(child: AuditronLoaderLogo(height: 64));
                 return SizedBox(
                   height: 260,
                   child: ListView(

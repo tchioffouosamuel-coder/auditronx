@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import '../services/api_client.dart';
 import '../services/offline/offline_cache.dart';
 import '../services/offline/pending_action.dart';
@@ -107,7 +108,7 @@ class _CoursDuJourScreenState extends State<CoursDuJourScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: AuditronLoaderLogo(height: 64));
           }
           if (snapshot.hasError) {
             return ListView(
@@ -511,7 +512,7 @@ class _AppelFormState extends State<_AppelForm> {
         child: _loading
             ? const SizedBox(
                 height: 180,
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: AuditronLoaderLogo(height: 64)),
               )
             : _error != null
             ? SizedBox(height: 180, child: Center(child: Text(_error!)))

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import '../../services/api_client.dart';
 import '../../services/notes_api.dart';
@@ -128,7 +129,7 @@ class _MesNotesScreenState extends State<MesNotesScreen> {
                 if (snapshot.connectionState != ConnectionState.done)
                   const Padding(
                     padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(child: AuditronLoaderLogo(height: 64)),
                   )
                 else if (snapshot.hasError)
                   _Info(

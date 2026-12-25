@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -537,7 +538,7 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
           ),
         ),
         if (_chargementClasses)
-          const Expanded(child: Center(child: CircularProgressIndicator()))
+          const Expanded(child: Center(child: AuditronLoaderLogo(height: 64)))
         else if (_classes.isEmpty)
           Expanded(child: Center(child: Text(_erreur ?? 'Aucune classe.')))
         else if (visibles.isEmpty)
@@ -681,7 +682,7 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
         if (_chargement)
           const Padding(
             padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: AuditronLoaderLogo(height: 64)),
           ),
 
         if (etat != null && !_chargement) ...[

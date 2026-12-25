@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:intl/intl.dart';
 import '../../services/admin_api_client.dart';
 import '../../services/api_client.dart';
@@ -291,7 +292,7 @@ class _AdminJournalAuditScreenState extends State<AdminJournalAuditScreen> {
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(child: AuditronLoaderLogo(height: 64));
                 }
 
                 if (snapshot.hasError) {

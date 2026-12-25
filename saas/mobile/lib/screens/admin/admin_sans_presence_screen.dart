@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -130,7 +131,7 @@ class _AdminSansPresenceScreenState extends State<AdminSansPresenceScreen> {
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(child: AuditronLoaderLogo(height: 64));
                 }
                 if (snapshot.hasError) {
                   return _message('Erreur : ${snapshot.error}');

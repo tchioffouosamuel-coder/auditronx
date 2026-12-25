@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -274,7 +275,7 @@ class _ReseauxBorneTabState extends State<_ReseauxBorneTab> {
   @override
   Widget build(BuildContext context) {
     if (_chargement) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AuditronLoaderLogo(height: 64));
     }
 
     return ListView(
@@ -520,7 +521,7 @@ class _DureePeriodeCardState extends State<_DureePeriodeCard> {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Padding(
             padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: AuditronLoaderLogo(height: 64)),
           );
         }
         return Card(
@@ -826,7 +827,7 @@ class _HorairesAdministratifsTabState
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AuditronLoaderLogo(height: 64));
         }
         return RefreshIndicator(
           onRefresh: _refresh,
@@ -1186,7 +1187,7 @@ class _EnteteTabState extends State<_EnteteTab> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AuditronLoaderLogo(height: 64));
         }
         if (snapshot.hasError) {
           return RefreshIndicator(
@@ -1491,7 +1492,7 @@ class _SystemesNotationTabState extends State<_SystemesNotationTab> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AuditronLoaderLogo(height: 64));
         }
 
         // Groupées par niveau, dans l'ordre déjà trié par l'API.
@@ -1685,7 +1686,7 @@ class _BaremeClassiqueTabState extends State<_BaremeClassiqueTab> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AuditronLoaderLogo(height: 64));
         }
         return ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -2056,7 +2057,7 @@ class _BaremeApcTabState extends State<_BaremeApcTab> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AuditronLoaderLogo(height: 64));
         }
         if (snapshot.hasError) {
           return _ErreurTab(message: '${snapshot.error}', onRetry: _refresh);
@@ -2313,7 +2314,7 @@ class _MatriculeNationalTabState extends State<_MatriculeNationalTab> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AuditronLoaderLogo(height: 64));
         }
         if (snapshot.hasError) {
           return _ErreurTab(message: '${snapshot.error}', onRetry: _refresh);

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -228,7 +229,7 @@ class _AdminNotesClassiquesScreenState extends State<AdminNotesClassiquesScreen>
               if (snapshot.connectionState != ConnectionState.done) {
                 return const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: AuditronLoaderLogo(height: 64)),
                 );
               }
               if (snapshot.hasError) {
@@ -456,7 +457,7 @@ class _GrilleMatiereScreenState extends State<_GrilleMatiereScreen> {
       body: _erreur != null
           ? ListView(children: [Padding(padding: const EdgeInsets.all(24), child: Text(_erreur!))])
           : _lignes.isEmpty
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AuditronLoaderLogo(height: 64))
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
               itemCount: _lignes.length,

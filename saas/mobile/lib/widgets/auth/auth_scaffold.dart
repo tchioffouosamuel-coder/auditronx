@@ -56,22 +56,10 @@ class AuthScaffold extends StatelessWidget {
                             Row(
                               children: [
                                 Image.asset(
-                                  'assets/logo.png',
-                                  width: 40,
-                                  height: 40,
+                                  'assets/logo_horizontal_court.png',
+                                  height: 34,
                                 ),
-                                const SizedBox(width: 10),
-                                const Expanded(
-                                  child: Text(
-                                    'Auditron-X',
-                                    style: TextStyle(
-                                      fontFamily: AuditronFonts.display,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
-                                      color: AuditronColors.ink900,
-                                    ),
-                                  ),
-                                ),
+                                const Spacer(),
                                 SizedBox(
                                   width: 48,
                                   height: 48,

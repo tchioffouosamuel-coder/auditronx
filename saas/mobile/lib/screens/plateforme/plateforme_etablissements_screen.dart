@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import '../../services/api_client.dart';
 import '../../services/plateforme_api_client.dart';
@@ -257,7 +258,7 @@ class _PlateformeEtablissementsScreenState
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: AuditronLoaderLogo(height: 64));
     final filtered = _tenants.where((tenant) {
       final query = _filter.trim().toLowerCase();
       return query.isEmpty ||

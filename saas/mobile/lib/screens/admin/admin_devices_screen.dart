@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/admin_api_client.dart';
@@ -204,7 +205,7 @@ class _AdminDevicesScreenState extends State<AdminDevicesScreen> {
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(child: AuditronLoaderLogo(height: 64));
                 }
 
                 final tous = snapshot.data ?? [];

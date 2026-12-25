@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/admin_api_client.dart';
@@ -329,7 +330,7 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: AuditronLoaderLogo(height: 64)),
                 );
               }
               if (snapshot.hasError) {

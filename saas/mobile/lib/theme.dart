@@ -61,7 +61,7 @@ ThemeData buildAuditronTheme() {
     scaffoldBackgroundColor: AuditronColors.ink50,
     dividerColor: AuditronColors.ink100,
     appBarTheme: const AppBarTheme(
-      backgroundColor: AuditronColors.brand700,
+      backgroundColor: AuditronColors.brand800,
       foregroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,

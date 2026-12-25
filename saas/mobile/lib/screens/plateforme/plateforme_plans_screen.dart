@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:intl/intl.dart';
 
 import '../../services/api_client.dart';
@@ -177,7 +178,7 @@ class _PlateformePlansScreenState extends State<PlateformePlansScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: AuditronLoaderLogo(height: 64));
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(

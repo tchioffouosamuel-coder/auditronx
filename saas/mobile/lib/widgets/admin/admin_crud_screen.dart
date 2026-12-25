@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -454,7 +455,7 @@ class AdminCrudScreenState extends State<AdminCrudScreen> {
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(child: AuditronLoaderLogo(height: 64));
                 }
                 if (snapshot.hasError) {
                   return ListView(

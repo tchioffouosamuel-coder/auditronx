@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:intl/intl.dart';
 import '../models/presence.dart';
 import '../services/presence_repository.dart';
@@ -264,7 +265,7 @@ class _HistoriqueScreenState extends State<HistoriqueScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: AuditronLoaderLogo(height: 64));
           }
 
           if (snapshot.hasError) {

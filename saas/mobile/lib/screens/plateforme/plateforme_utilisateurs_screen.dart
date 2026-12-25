@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/api_client.dart';
@@ -144,7 +145,7 @@ class _PlateformeUtilisateursScreenState
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: AuditronLoaderLogo(height: 64));
     final activeAdmins = _users
         .where((user) => user['actif'] == true && user['role'] == 'super_admin')
         .length;

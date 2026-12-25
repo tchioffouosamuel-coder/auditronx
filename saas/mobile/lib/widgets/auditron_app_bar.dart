@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../theme.dart';
 
 AppBar buildAuditronAppBar(
@@ -43,6 +44,20 @@ AppBar buildAuditronAppBar(
   return AppBar(
     automaticallyImplyLeading: automaticallyImplyLeading,
     systemOverlayStyle: SystemUiOverlayStyle.light,
+    // Vert foncé de la charte, souligné d'un filigrane de pictogrammes blancs.
+    backgroundColor: AuditronColors.brand800,
+    flexibleSpace: IgnorePointer(
+      child: ClipRect(
+        child: Opacity(
+          opacity: 0.08,
+          child: SvgPicture.asset(
+            'assets/patterns/appbar-pattern.svg',
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+          ),
+        ),
+      ),
+    ),
     title: Row(
       children: [
         Image.asset('assets/logo_blanc.png', width: 28, height: 28),

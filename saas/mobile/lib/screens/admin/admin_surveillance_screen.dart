@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:intl/intl.dart';
 
 import '../../services/admin_api_client.dart';
@@ -123,7 +124,7 @@ class _AdminSurveillanceScreenState extends State<AdminSurveillanceScreen> {
               if (snap.connectionState != ConnectionState.done) {
                 return const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: AuditronLoaderLogo(height: 64)),
                 );
               }
               if (snap.hasError) {
@@ -210,7 +211,7 @@ class _AdminSurveillanceScreenState extends State<AdminSurveillanceScreen> {
               if (snap.connectionState != ConnectionState.done) {
                 return const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: AuditronLoaderLogo(height: 64)),
                 );
               }
               if (snap.hasError) {
