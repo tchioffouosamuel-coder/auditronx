@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.19+26
+version: 1.0.20+27
 
 environment:
   sdk: ^3.11.5
@@ -48,6 +48,8 @@ dependencies:
   permission_handler: ^11.3.1
   intl: ^0.20.2
   google_fonts: ^6.2.1
+  # Loader de marque (§charte) : l'animation Lottie « le symbole se dessine ».
+  lottie: ^3.1.2
   provider: ^6.1.2
   uuid: ^4.5.1
   firebase_core: ^3.8.0
@@ -110,26 +112,20 @@ flutter:
     - assets/logo.png
     - assets/logo_blanc.png
     - assets/patterns/auth-pattern.svg
+    - assets/animations/auditron_loader.json
 
+  # Typographie de la charte : Lato (Regular, Bold, Black, Italic). Embarquée
+  # pour fonctionner hors ligne.
   fonts:
-    - family: Manrope
+    - family: Lato
       fonts:
-        - asset: assets/fonts/Manrope-Regular.ttf
-        - asset: assets/fonts/Manrope-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Manrope-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Manrope-Bold.ttf
+        - asset: assets/fonts/Lato-Regular.ttf
+        - asset: assets/fonts/Lato-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Manrope-ExtraBold.ttf
-          weight: 800
-    - family: Space Grotesk
-      fonts:
-        - asset: assets/fonts/SpaceGrotesk-Regular.ttf
-        - asset: assets/fonts/SpaceGrotesk-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/SpaceGrotesk-Bold.ttf
-          weight: 700
+        - asset: assets/fonts/Lato-Black.ttf
+          weight: 900
+        - asset: assets/fonts/Lato-Italic.ttf
+          style: italic
 
   # To add assets to your application, add an assets section, like this:
   # assets:

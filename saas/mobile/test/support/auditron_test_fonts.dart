@@ -2,18 +2,13 @@ import 'package:auditron_x_app/theme.dart';
 import 'package:flutter/services.dart';
 
 Future<void> loadAuditronTestFonts() async {
+  // Charte : une seule famille, Lato (body et display pointent dessus).
   final assets = {
-    AuditronFonts.body: [
-      'Manrope-Regular.ttf',
-      'Manrope-Medium.ttf',
-      'Manrope-SemiBold.ttf',
-      'Manrope-Bold.ttf',
-      'Manrope-ExtraBold.ttf',
-    ],
-    AuditronFonts.display: [
-      'SpaceGrotesk-Regular.ttf',
-      'SpaceGrotesk-Medium.ttf',
-      'SpaceGrotesk-Bold.ttf',
+    AuditronFonts.body: const [
+      'Lato-Regular.ttf',
+      'Lato-Bold.ttf',
+      'Lato-Black.ttf',
+      'Lato-Italic.ttf',
     ],
   };
   for (final entry in assets.entries) {

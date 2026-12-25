@@ -1,32 +1,41 @@
 import 'package:flutter/material.dart';
 
 class AuditronFonts {
-  static const body = 'Manrope';
-  static const display = 'Space Grotesk';
+  // Charte graphique : une seule famille, Lato (Black titres, Bold sous-titres
+  // et boutons, Regular courant).
+  static const body = 'Lato';
+  static const display = 'Lato';
 }
 
-/// Palette commune aux interfaces mobiles de la vitrine et de l'application.
+/// Palette commune aux interfaces mobiles, alignée sur la charte graphique
+/// Auditron-X : le vert domine, l'or souligne.
 class AuditronColors {
-  static const brand900 = Color(0xFF043B2B);
-  static const brand800 = Color(0xFF064B36);
-  static const brand700 = Color(0xFF075F43);
-  static const brand600 = Color(0xFF08734F);
-  static const brand500 = Color(0xFF14825E);
-  static const brand100 = Color(0xFFD8F1E5);
-  static const brand50 = Color(0xFFEEF9F4);
+  // Vert Auditron (#097551) et vert foncé (#045A41).
+  static const brand900 = Color(0xFF03301F);
+  static const brand800 = Color(0xFF045A41);
+  static const brand700 = Color(0xFF097551);
+  static const brand600 = Color(0xFF0E8A62);
+  static const brand500 = Color(0xFF16A374);
+  static const brand100 = Color(0xFFE6F4EE);
+  static const brand50 = Color(0xFFF2F9F6);
 
+  // Or (#F6C042) : accent. Toujours avec un texte foncé (encre) par-dessus.
+  static const gold700 = Color(0xFFA9780F);
+  static const gold600 = Color(0xFFD2991F);
+  static const gold500 = Color(0xFFF6C042);
+  static const gold100 = Color(0xFFFEF7E4);
+
+  // Orange : couleur d'état (avertissement), hors charte de marque.
   static const orange700 = Color(0xFFC2410C);
   static const orange500 = Color(0xFFF97316);
   static const orange100 = Color(0xFFFFEDD5);
-  static const gold600 = Color(0xFFCA8A04);
-  static const gold500 = Color(0xFFEAB308);
-  static const gold100 = Color(0xFFFEF3C7);
 
-  static const ink900 = Color(0xFF0F172A);
-  static const ink700 = Color(0xFF334155);
-  static const ink500 = Color(0xFF64748B);
-  static const ink100 = Color(0xFFE2E8F0);
-  static const ink50 = Color(0xFFF8FAFC);
+  // Neutres de la charte : encre #14241D, gris #5F6E67, brume #F2F6F2.
+  static const ink900 = Color(0xFF14241D);
+  static const ink700 = Color(0xFF2C4538);
+  static const ink500 = Color(0xFF5F6E67);
+  static const ink100 = Color(0xFFE4E9E6);
+  static const ink50 = Color(0xFFF2F6F2);
 }
 
 ThemeData buildAuditronTheme() {
@@ -158,9 +167,11 @@ ThemeData buildAuditronTheme() {
 }
 
 ThemeData buildAuditronAdminTheme(ThemeData base) {
+  // Accent de l'espace administration : l'or de la charte souligne les actions
+  // de direction. Texte foncé (encre) sur l'or, jamais blanc — l'or est clair.
   final actionStyle = FilledButton.styleFrom(
-    backgroundColor: AuditronColors.orange700,
-    foregroundColor: Colors.white,
+    backgroundColor: AuditronColors.gold500,
+    foregroundColor: AuditronColors.ink900,
   );
   return base.copyWith(
     filledButtonTheme: FilledButtonThemeData(
@@ -170,11 +181,11 @@ ThemeData buildAuditronAdminTheme(ThemeData base) {
       ),
     ),
     floatingActionButtonTheme: base.floatingActionButtonTheme.copyWith(
-      backgroundColor: AuditronColors.orange700,
-      foregroundColor: Colors.white,
+      backgroundColor: AuditronColors.gold500,
+      foregroundColor: AuditronColors.ink900,
     ),
     navigationBarTheme: base.navigationBarTheme.copyWith(
-      indicatorColor: AuditronColors.orange100,
+      indicatorColor: AuditronColors.gold100,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
           fontFamily: AuditronFonts.body,
@@ -183,14 +194,14 @@ ThemeData buildAuditronAdminTheme(ThemeData base) {
               ? FontWeight.w700
               : FontWeight.w500,
           color: states.contains(WidgetState.selected)
-              ? AuditronColors.orange700
+              ? AuditronColors.gold700
               : AuditronColors.ink500,
         ),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
-              ? AuditronColors.orange700
+              ? AuditronColors.gold700
               : AuditronColors.ink500,
         ),
       ),

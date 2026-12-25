@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'l10n/app_localizations.dart';
+import 'widgets/auditron_loader.dart';
 import 'screens/activation_screen.dart';
 import 'screens/admin/admin_home_screen.dart';
 import 'screens/home_screen.dart';
@@ -92,7 +93,7 @@ class _LanguageGate extends StatelessWidget {
   Widget build(BuildContext context) {
     final localeProvider = context.watch<LocaleProvider>();
     if (localeProvider.loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: AuditronLoaderLogo(height: 72)));
     }
     if (!localeProvider.chosen) {
       return const LanguageScreen();
@@ -121,7 +122,7 @@ class _RootGateState extends State<_RootGate> {
     final plateformeSession = context.watch<PlateformeSession>();
 
     if (session.loading || adminSession.loading || plateformeSession.loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: AuditronLoaderLogo(height: 72)));
     }
 
     if (plateformeSession.loggedIn) {

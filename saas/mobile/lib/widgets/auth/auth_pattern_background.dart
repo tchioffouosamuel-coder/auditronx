@@ -29,9 +29,14 @@ class AuthPatternBackground extends StatelessWidget {
                     top: row * tileSize,
                     width: tileSize,
                     height: tileSize,
-                    child: SvgPicture.asset(
-                      assetPath,
-                      excludeFromSemantics: true,
+                    // Filigrane discret (charte : motif vert à 8–18 %), la
+                    // tuile fournie est en vert plein.
+                    child: Opacity(
+                      opacity: 0.1,
+                      child: SvgPicture.asset(
+                        assetPath,
+                        excludeFromSemantics: true,
+                      ),
                     ),
                   ),
             ],
