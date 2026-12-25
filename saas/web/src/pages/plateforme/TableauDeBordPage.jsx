@@ -73,8 +73,8 @@ export default function TableauDeBordPage() {
                 <XAxis dataKey="mois" tick={{ fontSize: 11 }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="etablissements_ouverts" name="Établissements ouverts" fill="#0f6e49" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="factures_payees" name="Factures encaissées" fill="#d97706" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="etablissements_ouverts" name="Établissements ouverts" fill="#097551" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="factures_payees" name="Factures encaissées" fill="#f6c042" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

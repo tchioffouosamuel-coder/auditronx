@@ -313,8 +313,8 @@ export default function SurveillancePage() {
                 <Tooltip cursor={{ fill: "var(--color-brand-100)" }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Bar dataKey="absences" name="Absences" fill="#dc2626" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="retards" name="Retards" fill="#ea8365" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="sanctions" name="Sanctions" fill="#5a3e8e" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="retards" name="Retards" fill="#f6c042" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="sanctions" name="Sanctions" fill="#097551" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

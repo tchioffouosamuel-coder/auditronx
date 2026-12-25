@@ -97,9 +97,9 @@ function KpiCard({ label, value, icon, tone = "neutral", total }) {
 
 /** Couleur de la barre selon le taux : lecture immédiate des sections en peine. */
 function couleurTaux(taux) {
-  if (taux >= 90) return "#059669";
-  if (taux >= 70) return "#5a3e8e";
-  if (taux >= 50) return "#ea8365";
+  if (taux >= 90) return "#045a41";
+  if (taux >= 70) return "#16a374";
+  if (taux >= 50) return "#f6c042";
   return "#dc2626";
 }
 
@@ -335,9 +335,9 @@ export default function DashboardPage() {
               {classement.length > 0 && (
                 <div className="flex flex-wrap items-center gap-3 text-xs text-ink-400">
                   {[
-                    ["≥ 90 %", "#059669"],
-                    ["70–89 %", "#5a3e8e"],
-                    ["50–69 %", "#ea8365"],
+                    ["≥ 90 %", "#045a41"],
+                    ["70–89 %", "#16a374"],
+                    ["50–69 %", "#f6c042"],
                     ["< 50 %", "#dc2626"],
                   ].map(([libelle, couleur]) => (
                     <span key={libelle} className="flex items-center gap-1.5">

@@ -1,54 +1,59 @@
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&family=Montserrat:ital,wght@0,300..900;1,300..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&family=Lato:wght@400;700;900&display=swap");
 @import "tailwindcss";
 
-/* Identité Auditron : fond lilas doux, texte profond, violet et terracotta. */
+/*
+  Identité Auditron-X (charte graphique v1) : le vert domine, l'or souligne.
+  Vert Auditron #097551, vert foncé #045A41, or #F6C042, encre #14241D,
+  gris #5F6E67, brume #F2F6F2. Typographie Lato (Black titres, Bold sous-titres
+  et boutons, Regular courant).
+*/
 @theme {
-  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Lato", ui-sans-serif, system-ui, sans-serif;
 
-  --color-brand-950: #201632;
-  --color-brand-900: #2f2148;
-  --color-brand-800: #433065;
-  --color-brand-700: #5a3e8e;
-  --color-brand-600: #6d56a4;
-  --color-brand-500: #8668c3;
-  --color-brand-400: #a88cd9;
-  --color-brand-300: #cdbae9;
-  --color-brand-200: #e7dff5;
-  --color-brand-100: #f5f0ff;
-  --color-brand-50: #f9f6ff;
+  /* Vert Auditron : brand-700 = #097551, brand-800 = vert foncé #045A41. */
+  --color-brand-950: #022016;
+  --color-brand-900: #03301f;
+  --color-brand-800: #045a41;
+  --color-brand-700: #097551;
+  --color-brand-600: #0e8a62;
+  --color-brand-500: #16a374;
+  --color-brand-400: #45bc93;
+  --color-brand-300: #86d4b6;
+  --color-brand-200: #c4e9da;
+  --color-brand-100: #e6f4ee;
+  --color-brand-50: #f2f9f6;
 
-  --color-gold-700: #9f5c4f;
-  --color-gold-600: #c96d4f;
-  --color-gold-500: #ea8365;
-  --color-gold-400: #f0a384;
-  --color-gold-300: #f6d1bd;
-  --color-gold-200: #fbe4d8;
-  --color-gold-100: #fff4ee;
+  /* Or : gold-500 = #F6C042. Accent seulement — pas de texte or sur blanc. */
+  --color-gold-700: #a9780f;
+  --color-gold-600: #d2991f;
+  --color-gold-500: #f6c042;
+  --color-gold-400: #f8cf68;
+  --color-gold-300: #fadf95;
+  --color-gold-200: #fcebbe;
+  --color-gold-100: #fef7e4;
 
   /*
-    Échelle d'encre complète. Les paliers 200/400/600/800 étaient déjà utilisés
-    dans les pages (text-ink-800, border-ink-200, …) sans être déclarés ici :
-    Tailwind 4 ne génère que les utilitaires dont le jeton existe, ces classes
-    ne produisaient donc aucune couleur et le texte retombait silencieusement
-    sur la couleur héritée.
+    Échelle d'encre (neutres de la charte) : encre #14241D en 900, gris #5F6E67
+    vers 500, brume #F2F6F2 en 50. Tailwind 4 ne génère que les utilitaires dont
+    le jeton existe, d'où l'échelle complète.
   */
-  --color-ink-900: #1f1d2b;
-  --color-ink-800: #2e2b3c;
-  --color-ink-700: #3d3a4e;
-  --color-ink-600: #4e4a5e;
-  --color-ink-500: #5f5b6d;
-  --color-ink-400: #7c7889;
-  --color-ink-300: #9a96a8;
-  --color-ink-200: #cdc8d7;
-  --color-ink-100: #e7e0ef;
-  --color-ink-50: #f7f4fa;
+  --color-ink-900: #14241d;
+  --color-ink-800: #1e3329;
+  --color-ink-700: #2c4538;
+  --color-ink-600: #45564d;
+  --color-ink-500: #5f6e67;
+  --color-ink-400: #7e8a84;
+  --color-ink-300: #9fa9a4;
+  --color-ink-200: #cad2ce;
+  --color-ink-100: #e4e9e6;
+  --color-ink-50: #f2f6f2;
 
-  /* Ombres portées teintées violet plutôt que le gris neutre par défaut. */
+  /* Ombres portées teintées vert plutôt que le gris neutre par défaut. */
   --shadow-card:
-    0 1px 2px rgba(32, 22, 50, 0.04), 0 8px 24px -12px rgba(90, 62, 142, 0.18);
+    0 1px 2px rgba(2, 32, 22, 0.04), 0 8px 24px -12px rgba(9, 117, 81, 0.18);
   --shadow-card-hover:
-    0 1px 2px rgba(32, 22, 50, 0.05), 0 14px 34px -14px rgba(90, 62, 142, 0.26);
-  --shadow-float: 0 18px 50px rgba(90, 62, 142, 0.16);
+    0 1px 2px rgba(2, 32, 22, 0.05), 0 14px 34px -14px rgba(9, 117, 81, 0.26);
+  --shadow-float: 0 18px 50px rgba(9, 117, 81, 0.16);
 }
 
 html {
@@ -56,21 +61,21 @@ html {
 }
 
 body {
-  @apply bg-[#f4f0fb] text-ink-900;
+  @apply bg-[#f2f6f2] text-ink-900;
   font-family: var(--font-sans);
   background-attachment: fixed;
   background-image:
     radial-gradient(
       circle at top left,
-      rgba(168, 140, 217, 0.22),
+      rgba(9, 117, 81, 0.1),
       transparent 26%
     ),
     radial-gradient(
       circle at bottom right,
-      rgba(234, 131, 101, 0.12),
+      rgba(246, 192, 66, 0.08),
       transparent 22%
     ),
-    linear-gradient(180deg, #f4f0fb 0%, #f8f5ff 100%);
+    linear-gradient(180deg, #f2f6f2 0%, #e9f1ec 100%);
 }
 
 /*
@@ -295,7 +300,7 @@ body {
   animation: fade-in 0.18s ease-out;
 }
 
-/* Scrollbar de la sidebar (fond violet foncé) : fine et discrète plutôt que le
+/* Scrollbar de la sidebar (fond vert foncé) : fine et discrète plutôt que le
    défaut clair du navigateur qui tranche sur le dégradé. */
 .sidebar-scroll {
   scrollbar-width: thin;

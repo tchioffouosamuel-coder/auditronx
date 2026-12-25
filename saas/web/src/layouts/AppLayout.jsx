@@ -272,7 +272,7 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
       */}
       <div className={`relative z-10 flex items-center border-b border-white/10 py-4 ${reduit ? "flex-col gap-2 px-2" : "gap-3 px-5"}`}>
         <img
-          src={branding?.logo_url || "/logo.png"}
+          src={branding?.logo_url || "/logo-inverse.png"}
           alt=""
           className="h-10 w-10 shrink-0 rounded-xl bg-white/10 object-contain p-1 drop-shadow"
         />
