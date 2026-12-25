@@ -115,6 +115,10 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
         text: 'Barème des bulletins',
       ),
       const Tab(
+        icon: Icon(Icons.rule_folder_outlined, size: 20),
+        text: 'Barème classique',
+      ),
+      const Tab(
         icon: Icon(Icons.tune_outlined, size: 20),
         text: 'Systèmes de notation',
       ),
@@ -131,6 +135,7 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
       const _EnteteTab(),
       if (accesTechnique) const _ReseauxBorneTab(),
       const _BaremeApcTab(),
+      const _BaremeClassiqueTab(),
       const _SystemesNotationTab(),
       const _MatriculeNationalTab(),
     ];
@@ -1576,6 +1581,177 @@ class _SystemesNotationTabState extends State<_SystemesNotationTab> {
                 ),
             ],
           ),
+        );
+      },
+    );
+  }
+}
+
+/// Barème de l'ancien système (classique, /20) — pendant de _BaremeApcTab.
+/// Seuil de réussite, nombre de trimestres et de séquences par trimestre, et
+/// bornes des mentions (clés = libellés d'appréciation).
+class _BaremeClassiqueTab extends StatefulWidget {
+  const _BaremeClassiqueTab();
+
+  @override
+  State<_BaremeClassiqueTab> createState() => _BaremeClassiqueTabState();
+}
+
+class _BaremeClassiqueTabState extends State<_BaremeClassiqueTab> {
+  static const _cacheKey = 'admin_bareme_classique';
+  static const _path = '/parametres/bareme-classique';
+
+  final _seuil = TextEditingController();
+  final _nbTrim = TextEditingController();
+  final _nbSeq = TextEditingController();
+  final _mentions = <String, TextEditingController>{};
+  num _noteMaximale = 20;
+  bool _saving = false;
+  late Future<void> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  @override
+  void dispose() {
+    _seuil.dispose();
+    _nbTrim.dispose();
+    _nbSeq.dispose();
+    for (final c in _mentions.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final data = await OfflineCache.instance.readThrough(
+      _cacheKey,
+      () => AdminApiClient.instance.get(_path),
+    );
+    if (data is! Map) return;
+    _noteMaximale = (data['note_maximale'] as num?) ?? 20;
+    _seuil.text = '${data['seuil_reussite'] ?? 10}';
+    _nbTrim.text = '${data['nombre_trimestres'] ?? 3}';
+    _nbSeq.text = '${data['nombre_sequences'] ?? 2}';
+    final mentions = data['mentions'];
+    if (mentions is Map) {
+      for (final entry in mentions.entries) {
+        _mentions.putIfAbsent('${entry.key}', () => TextEditingController()).text = '${entry.value}';
+      }
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    setState(() => _future = _load());
+    await _future;
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _save() async {
+    final body = {
+      'seuil_reussite': num.tryParse(_seuil.text.trim()),
+      'nombre_trimestres': int.tryParse(_nbTrim.text.trim()),
+      'nombre_sequences': int.tryParse(_nbSeq.text.trim()),
+      'mentions': {
+        for (final entry in _mentions.entries) entry.key: num.tryParse(entry.value.text.trim()),
+      },
+    };
+
+    FocusScope.of(context).unfocus();
+    setState(() => _saving = true);
+    try {
+      final data = await AdminApiClient.instance.put(_path, body);
+      await OfflineCache.instance.overwrite(_cacheKey, data);
+      _showMessage('Barème classique enregistré.');
+      await _refresh();
+    } on ApiException catch (e) {
+      _showMessage(e.statusCode == 0 ? 'Indisponible hors ligne.' : e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            Text('Barème des bulletins — système classique', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              'Pour les classes en système classique : note sur ${_noteMaximale.toInt()}, moyennes '
+              'pondérées par coefficient. Le modifier ne retouche aucun bulletin déjà imprimé.',
+              style: const TextStyle(color: AuditronColors.ink500),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _seuil,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'Seuil de réussite', isDense: true),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _nbTrim,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Trimestres', isDense: true),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _nbSeq,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Séq./trim.', isDense: true),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const _TitreBloc('Mentions (note minimale)'),
+            for (final entry in _mentions.entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(entry.key)),
+                    SizedBox(
+                      width: 110,
+                      child: TextField(
+                        controller: entry.value,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(isDense: true),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _saving ? null : _save,
+              icon: const Icon(Icons.save_outlined),
+              label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+            ),
+          ],
         );
       },
     );

@@ -27,6 +27,7 @@ import 'admin_stats_pedagogie_screen.dart';
 import 'admin_firmwares_screen.dart';
 import 'admin_journal_audit_screen.dart';
 import 'admin_notes_screen.dart';
+import 'admin_notes_classiques_screen.dart';
 import 'admin_personnel_screen.dart';
 import 'admin_ponctualite_screen.dart';
 import 'admin_qr_points_screen.dart';
@@ -293,6 +294,11 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
             title: 'Saisie des notes',
             icon: Icons.grading,
             screen: const AdminNotesScreen(),
+          ),
+          _AdminMenuEntry(
+            title: 'Notes (système classique)',
+            icon: Icons.grade_outlined,
+            screen: const AdminNotesClassiquesScreen(),
           ),
           _AdminMenuEntry(
             title: 'Conseil de classe',
