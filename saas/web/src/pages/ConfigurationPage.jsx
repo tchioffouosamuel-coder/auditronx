@@ -1796,6 +1796,135 @@ function SystemesNotation() {
   )
 }
 
+/* -------------------------------------------------------------------------- */
+/* Barème de l'ancien système (classique)                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Barème des bulletins de l'ancien système (classique, /20) : seuil de
+ * réussite, nombre de trimestres et de séquences par trimestre, bornes des
+ * mentions. Pendant classique de BaremeApc.
+ */
+function BaremeClassique() {
+  const [valeurs, setValeurs] = useState(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.get('/parametres/bareme-classique').then(({ data }) => setValeurs(data))
+  }, [])
+
+  function definir(champ, valeur) {
+    setValeurs((v) => ({ ...v, [champ]: valeur }))
+  }
+
+  function definirMention(libelle, valeur) {
+    setValeurs((v) => ({ ...v, mentions: { ...v.mentions, [libelle]: valeur } }))
+  }
+
+  async function enregistrer(e) {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      const { data } = await api.put('/parametres/bareme-classique', {
+        seuil_reussite: Number(valeurs.seuil_reussite),
+        nombre_trimestres: Number(valeurs.nombre_trimestres),
+        nombre_sequences: Number(valeurs.nombre_sequences),
+        mentions: Object.fromEntries(
+          Object.keys(valeurs.mentions).map((libelle) => [libelle, Number(valeurs.mentions[libelle])]),
+        ),
+      })
+      setValeurs(data)
+      notify('Barème classique enregistré.', { icon: 'success' })
+    } catch (error) {
+      notify(messageErreur(error, "L'enregistrement a échoué."), { icon: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!valeurs) return <LoadingState />
+
+  return (
+    <form onSubmit={enregistrer} className={`max-w-2xl ${CARTE}`}>
+      <h2 className="text-sm font-medium text-ink-900">Barème des bulletins — système classique</h2>
+      <p className="mt-1 mb-4 text-sm text-ink-500">
+        Pour les classes en système classique : la note est sur {valeurs.note_maximale}, chaque matière est
+        évaluée par séquence, et la moyenne générale est pondérée par les coefficients. Le modifier ne retouche
+        aucun bulletin déjà imprimé.
+      </p>
+
+      <div className="mb-5 flex flex-wrap items-end gap-4">
+        <label className="text-sm">
+          <span className="mb-1 block text-ink-700">Seuil de réussite</span>
+          <input
+            type="number"
+            min={0}
+            max={valeurs.note_maximale}
+            step="0.5"
+            required
+            value={valeurs.seuil_reussite}
+            onChange={(e) => definir('seuil_reussite', e.target.value)}
+            className="field w-24 py-2"
+          />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink-700">Nombre de trimestres</span>
+          <input
+            type="number"
+            min={1}
+            max={6}
+            required
+            value={valeurs.nombre_trimestres}
+            onChange={(e) => definir('nombre_trimestres', e.target.value)}
+            className="field w-24 py-2"
+          />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink-700">Séquences par trimestre</span>
+          <input
+            type="number"
+            min={1}
+            max={6}
+            required
+            value={valeurs.nombre_sequences}
+            onChange={(e) => definir('nombre_sequences', e.target.value)}
+            className="field w-24 py-2"
+          />
+        </label>
+      </div>
+
+      <fieldset className="mb-2">
+        <legend className="mb-1 text-sm text-ink-700">Mentions</legend>
+        <p className="mb-3 text-xs text-ink-500">
+          Note minimale ouvrant droit à chaque mention ; les valeurs doivent décroître. Sous la plus basse, le
+          bulletin imprime « {valeurs.appreciation_insuffisante} ».
+        </p>
+        <div className="flex flex-wrap gap-3">
+          {Object.keys(valeurs.mentions).map((libelle) => (
+            <label key={libelle} className="text-sm">
+              <span className="mb-1 block text-ink-700">{libelle}</span>
+              <input
+                type="number"
+                min={0}
+                max={valeurs.note_maximale}
+                step="0.5"
+                required
+                value={valeurs.mentions[libelle]}
+                onChange={(e) => definirMention(libelle, e.target.value)}
+                className="field w-24 py-2"
+              />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <button type="submit" disabled={saving} className="btn-primary mt-5">
+        {saving ? 'Enregistrement…' : 'Enregistrer'}
+      </button>
+    </form>
+  )
+}
+
 export default function ConfigurationPage() {
   const [tab, setTab] = useState('periodes')
   const { user } = useAuth()
@@ -1813,6 +1942,7 @@ export default function ConfigurationPage() {
     ['pointage', 'Pointage'],
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
+    ['bareme-classique', 'Barème classique'],
     ['systemes-notation', 'Systèmes de notation'],
     ['distinctions', 'Tableau d’honneur'],
     ['trimestres', 'Trimestres'],
@@ -1845,6 +1975,7 @@ export default function ConfigurationPage() {
       {tab === 'pointage' && <ReglagePointage />}
       {tab === 'entete' && <EnteteEtablissement />}
       {tab === 'bareme-apc' && <BaremeApc />}
+      {tab === 'bareme-classique' && <BaremeClassique />}
       {tab === 'systemes-notation' && <SystemesNotation />}
       {tab === 'distinctions' && <Distinctions />}
       {tab === 'trimestres' && <TrimestresSaisie />}
