@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:material_symbols_icons/symbols.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -109,7 +110,7 @@ class _SpreadsheetActionsBarState extends State<SpreadsheetActionsBar> {
       children: [
         IconButton(
           tooltip: 'Modèle',
-          icon: const Icon(Icons.description_outlined, size: 20),
+          icon: const Icon(Symbols.description_rounded, size: 20),
           onPressed: () =>
               _download('template', '${widget.entity}-modele.xlsx'),
         ),
@@ -119,8 +120,8 @@ class _SpreadsheetActionsBarState extends State<SpreadsheetActionsBar> {
               : 'Exporter',
           icon: Icon(
             widget.entity == 'personnel'
-                ? Icons.picture_as_pdf_outlined
-                : Icons.file_download_outlined,
+                ? Symbols.picture_as_pdf_rounded
+                : Symbols.file_download_rounded,
             size: 20,
           ),
           onPressed: () => _download(
@@ -132,7 +133,7 @@ class _SpreadsheetActionsBarState extends State<SpreadsheetActionsBar> {
         ),
         IconButton(
           tooltip: 'Importer',
-          icon: const Icon(Icons.file_upload_outlined, size: 20),
+          icon: const Icon(Symbols.file_upload_rounded, size: 20),
           onPressed: _import,
         ),
       ],

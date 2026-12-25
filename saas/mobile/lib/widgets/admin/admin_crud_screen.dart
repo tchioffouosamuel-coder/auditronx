@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
@@ -93,7 +94,7 @@ class AdminCrudScreen extends StatefulWidget {
     required this.fields,
     required this.itemTitle,
     this.itemSubtitle,
-    this.icon = Icons.list_alt,
+    this.icon = Symbols.list_alt_rounded,
     this.idKey = 'id',
     this.headerActions,
     this.extraRowActions,
@@ -164,7 +165,7 @@ class AdminCrudScreenState extends State<AdminCrudScreen> {
     if (widget.onOpenFilters != null)
       IconButton(
         tooltip: 'Filtres',
-        icon: const Icon(Icons.filter_list),
+        icon: const Icon(Symbols.filter_list_rounded),
         onPressed: widget.onOpenFilters,
       ),
     if (widget.headerActions != null)
@@ -172,7 +173,7 @@ class AdminCrudScreenState extends State<AdminCrudScreen> {
     if (!widget.readOnly)
       IconButton.filled(
         onPressed: () => _openForm(),
-        icon: const Icon(Icons.add),
+        icon: const Icon(Symbols.add_rounded),
         tooltip: 'Nouveau',
         style: IconButton.styleFrom(
           backgroundColor: AuditronColors.orange700,
@@ -431,11 +432,11 @@ class AdminCrudScreenState extends State<AdminCrudScreen> {
               decoration: InputDecoration(
                 hintText: widget.searchHint,
                 isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 20),
+                prefixIcon: const Icon(Symbols.search_rounded, size: 20),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
+                        icon: const Icon(Symbols.clear_rounded, size: 18),
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _query = '');
@@ -524,12 +525,12 @@ class AdminCrudScreenState extends State<AdminCrudScreen> {
                                   if (widget.extraRowActions != null)
                                     ...widget.extraRowActions!(context, item),
                                   IconButton(
-                                    icon: const Icon(Icons.edit, size: 20),
+                                    icon: const Icon(Symbols.edit_rounded, size: 20),
                                     onPressed: () => _openForm(item: item),
                                   ),
                                   IconButton(
                                     icon: const Icon(
-                                      Icons.delete_outline,
+                                      Symbols.delete_rounded,
                                       size: 20,
                                     ),
                                     onPressed: () => _delete(item),
@@ -804,7 +805,7 @@ class _AdminCrudFormState extends State<_AdminCrudForm> {
           onTap: () => _pickDate(f),
           decoration: InputDecoration(
             labelText: f.label + (f.required ? ' *' : ''),
-            suffixIcon: const Icon(Icons.calendar_today, size: 18),
+            suffixIcon: const Icon(Symbols.calendar_today_rounded, size: 18),
           ),
           validator: f.required
               ? (v) => (v == null || v.isEmpty) ? 'Champ requis' : null
@@ -820,7 +821,7 @@ class _AdminCrudFormState extends State<_AdminCrudForm> {
           decoration: InputDecoration(
             labelText: f.label + (f.required ? ' *' : ''),
             helperText: f.helperText ?? (calcule ? 'Calculée automatiquement' : null),
-            suffixIcon: Icon(calcule ? Icons.calculate_outlined : Icons.schedule, size: 18),
+            suffixIcon: Icon(calcule ? Symbols.calculate_rounded : Symbols.schedule_rounded, size: 18),
           ),
           validator: f.required
               ? (v) => (v == null || v.isEmpty) ? 'Champ requis' : null
@@ -836,8 +837,8 @@ class _AdminCrudFormState extends State<_AdminCrudForm> {
             suffixIcon: IconButton(
               icon: Icon(
                 (_obscure[f.key] ?? true)
-                    ? Icons.visibility_off
-                    : Icons.visibility,
+                    ? Symbols.visibility_off_rounded
+                    : Symbols.visibility_rounded,
                 size: 18,
               ),
               onPressed: () =>

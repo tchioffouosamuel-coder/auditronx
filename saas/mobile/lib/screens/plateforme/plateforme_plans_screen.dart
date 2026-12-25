@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:intl/intl.dart';
 
@@ -201,7 +202,7 @@ class _PlateformePlansScreenState extends State<PlateformePlansScreen> {
               if (widget.estSuperAdmin)
                 FilledButton.icon(
                   onPressed: _busy ? null : () => _editPlan(),
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Symbols.add_rounded),
                   label: const Text('Créer'),
                 ),
             ],
@@ -260,12 +261,12 @@ class _PlateformePlansScreenState extends State<PlateformePlansScreen> {
                         children: [
                           TextButton.icon(
                             onPressed: _busy ? null : () => _editPlan(plan),
-                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            icon: const Icon(Symbols.edit_rounded, size: 18),
                             label: const Text('Modifier'),
                           ),
                           TextButton.icon(
                             onPressed: _busy ? null : () => _removePlan(plan),
-                            icon: const Icon(Icons.archive_outlined, size: 18),
+                            icon: const Icon(Symbols.archive_rounded, size: 18),
                             label: Text(
                               plan['actif'] == true
                                   ? 'Désactiver'
@@ -294,7 +295,7 @@ class _PlateformePlansScreenState extends State<PlateformePlansScreen> {
                 IconButton.filledTonal(
                   onPressed: _busy ? null : _createSubscription,
                   tooltip: 'Souscrire',
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Symbols.add_rounded),
                 ),
             ],
           ),
@@ -704,7 +705,7 @@ class _DatePickerRow extends StatelessWidget {
           IconButton(
             onPressed: () => onChanged(null),
             tooltip: 'Effacer',
-            icon: const Icon(Icons.clear),
+            icon: const Icon(Symbols.clear_rounded),
           ),
         IconButton(
           onPressed: () async {
@@ -717,7 +718,7 @@ class _DatePickerRow extends StatelessWidget {
             );
             if (date != null) onChanged(date);
           },
-          icon: const Icon(Icons.calendar_month_outlined),
+          icon: const Icon(Symbols.calendar_month_rounded),
         ),
       ],
     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:intl/intl.dart';
 
 import '../models/presence.dart';
@@ -113,7 +114,7 @@ class _TeacherDayScreenState extends State<TeacherDayScreen> {
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _scan,
-            icon: const Icon(Icons.qr_code_scanner, size: 20),
+            icon: const Icon(Symbols.qr_code_scanner_rounded, size: 20),
             label: const Text('Scanner pour pointer'),
             style: FilledButton.styleFrom(
               backgroundColor: AuditronColors.orange500,
@@ -125,7 +126,7 @@ class _TeacherDayScreenState extends State<TeacherDayScreen> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: widget.onNotes,
-              icon: const Icon(Icons.grading, size: 20),
+              icon: const Icon(Symbols.grading_rounded, size: 20),
               label: const Text('Mes notes et relevés'),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -144,7 +145,7 @@ class _TeacherDayScreenState extends State<TeacherDayScreen> {
               IconButton(
                 onPressed: widget.onSchedule,
                 tooltip: 'Mon emploi du temps',
-                icon: const Icon(Icons.calendar_month_outlined, size: 20),
+                icon: const Icon(Symbols.calendar_month_rounded, size: 20),
               ),
             ],
           ),
@@ -222,12 +223,12 @@ class _TeacherDayScreenState extends State<TeacherDayScreen> {
           const SizedBox(height: 8),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.history, color: AuditronColors.ink500),
+            leading: const Icon(Symbols.history_rounded, color: AuditronColors.ink500),
             title: const Text(
               'Historique de mes présences',
               style: TextStyle(fontSize: 14),
             ),
-            trailing: const Icon(Icons.chevron_right, size: 20),
+            trailing: const Icon(Symbols.chevron_right_rounded, size: 20),
             onTap: widget.onHistory,
           ),
           const SizedBox(height: 16),
@@ -275,7 +276,7 @@ class _TodayPresence extends StatelessWidget {
           Row(
             children: [
               Icon(
-                hasArrival ? Icons.check_circle_outline : Icons.schedule,
+                hasArrival ? Symbols.check_circle_rounded : Symbols.schedule_rounded,
                 size: 18,
                 color: Colors.white,
               ),
@@ -339,7 +340,7 @@ class _CourseMessage extends StatelessWidget {
             IconButton(
               onPressed: onRetry,
               tooltip: 'Réessayer',
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Symbols.refresh_rounded),
             ),
         ],
       ),

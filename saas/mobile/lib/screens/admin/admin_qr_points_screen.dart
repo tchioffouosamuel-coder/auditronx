@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../theme.dart';
@@ -18,7 +19,7 @@ class AdminQrPointsScreen extends StatelessWidget {
       title: 'Points QR',
       resourcePath: '/qr-points',
       cacheKey: 'admin_qr_points',
-      icon: Icons.qr_code,
+      icon: Symbols.qr_code_rounded,
       fields: const [
         AdminFieldSpec(key: 'label', label: 'Libellé', required: true),
       ],
@@ -26,7 +27,7 @@ class AdminQrPointsScreen extends StatelessWidget {
       itemSubtitle: (item) => item['code']?.toString(),
       extraRowActions: (context, item) => [
         IconButton(
-          icon: const Icon(Icons.qr_code_2, size: 20),
+          icon: const Icon(Symbols.qr_code_2_rounded, size: 20),
           onPressed: () => _showQr(context, item),
         ),
       ],

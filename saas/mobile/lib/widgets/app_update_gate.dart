@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../services/app_update_service.dart';
 import '../theme.dart';
@@ -130,7 +131,7 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
             shape: BoxShape.circle,
           ),
           child: const Icon(
-            Icons.system_update,
+            Symbols.system_update_rounded,
             color: AuditronColors.brand700,
             size: 28,
           ),
@@ -202,7 +203,7 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(Icons.download_rounded, size: 18),
+                    : const Icon(Symbols.download_rounded, size: 18),
                 label: Text(
                   _enCours ? 'Mise à jour en cours…' : 'Mettre à jour',
                 ),

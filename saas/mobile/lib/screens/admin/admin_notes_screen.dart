@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
 
@@ -94,10 +95,10 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
     position: PopupMenuPosition.under,
     onSelected: _onAction,
     itemBuilder: (_) => [
-      _menuItem('classeur', Icons.table_view_outlined, 'Classeur de saisie'),
-      _menuItem('reimport', Icons.file_upload_outlined, 'Réimporter le classeur'),
-      _menuItem('releve_vierge', Icons.print_outlined, 'Relevés vierges'),
-      _menuItem('releve_rempli', Icons.download_outlined, 'Relevés remplis'),
+      _menuItem('classeur', Symbols.table_view_rounded, 'Classeur de saisie'),
+      _menuItem('reimport', Symbols.file_upload_rounded, 'Réimporter le classeur'),
+      _menuItem('releve_vierge', Symbols.print_rounded, 'Relevés vierges'),
+      _menuItem('releve_rempli', Symbols.download_rounded, 'Relevés remplis'),
     ],
     child: const Padding(
       padding: EdgeInsets.symmetric(horizontal: 12),
@@ -108,7 +109,7 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
             'Actions',
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
           ),
-          Icon(Icons.arrow_drop_down, color: Colors.white),
+          Icon(Symbols.arrow_drop_down_rounded, color: Colors.white),
         ],
       ),
     ),
@@ -342,7 +343,7 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
                           : 'Chargement impossible.',
                     ),
                     trailing: IconButton(
-                      icon: const Icon(Icons.refresh),
+                      icon: const Icon(Symbols.refresh_rounded),
                       onPressed: _recharger,
                     ),
                   ),

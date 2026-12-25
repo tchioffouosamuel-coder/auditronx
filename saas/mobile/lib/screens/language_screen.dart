@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../services/locale_provider.dart';
@@ -52,7 +53,7 @@ class LanguageScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(
-                              Icons.translate_rounded,
+                              Symbols.translate_rounded,
                               size: 30,
                               color: AuditronColors.brand700,
                             ),
@@ -147,7 +148,7 @@ class _LanguageTile extends StatelessWidget {
                 ),
               ),
               const Icon(
-                Icons.arrow_forward_rounded,
+                Symbols.arrow_forward_rounded,
                 size: 20,
                 color: AuditronColors.brand700,
               ),

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
@@ -411,7 +412,7 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
             'Actions',
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
           ),
-          Icon(Icons.arrow_drop_down, color: Colors.white),
+          Icon(Symbols.arrow_drop_down_rounded, color: Colors.white),
         ],
       ),
     ),
@@ -445,28 +446,28 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
       if (statut != 'valide')
         _item(
           'generer',
-          Icons.calculate_outlined,
+          Symbols.calculate_rounded,
           statut == 'aucun' ? 'Calculer les bulletins' : 'Recalculer',
         ),
       if (modifiable)
         _item(
           'valider',
-          Icons.verified_outlined,
+          Symbols.verified_rounded,
           'Valider le conseil',
           enabled: !obstacles,
         ),
       if (statut == 'valide')
-        _item('rouvrir', Icons.lock_open_outlined, 'Rouvrir'),
+        _item('rouvrir', Symbols.lock_open_rounded, 'Rouvrir'),
       if (statut != 'aucun') ...[
-        _item('bulletins', Icons.picture_as_pdf_outlined, 'Bulletins (PDF)'),
-        _item('pv', Icons.assignment_outlined, 'PV du conseil'),
-        _item('tableau', Icons.emoji_events_outlined, 'Tableau d\'honneur'),
-        _item('certificats', Icons.workspace_premium_outlined, 'Certificats'),
+        _item('bulletins', Symbols.picture_as_pdf_rounded, 'Bulletins (PDF)'),
+        _item('pv', Symbols.assignment_rounded, 'PV du conseil'),
+        _item('tableau', Symbols.emoji_events_rounded, 'Tableau d\'honneur'),
+        _item('certificats', Symbols.workspace_premium_rounded, 'Certificats'),
       ],
       const PopupMenuDivider(),
-      _item('palmares', Icons.military_tech_outlined, 'Palmarès (établissement)'),
-      _item('tableaux', Icons.emoji_events_outlined, 'Tableaux d\'honneur (toutes classes)'),
-      _item('archive', Icons.folder_zip_outlined, 'Archive établissement'),
+      _item('palmares', Symbols.military_tech_rounded, 'Palmarès (établissement)'),
+      _item('tableaux', Symbols.emoji_events_rounded, 'Tableaux d\'honneur (toutes classes)'),
+      _item('archive', Symbols.folder_zip_rounded, 'Archive établissement'),
     ];
   }
 
@@ -531,7 +532,7 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: TextField(
             decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: Icon(Symbols.search_rounded),
               hintText: 'Rechercher une classe',
             ),
             onChanged: (v) => setState(() => _recherche = v),
@@ -596,7 +597,7 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
                 ),
               ),
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right, color: AuditronColors.ink500),
+            const Icon(Symbols.chevron_right_rounded, color: AuditronColors.ink500),
           ],
         ),
       ),
@@ -626,7 +627,7 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: _retour,
-            icon: const Icon(Icons.arrow_back, size: 18),
+            icon: const Icon(Symbols.arrow_back_rounded, size: 18),
             label: const Text('Toutes les classes'),
           ),
         ),
@@ -674,7 +675,7 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
             child: ListTile(
               title: Text(_erreur!),
               trailing: IconButton(
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(Symbols.refresh_rounded),
                 onPressed: _charger,
               ),
             ),

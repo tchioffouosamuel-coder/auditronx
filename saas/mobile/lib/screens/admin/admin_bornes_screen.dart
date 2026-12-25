@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../../widgets/admin/admin_crud_screen.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../utils/borne_status.dart';
@@ -14,7 +15,7 @@ class AdminBornesScreen extends StatelessWidget {
       title: 'Bornes (BLE)',
       resourcePath: '/access-points',
       cacheKey: 'admin_bornes',
-      icon: Icons.bluetooth,
+      icon: Symbols.bluetooth_rounded,
       readOnly: true,
       refreshInterval: const Duration(seconds: 30),
       fields: const [

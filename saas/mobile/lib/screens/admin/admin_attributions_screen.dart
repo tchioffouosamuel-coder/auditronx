@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import '../../services/admin_api_client.dart';
@@ -212,7 +213,7 @@ class _ParClasseState extends State<_ParClasse> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: TextField(
             decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: Icon(Symbols.search_rounded),
               hintText: 'Rechercher une classe',
             ),
             onChanged: (v) => setState(() => _recherche = v),
@@ -282,7 +283,7 @@ class _ParClasseState extends State<_ParClasse> {
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right, color: AuditronColors.ink500),
+            const Icon(Symbols.chevron_right_rounded, color: AuditronColors.ink500),
           ],
         ),
       ),
@@ -304,7 +305,7 @@ class _ParClasseState extends State<_ParClasse> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: _retour,
-                icon: const Icon(Icons.arrow_back, size: 18),
+                icon: const Icon(Symbols.arrow_back_rounded, size: 18),
                 label: const Text('Toutes les classes'),
               ),
             ),
@@ -366,7 +367,7 @@ class _ParClasseState extends State<_ParClasse> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    trailing: const Icon(Icons.person_search_outlined),
+                    trailing: const Icon(Symbols.person_search_rounded),
                   ),
                 ),
               ],
@@ -381,7 +382,7 @@ class _ParClasseState extends State<_ParClasse> {
               onPressed: _busy ? null : _enregistrer,
               backgroundColor: AuditronColors.orange500,
               foregroundColor: Colors.white,
-              icon: const Icon(Icons.save_outlined),
+              icon: const Icon(Symbols.save_rounded),
               label: Text('Enregistrer ($modifiees)'),
             ),
           ),
@@ -426,14 +427,14 @@ class _ChoixEnseignantState extends State<_ChoixEnseignant> {
             child: TextField(
               autofocus: true,
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Symbols.search_rounded),
                 hintText: 'Rechercher un enseignant',
               ),
               onChanged: (v) => setState(() => _filtre = v),
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.person_off_outlined),
+            leading: const Icon(Symbols.person_off_rounded),
             title: const Text('Aucun (retirer l’attribution)'),
             // Une valeur non nulle distincte de « fermé sans choix ».
             onTap: () => Navigator.pop(context, false),

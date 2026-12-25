@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import '../../services/admin_api_client.dart';
 import '../../services/api_client.dart';
@@ -105,7 +106,7 @@ class _AdminValidationScreenState extends State<AdminValidationScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Row(
             children: [
-              const Icon(Icons.calendar_today, size: 16, color: AuditronColors.ink500),
+              const Icon(Symbols.calendar_today_rounded, size: 16, color: AuditronColors.ink500),
               const SizedBox(width: 8),
               TextButton(onPressed: _pickDate, child: Text(_dateStr)),
             ],
@@ -119,11 +120,11 @@ class _AdminValidationScreenState extends State<AdminValidationScreen> {
             decoration: InputDecoration(
               labelText: 'Rechercher un cours',
               hintText: 'Enseignant, discipline ou classe',
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const Icon(Symbols.search_rounded),
               suffixIcon: _searchController.text.isEmpty
                   ? null
                   : IconButton(
-                      icon: const Icon(Icons.clear),
+                      icon: const Icon(Symbols.clear_rounded),
                       tooltip: 'Effacer la recherche',
                       onPressed: () {
                         _searchController.clear();
@@ -181,7 +182,7 @@ class _AdminValidationScreenState extends State<AdminValidationScreen> {
 
                     return Card(
                       child: ListTile(
-                        leading: Icon(fait ? Icons.check_circle : Icons.radio_button_unchecked, color: fait ? AuditronColors.brand600 : AuditronColors.ink500),
+                        leading: Icon(fait ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded, color: fait ? AuditronColors.brand600 : AuditronColors.ink500),
                         title: Text('${c['discipline']} — ${c['classe']}'),
                         subtitle: Text('${c['enseignant']} · ${c['heure_debut']}–${c['heure_fin']}'),
                         onTap: () => _toggle(c),

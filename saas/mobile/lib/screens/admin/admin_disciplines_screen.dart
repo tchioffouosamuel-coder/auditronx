@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../../widgets/admin/admin_crud_screen.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../widgets/admin/admin_multi_select_field.dart';
@@ -15,7 +16,7 @@ class AdminDisciplinesScreen extends StatelessWidget {
       title: 'Disciplines',
       resourcePath: '/disciplines',
       cacheKey: 'admin_disciplines',
-      icon: Icons.menu_book,
+      icon: Symbols.menu_book_rounded,
       fields: [
         const AdminFieldSpec(key: 'nom', label: 'Nom', required: true),
         const AdminFieldSpec(key: 'code', label: 'Code', required: true),

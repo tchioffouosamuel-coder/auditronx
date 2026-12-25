@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../../services/admin_api_client.dart';
 import '../../services/offline/offline_cache.dart';
 import 'admin_field_spec.dart';
@@ -204,7 +205,7 @@ class AdminSearchableSelect extends StatelessWidget {
           labelText: label,
           floatingLabelBehavior: FloatingLabelBehavior.always,
           errorText: errorText,
-          suffixIcon: const Icon(Icons.keyboard_arrow_down),
+          suffixIcon: const Icon(Symbols.keyboard_arrow_down_rounded),
         ),
         child: Text(
           selectedLabel ?? 'Sélectionner',
@@ -266,11 +267,11 @@ class _SearchableOptionsSheetState extends State<_SearchableOptionsSheet> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     labelText: 'Rechercher ${widget.label.toLowerCase()}',
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: const Icon(Symbols.search_rounded),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
                         : IconButton(
-                            icon: const Icon(Icons.clear),
+                            icon: const Icon(Symbols.clear_rounded),
                             onPressed: () {
                               _searchController.clear();
                               setState(() {});
@@ -293,7 +294,7 @@ class _SearchableOptionsSheetState extends State<_SearchableOptionsSheet> {
                           return ListTile(
                             title: Text(option.label),
                             trailing: option.value == widget.selectedValue
-                                ? const Icon(Icons.check)
+                                ? const Icon(Symbols.check_rounded)
                                 : null,
                             onTap: () => Navigator.pop(context, option.value),
                           );

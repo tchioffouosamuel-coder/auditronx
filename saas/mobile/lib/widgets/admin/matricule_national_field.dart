@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../services/admin_api_client.dart';
 import '../../services/api_client.dart';
@@ -130,7 +131,7 @@ class _MatriculeNationalFieldState extends State<MatriculeNationalField> {
                     )
                   : OutlinedButton.icon(
                       onPressed: _chercher,
-                      icon: const Icon(Icons.search, size: 18),
+                      icon: const Icon(Symbols.search_rounded, size: 18),
                       label: const Text('Registre'),
                     ),
             ),
@@ -174,7 +175,7 @@ class _MatriculeNationalFieldState extends State<MatriculeNationalField> {
                       ),
                       IconButton(
                         tooltip: 'Fermer les résultats',
-                        icon: const Icon(Icons.close, size: 18),
+                        icon: const Icon(Symbols.close_rounded, size: 18),
                         onPressed: () => setState(() => _resultats = const []),
                       ),
                     ],

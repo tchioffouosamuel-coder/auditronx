@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../widgets/admin/admin_crud_screen.dart';
 import '../../widgets/admin/admin_field_spec.dart';
@@ -20,7 +21,7 @@ class AdminAccreditationsScreen extends StatelessWidget {
       title: 'Accréditations',
       resourcePath: '/accreditations',
       cacheKey: 'admin_accreditations',
-      icon: Icons.verified_user_outlined,
+      icon: Symbols.verified_user_rounded,
       searchFields: const ['label', 'groupe'],
       searchHint: 'Libellé…',
       fields: [

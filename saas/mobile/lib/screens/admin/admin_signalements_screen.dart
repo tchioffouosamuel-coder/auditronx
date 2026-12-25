@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import '../../services/admin_api_client.dart';
 import '../../services/api_client.dart';
@@ -21,7 +22,7 @@ class AdminSignalementsScreen extends StatelessWidget {
       title: 'Signalements',
       resourcePath: '/signalements',
       cacheKey: 'admin_signalements',
-      icon: Icons.flag,
+      icon: Symbols.flag_rounded,
       fields: [
         AdminFieldSpec(
           key: 'enseignant_id',
@@ -42,7 +43,7 @@ class AdminSignalementsScreen extends StatelessWidget {
       headerActions: (context, refresh) => [
         IconButton(
           tooltip: 'Signalement groupé',
-          icon: const Icon(Icons.group_add_outlined, size: 20),
+          icon: const Icon(Symbols.group_add_rounded, size: 20),
           onPressed: () => _openBulkForm(context, refresh),
         ),
       ],

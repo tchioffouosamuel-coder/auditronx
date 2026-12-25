@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import '../../services/admin_api_client.dart';
@@ -217,7 +218,7 @@ class _AdminMatieresScreenState extends State<AdminMatieresScreen> {
           ? null
           : FloatingActionButton.extended(
               onPressed: _busy ? null : _choisirDiscipline,
-              icon: const Icon(Icons.add),
+              icon: const Icon(Symbols.add_rounded),
               label: const Text('Matière'),
             ),
       body: _erreur != null
@@ -253,12 +254,12 @@ class _AdminMatieresScreenState extends State<AdminMatieresScreen> {
                     children: [
                       OutlinedButton.icon(
                         onPressed: _busy ? null : _initialiser,
-                        icon: const Icon(Icons.playlist_add, size: 18),
+                        icon: const Icon(Symbols.playlist_add_rounded, size: 18),
                         label: const Text('Reprendre la spécialité'),
                       ),
                       FilledButton.icon(
                         onPressed: _busy || !_modifie ? null : _enregistrer,
-                        icon: const Icon(Icons.save_outlined, size: 18),
+                        icon: const Icon(Symbols.save_rounded, size: 18),
                         label: Text(_busy ? 'Enregistrement…' : 'Enregistrer'),
                       ),
                     ],
@@ -345,7 +346,7 @@ class _LigneMatiere extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Retirer la matière',
-                  icon: const Icon(Icons.delete_outline, size: 20),
+                  icon: const Icon(Symbols.delete_rounded, size: 20),
                   onPressed: onRetirer,
                 ),
               ],

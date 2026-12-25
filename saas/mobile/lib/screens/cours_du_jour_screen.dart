@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import '../services/api_client.dart';
 import '../services/offline/offline_cache.dart';
@@ -206,12 +207,12 @@ class _CoursDuJourScreenState extends State<CoursDuJourScreen> {
                         children: [
                           TextButton.icon(
                             onPressed: () => _openAppelForm(coursDuJour),
-                            icon: const Icon(Icons.fact_check_outlined, size: 18),
+                            icon: const Icon(Symbols.fact_check_rounded, size: 18),
                             label: const Text('Appel'),
                           ),
                           TextButton.icon(
                             onPressed: () => _openCahierTexteForm(coursDuJour),
-                            icon: const Icon(Icons.edit_note, size: 18),
+                            icon: const Icon(Symbols.edit_note_rounded, size: 18),
                             label: const Text('Cahier de texte'),
                           ),
                         ],

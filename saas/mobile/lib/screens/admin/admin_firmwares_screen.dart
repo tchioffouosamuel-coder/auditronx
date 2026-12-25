@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
 
@@ -197,7 +198,7 @@ class _AdminFirmwaresScreenState extends State<AdminFirmwaresScreen> {
           const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: _busy || _bornes.isEmpty ? null : _envoyer,
-            icon: const Icon(Icons.upload_file_outlined, size: 18),
+            icon: const Icon(Symbols.upload_file_rounded, size: 18),
             label: const Text('Envoyer un firmware'),
           ),
           if (_busy)
@@ -211,7 +212,7 @@ class _AdminFirmwaresScreenState extends State<AdminFirmwaresScreen> {
               child: ListTile(
                 title: Text(_erreur!),
                 trailing: IconButton(
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(Symbols.refresh_rounded),
                   onPressed: _charger,
                 ),
               ),
@@ -235,7 +236,7 @@ class _AdminFirmwaresScreenState extends State<AdminFirmwaresScreen> {
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
                 leading: const Icon(
-                  Icons.router_outlined,
+                  Symbols.router_rounded,
                   color: AuditronColors.brand700,
                 ),
                 title: Text(
@@ -270,8 +271,8 @@ class _AdminFirmwaresScreenState extends State<AdminFirmwaresScreen> {
               child: ListTile(
                 leading: Icon(
                   f['is_active'] == true
-                      ? Icons.cloud_done_outlined
-                      : Icons.cloud_upload_outlined,
+                      ? Symbols.cloud_done_rounded
+                      : Symbols.cloud_upload_rounded,
                   color: f['is_active'] == true
                       ? AuditronColors.brand700
                       : AuditronColors.ink500,
@@ -466,7 +467,7 @@ class _FormulaireEnvoiState extends State<_FormulaireEnvoi> {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _choisir,
-                icon: const Icon(Icons.attach_file, size: 18),
+                icon: const Icon(Symbols.attach_file_rounded, size: 18),
                 label: Text(_fichier?.name ?? 'Choisir firmware.bin'),
               ),
               const SizedBox(height: 16),

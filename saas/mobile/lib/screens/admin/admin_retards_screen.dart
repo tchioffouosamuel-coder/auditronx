@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
@@ -288,7 +289,7 @@ class _AdminRetardsScreenState extends State<AdminRetardsScreen> {
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     onPressed: _busy ? null : _showBilans,
-                    icon: const Icon(Icons.download_outlined),
+                    icon: const Icon(Symbols.download_rounded),
                     label: const Text('Bilans PDF'),
                   ),
                   const SizedBox(height: 12),
@@ -298,11 +299,11 @@ class _AdminRetardsScreenState extends State<AdminRetardsScreen> {
                     decoration: InputDecoration(
                       labelText: 'Rechercher un enseignant',
                       hintText: 'Nom, matricule ou section',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(Symbols.search_rounded),
                       suffixIcon: _searchController.text.isEmpty
                           ? null
                           : IconButton(
-                              icon: const Icon(Icons.clear),
+                              icon: const Icon(Symbols.clear_rounded),
                               tooltip: 'Effacer la recherche',
                               onPressed: () {
                                 _searchController.clear();
@@ -540,7 +541,7 @@ class _BilanSheetState extends State<_BilanSheet> {
                   IconButton(
                     tooltip: 'Fermer les bilans',
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Symbols.close_rounded),
                   ),
                 ],
               ),
@@ -591,7 +592,7 @@ class _BilanSheetState extends State<_BilanSheet> {
                         FocusScope.of(context).unfocus();
                         _runAction('tolerance', widget.onSaveTolerance);
                       },
-                icon: _progressIcon(Icons.save_outlined, 'tolerance'),
+                icon: _progressIcon(Symbols.save_rounded, 'tolerance'),
                 label: const Text('Enregistrer la tolérance'),
               ),
               const Divider(height: 32),
@@ -612,7 +613,7 @@ class _BilanSheetState extends State<_BilanSheet> {
                         await widget.onDownloadCumule();
                         return 'PDF prêt à enregistrer ou partager.';
                       }),
-                icon: _progressIcon(Icons.picture_as_pdf_outlined, 'cumule'),
+                icon: _progressIcon(Symbols.picture_as_pdf_rounded, 'cumule'),
                 label: Text(
                   _action == 'cumule'
                       ? 'Préparation du PDF…'
@@ -651,7 +652,7 @@ class _BilanSheetState extends State<_BilanSheet> {
                         await widget.onDownloadSection(_selectedSection!);
                         return 'PDF prêt à enregistrer ou partager.';
                       }),
-                icon: _progressIcon(Icons.picture_as_pdf_outlined, 'section'),
+                icon: _progressIcon(Symbols.picture_as_pdf_rounded, 'section'),
                 label: Text(
                   _action == 'section'
                       ? 'Préparation du PDF…'

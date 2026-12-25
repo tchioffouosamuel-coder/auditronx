@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:intl/intl.dart';
 
@@ -112,7 +113,7 @@ class _AdminSurveillanceScreenState extends State<AdminSurveillanceScreen> {
               ),
               IconButton(
                 tooltip: 'Choisir une date',
-                icon: const Icon(Icons.calendar_today, size: 20),
+                icon: const Icon(Symbols.calendar_today_rounded, size: 20),
                 onPressed: _choisirDate,
               ),
             ],
@@ -298,7 +299,7 @@ class _ElevesSection extends StatelessWidget {
     return Card(
       child: ExpansionTile(
         title: Text(titre, style: TextStyle(fontWeight: FontWeight.w700, color: couleur)),
-        leading: Icon(Icons.circle, size: 12, color: couleur),
+        leading: Icon(Symbols.circle_rounded, size: 12, color: couleur),
         childrenPadding: const EdgeInsets.only(bottom: 8),
         children: liste.map((e) {
           final m = _AdminSurveillanceScreenState._asMap(e);

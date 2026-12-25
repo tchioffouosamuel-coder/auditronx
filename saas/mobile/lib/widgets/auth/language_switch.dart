@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/locale_provider.dart';
@@ -17,7 +18,7 @@ class LanguageSwitch extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         const Icon(
-          Icons.translate_rounded,
+          Symbols.translate_rounded,
           size: 16,
           color: AuditronColors.ink500,
         ),

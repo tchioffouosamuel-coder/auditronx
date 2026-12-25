@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
@@ -205,7 +206,7 @@ class _StatsTabState extends State<_StatsTab> {
                     return Card(
                       child: ListTile(
                         leading: const Icon(
-                          Icons.fact_check_outlined,
+                          Symbols.fact_check_rounded,
                           color: AuditronColors.brand700,
                         ),
                         title: Text('${l['nom'] ?? '—'}'),
@@ -402,7 +403,7 @@ class _JournalTabState extends State<_JournalDuJourTab> {
                   errorBuilder: (_, _, _) => const Padding(
                     padding: EdgeInsets.all(32),
                     child: Icon(
-                      Icons.broken_image_outlined,
+                      Symbols.broken_image_rounded,
                       color: Colors.white54,
                       size: 48,
                     ),
@@ -411,7 +412,7 @@ class _JournalTabState extends State<_JournalDuJourTab> {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close, color: Colors.white),
+              icon: const Icon(Symbols.close_rounded, color: Colors.white),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],
@@ -457,7 +458,7 @@ class _JournalTabState extends State<_JournalDuJourTab> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.picture_as_pdf_outlined),
+                      : const Icon(Symbols.picture_as_pdf_rounded),
                 ),
               ],
             ),
@@ -660,7 +661,7 @@ class _BilansDuMoisTabState extends State<_BilansDuMoisTab> {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _choisirMois,
-          icon: const Icon(Icons.calendar_today, size: 16),
+          icon: const Icon(Symbols.calendar_today_rounded, size: 16),
           label: Text(
             'Mois : ${DateFormat('MMMM yyyy', 'fr').format(_mois)}',
           ),
@@ -691,8 +692,8 @@ class _BilansDuMoisTabState extends State<_BilansDuMoisTab> {
                   Row(
                     children: [
                       for (final (format, libelle, icone) in const [
-                        ('word', 'Word', Icons.description_outlined),
-                        ('pdf', 'PDF', Icons.picture_as_pdf_outlined),
+                        ('word', 'Word', Symbols.description_rounded),
+                        ('pdf', 'PDF', Symbols.picture_as_pdf_rounded),
                       ]) ...[
                         OutlinedButton.icon(
                           onPressed: _enCours != null
@@ -844,7 +845,7 @@ class _PersonnelInactifTabState extends State<_PersonnelInactifTab> {
                     return Card(
                       child: ListTile(
                         leading: const Icon(
-                          Icons.person_off_outlined,
+                          Symbols.person_off_rounded,
                           color: AuditronColors.gold600,
                         ),
                         title: Text('${p['nom'] ?? '—'}'),
@@ -885,7 +886,7 @@ class _DateFilterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: onTap,
-      icon: const Icon(Icons.calendar_today, size: 16),
+      icon: const Icon(Symbols.calendar_today_rounded, size: 16),
       label: Text('$label : ${_isoDate(value)}'),
       style: OutlinedButton.styleFrom(
         foregroundColor: AuditronColors.ink700,
@@ -919,11 +920,11 @@ class _SearchField extends StatelessWidget {
         decoration: InputDecoration(
           labelText: 'Rechercher un enseignant',
           hintText: hintText,
-          prefixIcon: const Icon(Icons.search),
+          prefixIcon: const Icon(Symbols.search_rounded),
           suffixIcon: controller.text.isEmpty
               ? null
               : IconButton(
-                  icon: const Icon(Icons.clear),
+                  icon: const Icon(Symbols.clear_rounded),
                   tooltip: 'Effacer la recherche',
                   onPressed: () {
                     controller.clear();

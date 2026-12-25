@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../services/admin_api_client.dart';
 import '../../services/offline/offline_cache.dart';
@@ -204,7 +205,7 @@ class _AdminReferentielScreenState extends State<AdminReferentielScreen> {
             resourcePath: '/modules',
             listPath: _resource,
             cacheKey: 'admin_modules$suffixe',
-            icon: Icons.view_module_outlined,
+            icon: Symbols.view_module_rounded,
             onOpenFilters: _openFiltres,
             searchFields: const ['code', 'intitule', 'niveau'],
             searchHint: 'Code, intitulé…',

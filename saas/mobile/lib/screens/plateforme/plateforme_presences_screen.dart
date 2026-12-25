@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:intl/intl.dart';
 
 import '../../services/api_client.dart';
@@ -122,7 +123,7 @@ class _PlateformePresencesScreenState extends State<PlateformePresencesScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _loading ? null : () => _pickDate(true),
-                  icon: const Icon(Icons.calendar_today_outlined, size: 16),
+                  icon: const Icon(Symbols.calendar_today_rounded, size: 16),
                   label: Text('Du ${_date(_start)}'),
                 ),
               ),
@@ -130,7 +131,7 @@ class _PlateformePresencesScreenState extends State<PlateformePresencesScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _loading ? null : () => _pickDate(false),
-                  icon: const Icon(Icons.event_outlined, size: 16),
+                  icon: const Icon(Symbols.event_rounded, size: 16),
                   label: Text('Au ${_date(_end)}'),
                 ),
               ),
@@ -219,7 +220,7 @@ class _TenantReportCard extends StatelessWidget {
     return Card(
       child: ExpansionTile(
         leading: Icon(
-          unavailable ? Icons.cloud_off_outlined : Icons.apartment_outlined,
+          unavailable ? Symbols.cloud_off_rounded : Symbols.apartment_rounded,
           color: unavailable ? Colors.deepOrange : AuditronColors.brand700,
         ),
         title: Text(row['nom']?.toString() ?? ''),

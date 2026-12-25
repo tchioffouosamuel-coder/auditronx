@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../../widgets/admin/admin_crud_screen.dart';
 import 'admin_maquette_screen.dart';
 import 'admin_matieres_screen.dart';
@@ -20,7 +21,7 @@ class AdminClassesScreen extends StatelessWidget {
       title: 'Classes',
       resourcePath: '/classes',
       cacheKey: 'admin_classes',
-      icon: Icons.school,
+      icon: Symbols.school_rounded,
       fields: const [
         AdminFieldSpec(key: 'nom', label: 'Nom', required: true),
         AdminFieldSpec(key: 'code', label: 'Code', required: true),

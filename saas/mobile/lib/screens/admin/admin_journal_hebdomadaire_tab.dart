@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
@@ -161,12 +162,12 @@ class _AdminJournalHebdomadaireTabState
               IconButton(
                 tooltip: 'Semaine précédente',
                 onPressed: () => _decaler(-1),
-                icon: const Icon(Icons.chevron_left),
+                icon: const Icon(Symbols.chevron_left_rounded),
               ),
               Expanded(
                 child: TextButton.icon(
                   onPressed: _choisirSemaine,
-                  icon: const Icon(Icons.date_range, size: 18),
+                  icon: const Icon(Symbols.date_range_rounded, size: 18),
                   label: Text(
                     '${libelle.format(_lundi)} – '
                     '${libelle.format(_lundi.add(const Duration(days: 5)))}',
@@ -176,7 +177,7 @@ class _AdminJournalHebdomadaireTabState
               IconButton(
                 tooltip: 'Semaine suivante',
                 onPressed: () => _decaler(1),
-                icon: const Icon(Icons.chevron_right),
+                icon: const Icon(Symbols.chevron_right_rounded),
               ),
               IconButton(
                 tooltip: 'Télécharger la semaine en PDF',
@@ -187,7 +188,7 @@ class _AdminJournalHebdomadaireTabState
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.picture_as_pdf_outlined),
+                    : const Icon(Symbols.picture_as_pdf_rounded),
               ),
             ],
           ),
@@ -198,7 +199,7 @@ class _AdminJournalHebdomadaireTabState
             controller: _rechercheController,
             onChanged: (valeur) => setState(() => _recherche = valeur),
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const Icon(Symbols.search_rounded),
               hintText: 'Nom, matricule ou section',
               isDense: true,
               border: OutlineInputBorder(

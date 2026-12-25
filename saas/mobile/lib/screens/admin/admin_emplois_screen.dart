@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import '../../services/admin_api_client.dart';
@@ -323,7 +324,7 @@ class _AdminEmploisScreenState extends State<AdminEmploisScreen> {
       title: 'Emplois du temps',
       resourcePath: '/emplois',
       cacheKey: 'admin_emplois',
-      icon: Icons.schedule,
+      icon: Symbols.schedule_rounded,
       fields: _fields,
       itemTitle: (item) =>
           '${item['classe']?['nom'] ?? item['classe_id']} — ${item['discipline']?['nom'] ?? item['discipline_id']}',
@@ -374,7 +375,7 @@ class _GroupedEmploisList extends StatelessWidget {
         return Card(
           child: ExpansionTile(
             leading: Icon(
-              Icons.school_outlined,
+              Symbols.school_rounded,
               color: AuditronColors.brand700,
             ),
             title: Text(_className(group.first)),
@@ -499,7 +500,7 @@ class _CourseTile extends StatelessWidget {
         item['enseignant']?['nom']?.toString() ?? 'Enseignant inconnu';
     return ListTile(
       onTap: () => _showDetails(context),
-      leading: Icon(Icons.menu_book_outlined, color: AuditronColors.brand700),
+      leading: Icon(Symbols.menu_book_rounded, color: AuditronColors.brand700),
       title: Text(discipline, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         '$teacher · ${plageAffichee(item['heure_debut'], item['heure_fin'])}'
@@ -511,12 +512,12 @@ class _CourseTile extends StatelessWidget {
         children: [
           IconButton(
             tooltip: 'Modifier',
-            icon: const Icon(Icons.edit, size: 19),
+            icon: const Icon(Symbols.edit_rounded, size: 19),
             onPressed: () => onEdit(item),
           ),
           IconButton(
             tooltip: 'Supprimer',
-            icon: const Icon(Icons.delete_outline, size: 19),
+            icon: const Icon(Symbols.delete_rounded, size: 19),
             onPressed: () => onDelete(item),
           ),
         ],
@@ -589,7 +590,7 @@ class _CourseDetailsSheet extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: onEdit,
-                      icon: const Icon(Icons.edit),
+                      icon: const Icon(Symbols.edit_rounded),
                       label: const Text('Modifier'),
                     ),
                   ),
@@ -597,7 +598,7 @@ class _CourseDetailsSheet extends StatelessWidget {
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: onDelete,
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const Icon(Symbols.delete_rounded),
                       label: const Text('Supprimer'),
                     ),
                   ),
@@ -693,13 +694,13 @@ class _EmploisTabsState extends State<_EmploisTabs> {
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: const [
-              Tab(icon: Icon(Icons.school_outlined, size: 20), text: 'Classes'),
+              Tab(icon: Icon(Symbols.school_rounded, size: 20), text: 'Classes'),
               Tab(
-                icon: Icon(Icons.person_outline, size: 20),
+                icon: Icon(Symbols.person_rounded, size: 20),
                 text: 'Enseignants',
               ),
               Tab(
-                icon: Icon(Icons.warning_amber_outlined, size: 20),
+                icon: Icon(Symbols.warning_amber_rounded, size: 20),
                 text: 'Chevauchements',
               ),
             ],
@@ -812,7 +813,7 @@ class _ConflitsList extends StatelessWidget {
                 color: Colors.green.shade50,
                 child: const ListTile(
                   leading: Icon(
-                    Icons.check_circle_outline,
+                    Symbols.check_circle_rounded,
                     color: Colors.green,
                   ),
                   title: Text('Aucun chevauchement'),
@@ -861,7 +862,7 @@ class _ConflitsList extends StatelessWidget {
                       alignment: Alignment.centerRight,
                       child: FilledButton.icon(
                         onPressed: () => _resoudre(context, conflit),
-                        icon: const Icon(Icons.build_outlined, size: 18),
+                        icon: const Icon(Symbols.build_rounded, size: 18),
                         label: const Text('Résoudre'),
                       ),
                     ),
@@ -929,7 +930,7 @@ class _ResolutionSheet extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => onEdit(creneau),
-                    icon: const Icon(Icons.schedule, size: 18),
+                    icon: const Icon(Symbols.schedule_rounded, size: 18),
                     label: const Text('Déplacer'),
                   ),
                 ),
@@ -937,7 +938,7 @@ class _ResolutionSheet extends StatelessWidget {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: () => onDelete(creneau),
-                    icon: const Icon(Icons.delete_outline, size: 18),
+                    icon: const Icon(Symbols.delete_rounded, size: 18),
                     label: const Text('Supprimer'),
                   ),
                 ),
@@ -1096,11 +1097,11 @@ class _TeachersListState extends State<_TeachersList> {
             decoration: InputDecoration(
               hintText: 'Rechercher un enseignant…',
               isDense: true,
-              prefixIcon: const Icon(Icons.search, size: 20),
+              prefixIcon: const Icon(Symbols.search_rounded, size: 20),
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
-                      icon: const Icon(Icons.clear, size: 18),
+                      icon: const Icon(Symbols.clear_rounded, size: 18),
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _query = '');
@@ -1156,7 +1157,7 @@ class _TeachersListState extends State<_TeachersList> {
                           group.summary,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const Icon(Symbols.chevron_right_rounded),
                       ),
                     );
                   },
@@ -1318,7 +1319,7 @@ class _TeacherCourseTile extends StatelessWidget {
         item['discipline_id']?.toString() ??
         'Matière';
     return ListTile(
-      leading: Icon(Icons.access_time, color: AuditronColors.brand700),
+      leading: Icon(Symbols.access_time_rounded, color: AuditronColors.brand700),
       title: Text(
         '${plageAffichee(item['heure_debut'], item['heure_fin'])} · $classe',
         overflow: TextOverflow.ellipsis,
@@ -1333,12 +1334,12 @@ class _TeacherCourseTile extends StatelessWidget {
         children: [
           IconButton(
             tooltip: 'Modifier',
-            icon: const Icon(Icons.edit, size: 19),
+            icon: const Icon(Symbols.edit_rounded, size: 19),
             onPressed: () => onEdit(item),
           ),
           IconButton(
             tooltip: 'Supprimer',
-            icon: const Icon(Icons.delete_outline, size: 19),
+            icon: const Icon(Symbols.delete_rounded, size: 19),
             onPressed: () => onDelete(item),
           ),
         ],

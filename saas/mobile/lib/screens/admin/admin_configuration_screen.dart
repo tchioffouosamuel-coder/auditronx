@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -86,45 +87,45 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
         accreditation is Map && accreditation['acces_technique'] == true;
 
     const tabWifi = Tab(
-      icon: Icon(Icons.wifi_outlined, size: 20),
+      icon: Icon(Symbols.wifi_rounded, size: 20),
       text: 'WiFi des bornes',
     );
     final tabs = <Widget>[
       const Tab(
-        icon: Icon(Icons.schedule_outlined, size: 20),
+        icon: Icon(Symbols.schedule_rounded, size: 20),
         text: 'Périodes de cours',
       ),
       const Tab(
-        icon: Icon(Icons.free_breakfast_outlined, size: 20),
+        icon: Icon(Symbols.free_breakfast_rounded, size: 20),
         text: 'Pauses',
       ),
       const Tab(
-        icon: Icon(Icons.work_outline, size: 20),
+        icon: Icon(Symbols.work_rounded, size: 20),
         text: 'Emplois du temps spéciaux',
       ),
       const Tab(
-        icon: Icon(Icons.badge_outlined, size: 20),
+        icon: Icon(Symbols.badge_rounded, size: 20),
         text: 'Horaires administratifs',
       ),
       const Tab(
-        icon: Icon(Icons.description_outlined, size: 20),
+        icon: Icon(Symbols.description_rounded, size: 20),
         text: 'En-tête de l’établissement',
       ),
       if (accesTechnique) tabWifi,
       const Tab(
-        icon: Icon(Icons.rule_outlined, size: 20),
+        icon: Icon(Symbols.rule_rounded, size: 20),
         text: 'Barème des bulletins',
       ),
       const Tab(
-        icon: Icon(Icons.rule_folder_outlined, size: 20),
+        icon: Icon(Symbols.rule_folder_rounded, size: 20),
         text: 'Barème classique',
       ),
       const Tab(
-        icon: Icon(Icons.tune_outlined, size: 20),
+        icon: Icon(Symbols.tune_rounded, size: 20),
         text: 'Systèmes de notation',
       ),
       const Tab(
-        icon: Icon(Icons.badge_outlined, size: 20),
+        icon: Icon(Symbols.badge_rounded, size: 20),
         text: 'Registre national',
       ),
     ];
@@ -330,7 +331,7 @@ class _ReseauxBorneTabState extends State<_ReseauxBorneTab> {
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _enregistrement ? null : _enregistrer,
-          icon: const Icon(Icons.save_outlined),
+          icon: const Icon(Symbols.save_rounded),
           label: Text(
             _enregistrement ? 'Enregistrement…' : 'Enregistrer les réseaux',
           ),
@@ -338,7 +339,7 @@ class _ReseauxBorneTabState extends State<_ReseauxBorneTab> {
         const SizedBox(height: 8),
         TextButton.icon(
           onPressed: _enregistrement ? null : _charger,
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(Symbols.refresh_rounded),
           label: const Text('Recharger la configuration'),
         ),
       ],
@@ -402,7 +403,7 @@ class _PeriodesTab extends StatelessWidget {
             title: 'Périodes de cours',
             resourcePath: '/periodes-cours',
             cacheKey: 'admin_periodes_cours',
-            icon: Icons.schedule_outlined,
+            icon: Symbols.schedule_rounded,
             fields: _fields,
             itemTitle: (item) =>
                 item['libelle_complet']?.toString() ??
@@ -610,7 +611,7 @@ class _PausesTab extends StatelessWidget {
       listPath: '/periodes-cours?type=pause',
       extraBody: const {'est_pause': true},
       cacheKey: GrillePauses.cacheKey,
-      icon: Icons.free_breakfast_outlined,
+      icon: Symbols.free_breakfast_rounded,
       fields: _fields,
       itemTitle: (item) =>
           item['libelle']?.toString() ??
@@ -678,7 +679,7 @@ class _EmploisSpeciauxTab extends StatelessWidget {
       title: 'Emplois du temps spéciaux',
       resourcePath: '/emplois-speciaux',
       cacheKey: 'admin_emplois_speciaux',
-      icon: Icons.work_outline,
+      icon: Symbols.work_rounded,
       fields: _fields,
       itemTitle: (item) =>
           item['enseignant']?['nom']?.toString() ??
@@ -872,7 +873,7 @@ class _HorairesAdministratifsTabState
                       onTap: () => _pickTime(_debutController),
                       decoration: const InputDecoration(
                         labelText: 'Début de journée',
-                        suffixIcon: Icon(Icons.schedule, size: 18),
+                        suffixIcon: Icon(Symbols.schedule_rounded, size: 18),
                       ),
                     ),
                   ),
@@ -884,7 +885,7 @@ class _HorairesAdministratifsTabState
                       onTap: () => _pickTime(_finController),
                       decoration: const InputDecoration(
                         labelText: 'Fin de journée',
-                        suffixIcon: Icon(Icons.schedule, size: 18),
+                        suffixIcon: Icon(Symbols.schedule_rounded, size: 18),
                       ),
                     ),
                   ),
@@ -899,7 +900,7 @@ class _HorairesAdministratifsTabState
                         width: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.save_outlined),
+                    : const Icon(Symbols.save_rounded),
                 label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
               ),
             ],
@@ -1244,7 +1245,7 @@ class _EnteteTabState extends State<_EnteteTab> {
                   alignment: Alignment.centerLeft,
                   child: OutlinedButton.icon(
                     onPressed: () => _ajouterLigne(colonne),
-                    icon: const Icon(Icons.add, size: 18),
+                    icon: const Icon(Symbols.add_rounded, size: 18),
                     label: const Text('Ajouter une ligne'),
                   ),
                 ),
@@ -1266,7 +1267,7 @@ class _EnteteTabState extends State<_EnteteTab> {
                         _logoUrl!,
                         height: 56,
                         errorBuilder: (_, _, _) => const Icon(
-                          Icons.broken_image_outlined,
+                          Symbols.broken_image_rounded,
                           color: AuditronColors.ink500,
                         ),
                       ),
@@ -1275,7 +1276,7 @@ class _EnteteTabState extends State<_EnteteTab> {
                   ],
                   OutlinedButton.icon(
                     onPressed: _logoEnCours ? null : _choisirLogo,
-                    icon: const Icon(Icons.image_outlined),
+                    icon: const Icon(Symbols.image_rounded),
                     label: Text(
                       _logoUrl == null ? 'Choisir un logo' : 'Remplacer',
                     ),
@@ -1305,7 +1306,7 @@ class _EnteteTabState extends State<_EnteteTab> {
                         width: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.save_outlined),
+                    : const Icon(Symbols.save_rounded),
                 label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
               ),
             ],
@@ -1345,19 +1346,19 @@ class _EnteteTabState extends State<_EnteteTab> {
             onPressed: index == 0
                 ? null
                 : () => _deplacerLigne(colonne, index, -1),
-            icon: const Icon(Icons.arrow_upward, size: 20),
+            icon: const Icon(Symbols.arrow_upward_rounded, size: 20),
           ),
           IconButton(
             tooltip: 'Descendre',
             onPressed: index == _lignes[colonne]!.length - 1
                 ? null
                 : () => _deplacerLigne(colonne, index, 1),
-            icon: const Icon(Icons.arrow_downward, size: 20),
+            icon: const Icon(Symbols.arrow_downward_rounded, size: 20),
           ),
           IconButton(
             tooltip: 'Retirer la ligne',
             onPressed: () => _retirerLigne(colonne, index),
-            icon: const Icon(Icons.close, size: 20, color: Colors.redAccent),
+            icon: const Icon(Symbols.close_rounded, size: 20, color: Colors.redAccent),
           ),
         ],
       ),
@@ -1569,7 +1570,7 @@ class _SystemesNotationTabState extends State<_SystemesNotationTab> {
               const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: _saving || !_modifie ? null : _save,
-                icon: const Icon(Icons.save_outlined),
+                icon: const Icon(Symbols.save_rounded),
                 label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
               ),
               if (_modifie)
@@ -1749,7 +1750,7 @@ class _BaremeClassiqueTabState extends State<_BaremeClassiqueTab> {
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: _saving ? null : _save,
-              icon: const Icon(Icons.save_outlined),
+              icon: const Icon(Symbols.save_rounded),
               label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
             ),
           ],
@@ -2192,7 +2193,7 @@ class _BaremeApcTabState extends State<_BaremeApcTab> {
                         width: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.save_outlined),
+                    : const Icon(Symbols.save_rounded),
                 label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
               ),
             ],
@@ -2357,7 +2358,7 @@ class _MatriculeNationalTabState extends State<_MatriculeNationalTab> {
                         width: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.save_outlined),
+                    : const Icon(Symbols.save_rounded),
                 label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
               ),
             ],
@@ -2387,7 +2388,7 @@ class _ErreurTab extends StatelessWidget {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: onRetry,
-            icon: const Icon(Icons.refresh, size: 18),
+            icon: const Icon(Symbols.refresh_rounded, size: 18),
             label: const Text('Réessayer'),
           ),
         ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import '../services/offline/sync_engine.dart';
 import '../theme.dart';
@@ -25,11 +26,11 @@ class SyncStatusBanner extends StatelessWidget {
           ? 'Hors-ligne — données en cache, ${sync.pendingCount} action(s) en attente'
           : 'Hors-ligne — données en cache';
       color = AuditronColors.ink700;
-      icon = Icons.cloud_off;
+      icon = Symbols.cloud_off_rounded;
     } else {
       message = sync.syncing ? 'Synchronisation en cours…' : '${sync.pendingCount} action(s) en attente de synchro';
       color = AuditronColors.gold600;
-      icon = Icons.sync;
+      icon = Symbols.sync_rounded;
     }
 
     return Container(

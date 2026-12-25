@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme.dart';
 import 'auth_pattern_background.dart';
@@ -56,8 +57,8 @@ class AuthScaffold extends StatelessWidget {
                             Row(
                               children: [
                                 Image.asset(
-                                  'assets/logo_horizontal_court.png',
-                                  height: 34,
+                                  'assets/logo_horizontal.png',
+                                  height: 44,
                                 ),
                                 const Spacer(),
                                 SizedBox(
@@ -69,7 +70,7 @@ class AuthScaffold extends StatelessWidget {
                                           tooltip: l10n.t('common.back'),
                                           onPressed: onBack,
                                           icon: const Icon(
-                                            Icons.arrow_back_rounded,
+                                            Symbols.arrow_back_rounded,
                                           ),
                                         ),
                                 ),
@@ -151,7 +152,7 @@ class AuthScaffold extends StatelessWidget {
                                     fit: BoxFit.contain,
                                     errorBuilder: (_, error, stack) =>
                                         const Icon(
-                                          Icons.apartment_outlined,
+                                          Symbols.apartment_rounded,
                                           size: 32,
                                           color: AuditronColors.brand700,
                                         ),
@@ -182,7 +183,7 @@ class AuthScaffold extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   const Icon(
-                                    Icons.lock_outline_rounded,
+                                    Symbols.lock_rounded,
                                     size: 14,
                                     color: AuditronColors.ink500,
                                   ),
@@ -225,7 +226,7 @@ class AuthError extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            Icons.error_outline,
+            Symbols.error_rounded,
             size: 20,
             color: Theme.of(context).colorScheme.error,
           ),

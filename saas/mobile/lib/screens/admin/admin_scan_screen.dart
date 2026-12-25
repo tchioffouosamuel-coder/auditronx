@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import '../../models/enseignant.dart';
 import '../../services/admin_api_client.dart';
@@ -79,7 +80,7 @@ class _AdminSelfScanTab extends StatelessWidget {
               if (enseignantId != null)
                 FilledButton.icon(
                   onPressed: () => _openSelfScan(context),
-                  icon: const Icon(Icons.qr_code_scanner),
+                  icon: const Icon(Symbols.qr_code_scanner_rounded),
                   label: const Text('Scanner ma présence'),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
@@ -153,7 +154,7 @@ class _AdminAssiduiteCardState extends State<_AdminAssiduiteCard> {
             if (snapshot.hasError || snapshot.data == null) {
               return Row(
                 children: [
-                  const Icon(Icons.cloud_off, color: AuditronColors.ink500),
+                  const Icon(Symbols.cloud_off_rounded, color: AuditronColors.ink500),
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
@@ -198,7 +199,7 @@ class _AdminAssiduiteCardState extends State<_AdminAssiduiteCard> {
                     ),
                     IconButton(
                       onPressed: _refresh,
-                      icon: const Icon(Icons.refresh, size: 20),
+                      icon: const Icon(Symbols.refresh_rounded, size: 20),
                       color: AuditronColors.ink500,
                       tooltip: 'Actualiser',
                     ),
@@ -351,7 +352,7 @@ class _AdminProxyScanTabState extends State<_AdminProxyScanTab> {
             controller: _searchController,
             decoration: const InputDecoration(
               labelText: 'Rechercher un enseignant',
-              suffixIcon: Icon(Icons.search),
+              suffixIcon: Icon(Symbols.search_rounded),
               border: OutlineInputBorder(),
             ),
             onChanged: (v) => v.length >= 2 ? _search(v) : null,
@@ -380,7 +381,7 @@ class _AdminProxyScanTabState extends State<_AdminProxyScanTab> {
                 title: Text(_selected!.nom),
                 subtitle: Text(_selected!.matricule),
                 trailing: IconButton(
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(Symbols.close_rounded),
                   onPressed: () => setState(() => _selected = null),
                 ),
               ),
@@ -397,7 +398,7 @@ class _AdminProxyScanTabState extends State<_AdminProxyScanTab> {
             const Spacer(),
             FilledButton.icon(
               onPressed: canScan ? _startScan : null,
-              icon: const Icon(Icons.qr_code_scanner),
+              icon: const Icon(Symbols.qr_code_scanner_rounded),
               label: const Text('Scanner le QR'),
             ),
           ],

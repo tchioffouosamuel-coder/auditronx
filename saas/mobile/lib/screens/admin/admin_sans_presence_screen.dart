@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
@@ -96,11 +97,11 @@ class _AdminSansPresenceScreenState extends State<AdminSansPresenceScreen> {
                   decoration: InputDecoration(
                     labelText: 'Rechercher un enseignant',
                     hintText: 'Nom, matricule ou section',
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: const Icon(Symbols.search_rounded),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
                         : IconButton(
-                            icon: const Icon(Icons.clear),
+                            icon: const Icon(Symbols.clear_rounded),
                             tooltip: 'Effacer la recherche',
                             onPressed: () {
                               _searchController.clear();
@@ -119,7 +120,7 @@ class _AdminSansPresenceScreenState extends State<AdminSansPresenceScreen> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.picture_as_pdf_outlined),
+                    : const Icon(Symbols.picture_as_pdf_rounded),
               ),
             ],
           ),
@@ -177,7 +178,7 @@ class _AdminSansPresenceScreenState extends State<AdminSansPresenceScreen> {
                     return Card(
                       child: ListTile(
                         leading: const Icon(
-                          Icons.person_off_outlined,
+                          Symbols.person_off_rounded,
                           color: AuditronColors.gold600,
                         ),
                         title: Text('${l['nom'] ?? '—'}'),

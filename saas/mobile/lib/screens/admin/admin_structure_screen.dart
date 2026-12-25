@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../widgets/admin/admin_crud_screen.dart';
 import '../../widgets/admin/admin_field_spec.dart';
@@ -22,7 +23,7 @@ class AdminStructureScreen extends StatelessWidget {
       title: '',
       resourcePath: '/specialites',
       cacheKey: 'admin_specialites',
-      icon: Icons.account_tree_outlined,
+      icon: Symbols.account_tree_rounded,
       searchFields: const ['code', 'nom', 'cycle'],
       searchHint: 'Code, nom, cycle…',
       fields: const [

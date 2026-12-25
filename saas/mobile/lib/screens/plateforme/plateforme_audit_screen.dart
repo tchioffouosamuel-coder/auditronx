@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:intl/intl.dart';
 
@@ -113,7 +114,7 @@ class _PlateformeAuditScreenState extends State<PlateformeAuditScreen> {
               Card(
                 child: ExpansionTile(
                   leading: const Icon(
-                    Icons.history,
+                    Symbols.history_rounded,
                     color: AuditronColors.brand700,
                   ),
                   title: Text(

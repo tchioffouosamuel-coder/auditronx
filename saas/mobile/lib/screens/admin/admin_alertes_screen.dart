@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import '../../services/admin_api_client.dart';
 import '../../services/offline/offline_cache.dart';
@@ -56,7 +57,7 @@ class _AdminAlertesScreenState extends State<AdminAlertesScreen> {
               final a = alertes[i] as Map<String, dynamic>;
               return Card(
                 child: ListTile(
-                  leading: const Icon(Icons.warning_amber, color: Colors.orange),
+                  leading: const Icon(Symbols.warning_amber_rounded, color: Colors.orange),
                   title: Text(a['enseignant']?['nom'] ?? '—'),
                   subtitle: Text('Envoyée le ${a['sent_at']}${a['canal'] != null ? ' · ${a['canal']}' : ''}'),
                 ),

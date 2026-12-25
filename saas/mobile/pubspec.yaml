@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.21+28
+version: 1.0.23+30
 
 environment:
   sdk: ^3.11.5
@@ -77,6 +77,7 @@ dependencies:
   path_provider: ^2.1.5
   fl_chart: ^0.69.2
   qr_flutter: ^4.1.0
+  material_symbols_icons: ^4.2960.0
 
 dev_dependencies:
   flutter_test:
@@ -89,6 +90,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.3
+  flutter_native_splash: ^2.4.8
 
 # Icône d'application (§ identité visuelle) : logo « A diplômé » plein cadre
 # sur fond vert de marque. Fond plein opaque -> icône standard (un fond
@@ -97,6 +99,18 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/app_icon.png"
+
+# Écran de démarrage natif (§charte) : fond vert Auditron, symbole blanc au
+# centre — avant même que Flutter démarre. Généré par flutter_native_splash.
+flutter_native_splash:
+  color: "#097551"
+  image: assets/logo_blanc.png
+  android_12:
+    color: "#097551"
+    image: assets/logo_blanc.png
+  android: true
+  ios: false
+  web: false
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

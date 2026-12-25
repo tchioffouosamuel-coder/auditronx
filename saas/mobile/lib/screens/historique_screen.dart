@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:intl/intl.dart';
 import '../models/presence.dart';
@@ -201,13 +202,13 @@ class _HistoriqueScreenState extends State<HistoriqueScreen> {
                 controller: _rechercheController,
                 onChanged: (valeur) => setState(() => _recherche = valeur),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const Icon(Symbols.search_rounded),
                   hintText: 'Date, heure, retard…',
                   isDense: true,
                   suffixIcon: _recherche.isEmpty
                       ? null
                       : IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Symbols.close_rounded),
                           onPressed: () {
                             _rechercheController.clear();
                             setState(() => _recherche = '');
@@ -229,7 +230,7 @@ class _HistoriqueScreenState extends State<HistoriqueScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterChip(
-                        avatar: const Icon(Icons.calendar_month, size: 18),
+                        avatar: const Icon(Symbols.calendar_month_rounded, size: 18),
                         label: Text(_libelleMoisPrecis()),
                         selected: _periode == _Periode.moisPrecis,
                         onSelected: (_) => _choisirMois(),

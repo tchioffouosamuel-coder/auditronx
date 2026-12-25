@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:intl/intl.dart';
 import '../../services/admin_api_client.dart';
@@ -100,7 +101,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 context,
                 title: 'Déjà scannés',
                 people: scannes,
-                icon: Icons.check_circle,
+                icon: Symbols.check_circle_rounded,
                 color: AuditronColors.brand600,
               ),
             ),
@@ -112,7 +113,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 context,
                 title: 'Absents selon l\'emploi du temps',
                 people: absents,
-                icon: Icons.cancel,
+                icon: Symbols.cancel_rounded,
                 color: Colors.red,
               ),
             ),
@@ -124,7 +125,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 context,
                 title: 'Retardataires',
                 people: retardataires,
-                icon: Icons.schedule,
+                icon: Symbols.schedule_rounded,
                 color: AuditronColors.orange700,
               ),
             ),
@@ -147,7 +148,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                   IconButton(
                     onPressed: _pickDate,
-                    icon: const Icon(Icons.calendar_today, size: 16),
+                    icon: const Icon(Symbols.calendar_today_rounded, size: 16),
                     tooltip: 'Choisir une date',
                   ),
                 ],
@@ -182,16 +183,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(
-                  Icons.flag_outlined,
+                  Symbols.flag_rounded,
                   color: AuditronColors.ink500,
                 ),
                 title: Text('Signalés (${signales.length})'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Symbols.chevron_right_rounded),
                 onTap: () => _openPeopleSheet(
                   context,
                   title: 'Signalés',
                   people: signales,
-                  icon: Icons.flag_outlined,
+                  icon: Symbols.flag_rounded,
                   color: AuditronColors.ink500,
                 ),
               ),
@@ -201,22 +202,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(
-                    Icons.flag_outlined,
+                    Symbols.flag_rounded,
                     color: AuditronColors.ink500,
                   ),
                   title: const Text('Signalements et justificatifs'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(Symbols.chevron_right_rounded),
                   onTap: widget.onSignalements,
                 ),
               if (widget.onAssiduite != null)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(
-                    Icons.insights_outlined,
+                    Symbols.insights_rounded,
                     color: AuditronColors.ink500,
                   ),
                   title: const Text('Bilans d’assiduité et de retards'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(Symbols.chevron_right_rounded),
                   onTap: widget.onAssiduite,
                 ),
             ],
@@ -381,7 +382,7 @@ class _KpiCard extends StatelessWidget {
                   ),
                   if (onTap != null)
                     const Icon(
-                      Icons.chevron_right,
+                      Symbols.chevron_right_rounded,
                       size: 16,
                       color: AuditronColors.ink100,
                     ),

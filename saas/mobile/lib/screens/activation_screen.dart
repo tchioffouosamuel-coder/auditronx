@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -90,7 +91,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
                 : () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const AdminLoginScreen()),
                   ),
-            icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
+            icon: const Icon(Symbols.admin_panel_settings_rounded, size: 18),
             label: Text(
               l10n.t('establishment.adminArea'),
               textAlign: TextAlign.center,
@@ -104,7 +105,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
                     builder: (_) => const PlateformeLoginScreen(),
                   ),
                 ),
-          icon: const Icon(Icons.business_outlined, size: 18),
+          icon: const Icon(Symbols.business_rounded, size: 18),
           label: Text(
             l10n.t('establishment.teamLogin'),
             textAlign: TextAlign.center,
@@ -123,7 +124,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
       return AuthScaffold(
         title: l10n.t('establishment.title'),
         subtitle: l10n.t('establishment.subtitle'),
-        icon: Icons.apartment_outlined,
+        icon: Symbols.apartment_rounded,
         step: 0,
         steps: 3,
         footer: _footer(_loading || _choosing),

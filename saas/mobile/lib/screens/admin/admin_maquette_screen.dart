@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import '../../services/admin_api_client.dart';
@@ -267,19 +268,19 @@ class _AdminMaquetteScreenState extends State<AdminMaquetteScreen> {
                         onPressed: _busy
                             ? null
                             : () => _initialiser(rafraichir: false),
-                        icon: const Icon(Icons.playlist_add, size: 18),
+                        icon: const Icon(Symbols.playlist_add_rounded, size: 18),
                         label: const Text('Reprendre le référentiel'),
                       ),
                       OutlinedButton.icon(
                         onPressed: _busy
                             ? null
                             : () => _initialiser(rafraichir: true),
-                        icon: const Icon(Icons.sync, size: 18),
+                        icon: const Icon(Symbols.sync_rounded, size: 18),
                         label: const Text('Réaligner crédits et heures'),
                       ),
                       FilledButton.icon(
                         onPressed: _busy || !_modifie ? null : _enregistrer,
-                        icon: const Icon(Icons.save_outlined, size: 18),
+                        icon: const Icon(Symbols.save_rounded, size: 18),
                         label: Text(
                           _busy ? 'Enregistrement…' : 'Enregistrer',
                         ),
@@ -417,7 +418,7 @@ class _LigneMaquette extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Retirer de la maquette',
-                  icon: const Icon(Icons.delete_outline, size: 20),
+                  icon: const Icon(Symbols.delete_rounded, size: 20),
                   onPressed: onRetirer,
                 ),
               ],

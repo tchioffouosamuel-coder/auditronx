@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:provider/provider.dart';
 
@@ -170,7 +171,7 @@ class _PlateformeUtilisateursScreenState
               ),
               FilledButton.icon(
                 onPressed: _busy ? null : () => _edit(),
-                icon: const Icon(Icons.person_add_alt_1),
+                icon: const Icon(Symbols.person_add_rounded),
                 label: const Text('Ajouter'),
               ),
             ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../services/api_client.dart';
 
 /// Modification du mot de passe (§mon-compte) — partagé entre l'espace
@@ -82,8 +83,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     labelText: 'Mot de passe actuel',
                     suffixIcon: IconButton(
                       icon: Icon(_obscureCurrent
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined),
+                          ? Symbols.visibility_rounded
+                          : Symbols.visibility_off_rounded),
                       onPressed: () =>
                           setState(() => _obscureCurrent = !_obscureCurrent),
                     ),
@@ -99,8 +100,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     labelText: 'Nouveau mot de passe',
                     suffixIcon: IconButton(
                       icon: Icon(_obscureNew
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined),
+                          ? Symbols.visibility_rounded
+                          : Symbols.visibility_off_rounded),
                       onPressed: () =>
                           setState(() => _obscureNew = !_obscureNew),
                     ),

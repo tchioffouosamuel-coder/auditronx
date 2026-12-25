@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api_client.dart';
@@ -58,7 +59,7 @@ class _SessionRecoveryScreenState extends State<SessionRecoveryScreen> {
           if (session.boundTelephone != null) session.boundTelephone!,
           if (session.boundEtablissement != null) session.boundEtablissement!,
         ].join('\n'),
-        icon: Icons.lock_reset_rounded,
+        icon: Symbols.lock_reset_rounded,
         step: 0,
         steps: 1,
         child: Form(
@@ -79,7 +80,7 @@ class _SessionRecoveryScreenState extends State<SessionRecoveryScreen> {
                   labelText: l10n.t('common.password'),
                   floatingLabelBehavior: FloatingLabelBehavior.always,
                   errorMaxLines: 3,
-                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  prefixIcon: const Icon(Symbols.lock_rounded),
                   suffixIcon: IconButton(
                     tooltip: _obscure
                         ? l10n.t('common.showPassword')
@@ -89,8 +90,8 @@ class _SessionRecoveryScreenState extends State<SessionRecoveryScreen> {
                         : () => setState(() => _obscure = !_obscure),
                     icon: Icon(
                       _obscure
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+                          ? Symbols.visibility_rounded
+                          : Symbols.visibility_off_rounded,
                     ),
                   ),
                 ),
@@ -119,7 +120,7 @@ class _SessionRecoveryScreenState extends State<SessionRecoveryScreen> {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          const Icon(Icons.refresh_rounded, size: 20),
+                          const Icon(Symbols.refresh_rounded, size: 20),
                         ],
                       ),
               ),

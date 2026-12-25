@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
@@ -228,7 +229,7 @@ class _AdminPonctualiteScreenState extends State<AdminPonctualiteScreen> {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.picture_as_pdf_outlined),
+                        : const Icon(Symbols.picture_as_pdf_rounded),
                     label: const Text('Télécharger le classement (PDF)'),
                   ),
                   const SizedBox(height: 12),
@@ -238,11 +239,11 @@ class _AdminPonctualiteScreenState extends State<AdminPonctualiteScreen> {
                     decoration: InputDecoration(
                       labelText: 'Rechercher un enseignant',
                       hintText: 'Nom, matricule ou section',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(Symbols.search_rounded),
                       suffixIcon: _searchController.text.isEmpty
                           ? null
                           : IconButton(
-                              icon: const Icon(Icons.clear),
+                              icon: const Icon(Symbols.clear_rounded),
                               tooltip: 'Effacer la recherche',
                               onPressed: () {
                                 _searchController.clear();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import '../models/teacher_notification.dart';
 import '../services/api_client.dart';
@@ -94,7 +95,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               return Card(
                 color: e.isRead ? null : Colors.blue.shade50,
                 child: ListTile(
-                  leading: Icon(e.isRead ? Icons.notifications_none : Icons.notifications_active, color: e.isRead ? Colors.grey : Colors.blue),
+                  leading: Icon(e.isRead ? Symbols.notifications_none_rounded : Symbols.notifications_active_rounded, color: e.isRead ? Colors.grey : Colors.blue),
                   title: Text(e.message),
                   subtitle: Text(formatDateTime(e.createdAt)),
                   onTap: () => _markRead(e),

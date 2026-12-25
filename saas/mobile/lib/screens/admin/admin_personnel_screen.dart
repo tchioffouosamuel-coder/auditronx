@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
 
@@ -203,13 +204,13 @@ class AdminPersonnelScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(Symbols.photo_camera_rounded),
               title: const Text('Changer la photo'),
               onTap: () => Navigator.pop(context, 'change'),
             ),
             if (hasPhoto)
               ListTile(
-                leading: const Icon(Icons.delete_outline),
+                leading: const Icon(Symbols.delete_rounded),
                 title: const Text('Supprimer la photo'),
                 onTap: () => Navigator.pop(context, 'delete'),
               ),
@@ -231,7 +232,7 @@ class AdminPersonnelScreen extends StatelessWidget {
       title: 'Personnel',
       resourcePath: '/personnel',
       cacheKey: 'admin_personnel',
-      icon: Icons.badge,
+      icon: Symbols.badge_rounded,
       fields: _fields,
       onItemTap: _openDetails,
       itemTitle: (item) => item['nom']?.toString() ?? '—',
@@ -392,7 +393,7 @@ class _PersonnelDetailsSheet extends StatelessWidget {
                         width: 88,
                         height: 88,
                         child: Icon(
-                          Icons.person_outline,
+                          Symbols.person_rounded,
                           color: AuditronColors.ink500,
                         ),
                       ),
@@ -414,7 +415,7 @@ class _PersonnelDetailsSheet extends StatelessWidget {
                         backgroundColor: AuditronColors.orange700,
                         foregroundColor: Colors.white,
                       ),
-                      icon: const Icon(Icons.edit_outlined),
+                      icon: const Icon(Symbols.edit_rounded),
                     ),
                   ),
                   SizedBox.square(
@@ -422,7 +423,7 @@ class _PersonnelDetailsSheet extends StatelessWidget {
                     child: IconButton.outlined(
                       onPressed: onManagePhoto,
                       tooltip: 'Gérer la photo',
-                      icon: const Icon(Icons.photo_camera_outlined),
+                      icon: const Icon(Symbols.photo_camera_rounded),
                     ),
                   ),
                   SizedBox.square(
@@ -433,7 +434,7 @@ class _PersonnelDetailsSheet extends StatelessWidget {
                       style: IconButton.styleFrom(
                         foregroundColor: Colors.red.shade700,
                       ),
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const Icon(Symbols.delete_rounded),
                     ),
                   ),
                 ],
@@ -443,7 +444,7 @@ class _PersonnelDetailsSheet extends StatelessWidget {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () => _openSchedule(context),
-                  icon: const Icon(Icons.calendar_month_outlined),
+                  icon: const Icon(Symbols.calendar_month_rounded),
                   label: const Text('Emploi du temps'),
                 ),
               ),
@@ -452,7 +453,7 @@ class _PersonnelDetailsSheet extends StatelessWidget {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: onChangePassword,
-                  icon: const Icon(Icons.lock_reset),
+                  icon: const Icon(Symbols.lock_reset_rounded),
                   label: const Text('Modifier le mot de passe'),
                 ),
               ),
@@ -506,7 +507,7 @@ class _PersonnelDetailsSheet extends StatelessWidget {
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(
-                      Icons.insights,
+                      Symbols.insights_rounded,
                       color: AuditronColors.brand700,
                     ),
                     title: Text(
@@ -651,7 +652,7 @@ class _PersonnelPasswordSheetState extends State<_PersonnelPasswordSheet> {
                     labelText: 'Nouveau mot de passe',
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscure ? Icons.visibility_off : Icons.visibility,
+                        _obscure ? Symbols.visibility_off_rounded : Symbols.visibility_rounded,
                         size: 18,
                       ),
                       onPressed: () => setState(() => _obscure = !_obscure),
@@ -832,7 +833,7 @@ class _TeacherScheduleSheet extends StatelessWidget {
                                 )))
                               ListTile(
                                 leading: Icon(
-                                  Icons.schedule,
+                                  Symbols.schedule_rounded,
                                   color: AuditronColors.brand700,
                                 ),
                                 title: Text(

@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'package:material_symbols_icons/symbols.dart';
 
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -185,7 +186,7 @@ class _ScanScreenState extends State<ScanScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(Icons.location_on, color: AuditronColors.brand700, size: 48),
+              Icon(Symbols.location_on_rounded, color: AuditronColors.brand700, size: 48),
               const SizedBox(height: 14),
               const Text(
                 'Localisation nécessaire',
@@ -210,7 +211,7 @@ class _ScanScreenState extends State<ScanScreen> {
                   await openAppSettings();
                   if (context.mounted) Navigator.pop(context);
                 },
-                icon: const Icon(Icons.settings_outlined),
+                icon: const Icon(Symbols.settings_rounded),
                 label: const Text('Activer la localisation'),
               ),
             ],
@@ -244,7 +245,7 @@ class _ScanScreenState extends State<ScanScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.check_rounded,
+                  Symbols.check_rounded,
                   color: AuditronColors.brand700,
                   size: 42,
                 ),
@@ -270,7 +271,7 @@ class _ScanScreenState extends State<ScanScreen> {
               const SizedBox(height: 22),
               FilledButton.icon(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.done),
+                icon: const Icon(Symbols.done_rounded),
                 label: const Text('Terminer'),
               ),
             ],
@@ -312,7 +313,7 @@ class _ScanScreenState extends State<ScanScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.wifi_tethering_error_rounded,
+                  Symbols.wifi_tethering_error_rounded,
                   color: Colors.red.shade700,
                   size: 34,
                 ),
@@ -337,21 +338,21 @@ class _ScanScreenState extends State<ScanScreen> {
               ),
               const SizedBox(height: 18),
               const _BorneCheckRow(
-                icon: Icons.bluetooth,
+                icon: Symbols.bluetooth_rounded,
                 text: 'Vérifiez que le Bluetooth est activé.',
               ),
               const _BorneCheckRow(
-                icon: Icons.near_me_outlined,
+                icon: Symbols.near_me_rounded,
                 text: 'Rapprochez-vous de la borne.',
               ),
               const _BorneCheckRow(
-                icon: Icons.power_settings_new,
+                icon: Symbols.power_settings_new_rounded,
                 text: 'Vérifiez que la borne est allumée.',
               ),
               const SizedBox(height: 22),
               FilledButton.icon(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(Symbols.refresh_rounded),
                 label: const Text('Réessayer'),
               ),
             ],
@@ -480,7 +481,7 @@ class ScanCameraView extends StatelessWidget {
                   padding: EdgeInsets.all(16),
                   child: Row(
                     children: [
-                      Icon(Icons.bluetooth, color: AuditronColors.brand700),
+                      Icon(Symbols.bluetooth_rounded, color: AuditronColors.brand700),
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(

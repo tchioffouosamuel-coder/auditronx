@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import '../../services/admin_session.dart';
 import '../../theme.dart';
@@ -140,7 +141,7 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
       entries: [
         _AdminMenuEntry(
           title: 'Tableau de bord',
-          icon: Icons.dashboard,
+          icon: Symbols.dashboard_rounded,
           // Le Surveillant Général (discipline, sans accès total) atterrit sur
           // le tableau de bord vie scolaire plutôt que sur le dashboard du
           // personnel : c'est son écran de travail.
@@ -153,7 +154,7 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
         ),
         _AdminMenuEntry(
           title: 'Scanner',
-          icon: Icons.qr_code_scanner,
+          icon: Symbols.qr_code_scanner_rounded,
           screen: const AdminScanScreen(),
         ),
       ],
@@ -164,42 +165,42 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
         if (pedagogie)
           _AdminMenuEntry(
             title: 'Personnel',
-            icon: Icons.badge,
+            icon: Symbols.badge_rounded,
             screen: AdminPersonnelScreen(),
           ),
         if (accesTotal)
           _AdminMenuEntry(
             title: 'Classes',
-            icon: Icons.school,
+            icon: Symbols.school_rounded,
             screen: const AdminClassesScreen(),
           ),
         _AdminMenuEntry(
           title: 'Élèves',
-          icon: Icons.groups_outlined,
+          icon: Symbols.groups_rounded,
           screen: const AdminElevesScreen(),
         ),
         if (accesTotal)
           _AdminMenuEntry(
             title: 'Disciplines',
-            icon: Icons.menu_book,
+            icon: Symbols.menu_book_rounded,
             screen: const AdminDisciplinesScreen(),
           ),
         if (accesTotal)
           _AdminMenuEntry(
             title: 'Spécialités',
-            icon: Icons.account_tree_outlined,
+            icon: Symbols.account_tree_rounded,
             screen: const AdminStructureScreen(),
           ),
         if (accesTotal)
           _AdminMenuEntry(
             title: 'Référentiel APC',
-            icon: Icons.view_module_outlined,
+            icon: Symbols.view_module_rounded,
             screen: const AdminReferentielScreen(),
           ),
         if (pedagogie)
           _AdminMenuEntry(
             title: 'Emplois du temps',
-            icon: Icons.schedule,
+            icon: Symbols.schedule_rounded,
             screen: const AdminEmploisScreen(),
           ),
       ],
@@ -213,55 +214,55 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
         if (accesTotal)
           _AdminMenuEntry(
             title: 'Tableau de bord vie scolaire',
-            icon: Icons.monitor_heart_outlined,
+            icon: Symbols.monitor_heart_rounded,
             screen: const AdminSurveillanceScreen(),
           ),
         if (suiviPersonnel)
           _AdminMenuEntry(
             title: 'Validation',
-            icon: Icons.fact_check,
+            icon: Symbols.fact_check_rounded,
             screen: const AdminValidationScreen(),
           ),
         if (suiviPersonnel)
           _AdminMenuEntry(
             title: 'Retards',
-            icon: Icons.timer_outlined,
+            icon: Symbols.timer_rounded,
             screen: const AdminRetardsScreen(),
           ),
         if (suiviPersonnel)
           _AdminMenuEntry(
             title: 'Classement de ponctualité',
-            icon: Icons.military_tech_outlined,
+            icon: Symbols.military_tech_rounded,
             screen: const AdminPonctualiteScreen(),
           ),
         if (suiviPersonnel)
           _AdminMenuEntry(
             title: 'Classement d’assiduité',
-            icon: Icons.insights,
+            icon: Symbols.insights_rounded,
             screen: const AdminAssiduiteScreen(),
           ),
         if (discipline)
           _AdminMenuEntry(
             title: 'Signalements',
-            icon: Icons.flag,
+            icon: Symbols.flag_rounded,
             screen: const AdminSignalementsScreen(),
           ),
         if (accesTotal)
           _AdminMenuEntry(
             title: 'Fériés',
-            icon: Icons.event_busy,
+            icon: Symbols.event_busy_rounded,
             screen: const AdminFeriesScreen(),
           ),
         if (discipline)
           _AdminMenuEntry(
             title: 'Alertes',
-            icon: Icons.warning_amber,
+            icon: Symbols.warning_amber_rounded,
             screen: const AdminAlertesScreen(),
           ),
         if (suiviPersonnel)
           _AdminMenuEntry(
             title: 'Sans présence',
-            icon: Icons.person_off_outlined,
+            icon: Symbols.person_off_rounded,
             screen: const AdminSansPresenceScreen(),
           ),
       ],
@@ -272,37 +273,37 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
         if (pedagogie) ...[
           _AdminMenuEntry(
             title: 'Cahier de texte',
-            icon: Icons.import_contacts,
+            icon: Symbols.import_contacts_rounded,
             screen: const AdminCahierTexteScreen(),
           ),
           _AdminMenuEntry(
             title: 'Fiche de progression',
-            icon: Icons.auto_stories,
+            icon: Symbols.auto_stories_rounded,
             screen: const AdminFicheProgressionScreen(),
           ),
           _AdminMenuEntry(
             title: 'Statistiques',
-            icon: Icons.insights,
+            icon: Symbols.insights_rounded,
             screen: const AdminStatsPedagogieScreen(),
           ),
           _AdminMenuEntry(
             title: 'Attribution des modules',
-            icon: Icons.assignment_ind_outlined,
+            icon: Symbols.assignment_ind_rounded,
             screen: const AdminAttributionsScreen(),
           ),
           _AdminMenuEntry(
             title: 'Saisie des notes',
-            icon: Icons.grading,
+            icon: Symbols.grading_rounded,
             screen: const AdminNotesScreen(),
           ),
           _AdminMenuEntry(
             title: 'Notes (système classique)',
-            icon: Icons.grade_outlined,
+            icon: Symbols.grade_rounded,
             screen: const AdminNotesClassiquesScreen(),
           ),
           _AdminMenuEntry(
             title: 'Conseil de classe',
-            icon: Icons.how_to_vote_outlined,
+            icon: Symbols.how_to_vote_rounded,
             screen: const AdminConseilScreen(),
           ),
         ],
@@ -315,41 +316,41 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
         if (accesTechnique) ...[
           _AdminMenuEntry(
             title: 'Appareils',
-            icon: Icons.devices,
+            icon: Symbols.devices_rounded,
             screen: const AdminDevicesScreen(),
           ),
           _AdminMenuEntry(
             title: 'Bornes BLE',
-            icon: Icons.bluetooth,
+            icon: Symbols.bluetooth_rounded,
             screen: const AdminBornesScreen(),
           ),
           _AdminMenuEntry(
             title: 'Points QR',
-            icon: Icons.qr_code,
+            icon: Symbols.qr_code_rounded,
             screen: const AdminQrPointsScreen(),
           ),
           _AdminMenuEntry(
             title: 'Firmwares (OTA)',
-            icon: Icons.system_update_alt,
+            icon: Symbols.system_update_alt_rounded,
             screen: const AdminFirmwaresScreen(),
           ),
         ],
         if (accesTotal)
           _AdminMenuEntry(
             title: 'Accréditations',
-            icon: Icons.verified_user_outlined,
+            icon: Symbols.verified_user_rounded,
             screen: const AdminAccreditationsScreen(),
           ),
         if (accesTotal)
           _AdminMenuEntry(
             title: "Journal d'audit",
-            icon: Icons.fact_check_outlined,
+            icon: Symbols.fact_check_rounded,
             screen: const AdminJournalAuditScreen(),
           ),
         if (accesTotal)
           _AdminMenuEntry(
             title: 'Configuration',
-            icon: Icons.tune,
+            icon: Symbols.tune_rounded,
             screen: const AdminConfigurationScreen(),
           ),
         // La configuration directe d'une borne par son WiFi est un détail
@@ -357,7 +358,7 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
         if (accesTechnique)
           _AdminMenuEntry(
             title: 'Configurer une borne',
-            icon: Icons.settings_input_antenna,
+            icon: Symbols.settings_input_antenna_rounded,
             screen: const AdminBorneConfigScreen(),
           ),
       ],
@@ -466,7 +467,7 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
                         // par cette feuille n'est plus la même instance.
                         trailing: _flatEntries[_index].title == entry.title
                             ? const Icon(
-                                Icons.check,
+                                Symbols.check_rounded,
                                 color: AuditronColors.orange700,
                               )
                             : null,
@@ -547,7 +548,7 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
                 PopupMenuItem(
                   value: 'password',
                   child: ListTile(
-                    leading: Icon(Icons.lock_outline),
+                    leading: Icon(Symbols.lock_rounded),
                     title: Text('Modifier le mot de passe'),
                     contentPadding: EdgeInsets.zero,
                   ),
@@ -555,7 +556,7 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
                 PopupMenuItem(
                   value: 'logout',
                   child: ListTile(
-                    leading: Icon(Icons.logout),
+                    leading: Icon(Symbols.logout_rounded),
                     title: Text('Déconnexion'),
                     contentPadding: EdgeInsets.zero,
                   ),
@@ -581,24 +582,24 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           },
           destinations: const [
             NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
+              icon: Icon(Symbols.dashboard_rounded),
+              selectedIcon: Icon(Symbols.dashboard_rounded),
               label: 'Accueil',
             ),
             NavigationDestination(
-              icon: Icon(Icons.qr_code_scanner),
+              icon: Icon(Symbols.qr_code_scanner_rounded),
               label: 'Scanner',
             ),
             NavigationDestination(
-              icon: Icon(Icons.timer_outlined),
+              icon: Icon(Symbols.timer_rounded),
               label: 'Retards',
             ),
             NavigationDestination(
-              icon: Icon(Icons.badge_outlined),
+              icon: Icon(Symbols.badge_rounded),
               label: 'Personnel',
             ),
             NavigationDestination(
-              icon: Icon(Icons.grid_view_rounded),
+              icon: Icon(Symbols.grid_view_rounded),
               label: 'Plus',
             ),
           ],

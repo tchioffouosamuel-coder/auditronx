@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -184,11 +185,11 @@ class _AdminDevicesScreenState extends State<AdminDevicesScreen> {
             decoration: InputDecoration(
               labelText: 'Rechercher un device',
               hintText: 'Nom, matricule, téléphone ou identifiant',
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const Icon(Symbols.search_rounded),
               suffixIcon: _searchController.text.isEmpty
                   ? null
                   : IconButton(
-                      icon: const Icon(Icons.clear),
+                      icon: const Icon(Symbols.clear_rounded),
                       tooltip: 'Effacer la recherche',
                       onPressed: () {
                         _searchController.clear();
@@ -243,8 +244,8 @@ class _AdminDevicesScreenState extends State<AdminDevicesScreen> {
                       child: ListTile(
                         leading: Icon(
                           d['device_type'] == 'relay_gateway'
-                              ? Icons.router
-                              : Icons.phone_android,
+                              ? Symbols.router_rounded
+                              : Symbols.phone_android_rounded,
                           color: AuditronColors.brand700,
                         ),
                         title: Text(
@@ -292,7 +293,7 @@ class _AdminDevicesScreenState extends State<AdminDevicesScreen> {
                               IconButton(
                                 tooltip: 'Régénérer le token',
                                 icon: const Icon(
-                                  Icons.vpn_key_outlined,
+                                  Symbols.vpn_key_rounded,
                                   size: 20,
                                 ),
                                 onPressed: () => _rotateToken(d),
@@ -300,7 +301,7 @@ class _AdminDevicesScreenState extends State<AdminDevicesScreen> {
                             IconButton(
                               tooltip: 'Révoquer',
                               icon: Icon(
-                                Icons.link_off,
+                                Symbols.link_off_rounded,
                                 size: 20,
                                 color: Colors.red.shade700,
                               ),

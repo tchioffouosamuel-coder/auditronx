@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import 'package:flutter/material.dart';
@@ -240,7 +241,7 @@ class _AdminNotesClassiquesScreenState extends State<AdminNotesClassiquesScreen>
                           ? (snapshot.error as ApiException).message
                           : 'Chargement impossible.',
                     ),
-                    trailing: IconButton(icon: const Icon(Icons.refresh), onPressed: _recharger),
+                    trailing: IconButton(icon: const Icon(Symbols.refresh_rounded), onPressed: _recharger),
                   ),
                 );
               }
@@ -269,12 +270,12 @@ class _AdminNotesClassiquesScreenState extends State<AdminNotesClassiquesScreen>
                     children: [
                       OutlinedButton.icon(
                         onPressed: _busy ? null : () => _telechargerBulletins('$_trimestre'),
-                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                        icon: const Icon(Symbols.picture_as_pdf_rounded, size: 18),
                         label: Text('Bulletins T$_trimestre'),
                       ),
                       OutlinedButton.icon(
                         onPressed: _busy ? null : () => _telechargerBulletins('annuel'),
-                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                        icon: const Icon(Symbols.picture_as_pdf_rounded, size: 18),
                         label: const Text('Bulletins annuels'),
                       ),
                     ],
@@ -301,7 +302,7 @@ class _AdminNotesClassiquesScreenState extends State<AdminNotesClassiquesScreen>
                           '${matiere['enseignant'] ?? 'non attribué'} · '
                           '${_resumeSequences(matiere)}',
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const Icon(Symbols.chevron_right_rounded),
                       ),
                     ),
                 ],
@@ -450,7 +451,7 @@ class _GrilleMatiereScreenState extends State<_GrilleMatiereScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy || !_modifie ? null : _enregistrer,
-        icon: const Icon(Icons.save_outlined),
+        icon: const Icon(Symbols.save_rounded),
         label: Text(_busy ? 'Enregistrement…' : 'Enregistrer'),
         backgroundColor: _busy || !_modifie ? AuditronColors.ink500 : null,
       ),

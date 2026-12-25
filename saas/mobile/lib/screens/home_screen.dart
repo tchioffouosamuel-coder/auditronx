@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../services/ble_service.dart';
@@ -135,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
               PopupMenuItem(
                 value: 'notes',
                 child: ListTile(
-                  leading: Icon(Icons.grading),
+                  leading: Icon(Symbols.grading_rounded),
                   title: Text('Mes notes'),
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -143,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
               PopupMenuItem(
                 value: 'schedule',
                 child: ListTile(
-                  leading: Icon(Icons.calendar_month_outlined),
+                  leading: Icon(Symbols.calendar_month_rounded),
                   title: Text('Mon emploi du temps'),
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -151,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
               PopupMenuItem(
                 value: 'password',
                 child: ListTile(
-                  leading: Icon(Icons.lock_outline),
+                  leading: Icon(Symbols.lock_rounded),
                   title: Text('Modifier le mot de passe'),
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -171,25 +172,25 @@ class _HomeScreenState extends State<HomeScreen> {
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
           const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            icon: Icon(Symbols.home_rounded),
+            selectedIcon: Icon(Symbols.home_rounded),
             label: 'Accueil',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.history),
+            icon: Icon(Symbols.history_rounded),
             label: 'Historique',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.menu_book),
+            icon: Icon(Symbols.menu_book_rounded),
             label: 'Mes cours',
           ),
           if (isAdmin)
             const NavigationDestination(
-              icon: Icon(Icons.badge),
+              icon: Icon(Symbols.badge_rounded),
               label: 'Procuration',
             ),
           const NavigationDestination(
-            icon: Icon(Icons.notifications),
+            icon: Icon(Symbols.notifications_rounded),
             label: 'Alertes',
           ),
         ],

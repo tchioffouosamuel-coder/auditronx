@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../services/api_client.dart';
 import '../../services/borne_config_client.dart';
@@ -257,7 +258,7 @@ class _AdminBorneConfigScreenState extends State<AdminBorneConfigScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           _Encart(
-            icone: Icons.wifi_tethering,
+            icone: Symbols.wifi_tethering_rounded,
             titre: 'Connectez le téléphone à la borne',
             children: [
               Text(
@@ -278,7 +279,7 @@ class _AdminBorneConfigScreenState extends State<AdminBorneConfigScreen> {
 
           FilledButton.icon(
             onPressed: _chargement ? null : _lire,
-            icon: const Icon(Icons.link),
+            icon: const Icon(Symbols.link_rounded),
             label: Text(_chargement ? 'Lecture…' : 'Lire la borne'),
           ),
 
@@ -351,7 +352,7 @@ class _AdminBorneConfigScreenState extends State<AdminBorneConfigScreen> {
               Row(
                 children: [
                   const Icon(
-                    Icons.admin_panel_settings,
+                    Symbols.admin_panel_settings_rounded,
                     size: 18,
                     color: AuditronColors.gold600,
                   ),
@@ -394,7 +395,7 @@ class _AdminBorneConfigScreenState extends State<AdminBorneConfigScreen> {
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _envoi ? null : _envoyer,
-              icon: const Icon(Icons.save),
+              icon: const Icon(Symbols.save_rounded),
               label: Text(_envoi ? 'Envoi…' : 'Écrire dans la borne'),
             ),
             const SizedBox(height: 8),
@@ -426,7 +427,7 @@ class _FicheEtat extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  etat.provisionne ? Icons.check_circle : Icons.error_outline,
+                  etat.provisionne ? Symbols.check_circle_rounded : Symbols.error_rounded,
                   size: 20,
                   color: etat.provisionne
                       ? AuditronColors.brand600

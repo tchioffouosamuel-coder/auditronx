@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import '../services/api_client.dart';
 import '../services/offline/offline_cache.dart';
@@ -102,7 +103,7 @@ class _EmploiDuTempsScreenState extends State<EmploiDuTempsScreen> {
                   ExpansionTile(
                     initiallyExpanded: day == today,
                     leading: Icon(
-                      Icons.calendar_today_outlined,
+                      Symbols.calendar_today_rounded,
                       color: day == today ? AuditronColors.brand700 : null,
                     ),
                     title: Text(
@@ -123,7 +124,7 @@ class _EmploiDuTempsScreenState extends State<EmploiDuTempsScreen> {
                             ),
                           )))
                         ListTile(
-                          leading: const Icon(Icons.schedule_outlined),
+                          leading: const Icon(Symbols.schedule_rounded),
                           title: Text(
                             '${course['heure_debut'] ?? '--:--'} - ${course['heure_fin'] ?? '--:--'}',
                             style: const TextStyle(fontWeight: FontWeight.w600),

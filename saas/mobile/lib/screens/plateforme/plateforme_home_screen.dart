@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/plateforme_session.dart';
@@ -22,9 +23,9 @@ class _PlateformeHomeScreenState extends State<PlateformeHomeScreen> {
 
   Future<void> _showMore(bool estSuperAdmin) async {
     final pages = [
-      (3, 'Offres et abonnements', Icons.sell_outlined),
-      if (estSuperAdmin) (4, 'Équipe Auditron', Icons.groups_outlined),
-      if (estSuperAdmin) (5, 'Journal d’audit Auditron', Icons.history),
+      (3, 'Offres et abonnements', Symbols.sell_rounded),
+      if (estSuperAdmin) (4, 'Équipe Auditron', Symbols.groups_rounded),
+      if (estSuperAdmin) (5, 'Journal d’audit Auditron', Symbols.history_rounded),
     ];
     final selected = await showModalBottomSheet<int>(
       context: context,
@@ -93,7 +94,7 @@ class _PlateformeHomeScreenState extends State<PlateformeHomeScreen> {
             IconButton(
               onPressed: _logout,
               tooltip: 'Déconnexion Auditron',
-              icon: const Icon(Icons.logout),
+              icon: const Icon(Symbols.logout_rounded),
             ),
           ],
         ),
@@ -109,20 +110,20 @@ class _PlateformeHomeScreenState extends State<PlateformeHomeScreen> {
           },
           destinations: const [
             NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
+              icon: Icon(Symbols.dashboard_rounded),
+              selectedIcon: Icon(Symbols.dashboard_rounded),
               label: 'Accueil',
             ),
             NavigationDestination(
-              icon: Icon(Icons.apartment_outlined),
+              icon: Icon(Symbols.apartment_rounded),
               label: 'Parc',
             ),
             NavigationDestination(
-              icon: Icon(Icons.fact_check_outlined),
+              icon: Icon(Symbols.fact_check_rounded),
               label: 'Présences',
             ),
             NavigationDestination(
-              icon: Icon(Icons.grid_view_rounded),
+              icon: Icon(Symbols.grid_view_rounded),
               label: 'Plus',
             ),
           ],

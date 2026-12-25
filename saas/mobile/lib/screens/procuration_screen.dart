@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../models/enseignant.dart';
 import '../services/api_client.dart';
 import '../services/ble_service.dart';
@@ -93,7 +94,7 @@ class _ProcurationScreenState extends State<ProcurationScreen> {
             controller: _searchController,
             decoration: const InputDecoration(
               labelText: 'Rechercher un enseignant',
-              suffixIcon: Icon(Icons.search),
+              suffixIcon: Icon(Symbols.search_rounded),
               border: OutlineInputBorder(),
             ),
             onChanged: (v) => v.length >= 2 ? _search(v) : null,
@@ -119,7 +120,7 @@ class _ProcurationScreenState extends State<ProcurationScreen> {
               child: ListTile(
                 title: Text(_selected!.nom),
                 subtitle: Text(_selected!.matricule),
-                trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _selected = null)),
+                trailing: IconButton(icon: const Icon(Symbols.close_rounded), onPressed: () => setState(() => _selected = null)),
               ),
             ),
             const SizedBox(height: 16),
@@ -131,7 +132,7 @@ class _ProcurationScreenState extends State<ProcurationScreen> {
             const Spacer(),
             FilledButton.icon(
               onPressed: canScan ? _startScan : null,
-              icon: const Icon(Icons.qr_code_scanner),
+              icon: const Icon(Symbols.qr_code_scanner_rounded),
               label: const Text('Scanner le QR'),
             ),
           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../../widgets/admin/admin_crud_screen.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 
@@ -13,7 +14,7 @@ class AdminFeriesScreen extends StatelessWidget {
       title: 'Jours fériés',
       resourcePath: '/feries',
       cacheKey: 'admin_feries',
-      icon: Icons.event_busy,
+      icon: Symbols.event_busy_rounded,
       fields: const [
         AdminFieldSpec(key: 'date', label: 'Date', type: AdminFieldType.date, required: true),
         AdminFieldSpec(key: 'libelle', label: 'Libellé', required: true),

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:material_symbols_icons/symbols.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -35,12 +36,12 @@ class ReferentielApcImport extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: ListTile(
         leading: const Icon(
-          Icons.upload_file_outlined,
+          Symbols.upload_file_rounded,
           color: AuditronColors.brand700,
         ),
         title: const Text('Importer le référentiel APC'),
         subtitle: const Text('Classeur de l’organisation pédagogique'),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const Icon(Symbols.chevron_right_rounded),
         onTap: () => showModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
@@ -188,7 +189,7 @@ class _PanneauImportState extends State<_PanneauImport> {
                         'template',
                         'referentiel-apc-modele.xlsx',
                       ),
-                icon: const Icon(Icons.description_outlined, size: 18),
+                icon: const Icon(Symbols.description_rounded, size: 18),
                 label: const Text('Modèle'),
               ),
               OutlinedButton.icon(
@@ -196,12 +197,12 @@ class _PanneauImportState extends State<_PanneauImport> {
                     ? null
                     : () =>
                           _telecharger('export', 'referentiel-apc-export.xlsx'),
-                icon: const Icon(Icons.file_download_outlined, size: 18),
+                icon: const Icon(Symbols.file_download_rounded, size: 18),
                 label: const Text('Exporter'),
               ),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _choisir,
-                icon: const Icon(Icons.attach_file, size: 18),
+                icon: const Icon(Symbols.attach_file_rounded, size: 18),
                 label: Text(
                   _fichier == null
                       ? 'Choisir un classeur'
@@ -212,14 +213,14 @@ class _PanneauImportState extends State<_PanneauImport> {
                 onPressed: _busy || _fichier == null
                     ? null
                     : () => _envoyer(apercu: true),
-                icon: const Icon(Icons.visibility_outlined, size: 18),
+                icon: const Icon(Symbols.visibility_rounded, size: 18),
                 label: const Text('Analyser'),
               ),
               FilledButton.icon(
                 onPressed: _busy || _fichier == null
                     ? null
                     : () => _envoyer(apercu: false),
-                icon: const Icon(Icons.save_alt, size: 18),
+                icon: const Icon(Symbols.save_alt_rounded, size: 18),
                 label: const Text('Importer'),
               ),
             ],

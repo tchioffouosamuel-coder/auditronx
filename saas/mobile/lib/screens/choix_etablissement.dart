@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../l10n/app_localizations.dart';
@@ -102,7 +103,7 @@ class _ChoixEtablissementState extends State<ChoixEtablissement> {
             labelText: l10n.t('establishment.codeLabel'),
             floatingLabelBehavior: FloatingLabelBehavior.always,
             hintText: l10n.t('establishment.codeHint'),
-            prefixIcon: const Icon(Icons.apartment_outlined),
+            prefixIcon: const Icon(Symbols.apartment_rounded),
           ),
           onSubmitted: (v) => _retenir(v),
         ),
@@ -124,7 +125,7 @@ class _ChoixEtablissementState extends State<ChoixEtablissement> {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _validation ? null : _scanner,
-          icon: const Icon(Icons.qr_code_scanner),
+          icon: const Icon(Symbols.qr_code_scanner_rounded),
           label: Text(
             l10n.t('establishment.scanQr'),
             textAlign: TextAlign.center,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../services/admin_api_client.dart';
 import '../../theme.dart';
@@ -162,7 +163,7 @@ class _AdminMultiSelectFieldState extends State<AdminMultiSelectField> {
                   ),
           ),
           IconButton(
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icon(Symbols.edit_rounded),
             tooltip: 'Modifier',
             onPressed: _chargement ? null : _choisir,
           ),

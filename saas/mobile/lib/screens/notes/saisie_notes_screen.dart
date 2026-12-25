@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/services.dart';
 
@@ -224,14 +225,14 @@ class _SaisieNotesScreenState extends State<SaisieNotesScreen> {
           actions: [
             PopupMenuButton<bool>(
               tooltip: 'Relevé de notes',
-              icon: const Icon(Icons.picture_as_pdf_outlined),
+              icon: const Icon(Symbols.picture_as_pdf_rounded),
               enabled: !_busy,
               onSelected: _releve,
               itemBuilder: (_) => const [
                 PopupMenuItem(
                   value: true,
                   child: ListTile(
-                    leading: Icon(Icons.print_outlined),
+                    leading: Icon(Symbols.print_rounded),
                     title: Text('Relevé vierge (à remplir)'),
                     contentPadding: EdgeInsets.zero,
                   ),
@@ -239,7 +240,7 @@ class _SaisieNotesScreenState extends State<SaisieNotesScreen> {
                 PopupMenuItem(
                   value: false,
                   child: ListTile(
-                    leading: Icon(Icons.download_outlined),
+                    leading: Icon(Symbols.download_rounded),
                     title: Text('Relevé rempli'),
                     contentPadding: EdgeInsets.zero,
                   ),
@@ -264,7 +265,7 @@ class _SaisieNotesScreenState extends State<SaisieNotesScreen> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.save_outlined),
+                    : const Icon(Symbols.save_rounded),
                 label: Text(_modifie ? 'Enregistrer' : 'Enregistré'),
               ),
         body: _erreur != null

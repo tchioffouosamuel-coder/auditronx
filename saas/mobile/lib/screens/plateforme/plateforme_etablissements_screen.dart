@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import '../../services/api_client.dart';
@@ -284,7 +285,7 @@ class _PlateformeEtablissementsScreenState
               if (widget.estSuperAdmin)
                 FilledButton.icon(
                   onPressed: _busy ? null : _create,
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Symbols.add_rounded),
                   label: const Text('Ajouter'),
                 ),
             ],
@@ -293,7 +294,7 @@ class _PlateformeEtablissementsScreenState
           TextField(
             onChanged: (value) => setState(() => _filter = value),
             decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: Icon(Symbols.search_rounded),
               hintText: 'Rechercher par nom, code ou ville',
             ),
           ),
@@ -310,7 +311,7 @@ class _PlateformeEtablissementsScreenState
                 onTap: () => _showDetails(tenant),
                 leading: const CircleAvatar(
                   backgroundColor: AuditronColors.brand100,
-                  child: Icon(Icons.apartment, color: AuditronColors.brand700),
+                  child: Icon(Symbols.apartment_rounded, color: AuditronColors.brand700),
                 ),
                 title: Text(
                   tenant['nom']?.toString() ?? '',
@@ -363,7 +364,7 @@ class _PlateformeEtablissementsScreenState
                           ),
                         ],
                       )
-                    : const Icon(Icons.chevron_right),
+                    : const Icon(Symbols.chevron_right_rounded),
               ),
             ),
         ],
@@ -438,19 +439,19 @@ class _TenantDetailsSheet extends StatelessWidget {
                 children: [
                   OutlinedButton.icon(
                     onPressed: () => onEdit(tenant),
-                    icon: const Icon(Icons.edit_outlined),
+                    icon: const Icon(Symbols.edit_rounded),
                     label: const Text('Modifier la fiche'),
                   ),
                   if (tenant['provisionne_le'] == null)
                     OutlinedButton.icon(
                       onPressed: () => onProvision(tenant),
-                      icon: const Icon(Icons.settings_outlined),
+                      icon: const Icon(Symbols.settings_rounded),
                       label: const Text('Provisionner'),
                     )
                   else
                     OutlinedButton.icon(
                       onPressed: () => onMigrate(tenant),
-                      icon: const Icon(Icons.upgrade_outlined),
+                      icon: const Icon(Symbols.upgrade_rounded),
                       label: const Text('Migrer la base'),
                     ),
                 ],

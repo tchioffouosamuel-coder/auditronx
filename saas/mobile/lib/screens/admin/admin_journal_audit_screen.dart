@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:intl/intl.dart';
 import '../../services/admin_api_client.dart';
@@ -76,32 +77,32 @@ String _libelleAction(String action) {
       return (
         fond: Colors.red.shade50,
         texte: Colors.red.shade800,
-        icone: Icons.delete_outline,
+        icone: Symbols.delete_rounded,
       );
     case 'Tentative refusée':
       return (
         fond: Colors.amber.shade50,
         texte: Colors.amber.shade900,
-        icone: Icons.block,
+        icone: Symbols.block_rounded,
       );
     case 'Création':
     case 'Restauration':
       return (
         fond: AuditronColors.brand100,
         texte: AuditronColors.brand700,
-        icone: Icons.add_circle_outline,
+        icone: Symbols.add_circle_rounded,
       );
     case 'Modification':
       return (
         fond: Colors.blue.shade50,
         texte: Colors.blue.shade800,
-        icone: Icons.edit_outlined,
+        icone: Symbols.edit_rounded,
       );
     default:
       return (
         fond: AuditronColors.ink100,
         texte: AuditronColors.ink700,
-        icone: Icons.bolt_outlined,
+        icone: Symbols.bolt_rounded,
       );
   }
 }
@@ -233,13 +234,13 @@ class _AdminJournalAuditScreenState extends State<AdminJournalAuditScreen> {
                 controller: _rechercheController,
                 onChanged: (valeur) => setState(() => _recherche = valeur),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const Icon(Symbols.search_rounded),
                   hintText: 'Nom, action, fiche, adresse IP…',
                   isDense: true,
                   suffixIcon: _recherche.isEmpty
                       ? null
                       : IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Symbols.close_rounded),
                           onPressed: () {
                             _rechercheController.clear();
                             setState(() => _recherche = '');
@@ -256,7 +257,7 @@ class _AdminJournalAuditScreenState extends State<AdminJournalAuditScreen> {
                 child: Row(
                   children: [
                     ActionChip(
-                      avatar: const Icon(Icons.date_range, size: 18),
+                      avatar: const Icon(Symbols.date_range_rounded, size: 18),
                       label: Text(
                         '${libelleMois.format(_periode.start)} – ${libelleMois.format(_periode.end)}',
                       ),

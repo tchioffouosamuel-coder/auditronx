@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 
 import '../../services/admin_api_client.dart';
@@ -41,7 +42,7 @@ class AdminFicheProgressionScreen extends StatelessWidget {
                   title: '',
                   resourcePath: '/programmes',
                   cacheKey: 'admin_programmes',
-                  icon: Icons.auto_stories,
+                  icon: Symbols.auto_stories_rounded,
                   headerActions: (context, refresh) => [
                     SpreadsheetActionsBar(entity: 'progressions', onImported: refresh),
                   ],

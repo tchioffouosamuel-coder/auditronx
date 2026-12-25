@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:intl/intl.dart';
 import '../services/api_client.dart';
 import '../services/offline/offline_cache.dart';
@@ -59,7 +60,7 @@ class _AssiduiteMensuelleCardState extends State<AssiduiteMensuelleCard> {
           return _Coque(
             child: Row(
               children: [
-                const Icon(Icons.cloud_off, color: AuditronColors.ink500),
+                const Icon(Symbols.cloud_off_rounded, color: AuditronColors.ink500),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Text(
@@ -120,7 +121,7 @@ class _Contenu extends StatelessWidget {
               ),
               IconButton(
                 onPressed: onRefresh,
-                icon: const Icon(Icons.refresh, size: 20),
+                icon: const Icon(Symbols.refresh_rounded, size: 20),
                 color: AuditronColors.ink500,
                 tooltip: 'Actualiser',
               ),
@@ -244,7 +245,7 @@ class _Explication extends StatelessWidget {
             'probablement pas encore été chargé. Tant qu’il manque, aucun jour '
             'de présence ne peut être attendu et le taux reste indisponible. '
             'Signalez-le à l’administration.',
-        Icons.event_busy_outlined,
+        Symbols.event_busy_rounded,
         AuditronColors.gold600,
       );
     }
@@ -253,7 +254,7 @@ class _Explication extends StatelessWidget {
       return (
         'Aucun jour de présence n’est attendu ce mois-ci d’après votre emploi '
             'du temps. Vérifiez auprès de l’administration qu’il est à jour.',
-        Icons.help_outline,
+        Symbols.help_rounded,
         AuditronColors.gold600,
       );
     }
@@ -263,7 +264,7 @@ class _Explication extends StatelessWidget {
         'Vous avez pointé $joursScannes jour${joursScannes > 1 ? 's' : ''} ce '
             'mois-ci, mais aucun ne tombe sur un jour où vous êtes attendu. '
             'Votre emploi du temps est peut-être incomplet.',
-        Icons.info_outline,
+        Symbols.info_rounded,
         AuditronColors.gold600,
       );
     }
@@ -271,7 +272,7 @@ class _Explication extends StatelessWidget {
     return (
       'Aucun pointage enregistré ce mois-ci. Scannez le QR du point de '
           'contrôle à votre arrivée pour alimenter votre assiduité.',
-      Icons.qr_code_scanner,
+      Symbols.qr_code_scanner_rounded,
       AuditronColors.brand700,
     );
   }

@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
 
@@ -53,7 +54,7 @@ class _AdminElevesScreenState extends State<AdminElevesScreen>
 
   Widget _plus(VoidCallback onPressed, String tooltip) => IconButton.filled(
     onPressed: onPressed,
-    icon: const Icon(Icons.add),
+    icon: const Icon(Symbols.add_rounded),
     tooltip: tooltip,
     style: IconButton.styleFrom(
       backgroundColor: AuditronColors.orange700,
@@ -241,7 +242,7 @@ class _FichesTabState extends State<_FichesTab> {
       ),
       IconButton.filled(
         onPressed: () => _crudKey.currentState?.createItem(),
-        icon: const Icon(Icons.add),
+        icon: const Icon(Symbols.add_rounded),
         tooltip: 'Nouvel élève',
         style: IconButton.styleFrom(
           backgroundColor: AuditronColors.orange700,
@@ -296,13 +297,13 @@ class _FichesTabState extends State<_FichesTab> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(Symbols.photo_camera_rounded),
               title: const Text('Changer la photo'),
               onTap: () => Navigator.pop(context, 'change'),
             ),
             if (item['photo_url'] != null)
               ListTile(
-                leading: const Icon(Icons.delete_outline),
+                leading: const Icon(Symbols.delete_rounded),
                 title: const Text('Supprimer la photo'),
                 onTap: () => Navigator.pop(context, 'delete'),
               ),
@@ -367,7 +368,7 @@ class _FichesTabState extends State<_FichesTab> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: TextField(
             decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search, size: 20),
+              prefixIcon: Icon(Symbols.search_rounded, size: 20),
               hintText: 'Rechercher une classe',
               isDense: true,
             ),
@@ -412,7 +413,7 @@ class _FichesTabState extends State<_FichesTab> {
       child: ListTile(
         onTap: () => _ouvrirClasse(c),
         leading: const Icon(
-          Icons.school_outlined,
+          Symbols.school_rounded,
           color: AuditronColors.brand700,
         ),
         title: Text(
@@ -445,7 +446,7 @@ class _FichesTabState extends State<_FichesTab> {
                 ),
               ),
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right, color: AuditronColors.ink500),
+            const Icon(Symbols.chevron_right_rounded, color: AuditronColors.ink500),
           ],
         ),
       ),
@@ -462,7 +463,7 @@ class _FichesTabState extends State<_FichesTab> {
             children: [
               TextButton.icon(
                 onPressed: _retourClasses,
-                icon: const Icon(Icons.arrow_back, size: 18),
+                icon: const Icon(Symbols.arrow_back_rounded, size: 18),
                 label: const Text('Classes'),
               ),
               const SizedBox(width: 4),
@@ -484,7 +485,7 @@ class _FichesTabState extends State<_FichesTab> {
             resourcePath: '/eleves',
             listPath: '/eleves?classe_id=${c['id']}',
             cacheKey: 'admin_eleves_${c['id']}',
-            icon: Icons.person_outline,
+            icon: Symbols.person_rounded,
             searchFields: const [
               'matricule',
               'matricule_national',
@@ -528,7 +529,7 @@ class _FichesTabState extends State<_FichesTab> {
                           ].where((v) => v != null && '$v'.isNotEmpty).join(' · '),
                           overflow: TextOverflow.ellipsis,
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const Icon(Symbols.chevron_right_rounded),
                       ),
                     );
                   },
@@ -548,7 +549,7 @@ class _FichesTabState extends State<_FichesTab> {
           ? NetworkImage(url)
           : null,
       child: const Icon(
-        Icons.person_outline,
+        Symbols.person_rounded,
         color: AuditronColors.brand700,
         size: 20,
       ),
@@ -661,7 +662,7 @@ class _EleveDetailsSheet extends StatelessWidget {
                         backgroundColor: AuditronColors.orange700,
                         foregroundColor: Colors.white,
                       ),
-                      icon: const Icon(Icons.edit_outlined),
+                      icon: const Icon(Symbols.edit_rounded),
                     ),
                   ),
                   SizedBox.square(
@@ -669,7 +670,7 @@ class _EleveDetailsSheet extends StatelessWidget {
                     child: IconButton.outlined(
                       onPressed: onPhoto,
                       tooltip: 'Gérer la photo',
-                      icon: const Icon(Icons.photo_camera_outlined),
+                      icon: const Icon(Symbols.photo_camera_rounded),
                     ),
                   ),
                   SizedBox.square(
@@ -680,7 +681,7 @@ class _EleveDetailsSheet extends StatelessWidget {
                       style: IconButton.styleFrom(
                         foregroundColor: Colors.red.shade700,
                       ),
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const Icon(Symbols.delete_rounded),
                     ),
                   ),
                 ],
@@ -721,7 +722,7 @@ class _EleveDetailsSheet extends StatelessWidget {
     height: 72,
     child: ColoredBox(
       color: AuditronColors.brand50,
-      child: Icon(Icons.person_outline, color: AuditronColors.brand700, size: 36),
+      child: Icon(Symbols.person_rounded, color: AuditronColors.brand700, size: 36),
     ),
   );
 }
@@ -740,7 +741,7 @@ class _InscriptionsTab extends StatelessWidget {
       title: '',
       resourcePath: '/inscriptions',
       cacheKey: 'admin_inscriptions',
-      icon: Icons.how_to_reg_outlined,
+      icon: Symbols.how_to_reg_rounded,
       searchFields: const ['annee_scolaire', 'statut'],
       searchHint: 'Élève, classe, année…',
       fields: [

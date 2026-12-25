@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/api_client.dart';
 import 'auth_scaffold.dart';
@@ -137,10 +138,10 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
         step: widget.stepOffset + (_passwordStep ? 1 : 0),
         steps: widget.steps,
         icon: _passwordStep
-            ? Icons.lock_outline_rounded
+            ? Symbols.lock_rounded
             : widget.phone
-            ? Icons.phone_iphone_rounded
-            : Icons.alternate_email_rounded,
+            ? Symbols.phone_iphone_rounded
+            : Symbols.alternate_email_rounded,
         title: _passwordStep
             ? l10n.t('login.passwordTitle')
             : widget.phone
@@ -177,7 +178,7 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                             labelText: l10n.t('common.password'),
                             floatingLabelBehavior: FloatingLabelBehavior.always,
                             errorMaxLines: 3,
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
+                            prefixIcon: const Icon(Symbols.lock_rounded),
                             suffixIcon: IconButton(
                               tooltip: _obscure
                                   ? l10n.t('common.showPassword')
@@ -187,8 +188,8 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                                   : () => setState(() => _obscure = !_obscure),
                               icon: Icon(
                                 _obscure
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
+                                    ? Symbols.visibility_rounded
+                                    : Symbols.visibility_off_rounded,
                               ),
                             ),
                           ),
@@ -218,8 +219,8 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                             errorMaxLines: 3,
                             prefixIcon: Icon(
                               widget.phone
-                                  ? Icons.phone_outlined
-                                  : Icons.mail_outline_rounded,
+                                  ? Symbols.phone_rounded
+                                  : Symbols.mail_rounded,
                             ),
                           ),
                           validator: (value) {
@@ -281,7 +282,7 @@ class _CredentialLoginScreenState extends State<CredentialLoginScreen> {
                                 ),
                               ),
                               const SizedBox(width: 10),
-                              const Icon(Icons.arrow_forward_rounded, size: 20),
+                              const Icon(Symbols.arrow_forward_rounded, size: 20),
                             ],
                           ),
                   ),

@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/api_client.dart';
@@ -287,7 +288,7 @@ class _PlateformeDashboardScreenState extends State<PlateformeDashboardScreen> {
                           isThreeLine: true,
                           trailing: item['injoignable'] == true
                               ? const Icon(
-                                  Icons.cloud_off_outlined,
+                                  Symbols.cloud_off_rounded,
                                   color: Colors.deepOrange,
                                 )
                               : Text('${item['personnel'] ?? '—'} pers.'),
@@ -295,7 +296,7 @@ class _PlateformeDashboardScreenState extends State<PlateformeDashboardScreen> {
                             color: AuditronColors.ink500,
                             height: 1.6,
                           ),
-                          leading: const Icon(Icons.apartment_outlined),
+                          leading: const Icon(Symbols.apartment_rounded),
                         ),
                     ],
                   ),
