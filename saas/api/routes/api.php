@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\CahierTexteController;
 use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\ClasseDisciplineController;
 use App\Http\Controllers\Api\ConseilClasseController;
+use App\Http\Controllers\Api\ConseilClassiqueController;
 use App\Http\Controllers\Api\CopieModulesController;
 use App\Http\Controllers\Api\CoursEnseignantController;
 use App\Http\Controllers\Api\DashboardController;
@@ -338,6 +339,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/bulletins-classiques/classe/{classe}/apercu', [BulletinClassiqueController::class, 'apercu']);
     Route::get('/bulletins-classiques/classe/{classe}/pdf', [BulletinClassiqueController::class, 'pdfClasse']);
     Route::get('/bulletins-classiques/eleve/{inscription}/pdf', [BulletinClassiqueController::class, 'pdfEleve']);
+
+    // Conseil de classe classique : état + PDF figé en lecture, gel/validation
+    // réservés au backoffice. Routes {bulletin} numériques après les chemins fixes.
+    Route::get('/conseil-classique', [ConseilClassiqueController::class, 'index']);
+    Route::get('/conseil-classique/pdf', [ConseilClassiqueController::class, 'pdf']);
+    Route::get('/bulletins-classiques/{bulletin}', [ConseilClassiqueController::class, 'show'])->whereNumber('bulletin');
+    Route::middleware('backoffice')->group(function () {
+        Route::post('/conseil-classique/generer', [ConseilClassiqueController::class, 'generer']);
+        Route::post('/conseil-classique/valider', [ConseilClassiqueController::class, 'valider']);
+        Route::post('/conseil-classique/rouvrir', [ConseilClassiqueController::class, 'rouvrir']);
+        Route::put('/bulletins-classiques/{bulletin}', [ConseilClassiqueController::class, 'update'])->whereNumber('bulletin');
+    });
 
     /*
      * Structure et référentiel APC (§bulletins de compétences).

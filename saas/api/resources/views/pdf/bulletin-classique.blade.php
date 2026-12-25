@@ -119,6 +119,20 @@
                 <td class="cle">Plus forte / plus faible</td>
                 <td>{{ $note($bulletin['moyenne_max']) }} / {{ $note($bulletin['moyenne_min']) }}</td>
             </tr>
+            @if (($bulletin['absences_non_justifiees'] ?? null) !== null || ($bulletin['absences_justifiees'] ?? null) !== null || ($bulletin['sanctions'] ?? null))
+                <tr>
+                    <td class="cle">Absences (nj / j)</td>
+                    <td>{{ $bulletin['absences_non_justifiees'] ?? 0 }} h / {{ $bulletin['absences_justifiees'] ?? 0 }} h</td>
+                    <td class="cle">Sanctions</td>
+                    <td>{{ $bulletin['sanctions'] ?? '—' }}</td>
+                </tr>
+            @endif
+            @if (!empty($bulletin['observation']))
+                <tr>
+                    <td class="cle">Observation du conseil</td>
+                    <td colspan="3">{{ $bulletin['observation'] }}</td>
+                </tr>
+            @endif
         </table>
 
         <div class="pied">

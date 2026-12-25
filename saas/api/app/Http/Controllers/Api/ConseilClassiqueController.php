@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\BulletinClassique;
+use App\Models\Classe;
+use App\Services\AnneeScolaire;
+use App\Services\BaremeClassique;
+use App\Services\CalculBulletinClassique;
+use App\Services\ConseilClassique;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Conseil de classe de l'ancien système (classique) : état, génération (gel),
+ * décision/observation par bulletin, validation, réouverture, et PDF figé.
+ * Pendant de ConseilClasseController (APC).
+ */
+class ConseilClassiqueController extends Controller
+{
+    /** GET /api/conseil-classique?classe_id=&periode=&annee= */
+    public function index(Request $request)
+    {
+        [$classe, $periode, $annee] = $this->contexte($request);
+
+        return response()->json(ConseilClassique::etat($classe, $annee, $periode));
+    }
+
+    /** POST /api/conseil-classique/generer */
+    public function generer(Request $request)
+    {
+        [$classe, $periode, $annee] = $this->contexte($request);
+
+        CalculBulletinClassique::generer($classe, $annee, $periode, $request->user()?->id);
+
+        return response()->json(ConseilClassique::etat($classe, $annee, $periode));
+    }
+
+    /** POST /api/conseil-classique/valider */
+    public function valider(Request $request)
+    {
+        [$classe, $periode, $annee] = $this->contexte($request);
+
+        ConseilClassique::valider($classe, $annee, $periode, $request->user()?->id);
+
+        return response()->json(ConseilClassique::etat($classe, $annee, $periode));
+    }
+
+    /** POST /api/conseil-classique/rouvrir */
+    public function rouvrir(Request $request)
+    {
+        [$classe, $periode, $annee] = $this->contexte($request);
+        $motif = $request->validate(['motif' => ['required', 'string', 'min:3', 'max:255']])['motif'];
+
+        ConseilClassique::rouvrir($classe, $annee, $periode, $motif, $request->user()?->id);
+
+        return response()->json(ConseilClassique::etat($classe, $annee, $periode));
+    }
+
+    /** GET /api/conseil-classique/pdf?classe_id=&periode=&annee= — bulletins figés. */
+    public function pdf(Request $request)
+    {
+        [$classe, $periode, $annee] = $this->contexte($request);
+
+        $bulletins = ConseilClassique::courants($classe, $annee, $periode)
+            ->sortBy(fn (BulletinClassique $b) => sprintf('%05d', $b->rang ?? 99999))->values();
+
+        if ($bulletins->isEmpty()) {
+            throw ValidationException::withMessages([
+                'periode' => 'Aucun bulletin figé pour cette période : générez-les d\'abord depuis le conseil.',
+            ]);
+        }
+
+        $donnees = CalculBulletinClassique::donneesImpressionFigee($classe, $periode, $annee, $bulletins);
+
+        return Pdf::loadView('pdf.bulletin-classique', ['donnees' => $donnees])
+            ->setPaper('a4', 'portrait')
+            ->download("bulletins-{$classe->code}-{$periode}-".str_replace('/', '-', $annee).'.pdf');
+    }
+
+    /** GET /api/bulletins-classiques/{bulletin} */
+    public function show(BulletinClassique $bulletin)
+    {
+        $bulletin->load('lignes');
+
+        return response()->json([
+            ...ConseilClassique::resume($bulletin),
+            'lignes' => $bulletin->lignes,
+        ]);
+    }
+
+    /** PUT /api/bulletins-classiques/{bulletin} — décision / observation / conduite. */
+    public function update(Request $request, BulletinClassique $bulletin)
+    {
+        $data = $request->validate([
+            'decision' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'observation' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'absences_non_justifiees' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:9999'],
+            'absences_justifiees' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:9999'],
+            'sanctions' => ['sometimes', 'nullable', 'string', 'max:255'],
+        ]);
+
+        $bulletin = ConseilClassique::modifier($bulletin, $data, $request->user()?->id);
+
+        return response()->json(ConseilClassique::resume($bulletin));
+    }
+
+    /**
+     * Classe, période et année de la requête (la classe doit être en classique).
+     *
+     * @return array{0: Classe, 1: string, 2: string}
+     */
+    private function contexte(Request $request): array
+    {
+        $periodes = array_map('strval', range(1, BaremeClassique::nombreTrimestres()));
+        $periodes[] = CalculBulletinClassique::PERIODE_ANNUEL;
+
+        $request->validate([
+            'classe_id' => ['required', 'integer', 'exists:classes,id'],
+            'periode' => ['required', Rule::in($periodes)],
+            'annee' => ['nullable', 'string', 'max:'.AnneeScolaire::LONGUEUR_MAX],
+        ]);
+
+        $classe = Classe::findOrFail($request->integer('classe_id'));
+        abort_unless(
+            $classe->systeme_notation === Classe::SYSTEME_CLASSIQUE,
+            422,
+            "La classe {$classe->code} n'est pas en système de notation classique.",
+        );
+
+        return [
+            $classe,
+            (string) $request->string('periode'),
+            AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante(),
+        ];
+    }
+}

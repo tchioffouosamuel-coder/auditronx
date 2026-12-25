@@ -2,11 +2,15 @@
 
 namespace App\Services;
 
+use App\Models\BulletinClassique;
+use App\Models\BulletinClassiqueLigne;
 use App\Models\Classe;
 use App\Models\ClasseDiscipline;
 use App\Models\Inscription;
 use App\Models\NoteDiscipline;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Calcul des bulletins de l'ancien système (classique), sur 20.
@@ -166,6 +170,236 @@ class CalculBulletinClassique
     public static function libellePeriode(string $periode): string
     {
         return $periode === self::PERIODE_ANNUEL ? 'Bulletin annuel' : "Trimestre {$periode}";
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Gel (figement au conseil de classe)                               */
+    /* ---------------------------------------------------------------- */
+
+    /**
+     * Empreinte de ce dont dépendrait un calcul fait maintenant : notes de la
+     * période, coefficients des matières et barème. Comparée à celle d'un
+     * bulletin figé, elle dit s'il est encore à jour.
+     */
+    public static function empreinte(Classe $classe, string $anneeScolaire, string $periode): string
+    {
+        $trimestres = self::trimestres($periode);
+        $matieres = $classe->matieres()->orderBy('ordre')->orderBy('id')->get(['id', 'coefficient']);
+        $inscriptions = SaisieNotes::inscriptions($classe, $anneeScolaire);
+
+        $notes = NoteDiscipline::query()
+            ->whereIn('classe_discipline_id', $matieres->pluck('id'))
+            ->whereIn('inscription_id', $inscriptions->pluck('id'))
+            ->whereIn('trimestre', $trimestres)
+            ->orderBy('inscription_id')->orderBy('classe_discipline_id')->orderBy('trimestre')->orderBy('sequence')
+            ->get(['inscription_id', 'classe_discipline_id', 'trimestre', 'sequence', 'note'])
+            ->map(fn (NoteDiscipline $n) => [$n->inscription_id, $n->classe_discipline_id, $n->trimestre, $n->sequence, (string) $n->note])
+            ->all();
+
+        return hash('sha256', json_encode([
+            'periode' => $periode,
+            'inscriptions' => $inscriptions->pluck('id')->sort()->values()->all(),
+            'coefficients' => $matieres->mapWithKeys(fn ($m) => [$m->id => (string) $m->coefficient])->all(),
+            'notes' => $notes,
+            'bareme' => BaremeClassique::valeurs(),
+        ], JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Fige les bulletins de la classe (brouillons) à partir du calcul courant.
+     * Un brouillon existant est réécrit ; un bulletin validé bloque — il faut
+     * rouvrir le conseil (voir ConseilClassique::rouvrir), ce qui en fait la
+     * version suivante. Calqué sur CalculBulletin::generer (APC).
+     *
+     * @return Collection<int, BulletinClassique>
+     */
+    public static function generer(Classe $classe, string $anneeScolaire, string $periode, ?int $auteurId = null): Collection
+    {
+        if ($classe->systeme_notation !== Classe::SYSTEME_CLASSIQUE) {
+            throw ValidationException::withMessages([
+                'classe' => "La classe {$classe->code} n'est pas en système de notation classique.",
+            ]);
+        }
+
+        // Un bulletin validé en vigueur interdit de regénérer sans rouvrir.
+        $valideCourant = BulletinClassique::duConseil($classe->id, $anneeScolaire, $periode)
+            ->courants()->where('statut', '!=', BulletinClassique::STATUT_BROUILLON)->exists();
+        if ($valideCourant) {
+            throw ValidationException::withMessages([
+                'periode' => 'Ces bulletins sont validés : rouvrez le conseil pour les recalculer.',
+            ]);
+        }
+
+        $payload = self::bulletinsClasse($classe, $anneeScolaire, $periode);
+        $empreinte = self::empreinte($classe, $anneeScolaire, $periode);
+        ['type' => $type, 'trimestre' => $trimestre] = BulletinClassique::decoderPeriode($periode);
+        $bareme = BaremeClassique::valeurs();
+        $inscriptionIds = array_column($payload['bulletins'], 'inscription_id');
+
+        return DB::transaction(function () use (
+            $classe, $anneeScolaire, $periode, $type, $trimestre, $payload, $empreinte, $bareme, $auteurId, $inscriptionIds
+        ) {
+            $existants = BulletinClassique::duConseil($classe->id, $anneeScolaire, $periode)
+                ->whereIn('inscription_id', $inscriptionIds)
+                ->get()->groupBy('inscription_id');
+
+            // Brouillons courants d'élèves sortis de la liste : supprimés.
+            BulletinClassique::duConseil($classe->id, $anneeScolaire, $periode)
+                ->courants()->where('statut', BulletinClassique::STATUT_BROUILLON)
+                ->whereNotIn('inscription_id', $inscriptionIds)->delete();
+
+            $maintenant = now();
+            $bulletins = collect();
+
+            foreach ($payload['bulletins'] as $b) {
+                $notesManquantes = count(array_filter($b['lignes'], fn ($l) => $l['moyenne'] === null));
+                $valeurs = [
+                    'type' => $type,
+                    'trimestre' => $trimestre,
+                    'classe_code' => $classe->code,
+                    'classe_nom' => $classe->nom,
+                    'classe_niveau' => $classe->niveau,
+                    'statut_inscription' => $b['statut_inscription'],
+                    'note_maximale' => $bareme['note_maximale'],
+                    'moyenne_generale' => $b['moyenne_generale'],
+                    'total_points' => $b['total_points'],
+                    'total_coefficients' => $b['total_coefficients'],
+                    'matieres_notees' => count($b['lignes']) - $notesManquantes,
+                    'notes_manquantes' => $notesManquantes,
+                    'mention' => $b['mention'],
+                    'rang' => $b['rang'],
+                    'ex_aequo' => $b['ex_aequo'],
+                    'effectif' => $b['effectif'],
+                    'effectif_classe' => $b['effectif_classe'],
+                    'effectif_reussite' => $b['effectif_reussite'],
+                    'moyenne_classe' => $b['moyenne_classe'],
+                    'moyenne_max' => $b['moyenne_max'],
+                    'moyenne_min' => $b['moyenne_min'],
+                    'decision_proposee' => $b['decision_proposee'],
+                    'statut' => BulletinClassique::STATUT_BROUILLON,
+                    'empreinte' => $empreinte,
+                    'bareme' => $bareme,
+                    'genere_at' => $maintenant,
+                    'genere_par' => $auteurId,
+                ];
+
+                $versions = ($existants->get($b['inscription_id']) ?? collect())->sortByDesc('version');
+                $courant = $versions->firstWhere('remplace_at', null);
+                $precedent = $versions->first();
+
+                if ($courant !== null) {
+                    $courant->update($valeurs);
+                    $courant->lignes()->delete();
+                    $bulletin = $courant;
+                } else {
+                    $bulletin = BulletinClassique::create([
+                        ...$valeurs,
+                        'inscription_id' => $b['inscription_id'],
+                        'classe_id' => $classe->id,
+                        'annee_scolaire' => $anneeScolaire,
+                        'periode' => $periode,
+                        'version' => ($precedent?->version ?? 0) + 1,
+                        'decision_conseil' => $precedent?->decision_conseil,
+                        'decision_conseil_par' => $precedent?->decision_conseil_par,
+                        'decision_conseil_at' => $precedent?->decision_conseil_at,
+                        'observation' => $precedent?->observation,
+                        'absences_non_justifiees' => $precedent?->absences_non_justifiees,
+                        'absences_justifiees' => $precedent?->absences_justifiees,
+                        'sanctions' => $precedent?->sanctions,
+                    ]);
+                }
+
+                $bulletin->lignes()->createMany(array_map(fn (array $l, int $i) => [
+                    'classe_discipline_id' => $l['classe_discipline_id'],
+                    'ordre' => $i,
+                    'code' => $l['code'],
+                    'nom' => $l['nom'],
+                    'coefficient' => $l['coefficient'],
+                    'moyenne' => $l['moyenne'],
+                    'total' => $l['total'],
+                    'mention' => $l['mention'],
+                    'rang_matiere' => $l['rang_matiere'],
+                    'min' => $l['min'],
+                    'max' => $l['max'],
+                    'note_manquante' => $l['moyenne'] === null,
+                    'enseignant' => $l['enseignant'],
+                ], $b['lignes'], array_keys($b['lignes'])));
+
+                $bulletins->push($bulletin);
+            }
+
+            return $bulletins->sortBy(fn (BulletinClassique $b) => sprintf('%05d', $b->rang ?? 99999))->values();
+        });
+    }
+
+    /**
+     * Les bulletins figés en vigueur mis en forme pour la vue PDF, exactement
+     * comme `bulletinsClasse` : la même vue sert le calcul à la volée et le
+     * figé.
+     *
+     * @param  Collection<int, BulletinClassique>  $bulletins
+     * @return array<string, mixed>
+     */
+    public static function donneesImpressionFigee(Classe $classe, string $periode, string $anneeScolaire, Collection $bulletins): array
+    {
+        $bareme = $bulletins->first()?->bareme ?? BaremeClassique::valeurs();
+
+        return [
+            'classe' => [
+                'id' => $classe->id,
+                'code' => $bulletins->first()?->classe_code ?? $classe->code,
+                'nom' => $bulletins->first()?->classe_nom ?? $classe->nom,
+                'niveau' => $bulletins->first()?->classe_niveau ?? $classe->niveau,
+                'specialite' => $classe->specialite,
+            ],
+            'periode' => $periode,
+            'periode_libelle' => self::libellePeriode($periode),
+            'annee_scolaire' => $anneeScolaire,
+            'bareme' => $bareme,
+            'effectif' => $bulletins->first()?->effectif,
+            'bulletins' => $bulletins->map(fn (BulletinClassique $b) => [
+                'inscription_id' => $b->inscription_id,
+                'eleve' => [
+                    'matricule' => $b->inscription?->eleve?->matricule,
+                    'matricule_national' => $b->inscription?->eleve?->matricule_national,
+                    'nom_complet' => $b->inscription?->eleve?->nom_complet,
+                    'sexe' => $b->inscription?->eleve?->sexe,
+                ],
+                'statut_inscription' => $b->statut_inscription,
+                'lignes' => $b->lignes->map(fn (BulletinClassiqueLigne $l) => [
+                    'classe_discipline_id' => $l->classe_discipline_id,
+                    'code' => $l->code,
+                    'nom' => $l->nom,
+                    'coefficient' => $l->coefficient,
+                    'enseignant' => $l->enseignant,
+                    'moyenne' => $l->moyenne,
+                    'total' => $l->total,
+                    'mention' => $l->mention,
+                    'rang_matiere' => $l->rang_matiere,
+                    'min' => $l->min,
+                    'max' => $l->max,
+                ])->all(),
+                'moyenne_generale' => $b->moyenne_generale,
+                'total_points' => $b->total_points,
+                'total_coefficients' => $b->total_coefficients,
+                'mention' => $b->mention,
+                // La décision retenue (conseil, à défaut barème) s'imprime à la
+                // place de la décision proposée.
+                'decision_proposee' => $b->decisionRetenue(),
+                'observation' => $b->observation,
+                'absences_non_justifiees' => $b->absences_non_justifiees,
+                'absences_justifiees' => $b->absences_justifiees,
+                'sanctions' => $b->sanctions,
+                'rang' => $b->rang,
+                'ex_aequo' => $b->ex_aequo,
+                'effectif' => $b->effectif,
+                'effectif_classe' => $b->effectif_classe,
+                'moyenne_classe' => $b->moyenne_classe,
+                'moyenne_max' => $b->moyenne_max,
+                'moyenne_min' => $b->moyenne_min,
+                'effectif_reussite' => $b->effectif_reussite,
+            ])->all(),
+        ];
     }
 
     /* ---------------------------------------------------------------- */
