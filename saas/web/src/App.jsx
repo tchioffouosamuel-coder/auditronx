@@ -30,6 +30,7 @@ import FirmwaresPage from "./pages/FirmwaresPage";
 import JournalAuditPage from "./pages/JournalAuditPage";
 import LoginPage from "./pages/LoginPage";
 import MaquettePage from "./pages/MaquettePage";
+import MatieresClassePage from "./pages/MatieresClassePage";
 import MoniteurBornesPage from "./pages/MoniteurBornesPage";
 import NotesPage from "./pages/NotesPage";
 import SanctionsPage from "./pages/SanctionsPage";
@@ -112,6 +113,7 @@ export default function App() {
             <Route path="/personnel" element={<PersonnelPage />} />
             <Route path="/classes" element={<ClassesPage />} />
             <Route path="/classes/:id/maquette" element={<MaquettePage />} />
+            <Route path="/classes/:id/matieres" element={<MatieresClassePage />} />
             <Route path="/eleves" element={<ElevesPage />} />
             <Route path="/eleves/classe/:classeId" element={<ElevesPage />} />
             <Route path="/attributions" element={<AttributionsPage />} />

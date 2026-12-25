@@ -11,13 +11,21 @@ class Classe extends Model
 {
     use HasFactory;
 
+    /** Nouveau système réformé : modules + crédits (maquette, le défaut). */
+    public const SYSTEME_APC = 'apc';
+
+    /** Ancien système : matières + séquences + coefficients. */
+    public const SYSTEME_CLASSIQUE = 'classique';
+
+    public const SYSTEMES = [self::SYSTEME_APC, self::SYSTEME_CLASSIQUE];
+
     /**
      * `specialite_id` et `niveau` désignent ensemble les modules du
      * référentiel enseignés dans la classe (MaquetteClasse::modulesDuReferentiel).
      * `specialite` est le miroir texte du code, gardé pour les écrans et
      * exports antérieurs au référentiel APC.
      */
-    protected $fillable = ['nom', 'code', 'niveau', 'option', 'specialite', 'specialite_id', 'effectif'];
+    protected $fillable = ['nom', 'code', 'niveau', 'option', 'specialite', 'specialite_id', 'effectif', 'systeme_notation'];
 
     protected $casts = ['specialite_id' => 'integer', 'effectif' => 'integer'];
 
@@ -51,5 +59,15 @@ class Classe extends Model
     public function enseignantsDesModules()
     {
         return Enseignant::whereIn('id', $this->maquette()->whereNotNull('enseignant_id')->select('enseignant_id'));
+    }
+
+    /**
+     * Matières de la classe sous l'ancien système (classique) : disciplines
+     * suivies, avec leur coefficient et l'enseignant chargé. Équivalent
+     * classique de la maquette APC.
+     */
+    public function matieres(): HasMany
+    {
+        return $this->hasMany(ClasseDiscipline::class);
     }
 }

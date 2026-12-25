@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BulletinPdfController;
 use App\Http\Controllers\Api\CahierTexteController;
 use App\Http\Controllers\Api\ClasseController;
+use App\Http\Controllers\Api\ClasseDisciplineController;
 use App\Http\Controllers\Api\ConseilClasseController;
 use App\Http\Controllers\Api\CopieModulesController;
 use App\Http\Controllers\Api\CoursEnseignantController;
@@ -170,6 +171,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/classes/{classe}/maquette', [MaquetteClasseController::class, 'update']);
         Route::delete('/classes/{classe}/maquette/{module}', [MaquetteClasseController::class, 'destroy']);
     });
+
+    // Matières d'une classe (ancien système classique) : avant l'apiResource.
+    // Lecture ouverte, écriture backoffice — même schéma que la maquette.
+    Route::get('/classes/{classe}/matieres', [ClasseDisciplineController::class, 'show']);
+    Route::middleware('backoffice')->group(function () {
+        Route::post('/classes/{classe}/matieres/initialiser', [ClasseDisciplineController::class, 'initialiser']);
+        Route::put('/classes/{classe}/matieres', [ClasseDisciplineController::class, 'update']);
+    });
+
+    // Système de notation par classe (config) : chemins fixes avant l'apiResource.
+    Route::get('/classes/systemes-notation', [ClasseController::class, 'systemesNotation']);
+    Route::put('/classes/systemes-notation', [ClasseController::class, 'definirSystemesNotation'])->middleware('backoffice');
 
     // Avant l'apiResource, sinon « effectifs » serait pris pour un {classe}.
     Route::get('/classes/effectifs', [ClasseController::class, 'effectifs']);

@@ -41,6 +41,18 @@ export default function ClassesPage() {
           // Option de métier (Bâtiment, Électrotechnique, Menuiserie…) : s'imprime
           // sur le bulletin sous la forme « niveau option ».
           { key: 'option', label: 'Option (métier)' },
+          // Système de notation : APC (modules + crédits, le défaut) ou classique
+          // (matières + séquences + coefficients). Pilote la maquette ou l'écran
+          // Matières selon le cas. Modifiable aussi en lot dans la configuration.
+          {
+            key: 'systeme_notation',
+            label: 'Système de notation',
+            type: 'select',
+            options: [
+              { value: 'apc', label: 'APC (modules et crédits)' },
+              { value: 'classique', label: 'Classique (matières et coefficients)' },
+            ],
+          },
           { key: 'effectif', label: 'Effectif', type: 'number' },
         ]}
         columns={[
@@ -65,9 +77,15 @@ export default function ClassesPage() {
         ]}
         extraRowActions={(row) => (
           <>
-            <button type="button" onClick={() => navigate(`/classes/${row.id}/maquette`)} className="btn-ghost">
-              Maquette
-            </button>
+            {row.systeme_notation === 'classique' ? (
+              <button type="button" onClick={() => navigate(`/classes/${row.id}/matieres`)} className="btn-ghost">
+                Matières
+              </button>
+            ) : (
+              <button type="button" onClick={() => navigate(`/classes/${row.id}/maquette`)} className="btn-ghost">
+                Maquette
+              </button>
+            )}
             <button type="button" onClick={() => navigate(`/attributions?classe=${row.id}`)} className="btn-ghost">
               Enseignants
             </button>

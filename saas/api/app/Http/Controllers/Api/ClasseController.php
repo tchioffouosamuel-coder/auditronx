@@ -177,6 +177,7 @@ class ClasseController extends Controller
             'specialite' => ['nullable', 'string', 'max:255'],
             'specialite_id' => ['nullable', 'integer', 'exists:specialites,id'],
             'effectif' => ['nullable', 'integer', 'min:0'],
+            'systeme_notation' => ['nullable', \Illuminate\Validation\Rule::in(Classe::SYSTEMES)],
         ]);
 
         if (array_key_exists('specialite_id', $data) && $data['specialite_id'] !== null) {
@@ -184,5 +185,36 @@ class ClasseController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * GET /api/classes/systemes-notation — le système de notation de chaque
+     * classe (apc / classique), pour l'écran de configuration.
+     */
+    public function systemesNotation()
+    {
+        $classes = Classe::orderBy('niveau')->orderBy('nom')
+            ->get(['id', 'nom', 'code', 'niveau', 'systeme_notation']);
+
+        return response()->json($classes);
+    }
+
+    /**
+     * PUT /api/classes/systemes-notation — pose le système de chaque classe en
+     * lot. `{ classes: [ { id, systeme_notation } ] }`.
+     */
+    public function definirSystemesNotation(Request $request)
+    {
+        $data = $request->validate([
+            'classes' => ['required', 'array', 'min:1'],
+            'classes.*.id' => ['required', 'integer', 'exists:classes,id'],
+            'classes.*.systeme_notation' => ['required', \Illuminate\Validation\Rule::in(Classe::SYSTEMES)],
+        ]);
+
+        foreach ($data['classes'] as $ligne) {
+            Classe::whereKey($ligne['id'])->update(['systeme_notation' => $ligne['systeme_notation']]);
+        }
+
+        return response()->json(['modifies' => count($data['classes'])]);
     }
 }

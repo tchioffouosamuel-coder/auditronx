@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../widgets/admin/admin_crud_screen.dart';
 import 'admin_maquette_screen.dart';
+import 'admin_matieres_screen.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../widgets/admin/spreadsheet_actions.dart';
 
@@ -37,6 +38,19 @@ class AdminClassesScreen extends StatelessWidget {
           label: 'Niveau',
           helperText: 'Écrit comme dans le référentiel (ex. Seconde, Première)',
         ),
+        // Système de notation : APC (modules + crédits, le défaut) ou classique
+        // (matières + coefficients). Décide de l'écran ouvert au toucher —
+        // Maquette pour l'APC, Matières pour le classique.
+        AdminFieldSpec(
+          key: 'systeme_notation',
+          label: 'Système de notation',
+          type: AdminFieldType.select,
+          defaultValue: 'apc',
+          options: [
+            AdminFieldOption('apc', 'APC (modules et crédits)'),
+            AdminFieldOption('classique', 'Classique (matières et coefficients)'),
+          ],
+        ),
         AdminFieldSpec(
           key: 'effectif',
           label: 'Effectif',
@@ -58,17 +72,22 @@ class AdminClassesScreen extends StatelessWidget {
       headerActions: (context, refresh) => [
         SpreadsheetActionsBar(entity: 'classes', onImported: refresh),
       ],
-      // Toucher une classe ouvre sa maquette : les modules qu'elle suit, leurs
-      // crédits et les trimestres où chacun est programmé (§bulletins APC).
+      // Toucher une classe ouvre sa composition : la maquette (modules, crédits,
+      // trimestres) pour une classe APC, l'écran Matières (disciplines,
+      // coefficients, enseignant) pour une classe en système classique.
       // L'édition de la fiche reste accessible par l'icône crayon.
-      onItemTap: (context, item) => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => AdminMaquetteScreen(
-            classeId: (item['id'] as num).toInt(),
-            classeLibelle: item['code']?.toString(),
+      onItemTap: (context, item) {
+        final classeId = (item['id'] as num).toInt();
+        final libelle = item['code']?.toString();
+        final classique = item['systeme_notation'] == 'classique';
+        return Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => classique
+                ? AdminMatieresScreen(classeId: classeId, classeLibelle: libelle)
+                : AdminMaquetteScreen(classeId: classeId, classeLibelle: libelle),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

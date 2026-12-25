@@ -1674,6 +1674,128 @@ function ReglagePointage() {
   )
 }
 
+/* -------------------------------------------------------------------------- */
+/* Système de notation par classe                                              */
+/* -------------------------------------------------------------------------- */
+
+const SYSTEMES_NOTATION = [
+  ['apc', 'APC (modules et crédits)'],
+  ['classique', 'Classique (matières et coefficients)'],
+]
+
+/**
+ * Système de notation de chaque classe : APC réformé (modules + crédits, le
+ * défaut) ou classique (matières + séquences + coefficients). Le choix décide,
+ * classe par classe, de l'écran de maquette ou de l'écran Matières, et plus
+ * tard du bulletin produit. Les classes sont groupées par niveau ; l'ensemble
+ * s'enregistre en un envoi.
+ */
+function SystemesNotation() {
+  const [classes, setClasses] = useState(null)
+  const [modifie, setModifie] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api
+      .get('/classes/systemes-notation')
+      .then(({ data }) => setClasses(data))
+      .catch((error) => notify(messageErreur(error, 'Chargement impossible.'), { icon: 'error' }))
+  }, [])
+
+  function definir(id, valeur) {
+    setClasses((actuelles) =>
+      actuelles.map((c) => (c.id === id ? { ...c, systeme_notation: valeur } : c)),
+    )
+    setModifie(true)
+  }
+
+  async function enregistrer() {
+    setSaving(true)
+    try {
+      await api.put('/classes/systemes-notation', {
+        classes: classes.map((c) => ({ id: c.id, systeme_notation: c.systeme_notation })),
+      })
+      setModifie(false)
+      notify('Systèmes de notation enregistrés.', { icon: 'success' })
+    } catch (error) {
+      notify(messageErreur(error, "L'enregistrement a échoué."), { icon: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!classes) return <LoadingState />
+
+  // Groupées par niveau, dans l'ordre déjà trié par l'API (niveau puis nom).
+  const groupes = []
+  for (const classe of classes) {
+    const niveau = classe.niveau || 'Sans niveau'
+    let groupe = groupes.find((g) => g.niveau === niveau)
+    if (!groupe) {
+      groupe = { niveau, classes: [] }
+      groupes.push(groupe)
+    }
+    groupe.classes.push(classe)
+  }
+
+  return (
+    <div className={`max-w-4xl ${CARTE}`}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-sm font-medium text-ink-900">Système de notation par classe</h2>
+        <button type="button" disabled={saving || !modifie} onClick={enregistrer} className="btn-primary">
+          {saving ? 'Enregistrement…' : 'Enregistrer'}
+        </button>
+      </div>
+      <p className="mt-1 mb-4 text-sm text-ink-500">
+        Chaque classe est notée selon le système <strong>APC réformé</strong> (modules et crédits, par
+        défaut) ou le système <strong>classique</strong> (matières, séquences et coefficients). Le choix
+        décide de l’écran de composition de la classe — Maquette pour l’APC, Matières pour le classique —
+        et, par la suite, du bulletin produit. À passer en classique les seules classes concernées.
+      </p>
+
+      {classes.length === 0 ? (
+        <p className="text-sm text-ink-500">Aucune classe.</p>
+      ) : (
+        <div className="space-y-5">
+          {groupes.map((groupe) => (
+            <div key={groupe.niveau}>
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-700">
+                {groupe.niveau}
+              </div>
+              <div className="space-y-2">
+                {groupe.classes.map((classe) => (
+                  <div
+                    key={classe.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-100 px-3 py-2"
+                  >
+                    <span className="text-sm text-ink-900">
+                      <strong>{classe.code}</strong>
+                      <span className="text-ink-500"> · {classe.nom}</span>
+                    </span>
+                    <select
+                      value={classe.systeme_notation}
+                      onChange={(e) => definir(classe.id, e.target.value)}
+                      className="field w-72 py-1"
+                    >
+                      {SYSTEMES_NOTATION.map(([valeur, label]) => (
+                        <option key={valeur} value={valeur}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {modifie && <p className="mt-4 text-sm text-amber-700">Modifications non enregistrées</p>}
+    </div>
+  )
+}
+
 export default function ConfigurationPage() {
   const [tab, setTab] = useState('periodes')
   const { user } = useAuth()
@@ -1691,6 +1813,7 @@ export default function ConfigurationPage() {
     ['pointage', 'Pointage'],
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
+    ['systemes-notation', 'Systèmes de notation'],
     ['distinctions', 'Tableau d’honneur'],
     ['trimestres', 'Trimestres'],
     ['matricule-national', 'Matricule national'],
@@ -1722,6 +1845,7 @@ export default function ConfigurationPage() {
       {tab === 'pointage' && <ReglagePointage />}
       {tab === 'entete' && <EnteteEtablissement />}
       {tab === 'bareme-apc' && <BaremeApc />}
+      {tab === 'systemes-notation' && <SystemesNotation />}
       {tab === 'distinctions' && <Distinctions />}
       {tab === 'trimestres' && <TrimestresSaisie />}
       {tab === 'matricule-national' && <MatriculeNationalParametres />}

@@ -115,6 +115,10 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
         text: 'Barème des bulletins',
       ),
       const Tab(
+        icon: Icon(Icons.tune_outlined, size: 20),
+        text: 'Systèmes de notation',
+      ),
+      const Tab(
         icon: Icon(Icons.badge_outlined, size: 20),
         text: 'Registre national',
       ),
@@ -127,6 +131,7 @@ class _AdminConfigurationScreenState extends State<AdminConfigurationScreen> {
       const _EnteteTab(),
       if (accesTechnique) const _ReseauxBorneTab(),
       const _BaremeApcTab(),
+      const _SystemesNotationTab(),
       const _MatriculeNationalTab(),
     ];
 
@@ -1369,6 +1374,212 @@ class _EnteteTabState extends State<_EnteteTab> {
       ),
     ),
   );
+}
+
+/// Système de notation de chaque classe (§second système) — équivalent mobile
+/// de l'onglet « Systèmes de notation » de `ConfigurationPage.jsx`. APC
+/// réformé (modules + crédits, le défaut) ou classique (matières + séquences +
+/// coefficients). Le choix décide, classe par classe, de l'écran de
+/// composition ouvert — Maquette pour l'APC, Matières pour le classique — et,
+/// par la suite, du bulletin produit.
+class _SystemesNotationTab extends StatefulWidget {
+  const _SystemesNotationTab();
+
+  @override
+  State<_SystemesNotationTab> createState() => _SystemesNotationTabState();
+}
+
+class _SystemesNotationTabState extends State<_SystemesNotationTab> {
+  static const _cacheKey = 'admin_systemes_notation';
+  static const _path = '/classes/systemes-notation';
+
+  static const _systemes = [
+    ('apc', 'APC (modules et crédits)'),
+    ('classique', 'Classique (matières et coefficients)'),
+  ];
+
+  List<Map<String, dynamic>> _classes = [];
+  bool _modifie = false;
+  bool _saving = false;
+  late Future<void> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<void> _load() async {
+    final data = await OfflineCache.instance.readThrough(
+      _cacheKey,
+      () => AdminApiClient.instance.get(_path),
+    );
+    if (data is List) {
+      _classes = data
+          .whereType<Map>()
+          .map((c) => Map<String, dynamic>.from(c))
+          .toList();
+      _modifie = false;
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    setState(() => _future = _load());
+    await _future;
+  }
+
+  void _definir(dynamic id, String valeur) {
+    setState(() {
+      for (final classe in _classes) {
+        if (classe['id'] == id) classe['systeme_notation'] = valeur;
+      }
+      _modifie = true;
+    });
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _save() async {
+    final body = {
+      'classes': [
+        for (final classe in _classes)
+          {'id': classe['id'], 'systeme_notation': classe['systeme_notation']},
+      ],
+    };
+
+    setState(() => _saving = true);
+    try {
+      await AdminApiClient.instance.put(_path, body);
+      await OfflineCache.instance.overwrite(_cacheKey, _classes);
+      if (mounted) setState(() => _modifie = false);
+      _showMessage('Systèmes de notation enregistrés.');
+    } on ApiException catch (e) {
+      if (e.statusCode == 0) {
+        await OfflineCache.instance.overwrite(_cacheKey, _classes);
+        await PendingActionsQueue.instance.enqueue(
+          authMode: AuthMode.admin,
+          method: 'PUT',
+          path: _path,
+          body: body,
+          label: 'Mettre à jour les systèmes de notation des classes',
+        );
+        await SyncEngine.instance.notifyEnqueued();
+        if (mounted) setState(() => _modifie = false);
+        _showMessage('Systèmes enregistrés hors ligne.');
+      } else {
+        _showMessage(e.message);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        // Groupées par niveau, dans l'ordre déjà trié par l'API.
+        final groupes = <String, List<Map<String, dynamic>>>{};
+        for (final classe in _classes) {
+          final niveau = (classe['niveau']?.toString().isNotEmpty ?? false)
+              ? classe['niveau'].toString()
+              : 'Sans niveau';
+          groupes.putIfAbsent(niveau, () => []).add(classe);
+        }
+
+        return RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            children: [
+              Text(
+                'Système de notation par classe',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Chaque classe est notée selon le système APC réformé (modules et '
+                'crédits, par défaut) ou classique (matières, séquences et '
+                'coefficients). Le choix décide de l’écran de composition de la '
+                'classe — Maquette pour l’APC, Matières pour le classique — et, '
+                'par la suite, du bulletin produit.',
+                style: TextStyle(color: AuditronColors.ink500),
+              ),
+              const SizedBox(height: 16),
+              if (_classes.isEmpty)
+                const Text(
+                  'Aucune classe.',
+                  style: TextStyle(color: AuditronColors.ink500),
+                ),
+              for (final entry in groupes.entries) ...[
+                _TitreBloc(entry.key),
+                for (final classe in entry.value)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${classe['code']} · ${classe['nom']}',
+                            style: const TextStyle(
+                              color: AuditronColors.ink900,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        DropdownButton<String>(
+                          value:
+                              classe['systeme_notation']?.toString() ?? 'apc',
+                          onChanged: (v) {
+                            if (v != null) _definir(classe['id'], v);
+                          },
+                          items: [
+                            for (final (valeur, label) in _systemes)
+                              DropdownMenuItem(
+                                value: valeur,
+                                child: Text(
+                                  label,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 12),
+              ],
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _saving || !_modifie ? null : _save,
+                icon: const Icon(Icons.save_outlined),
+                label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+              ),
+              if (_modifie)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Modifications non enregistrées',
+                    style: TextStyle(color: AuditronColors.orange700),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _TitreBloc extends StatelessWidget {
