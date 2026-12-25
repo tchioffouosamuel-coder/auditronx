@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AttributionModuleController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BulletinClassiqueController;
 use App\Http\Controllers\Api\BulletinPdfController;
 use App\Http\Controllers\Api\CahierTexteController;
 use App\Http\Controllers\Api\ClasseController;
@@ -332,6 +333,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/conseil/rouvrir', [ConseilClasseController::class, 'rouvrir']);
         Route::put('/bulletins/{bulletin}', [ConseilClasseController::class, 'update'])->whereNumber('bulletin');
     });
+
+    // Bulletins de l'ancien système (classique), calcul à la volée (/20).
+    Route::get('/bulletins-classiques/classe/{classe}/apercu', [BulletinClassiqueController::class, 'apercu']);
+    Route::get('/bulletins-classiques/classe/{classe}/pdf', [BulletinClassiqueController::class, 'pdfClasse']);
+    Route::get('/bulletins-classiques/eleve/{inscription}/pdf', [BulletinClassiqueController::class, 'pdfEleve']);
 
     /*
      * Structure et référentiel APC (§bulletins de compétences).
