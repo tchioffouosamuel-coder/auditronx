@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.23+30
+version: 1.0.24+31
 
 environment:
   sdk: ^3.11.5
@@ -103,10 +103,13 @@ flutter_launcher_icons:
 # Écran de démarrage natif (§charte) : fond vert Auditron, symbole blanc au
 # centre — avant même que Flutter démarre. Généré par flutter_native_splash.
 flutter_native_splash:
-  color: "#097551"
+  color: "#045A41"
+  background_image: assets/splash_bg.png
   image: assets/logo_blanc.png
   android_12:
-    color: "#097551"
+    # Android 12+ n'autorise que couleur + icône (pas d'image de fond) : le
+    # filigrane n'y apparaît pas, seulement le vert foncé et le symbole.
+    color: "#045A41"
     image: assets/logo_blanc.png
   android: true
   ios: false
