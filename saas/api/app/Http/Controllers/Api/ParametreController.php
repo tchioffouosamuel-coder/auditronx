@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\BorneWifiConfig;
 use App\Services\BaremeApc;
+use App\Services\BaremeClassique;
 use App\Services\BaremeDistinctions;
 use App\Services\BaremeSanctions;
 use App\Services\EnteteEtablissement;
@@ -296,6 +297,57 @@ class ParametreController extends Controller
         }
 
         return response()->json(BaremeApc::definir($data));
+    }
+
+    /**
+     * GET /api/parametres/bareme-classique
+     *
+     * Barème de l'ancien système (classique) : note /20, seuil de réussite,
+     * nombre de trimestres et de séquences par trimestre, bornes des mentions.
+     * Lu sans restriction de rôle — les écrans de saisie l'affichent.
+     */
+    public function baremeClassique()
+    {
+        return response()->json(BaremeClassique::valeurs());
+    }
+
+    /**
+     * PUT /api/parametres/bareme-classique
+     *
+     * Comme le barème APC, le modifier ne retouche aucun bulletin déjà généré.
+     */
+    public function definirBaremeClassique(Request $request)
+    {
+        $data = $request->validate([
+            'seuil_reussite' => ['sometimes', 'numeric', 'between:0,'.BaremeClassique::NOTE_MAXIMALE],
+            'nombre_trimestres' => ['sometimes', 'integer', 'between:1,6'],
+            'nombre_sequences' => ['sometimes', 'integer', 'between:1,6'],
+            'mentions' => ['sometimes', 'array'],
+        ]);
+
+        // Les mentions se lisent de haut en bas : des bornes qui ne décroissent
+        // pas classeraient toutes les notes dans la dernière.
+        if (isset($data['mentions'])) {
+            $bornes = [];
+            foreach (array_keys(BaremeClassique::MENTIONS) as $libelle) {
+                $valeur = $data['mentions'][$libelle] ?? null;
+                if (! is_numeric($valeur) || $valeur < 0 || $valeur > BaremeClassique::NOTE_MAXIMALE) {
+                    $message = 'Chaque borne de mention doit être une note entre 0 et '.BaremeClassique::NOTE_MAXIMALE.'.';
+
+                    return response()->json(['message' => $message, 'errors' => ['mentions' => [$message]]], 422);
+                }
+                $bornes[] = (float) $valeur;
+            }
+            for ($i = 1; $i < count($bornes); $i++) {
+                if ($bornes[$i] >= $bornes[$i - 1]) {
+                    $message = 'Les bornes des mentions doivent décroître de la plus haute à la plus basse.';
+
+                    return response()->json(['message' => $message, 'errors' => ['mentions' => [$message]]], 422);
+                }
+            }
+        }
+
+        return response()->json(BaremeClassique::definir($data));
     }
 
     /**

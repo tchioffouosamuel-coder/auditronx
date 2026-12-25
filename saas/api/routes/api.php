@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\MatriculeNationalController;
 use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\MonAssiduiteController;
 use App\Http\Controllers\Api\MyPresenceController;
+use App\Http\Controllers\Api\NoteDisciplineController;
 use App\Http\Controllers\Api\NoteModuleController;
 use App\Http\Controllers\Api\NotesClasseurController;
 use App\Http\Controllers\Api\NotificationController;
@@ -269,6 +270,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('backoffice')->group(function () {
         Route::post('/notes/classeur/import', [NotesClasseurController::class, 'import']);
     });
+
+    // Notes de l'ancien système (classique) : mêmes règles de périmètre et de
+    // verrou de trimestre que l'APC, le contrôleur les applique en interne.
+    Route::get('/notes-classiques', [NoteDisciplineController::class, 'index']);
+    Route::get('/notes-classiques/avancement', [NoteDisciplineController::class, 'avancement']);
+    Route::put('/notes-classiques/bulk', [NoteDisciplineController::class, 'bulk']);
 
     /*
      * Saisie des absences des élèves (bloc CONDUITE du bulletin), page dédiée
@@ -526,6 +533,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // seuil de réussite, répartition UEA / épreuve intégratrice, mentions.
     Route::get('/parametres/bareme-apc', [ParametreController::class, 'baremeApc']);
     Route::put('/parametres/bareme-apc', [ParametreController::class, 'definirBaremeApc'])->middleware(['backoffice', 'accreditation-admin']);
+
+    Route::get('/parametres/bareme-classique', [ParametreController::class, 'baremeClassique']);
+    Route::put('/parametres/bareme-classique', [ParametreController::class, 'definirBaremeClassique'])->middleware(['backoffice', 'accreditation-admin']);
     // Échelle des sanctions par heures d'absences (bloc CONDUITE du bulletin).
     Route::get('/parametres/sanctions-absences', [ParametreController::class, 'sanctionsAbsences']);
     Route::put('/parametres/sanctions-absences', [ParametreController::class, 'definirSanctionsAbsences'])->middleware(['backoffice', 'accreditation-admin']);
