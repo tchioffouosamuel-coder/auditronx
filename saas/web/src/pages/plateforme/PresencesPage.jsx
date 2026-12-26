@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import DataTable from "../../components/DataTable";
 import LoadingState from "../../components/LoadingState";
 import apiCentral from "../../lib/apiCentral";
-import { todayIso } from "../../lib/datetime";
+import { formatDate, todayIso } from "../../lib/datetime";
 
 function Tuile({ libelle, valeur, detail, tone = "neutral" }) {
   const tons = {
@@ -333,7 +333,7 @@ function DetailEtablissement({ etablissement, chargement }) {
         emptyMessage="Aucun pointage sur la période."
         searchPlaceholder="Nom, matricule, section…"
         columns={[
-          { key: "date", label: "Date" },
+          { key: "date", label: "Date", render: (l) => formatDate(l.date) },
           {
             key: "nom",
             label: "Agent",

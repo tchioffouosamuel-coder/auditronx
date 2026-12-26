@@ -26,6 +26,28 @@ export function endOfMonthIso() {
   return `${todayIso().slice(0, 7)}-${String(lastDay).padStart(2, '0')}`
 }
 
+/**
+ * Date seule au format `JJ-MM-AAAA`. Accepte une chaîne ISO (`AAAA-MM-JJ…`) ou
+ * une valeur Date. Pour une date « pure » (sans heure) on réordonne la chaîne
+ * telle quelle, sans passer par Date, pour éviter tout décalage de fuseau.
+ */
+export function formatDate(value) {
+  if (!value) return '—'
+  const texte = String(value)
+  const iso = texte.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (iso) return `${iso[3]}-${iso[2]}-${iso[1]}`
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .format(date)
+    .replace(/\//g, '-')
+}
+
 export function formatDateTime(value, options = { dateStyle: 'short', timeStyle: 'short' }) {
   if (!value) return '—'
   return new Date(value).toLocaleString('fr-FR', { ...options, timeZone: TIME_ZONE })

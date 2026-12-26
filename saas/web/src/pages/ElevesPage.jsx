@@ -7,6 +7,7 @@ import ResourceTable from '../components/ResourceTable'
 import SpreadsheetActions from '../components/SpreadsheetActions'
 import api from '../lib/api'
 import fetchAllPages from '../lib/fetchAllPages'
+import { formatDate } from '../lib/datetime'
 import { confirmAction, notify } from '../lib/swal'
 
 /**
@@ -499,7 +500,7 @@ export default function ElevesPage() {
               {
                 key: 'date_naissance',
                 label: 'Né(e) le',
-                render: (row) => (row.date_naissance ? String(row.date_naissance).slice(0, 10) : '—'),
+                render: (row) => formatDate(row.date_naissance),
               },
               { key: 'lieu_naissance', label: 'À' },
               { key: 'telephone', label: 'Téléphone', render: (row) => row.telephone || '—' },

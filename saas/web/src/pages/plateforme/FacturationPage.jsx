@@ -3,6 +3,7 @@ import DataTable from "../../components/DataTable";
 import LoadingState from "../../components/LoadingState";
 import Modal from "../../components/Modal";
 import { usePlatformAuth } from "../../context/PlatformAuthContext";
+import { formatDate } from "../../lib/datetime";
 import apiCentral from "../../lib/apiCentral";
 
 const money = (montant, devise = "XAF") =>
@@ -310,8 +311,8 @@ export default function FacturationPage() {
               sortValue: (a) => a.plan?.nom ?? "",
               render: (a) => a.plan?.nom ?? "—",
             },
-            { key: "debut_le", label: "Début", render: (a) => a.debut_le?.slice(0, 10) ?? "—" },
-            { key: "fin_le", label: "Échéance", render: (a) => a.fin_le?.slice(0, 10) ?? "—" },
+            { key: "debut_le", label: "Début", render: (a) => formatDate(a.debut_le) },
+            { key: "fin_le", label: "Échéance", render: (a) => formatDate(a.fin_le) },
             { key: "statut", label: "Statut" },
           ]}
           actionsLabel=""
@@ -370,7 +371,7 @@ export default function FacturationPage() {
               sortValue: (f) => Number(f.montant ?? 0),
               render: (f) => money(f.montant, f.devise),
             },
-            { key: "echeance_le", label: "Échéance", render: (f) => f.echeance_le?.slice(0, 10) ?? "—" },
+            { key: "echeance_le", label: "Échéance", render: (f) => formatDate(f.echeance_le) },
             { key: "statut", label: "Statut" },
           ]}
           actionsLabel="Actions"

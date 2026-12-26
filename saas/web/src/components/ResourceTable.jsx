@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Select from 'react-select'
 import api from '../lib/api'
+import { formatDate } from '../lib/datetime'
 import { confirmAction, notify } from '../lib/swal'
 import DataTable from './DataTable'
 import Modal from './Modal'
@@ -142,7 +143,14 @@ export default function ResourceTable({
   const [bulkEdition, setBulkEdition] = useState(null) // null = fermé, { champ, valeur }
   const [bulkBusy, setBulkBusy] = useState(false)
 
-  const displayColumns = columns ?? fields.map((f) => ({ key: f.key, label: f.label }))
+  // Les colonnes d'un champ `type: 'date'` s'affichent en JJ-MM-AAAA (sauf si
+  // la page fournit déjà son propre `render`).
+  const displayColumns = (columns ?? fields.map((f) => ({ key: f.key, label: f.label }))).map((c) => {
+    if (c.render) return c
+    const champ = fields.find((f) => f.key === c.key)
+    if (champ?.type === 'date') return { ...c, render: (row) => formatDate(row[c.key]) }
+    return c
+  })
 
   // `resource` peut porter une query string de filtre (ex. « /eleves?classe_id=5 »)
   // pour la liste. Les URL par ligne (créer, éditer, supprimer) doivent partir
