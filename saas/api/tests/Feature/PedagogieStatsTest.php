@@ -63,6 +63,25 @@ class PedagogieStatsTest extends TestCase
             'date' => now()->toDateString(),
         ]);
 
+        // Une absence : l'assiduité porte alors une clé "classe:discipline", ce
+        // qui exerce la fusion des clés (régression #500 : clés mal lues).
+        $eleve = \App\Models\Eleve::create(['matricule' => 'E-'.uniqid(), 'nom' => 'ELEVE', 'prenoms' => 'Test']);
+        $inscription = \App\Models\Inscription::create([
+            'eleve_id' => $eleve->id,
+            'classe_id' => $cA->id,
+            'annee_scolaire' => $annee,
+            'statut' => 'actif',
+            'actif' => true,
+        ]);
+        \App\Models\AppelEleve::create([
+            'inscription_id' => $inscription->id,
+            'emploi_du_temps_id' => $edt->id,
+            'date' => now()->toDateString(),
+            'annee_scolaire' => $annee,
+            'trimestre' => 1,
+            'statut' => \App\Models\AppelEleve::STATUT_ABSENT,
+        ]);
+
         // Classe B (hors périmètre) : des leçons, qui ne doivent pas compter.
         $progB = Programme::create(['discipline_id' => $maths->id, 'classe_id' => $cB->id, 'annee_scolaire' => $annee, 'nb_seances_prevues' => 10]);
         $this->lecon($progB, 1);
@@ -85,6 +104,7 @@ class PedagogieStatsTest extends TestCase
         $reponse->assertJsonPath('lignes.0.recouvrement.planifiees', 2);
         $reponse->assertJsonPath('lignes.0.recouvrement.realisees', 1);
         $reponse->assertJsonPath('lignes.0.recouvrement.taux', 50);
+        $reponse->assertJsonPath('lignes.0.assiduite.absences', 1);
     }
 
     public function test_acces_total_voit_toutes_les_classes(): void

@@ -61,11 +61,20 @@ class PedagogieStatsController extends Controller
         // la classe (classique = classe_discipline ; APC = disciplines de la
         // maquette), plus toute matière portant déjà une donnée.
         $paires = $this->pairesClasseMatiere($classes->pluck('id')->all());
-        foreach ([$planifiees, $reussite->keys()->all(), $assiduite->keys()->all()] as $source) {
-            foreach ((is_array($source) ? array_keys($source) : $source) as $cle) {
-                [$classeId, $disciplineId] = array_map('intval', explode(':', (string) $cle));
-                $paires[$classeId][$disciplineId] = true;
+        // Clés "classe:discipline" portant une donnée : celles de $planifiees
+        // sont les clés du tableau, celles de réussite/assiduité sont les
+        // valeurs renvoyées par ->keys().
+        $clesAvecDonnees = array_merge(
+            array_keys($planifiees),
+            $reussite->keys()->all(),
+            $assiduite->keys()->all(),
+        );
+        foreach ($clesAvecDonnees as $cle) {
+            if (! str_contains((string) $cle, ':')) {
+                continue;
             }
+            [$classeId, $disciplineId] = array_map('intval', explode(':', (string) $cle));
+            $paires[$classeId][$disciplineId] = true;
         }
 
         $disciplineIds = collect($paires)->flatMap(fn ($set) => array_keys($set))->unique()->values();
