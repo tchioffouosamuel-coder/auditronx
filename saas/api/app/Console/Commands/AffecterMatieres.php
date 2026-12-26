@@ -98,7 +98,10 @@ class AffecterMatieres extends Command
         // Index du tenant.
         $classes = Classe::all()->keyBy(fn ($c) => $this->normCode((string) $c->code));
         $disciplines = Discipline::all()->keyBy(fn ($d) => $this->normNom((string) $d->nom));
-        $enseignants = Enseignant::all()->keyBy(fn ($e) => $this->normNom((string) $e->nom));
+        $alias = $this->aliasMatieres();
+        $enseignantIndex = Enseignant::all()
+            ->map(fn ($e) => ['id' => $e->id, 'set' => $this->tokens((string) $e->nom)])
+            ->all();
 
         $classesTouchees = 0;
         $matieresInserees = 0;
@@ -117,22 +120,24 @@ class AffecterMatieres extends Command
             // Résout les matières de la classe (dédoublonnées par discipline).
             $aInserer = [];
             foreach ($lignes as $l) {
-                $discipline = $disciplines->get($this->normNom((string) ($l['matiere'] ?? '')));
+                $normMat = $this->normNom((string) ($l['matiere'] ?? ''));
+                $normMat = $alias[$normMat] ?? $normMat;
+                $discipline = $disciplines->get($normMat);
                 if (! $discipline) {
                     $disciplinesInconnues[trim((string) ($l['matiere'] ?? ''))] = true;
                     continue;
                 }
                 $nomEnseignant = trim((string) ($l['enseignant'] ?? ''));
-                $enseignant = $nomEnseignant !== '' ? $enseignants->get($this->normNom($nomEnseignant)) : null;
-                if ($nomEnseignant !== '' && ! $enseignant) {
+                $enseignantId = $nomEnseignant !== '' ? $this->resoudreEnseignant($nomEnseignant, $enseignantIndex) : null;
+                if ($nomEnseignant !== '' && ! $enseignantId) {
                     $enseignantsInconnus[$nomEnseignant] = true;
                 }
 
                 $aInserer[$discipline->id] = [
                     'coefficient' => max(0.5, (float) ($l['coefficient'] ?? 1)),
-                    'enseignant_id' => $enseignant?->id,
+                    'enseignant_id' => $enseignantId,
                 ];
-                if (! $enseignant) {
+                if (! $enseignantId) {
                     $sansEnseignant++;
                 }
             }
@@ -175,10 +180,75 @@ class AffecterMatieres extends Command
         }
     }
 
-    /** Code de classe normalisé : majuscules, espaces/underscores → un underscore. */
+    /** Code de classe normalisé : majuscules, espaces/underscores/tirets → un underscore. */
     private function normCode(string $s): string
     {
-        return strtoupper(preg_replace('/[\s_]+/', '_', trim($s)) ?? '');
+        return strtoupper(preg_replace('/[\s_-]+/', '_', trim($s)) ?? '');
+    }
+
+    /**
+     * Alias de matières dont le libellé diffère entre l'export et le catalogue.
+     * Clés et valeurs sont normalisées (normNom).
+     *
+     * @return array<string, string>
+     */
+    private function aliasMatieres(): array
+    {
+        return [
+            'E P S SPORT' => 'E P S EDUCATION PHYSIQUE ET SPORTIVE',
+            'TECHNO SCHEMA' => 'TECHNO SCHEMA ELECTRONIQUE',
+        ];
+    }
+
+    /** Honorifiques et mentions ignorés dans la comparaison des noms. */
+    private const HONORIFIQUES = ['DR', 'EPSE', 'EPOUSE', 'EP', 'MR', 'MME', 'MLLE', 'M'];
+
+    /** Jeu de tokens significatifs d'un nom (sans honorifiques), trié et unique. */
+    private function tokens(string $nom): array
+    {
+        $tokens = array_values(array_filter(
+            explode(' ', $this->normNom($nom)),
+            fn ($t) => $t !== '' && ! in_array($t, self::HONORIFIQUES, true),
+        ));
+        $tokens = array_values(array_unique($tokens));
+        sort($tokens);
+
+        return $tokens;
+    }
+
+    /**
+     * Résout l'enseignant par tokens : correspondance exacte du jeu de tokens,
+     * sinon sous-ensemble (l'un inclus dans l'autre, ≥ 2 tokens communs). On
+     * n'accepte que si le résultat est unique (sinon on laisse vide).
+     *
+     * @param  array<int, array{id:int, set:array<int,string>}>  $index
+     */
+    private function resoudreEnseignant(string $nom, array $index): ?int
+    {
+        $cible = $this->tokens($nom);
+        if ($cible === []) {
+            return null;
+        }
+
+        $exacts = array_values(array_filter($index, fn ($e) => $e['set'] === $cible));
+        if (count($exacts) === 1) {
+            return $exacts[0]['id'];
+        }
+        if (count($exacts) > 1) {
+            return null; // homonymes exacts : on n'arbitre pas
+        }
+
+        $sousEnsembles = array_values(array_filter($index, function ($e) use ($cible) {
+            $commun = array_values(array_intersect($e['set'], $cible));
+            if (count($commun) < 2) {
+                return false;
+            }
+
+            // L'un est inclus dans l'autre (tous les tokens communs = l'un des deux jeux).
+            return $commun === $e['set'] || $commun === $cible;
+        }));
+
+        return count($sousEnsembles) === 1 ? $sousEnsembles[0]['id'] : null;
     }
 
     /** Nom normalisé : majuscules, sans accents, espaces/ponctuation condensés. */
