@@ -99,6 +99,7 @@ const NAV_SECTIONS = [
       { to: "/notes", label: "Saisie des notes", icon: "grading", visible: aPedagogie },
       { to: "/notes-classiques", label: "Notes (système classique)", icon: "grade", visible: aPedagogie },
       { to: "/conseil", label: "Conseil de classe", icon: "gavel", visible: aPedagogie },
+      { to: "/conseil-classique", label: "Conseil (système classique)", icon: "gavel", visible: aPedagogie },
       { to: "/personnel", label: "Personnel enseignant", icon: "badge", visible: aPedagogie },
     ],
   },

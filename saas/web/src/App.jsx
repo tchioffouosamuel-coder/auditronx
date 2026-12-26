@@ -34,6 +34,7 @@ import MatieresClassePage from "./pages/MatieresClassePage";
 import MoniteurBornesPage from "./pages/MoniteurBornesPage";
 import NotesPage from "./pages/NotesPage";
 import NotesClassiquesPage from "./pages/NotesClassiquesPage";
+import ConseilClassiquePage from "./pages/ConseilClassiquePage";
 import SanctionsPage from "./pages/SanctionsPage";
 import PersonnelPage from "./pages/PersonnelPage";
 import ReferentielPage from "./pages/ReferentielPage";
@@ -124,6 +125,7 @@ export default function App() {
             <Route path="/appel" element={<AppelPage />} />
             <Route path="/sanctions" element={<SanctionsPage />} />
             <Route path="/conseil" element={<ConseilPage />} />
+            <Route path="/conseil-classique" element={<ConseilClassiquePage />} />
             <Route path="/disciplines" element={<DisciplinesPage />} />
             <Route path="/structure" element={<StructurePage />} />
             <Route path="/referentiel" element={<ReferentielPage />} />
