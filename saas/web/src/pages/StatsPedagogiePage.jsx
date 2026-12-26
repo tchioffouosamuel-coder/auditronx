@@ -3,24 +3,17 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import LoadingState from '../components/LoadingState'
 import api from '../lib/api'
 
-/** Barre de taux colorée selon le niveau (rouge → ambre → vert). */
-function Taux({ valeur, suffixe = '%' }) {
-  if (valeur === null || valeur === undefined) {
-    return <span className="text-ink-300">—</span>
-  }
-  const couleur = valeur >= 75 ? 'bg-green-500' : valeur >= 50 ? 'bg-amber-500' : 'bg-red-500'
-  const texte = valeur >= 75 ? 'text-green-700' : valeur >= 50 ? 'text-amber-700' : 'text-red-700'
-  return (
-    <div className="flex items-center gap-2">
-      <div className="h-2 w-16 overflow-hidden rounded-full bg-ink-100">
-        <div className={`h-full ${couleur}`} style={{ width: `${Math.min(100, valeur)}%` }} />
-      </div>
-      <span className={`text-sm font-semibold tabular-nums ${texte}`}>
-        {valeur}
-        {suffixe}
-      </span>
-    </div>
-  )
+/** Pourcentage compact coloré (rouge → ambre → vert), ou tiret si non défini. */
+function Pct({ v }) {
+  if (v === null || v === undefined) return <span className="text-ink-300">—</span>
+  const c = v >= 75 ? 'text-green-700' : v >= 50 ? 'text-amber-700' : 'text-red-600'
+  return <span className={`font-semibold tabular-nums ${c}`}>{v}%</span>
+}
+
+/** Nombre compact (entier ou décimal court), ou tiret si zéro/absent. */
+function Num({ v }) {
+  if (v === null || v === undefined || v === 0) return <span className="text-ink-300">0</span>
+  return <span className="tabular-nums">{String(v).replace('.', ',')}</span>
 }
 
 // Les quatre regroupements proposés. Le champ porté par chaque ligne sert de
@@ -93,8 +86,9 @@ export default function StatsPedagogiePage() {
     <div>
       <h1 className="page-title mb-1">Statistiques pédagogiques</h1>
       <p className="page-subtitle mb-4">
-        Recouvrement du programme, réussite et assiduité des élèves. Regroupez par section, cycle, spécialité ou classe —
-        toutes les classes et leurs matières figurent, même sans donnée.
+        Élèves évalués, couverture du programme (présentiel, digitalisé, heures, TP — issue des fiches de progression),
+        assiduité et réussite. Regroupez par section, cycle, spécialité ou classe ; toutes les classes et leurs matières
+        figurent, même sans donnée.
       </p>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
@@ -163,19 +157,25 @@ export default function StatsPedagogiePage() {
           ) : (
             <div className="card overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[40rem] text-sm">
-                  <thead className="border-b border-ink-100 bg-white text-left text-xs font-bold tracking-wide text-ink-500 uppercase">
-                    <tr>
-                      <th className="px-4 py-3">Matière</th>
-                      <th className="px-4 py-3" title="Leçons déclarées faites / planifiées">
-                        Recouvrement
-                      </th>
-                      <th className="px-4 py-3" title="Notes ≥ seuil de réussite / notes saisies">
-                        Réussite
-                      </th>
-                      <th className="px-4 py-3" title="Présences / séances pointées (assiduité stricte)">
-                        Assiduité
-                      </th>
+                <table className="w-full min-w-[72rem] text-sm">
+                  <thead className="border-b border-ink-100 bg-white text-xs font-bold tracking-wide text-ink-500 uppercase">
+                    <tr className="[&>th]:border-l [&>th]:border-ink-100 [&>th:first-child]:border-l-0">
+                      <th rowSpan={2} className="px-3 py-2 text-left align-bottom">Matière</th>
+                      <th colSpan={3} className="px-2 py-1.5 text-center" title="Élèves évalués (ayant une note)">Élèves évalués</th>
+                      <th colSpan={3} className="px-2 py-1.5 text-center" title="Leçons prévues / faites (hors digitalisées)">Prog. présentiel</th>
+                      <th colSpan={3} className="px-2 py-1.5 text-center" title="Leçons digitalisées prévues / faites">Prog. digitalisé</th>
+                      <th colSpan={3} className="px-2 py-1.5 text-center" title="Heures prévues / faites">Heures</th>
+                      <th colSpan={3} className="px-2 py-1.5 text-center" title="Travaux pratiques prévus / faits">TP</th>
+                      <th rowSpan={2} className="px-2 py-1.5 text-center align-bottom" title="Taux d'assiduité (strict)">% Assid.</th>
+                      <th colSpan={3} className="px-2 py-1.5 text-center" title="Élèves dont la moyenne ≥ seuil de réussite">Notes ≥ seuil</th>
+                    </tr>
+                    <tr className="text-[10px] [&>th]:border-l [&>th]:border-ink-100 [&>th]:px-2 [&>th]:py-1 [&>th]:text-center [&>th]:font-semibold [&>th]:text-ink-400">
+                      <th>F</th><th>G</th><th className="!text-ink-600">T</th>
+                      <th>LP</th><th>LF</th><th>%</th>
+                      <th>LP</th><th>LF</th><th>%</th>
+                      <th>HP</th><th>HF</th><th>%</th>
+                      <th>TPP</th><th>TPF</th><th>%</th>
+                      <th>F</th><th>G</th><th className="!text-ink-600">T</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ink-100">
@@ -187,7 +187,7 @@ export default function StatsPedagogiePage() {
                             onClick={() => basculer(groupe.nom)}
                             className="cursor-pointer bg-ink-50/60 transition-colors hover:bg-ink-100/70"
                           >
-                            <td colSpan={4} className="px-4 py-2.5 font-semibold text-ink-900">
+                            <td colSpan={20} className="px-4 py-2.5 font-semibold text-ink-900">
                               <span className="inline-flex items-center gap-1.5">
                                 <span
                                   aria-hidden="true"
@@ -204,34 +204,38 @@ export default function StatsPedagogiePage() {
                           </tr>
                           {ouvert &&
                             groupe.items.map((l) => (
-                              <tr key={`${l.classe_id}-${l.discipline_id}`} className="hover:bg-brand-50/40">
-                                <td className="px-4 py-2.5 pl-10">
+                              <tr
+                                key={`${l.classe_id}-${l.discipline_id}`}
+                                className="hover:bg-brand-50/40 [&>td]:border-l [&>td]:border-ink-100/70 [&>td:first-child]:border-l-0 [&>td+td]:px-2 [&>td+td]:py-2 [&>td+td]:text-center"
+                              >
+                                <td className="px-3 py-2 pl-10">
                                   {dimension !== 'classe' && (
-                                    <span className="mr-2 rounded bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-brand-700">
+                                    <span className="mr-1.5 rounded bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-brand-700">
                                       {l.classe}
                                     </span>
                                   )}
                                   <span className="font-semibold text-ink-900">{l.code}</span>
-                                  <span className="ml-2 text-ink-500">{l.nom}</span>
+                                  <span className="ml-1.5 text-xs text-ink-500">{l.nom}</span>
                                 </td>
-                                <td className="px-4 py-2.5">
-                                  <Taux valeur={l.recouvrement.taux} />
-                                  <span className="text-xs text-ink-400">
-                                    {l.recouvrement.realisees} / {l.recouvrement.planifiees} leçon(s)
-                                  </span>
-                                </td>
-                                <td className="px-4 py-2.5">
-                                  <Taux valeur={l.reussite.taux} />
-                                  <span className="text-xs text-ink-400">
-                                    {l.reussite.reussis} / {l.reussite.notes} note(s)
-                                  </span>
-                                </td>
-                                <td className="px-4 py-2.5">
-                                  <Taux valeur={l.assiduite.taux} />
-                                  <span className="text-xs text-ink-400">
-                                    {l.assiduite.absences} abs. / {l.assiduite.pointages} pointage(s)
-                                  </span>
-                                </td>
+                                <td><Num v={l.eleves.f} /></td>
+                                <td><Num v={l.eleves.g} /></td>
+                                <td className="font-semibold">{l.eleves.t}</td>
+                                <td><Num v={l.presentiel.prevues} /></td>
+                                <td><Num v={l.presentiel.faites} /></td>
+                                <td><Pct v={l.presentiel.taux} /></td>
+                                <td><Num v={l.digitalise.prevues} /></td>
+                                <td><Num v={l.digitalise.faites} /></td>
+                                <td><Pct v={l.digitalise.taux} /></td>
+                                <td><Num v={l.heures.prevues} /></td>
+                                <td><Num v={l.heures.faites} /></td>
+                                <td><Pct v={l.heures.taux} /></td>
+                                <td><Num v={l.tp.prevues} /></td>
+                                <td><Num v={l.tp.faites} /></td>
+                                <td><Pct v={l.tp.taux} /></td>
+                                <td><Pct v={l.assiduite.taux} /></td>
+                                <td><Num v={l.reussite.f} /></td>
+                                <td><Num v={l.reussite.g} /></td>
+                                <td className="font-semibold">{l.reussite.t}</td>
                               </tr>
                             ))}
                         </Fragment>

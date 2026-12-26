@@ -8,27 +8,23 @@ use App\Models\Classe;
 use App\Models\ClasseDiscipline;
 use App\Models\Discipline;
 use App\Models\LeconRealisee;
-use App\Models\Programme;
+use App\Models\ProgressionLecon;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
+use App\Services\BaremeClassique;
 use App\Services\PerimetreEncadrement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Statistiques pédagogiques au grain **classe × matière**, pour l'animateur
- * pédagogique de spécialité (et la Direction). Trois indicateurs, scopés au
- * périmètre de l'utilisateur (classes de ses spécialités ; toutes pour l'accès
- * total) :
+ * Statistiques pédagogiques au grain **classe × matière**, calquées sur une
+ * fiche de suivi : élèves évalués (par sexe), couverture du programme
+ * (présentiel, digitalisé, heures, TP) tirée des fiches de progression
+ * importées, assiduité des élèves et réussite (notes ≥ seuil, par sexe).
  *
- * - **Recouvrement** : leçons déclarées faites / leçons planifiées (progression).
- * - **Réussite** : notes ≥ seuil de réussite / notes saisies (APC).
- * - **Assiduité** : absences d'élèves pointées en séance (appel).
- *
- * Chaque ligne porte aussi la structure de sa classe (section, cycle,
- * spécialité) : le front regroupe côté client par la dimension choisie. Toutes
- * les classes du périmètre et toutes leurs matières figurent, même sans donnée
- * (lignes à zéro) — rien n'est masqué.
+ * Scopé au périmètre de l'utilisateur. Chaque ligne porte la structure de sa
+ * classe (section, cycle, spécialité) : le front regroupe côté client. Toutes
+ * les classes du périmètre et toutes leurs matières figurent, même à zéro.
  */
 class PedagogieStatsController extends Controller
 {
@@ -46,30 +42,19 @@ class PedagogieStatsController extends Controller
         // null = aucune restriction (accès total / périmètre non structuré).
         $classeIds = PerimetreEncadrement::classeIds($request->user());
 
-        $planifiees = $this->recouvrementPlanifie($annee, $trimestre, $classeIds, $leconCle);
-        $realisees = $this->recouvrementRealise($leconCle);
-        $reussite = $this->reussite($trimestre, $classeIds);
+        $progression = $this->progression($annee, $trimestre, $classeIds);
+        $evaluation = $this->evaluation($annee, $trimestre, $classeIds);
         $assiduite = $this->assiduite($annee, $trimestre, $classeIds);
 
-        // Toutes les classes du périmètre, avec leur structure.
         $classes = Classe::with('specialiteApc.section')
             ->when($classeIds !== null, fn ($q) => $q->whereIn('id', $classeIds))
             ->orderBy('nom')
             ->get();
 
-        // Paires (classe, matière) à faire figurer : les matières rattachées à
-        // la classe (classique = classe_discipline ; APC = disciplines de la
-        // maquette), plus toute matière portant déjà une donnée.
+        // Paires (classe, matière) à faire figurer : matières rattachées (pivot
+        // classique + maquette APC), plus toute paire portant déjà une donnée.
         $paires = $this->pairesClasseMatiere($classes->pluck('id')->all());
-        // Clés "classe:discipline" portant une donnée : celles de $planifiees
-        // sont les clés du tableau, celles de réussite/assiduité sont les
-        // valeurs renvoyées par ->keys().
-        $clesAvecDonnees = array_merge(
-            array_keys($planifiees),
-            $reussite->keys()->all(),
-            $assiduite->keys()->all(),
-        );
-        foreach ($clesAvecDonnees as $cle) {
+        foreach (array_merge(array_keys($progression), array_keys($evaluation), $assiduite->keys()->all()) as $cle) {
             if (! str_contains((string) $cle, ':')) {
                 continue;
             }
@@ -94,16 +79,10 @@ class PedagogieStatsController extends Controller
                 ? trim(($specialite->code ? $specialite->code.' — ' : '').$specialite->nom)
                 : ($classe->specialite ?: 'Sans spécialité');
 
-            $matieres = $disciplines->only(array_keys($set))->sortBy('nom');
-            foreach ($matieres as $discipline) {
+            foreach ($disciplines->only(array_keys($set))->sortBy('nom') as $discipline) {
                 $cle = $classe->id.':'.$discipline->id;
-                $plan = $planifiees[$cle] ?? 0;
-                $real = $realisees[$cle] ?? 0;
-                $r = $reussite->get($cle);
-                $notes = (int) ($r->total ?? 0);
-                $reussis = (int) ($r->reussis ?? 0);
 
-                $lignes[] = [
+                $lignes[] = array_merge([
                     'classe_id' => $classe->id,
                     'classe' => $classe->nom ?: $classe->code,
                     'niveau' => $classe->niveau,
@@ -113,18 +92,7 @@ class PedagogieStatsController extends Controller
                     'discipline_id' => $discipline->id,
                     'code' => $discipline->code,
                     'nom' => $discipline->nom,
-                    'recouvrement' => [
-                        'realisees' => $real,
-                        'planifiees' => $plan,
-                        'taux' => $plan > 0 ? (int) round($real * 100 / $plan) : null,
-                    ],
-                    'reussite' => [
-                        'notes' => $notes,
-                        'reussis' => $reussis,
-                        'taux' => $notes > 0 ? (int) round($reussis * 100 / $notes) : null,
-                    ],
-                    'assiduite' => $this->tauxAssiduite($assiduite->get($cle)),
-                ];
+                ], $this->indicateurs($progression[$cle] ?? null, $evaluation[$cle] ?? null, $assiduite->get($cle)));
             }
         }
 
@@ -132,15 +100,209 @@ class PedagogieStatsController extends Controller
             'annee_scolaire' => $annee,
             'trimestre' => $trimestre,
             'lignes' => $lignes,
-            // Vue agrégée par matière (vue d'ensemble, compat mobile) : seules
-            // les matières portant une donnée, cumulées sur tout le périmètre.
             'disciplines' => $this->agregeParMatiere($lignes),
         ]);
     }
 
+    /** Assemble les indicateurs d'une ligne (couverture, évalués, assiduité, réussite). */
+    private function indicateurs(?array $prog, ?array $eval, ?object $assi): array
+    {
+        $prog ??= [];
+        $couv = fn (string $k) => [
+            'prevues' => round($prog[$k]['prevues'] ?? 0, 1),
+            'faites' => round($prog[$k]['faites'] ?? 0, 1),
+            'taux' => ($prog[$k]['prevues'] ?? 0) > 0
+                ? (int) round(100 * ($prog[$k]['faites'] ?? 0) / $prog[$k]['prevues'])
+                : null,
+        ];
+
+        $f = (int) ($eval['evalues_f'] ?? 0);
+        $g = (int) ($eval['evalues_g'] ?? 0);
+        $rf = (int) ($eval['reussis_f'] ?? 0);
+        $rg = (int) ($eval['reussis_g'] ?? 0);
+
+        $pointages = (int) ($assi->pointages ?? 0);
+        $absences = (int) ($assi->absences ?? 0);
+
+        return [
+            'eleves' => ['f' => $f, 'g' => $g, 't' => $f + $g],
+            'presentiel' => $couv('presentiel'),
+            'digitalise' => $couv('digitalise'),
+            'heures' => $couv('heures'),
+            'tp' => $couv('tp'),
+            'assiduite' => [
+                'pointages' => $pointages,
+                'absences' => $absences,
+                'taux' => $pointages > 0 ? (int) round(100 * ($pointages - $absences) / $pointages) : null,
+            ],
+            'reussite' => ['f' => $rf, 'g' => $rg, 't' => $rf + $rg],
+        ];
+    }
+
     /**
-     * Cumule les lignes (classe × matière) en une ligne par matière, pour la
-     * vue d'ensemble. On ne garde que les matières portant au moins une donnée.
+     * Couverture du programme par (classe, discipline), au trimestre, depuis les
+     * fiches de progression : présentiel / digitalisé (leçons), heures et TP,
+     * chacun en prévu et réalisé.
+     *
+     * @param  array<int, int>|null  $classeIds
+     * @return array<string, array<string, array{prevues: float, faites: float}>>
+     */
+    private function progression(string $annee, int $trimestre, ?array $classeIds): array
+    {
+        $lecons = ProgressionLecon::query()
+            ->join('programmes as p', 'p.id', '=', 'progression_lecons.programme_id')
+            ->where('p.annee_scolaire', $annee)
+            ->where('progression_lecons.trimestre', $trimestre)
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('p.classe_id', $classeIds))
+            ->get([
+                'progression_lecons.id as id',
+                'p.classe_id as classe_id',
+                'p.discipline_id as discipline_id',
+                'progression_lecons.pratique as pratique',
+                'progression_lecons.digitalisee as digitalisee',
+                'progression_lecons.duree as duree',
+            ]);
+
+        if ($lecons->isEmpty()) {
+            return [];
+        }
+
+        $realisees = LeconRealisee::whereIn('progression_lecon_id', $lecons->pluck('id'))
+            ->distinct()
+            ->pluck('progression_lecon_id')
+            ->flip();
+
+        $out = [];
+        foreach ($lecons as $lecon) {
+            $cle = $lecon->classe_id.':'.$lecon->discipline_id;
+            $faite = $realisees->has($lecon->id);
+            $heures = $this->heures($lecon->duree);
+            $digital = (bool) $lecon->digitalisee;
+            $tp = (bool) $lecon->pratique;
+
+            $out[$cle] ??= [
+                'presentiel' => ['prevues' => 0, 'faites' => 0],
+                'digitalise' => ['prevues' => 0, 'faites' => 0],
+                'heures' => ['prevues' => 0, 'faites' => 0],
+                'tp' => ['prevues' => 0, 'faites' => 0],
+            ];
+
+            $bucket = $digital ? 'digitalise' : 'presentiel';
+            $out[$cle][$bucket]['prevues']++;
+            $out[$cle]['heures']['prevues'] += $heures;
+            if ($tp) {
+                $out[$cle]['tp']['prevues']++;
+            }
+            if ($faite) {
+                $out[$cle][$bucket]['faites']++;
+                $out[$cle]['heures']['faites'] += $heures;
+                if ($tp) {
+                    $out[$cle]['tp']['faites']++;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** Durée d'une leçon en heures, depuis un libellé libre ("2", "2h", "1h30", "1:30"). */
+    private function heures(?string $duree): float
+    {
+        $duree = trim((string) $duree);
+        if ($duree === '') {
+            return 0;
+        }
+        if (preg_match('/(\d+)\s*[h:]\s*(\d+)/i', $duree, $m)) {
+            return (int) $m[1] + ((int) $m[2]) / 60;
+        }
+        if (preg_match('/(\d+(?:[.,]\d+)?)/', $duree, $m)) {
+            return (float) str_replace(',', '.', $m[1]);
+        }
+
+        return 0;
+    }
+
+    /**
+     * Élèves évalués (ayant une note) et réussite (moyenne ≥ seuil), par
+     * (classe, discipline) et par sexe. Combine notes APC (modules) et classique
+     * (matières) ; chaque élève relève d'un seul système.
+     *
+     * @param  array<int, int>|null  $classeIds
+     * @return array<string, array{evalues_f:int, evalues_g:int, reussis_f:int, reussis_g:int}>
+     */
+    private function evaluation(string $annee, int $trimestre, ?array $classeIds): array
+    {
+        $out = [];
+        $ajoute = function (string $cle, string $sexe, float $moyenne, float $seuil) use (&$out) {
+            $out[$cle] ??= ['evalues_f' => 0, 'evalues_g' => 0, 'reussis_f' => 0, 'reussis_g' => 0];
+            $suffixe = $sexe === 'F' ? 'f' : 'g';
+            $out[$cle]['evalues_'.$suffixe]++;
+            if ($moyenne >= $seuil) {
+                $out[$cle]['reussis_'.$suffixe]++;
+            }
+        };
+
+        $seuilApc = BaremeApc::seuilReussite();
+        DB::table('notes_modules as nm')
+            ->join('classe_module as cm', 'cm.id', '=', 'nm.classe_module_id')
+            ->join('modules as m', 'm.id', '=', 'cm.module_id')
+            ->join('inscriptions as i', 'i.id', '=', 'nm.inscription_id')
+            ->join('eleves as e', 'e.id', '=', 'i.eleve_id')
+            ->whereNotNull('m.discipline_id')
+            ->where('nm.trimestre', $trimestre)
+            ->whereNotNull('nm.note_finale')
+            ->where('i.annee_scolaire', $annee)
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('cm.classe_id', $classeIds))
+            ->groupBy('i.id', 'cm.classe_id', 'm.discipline_id', 'e.sexe')
+            ->selectRaw('cm.classe_id as classe_id, m.discipline_id as discipline_id, e.sexe as sexe, avg(nm.note_finale) as moyenne')
+            ->get()
+            ->each(fn ($r) => $ajoute($r->classe_id.':'.$r->discipline_id, (string) $r->sexe, (float) $r->moyenne, $seuilApc));
+
+        $seuilClassique = BaremeClassique::seuilReussite();
+        DB::table('notes_disciplines as nd')
+            ->join('classe_discipline as cd', 'cd.id', '=', 'nd.classe_discipline_id')
+            ->join('inscriptions as i', 'i.id', '=', 'nd.inscription_id')
+            ->join('eleves as e', 'e.id', '=', 'i.eleve_id')
+            ->where('nd.trimestre', $trimestre)
+            ->where('i.annee_scolaire', $annee)
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('cd.classe_id', $classeIds))
+            ->groupBy('i.id', 'cd.classe_id', 'cd.discipline_id', 'e.sexe')
+            ->selectRaw('cd.classe_id as classe_id, cd.discipline_id as discipline_id, e.sexe as sexe, avg(nd.note) as moyenne')
+            ->get()
+            ->each(fn ($r) => $ajoute($r->classe_id.':'.$r->discipline_id, (string) $r->sexe, (float) $r->moyenne, $seuilClassique));
+
+        return $out;
+    }
+
+    /**
+     * Assiduité par (classe, discipline) : pointages et absences (strict).
+     *
+     * @param array<int, int>|null $classeIds
+     */
+    private function assiduite(string $annee, int $trimestre, ?array $classeIds)
+    {
+        $absence = AppelEleve::STATUTS_ABSENCE;
+        $placeholders = implode(',', array_fill(0, count($absence), '?'));
+
+        return DB::table('appels_eleves')
+            ->join('emploi_du_temps', 'emploi_du_temps.id', '=', 'appels_eleves.emploi_du_temps_id')
+            ->where('appels_eleves.annee_scolaire', $annee)
+            ->where('appels_eleves.trimestre', $trimestre)
+            ->whereNotNull('emploi_du_temps.discipline_id')
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('emploi_du_temps.classe_id', $classeIds))
+            ->selectRaw(
+                "concat(emploi_du_temps.classe_id, ':', emploi_du_temps.discipline_id) as cle, count(*) as pointages, "
+                ."sum(case when appels_eleves.statut in ($placeholders) then 1 else 0 end) as absences",
+                $absence,
+            )
+            ->groupBy('emploi_du_temps.classe_id', 'emploi_du_temps.discipline_id')
+            ->get()
+            ->keyBy('cle');
+    }
+
+    /**
+     * Vue agrégée par matière (vue d'ensemble, compat mobile) : cumule les
+     * lignes et ne garde que les matières portant une donnée.
      *
      * @param  array<int, array<string, mixed>>  $lignes
      * @return array<int, array<string, mixed>>
@@ -148,38 +310,31 @@ class PedagogieStatsController extends Controller
     private function agregeParMatiere(array $lignes): array
     {
         $parMatiere = [];
-        foreach ($lignes as $ligne) {
-            $id = $ligne['discipline_id'];
-            $cumul = $parMatiere[$id] ?? [
-                'discipline_id' => $id,
-                'code' => $ligne['code'],
-                'nom' => $ligne['nom'],
-                'planifiees' => 0,
-                'realisees' => 0,
-                'notes' => 0,
-                'reussis' => 0,
-                'pointages' => 0,
-                'absences' => 0,
+        foreach ($lignes as $l) {
+            $id = $l['discipline_id'];
+            $c = $parMatiere[$id] ?? [
+                'discipline_id' => $id, 'code' => $l['code'], 'nom' => $l['nom'],
+                'lp' => 0, 'lf' => 0, 'notes' => 0, 'reussis' => 0, 'pointages' => 0, 'absences' => 0,
             ];
-            $cumul['planifiees'] += $ligne['recouvrement']['planifiees'];
-            $cumul['realisees'] += $ligne['recouvrement']['realisees'];
-            $cumul['notes'] += $ligne['reussite']['notes'];
-            $cumul['reussis'] += $ligne['reussite']['reussis'];
-            $cumul['pointages'] += $ligne['assiduite']['pointages'];
-            $cumul['absences'] += $ligne['assiduite']['absences'];
-            $parMatiere[$id] = $cumul;
+            $c['lp'] += $l['presentiel']['prevues'] + $l['digitalise']['prevues'];
+            $c['lf'] += $l['presentiel']['faites'] + $l['digitalise']['faites'];
+            $c['notes'] += $l['eleves']['t'];
+            $c['reussis'] += $l['reussite']['t'];
+            $c['pointages'] += $l['assiduite']['pointages'];
+            $c['absences'] += $l['assiduite']['absences'];
+            $parMatiere[$id] = $c;
         }
 
         return collect($parMatiere)
-            ->filter(fn ($m) => $m['planifiees'] > 0 || $m['notes'] > 0 || $m['pointages'] > 0)
+            ->filter(fn ($m) => $m['lp'] > 0 || $m['notes'] > 0 || $m['pointages'] > 0)
             ->map(fn ($m) => [
                 'discipline_id' => $m['discipline_id'],
                 'code' => $m['code'],
                 'nom' => $m['nom'],
                 'recouvrement' => [
-                    'realisees' => $m['realisees'],
-                    'planifiees' => $m['planifiees'],
-                    'taux' => $m['planifiees'] > 0 ? (int) round($m['realisees'] * 100 / $m['planifiees']) : null,
+                    'realisees' => $m['lf'],
+                    'planifiees' => $m['lp'],
+                    'taux' => $m['lp'] > 0 ? (int) round($m['lf'] * 100 / $m['lp']) : null,
                 ],
                 'reussite' => [
                     'notes' => $m['notes'],
@@ -231,129 +386,5 @@ class PedagogieStatsController extends Controller
             });
 
         return $paires;
-    }
-
-    /**
-     * Leçons planifiées par (classe, discipline) au trimestre, et la carte
-     * progression_lecon_id → "classe:discipline" (pour les réalisées).
-     *
-     * @param  array<int, int>|null  $classeIds
-     * @param  array<int, string>  $leconCle
-     * @return array<string, int>
-     */
-    private function recouvrementPlanifie(string $annee, int $trimestre, ?array $classeIds, ?array &$leconCle): array
-    {
-        $programmes = Programme::query()
-            ->where('annee_scolaire', $annee)
-            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
-            ->with(['lecons' => fn ($q) => $q->select('id', 'programme_id', 'trimestre')])
-            ->get(['id', 'classe_id', 'discipline_id']);
-
-        $planifiees = [];
-        $leconCle = [];
-
-        foreach ($programmes as $programme) {
-            $cle = $programme->classe_id.':'.$programme->discipline_id;
-            foreach ($programme->lecons as $lecon) {
-                if ((int) $lecon->trimestre !== $trimestre) {
-                    continue;
-                }
-                $planifiees[$cle] = ($planifiees[$cle] ?? 0) + 1;
-                $leconCle[$lecon->id] = $cle;
-            }
-        }
-
-        return $planifiees;
-    }
-
-    /**
-     * Leçons réalisées (distinctes) par (classe, discipline).
-     *
-     * @param  array<int, string>  $leconCle  progression_lecon_id → "classe:discipline"
-     * @return array<string, int>
-     */
-    private function recouvrementRealise(array $leconCle): array
-    {
-        if ($leconCle === []) {
-            return [];
-        }
-
-        $realises = LeconRealisee::whereIn('progression_lecon_id', array_keys($leconCle))
-            ->distinct()
-            ->pluck('progression_lecon_id');
-
-        $compte = [];
-        foreach ($realises as $leconId) {
-            $cle = $leconCle[$leconId];
-            $compte[$cle] = ($compte[$cle] ?? 0) + 1;
-        }
-
-        return $compte;
-    }
-
-    /** @param array<int, int>|null $classeIds */
-    private function reussite(int $trimestre, ?array $classeIds)
-    {
-        $seuil = BaremeApc::seuilReussite();
-
-        return DB::table('notes_modules')
-            ->join('classe_module', 'classe_module.id', '=', 'notes_modules.classe_module_id')
-            ->join('modules', 'modules.id', '=', 'classe_module.module_id')
-            ->where('notes_modules.trimestre', $trimestre)
-            ->whereNotNull('notes_modules.note_finale')
-            ->whereNotNull('modules.discipline_id')
-            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_module.classe_id', $classeIds))
-            ->selectRaw(
-                "concat(classe_module.classe_id, ':', modules.discipline_id) as cle, count(*) as total, "
-                .'sum(case when notes_modules.note_finale >= ? then 1 else 0 end) as reussis',
-                [$seuil],
-            )
-            ->groupBy('classe_module.classe_id', 'modules.discipline_id')
-            ->get()
-            ->keyBy('cle');
-    }
-
-    /**
-     * Assiduité par (classe, discipline) : le nombre de pointages et, parmi eux,
-     * les absences (assiduité stricte : tout statut d'absence compte). Le taux se
-     * calcule ensuite — voir tauxAssiduite().
-     *
-     * @param array<int, int>|null $classeIds
-     */
-    private function assiduite(string $annee, int $trimestre, ?array $classeIds)
-    {
-        $absence = AppelEleve::STATUTS_ABSENCE;
-        $placeholders = implode(',', array_fill(0, count($absence), '?'));
-
-        return DB::table('appels_eleves')
-            ->join('emploi_du_temps', 'emploi_du_temps.id', '=', 'appels_eleves.emploi_du_temps_id')
-            ->where('appels_eleves.annee_scolaire', $annee)
-            ->where('appels_eleves.trimestre', $trimestre)
-            ->whereNotNull('emploi_du_temps.discipline_id')
-            ->when($classeIds !== null, fn ($q) => $q->whereIn('emploi_du_temps.classe_id', $classeIds))
-            ->selectRaw(
-                "concat(emploi_du_temps.classe_id, ':', emploi_du_temps.discipline_id) as cle, count(*) as pointages, "
-                ."sum(case when appels_eleves.statut in ($placeholders) then 1 else 0 end) as absences",
-                $absence,
-            )
-            ->groupBy('emploi_du_temps.classe_id', 'emploi_du_temps.discipline_id')
-            ->get()
-            ->keyBy('cle');
-    }
-
-    /**
-     * Taux d'assiduité (strict) = présences / pointages. Non défini (null) tant
-     * qu'aucune séance n'a été pointée.
-     */
-    private function tauxAssiduite(?object $a): array
-    {
-        $pointages = (int) ($a->pointages ?? 0);
-        $absences = (int) ($a->absences ?? 0);
-
-        return [
-            'pointages' => $pointages,
-            'absences' => $absences,
-            'taux' => $pointages > 0 ? (int) round(100 * ($pointages - $absences) / $pointages) : null,
-        ];
     }
 }
