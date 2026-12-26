@@ -17,6 +17,7 @@ import 'admin_cahier_texte_screen.dart';
 import 'admin_classes_screen.dart';
 import 'admin_configuration_screen.dart';
 import 'admin_conseil_screen.dart';
+import 'admin_conseil_classique_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'admin_devices_screen.dart';
 import 'admin_disciplines_screen.dart';
@@ -305,6 +306,11 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
             title: 'Conseil de classe',
             icon: Symbols.how_to_vote_rounded,
             screen: const AdminConseilScreen(),
+          ),
+          _AdminMenuEntry(
+            title: 'Conseil (système classique)',
+            icon: Symbols.how_to_vote_rounded,
+            screen: const AdminConseilClassiqueScreen(),
           ),
         ],
       ],
