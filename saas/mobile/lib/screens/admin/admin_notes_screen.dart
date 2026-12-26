@@ -11,6 +11,7 @@ import '../../theme.dart';
 import '../../widgets/admin/admin_chrome.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../widgets/admin/admin_select_field.dart';
+import '../../widgets/admin/entete_classe_imposee.dart';
 import '../notes/saisie_notes_screen.dart';
 
 /// Saisie des notes (§bulletins APC) côté direction — équivalent mobile de
@@ -18,7 +19,14 @@ import '../notes/saisie_notes_screen.dart';
 /// d'un module (les deux évaluations du trimestre), et les relevés vierges
 /// ou remplis.
 class AdminNotesScreen extends StatefulWidget {
-  const AdminNotesScreen({super.key});
+  const AdminNotesScreen({super.key, this.classeImposee, this.onRetour});
+
+  /// Classe choisie en amont par l'aiguilleur (écran unifié) : le sélecteur de
+  /// classe laisse place à un simple en-tête, le reste de l'écran est identique.
+  final Map<String, dynamic>? classeImposee;
+
+  /// Retour à la liste des classes de l'aiguilleur (rendu inline).
+  final VoidCallback? onRetour;
 
   @override
   State<AdminNotesScreen> createState() => _AdminNotesScreenState();
@@ -55,6 +63,11 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
   void initState() {
     super.initState();
     _chargerAnnees();
+    final imposee = widget.classeImposee;
+    if (imposee != null) {
+      _classeId = imposee['id'];
+      _future = _charger();
+    }
   }
 
   @override
@@ -276,19 +289,22 @@ class _AdminNotesScreenState extends State<AdminNotesScreen> {
       children: [
         // Pas de titre d'écran ici : l'en-tête vert porte déjà « Saisie des
         // notes », et les actions (classeur, relevés) y vivent aussi.
-        AdminSelectField(
-          field: _classeField,
-          value: _classeId,
-          onChanged: (value) {
-            _classeId = value;
-            _recharger();
-            if (value == null) {
-              _effacerChrome();
-            } else {
-              _publierActions();
-            }
-          },
-        ),
+        if (widget.classeImposee != null)
+          EnteteClasseImposee(classe: widget.classeImposee!, onRetour: widget.onRetour)
+        else
+          AdminSelectField(
+            field: _classeField,
+            value: _classeId,
+            onChanged: (value) {
+              _classeId = value;
+              _recharger();
+              if (value == null) {
+                _effacerChrome();
+              } else {
+                _publierActions();
+              }
+            },
+          ),
         const SizedBox(height: 12),
         SegmentedButton<int>(
           segments: const [

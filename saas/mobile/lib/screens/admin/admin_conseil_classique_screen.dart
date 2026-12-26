@@ -33,7 +33,13 @@ String _nombre(dynamic valeur) =>
 /// Conseil de classe de l'ancien système (classique), sur 20 — équivalent
 /// mobile de `ConseilClassiquePage.jsx` et pendant de AdminConseilScreen (APC).
 class AdminConseilClassiqueScreen extends StatefulWidget {
-  const AdminConseilClassiqueScreen({super.key});
+  const AdminConseilClassiqueScreen({super.key, this.classeImposee, this.onRetour});
+
+  /// Classe choisie en amont par l'aiguilleur (écran unifié).
+  final Map<String, dynamic>? classeImposee;
+
+  /// Retour à la liste des classes de l'aiguilleur (rendu inline).
+  final VoidCallback? onRetour;
 
   @override
   State<AdminConseilClassiqueScreen> createState() =>
@@ -63,7 +69,15 @@ class _AdminConseilClassiqueScreenState
   void initState() {
     super.initState();
     _chargerAnnees();
-    _chargerClasses();
+    final imposee = widget.classeImposee;
+    if (imposee != null) {
+      _classes = [imposee];
+      _chargementClasses = false;
+      _classeId = imposee['id'];
+      _charger();
+    } else {
+      _chargerClasses();
+    }
   }
 
   @override
@@ -138,6 +152,10 @@ class _AdminConseilClassiqueScreenState
 
   void _retour() {
     _effacerChrome();
+    if (widget.classeImposee != null) {
+      widget.onRetour?.call();
+      return;
+    }
     setState(() {
       _classeId = null;
       _etat = null;

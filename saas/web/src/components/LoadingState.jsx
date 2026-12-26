@@ -1,28 +1,22 @@
-const QR_PATTERN = [
-  1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1,
-  0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1,
-];
-
+/**
+ * Indicateur de chargement — le loader animé de la charte Auditron, centré au
+ * milieu de la zone d'affichage. L'animation vit dans le SVG lui-même (tracé
+ * puis remplissage, en boucle).
+ */
 export default function LoadingState({ label = "Chargement en cours" }) {
   return (
-    <div className="qr-loader" role="status" aria-live="polite">
-      <div className="qr-loader__frame" aria-hidden="true">
-        <div className="qr-loader__pattern">
-          {QR_PATTERN.map((filled, index) => (
-            <span
-              key={index}
-              className={
-                filled
-                  ? "qr-loader__cell qr-loader__cell--filled"
-                  : "qr-loader__cell"
-              }
-            />
-          ))}
-        </div>
-        <span className="qr-loader__scan-line" />
-      </div>
-      <strong>{label}</strong>
-      <span className="qr-loader__hint">Préparation des données…</span>
+    <div
+      className="flex min-h-[55vh] flex-col items-center justify-center gap-4"
+      role="status"
+      aria-live="polite"
+    >
+      <img
+        src="/auditron-loader.svg"
+        alt=""
+        aria-hidden="true"
+        className="h-28 w-auto"
+      />
+      <strong className="text-ink-700">{label}</strong>
     </div>
   );
 }

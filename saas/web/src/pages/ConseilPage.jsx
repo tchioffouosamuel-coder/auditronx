@@ -34,11 +34,11 @@ const nombre = (valeur) => (valeur === null || valeur === undefined ? '—' : St
  * et moyennes de classe en dépendent. L'écran ne recalcule rien — il montre
  * ce qui sera imprimé.
  */
-export default function ConseilPage() {
+export default function ConseilPage({ classeImposee = null, onRetour = null }) {
   const [classes, setClasses] = useState([])
-  const [chargementClasses, setChargementClasses] = useState(true)
+  const [chargementClasses, setChargementClasses] = useState(!classeImposee)
   const [recherche, setRecherche] = useState('')
-  const [contexte, setContexte] = useState({ classe_id: '', periode: '1', annee: '' })
+  const [contexte, setContexte] = useState({ classe_id: classeImposee ? String(classeImposee.id) : '', periode: '1', annee: '' })
   const [etat, setEtat] = useState(null)
   const [busy, setBusy] = useState(false)
   const [detail, setDetail] = useState(null)
@@ -51,16 +51,19 @@ export default function ConseilPage() {
   // l'établissement ; la période est le dernier trimestre ouvert (le travail
   // en cours). Le conseil, les PDF et le PV s'alignent dessus.
   useEffect(() => {
-    api.get('/classes/effectifs')
-      .then(({ data }) => setClasses(data.classes ?? []))
-      .finally(() => setChargementClasses(false))
+    // Classe imposée par l'aiguilleur : pas de liste à charger.
+    if (!classeImposee) {
+      api.get('/classes/effectifs')
+        .then(({ data }) => setClasses(data.classes ?? []))
+        .finally(() => setChargementClasses(false))
+    }
     api.get('/parametres/trimestres').then(({ data }) => {
       const ouverts = data.ouverts?.length ? data.ouverts : [1]
       const t = String(Math.max(...ouverts))
       setTrimestreConfig(t)
       setContexte((c) => ({ ...c, periode: t, annee: data.annee ?? '' }))
     })
-  }, [])
+  }, [classeImposee])
 
   const params = useCallback(
     () => ({
@@ -165,7 +168,7 @@ export default function ConseilPage() {
   const modifiable = etat?.statut === 'brouillon'
   const statut = STATUTS[etat?.statut] ?? STATUTS.aucun
 
-  const classeSelectionnee = classes.find((c) => String(c.id) === String(contexte.classe_id))
+  const classeSelectionnee = classeImposee ?? classes.find((c) => String(c.id) === String(contexte.classe_id))
 
   const boutonsActions = etat && (
     <div className="flex flex-wrap gap-2">
@@ -310,6 +313,7 @@ export default function ConseilPage() {
             <button
               type="button"
               onClick={() => {
+                if (onRetour) return onRetour()
                 setEtat(null)
                 setContexte((c) => ({ ...c, classe_id: '' }))
               }}

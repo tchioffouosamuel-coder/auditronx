@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Classe;
+use App\Models\ClasseDiscipline;
 use App\Models\ClasseModule;
 use App\Models\Enseignant;
 use App\Models\Module;
@@ -53,13 +54,31 @@ class AttributionModuleController extends Controller
             ->get()
             ->keyBy('classe_id');
 
+        // Les classes classiques n'ont pas de modules : leur unité d'attribution
+        // est la matière (pivot classe_discipline).
+        $comptesMatieres = ClasseDiscipline::query()
+            ->selectRaw('classe_id, count(*) as matieres, count(enseignant_id) as attribues')
+            ->groupBy('classe_id')
+            ->get()
+            ->keyBy('classe_id');
+
         $classes = Classe::with('specialiteApc:id,code,nom')->orderBy('nom')->get()
-            ->map(fn (Classe $classe) => [
-                ...$this->resumeClasse($classe),
-                'modules' => (int) ($comptes[$classe->id]->modules ?? 0),
-                'attribues' => (int) ($comptes[$classe->id]->attribues ?? 0),
-                'obstacle' => ($comptes[$classe->id]->modules ?? 0) > 0 ? null : MaquetteClasse::obstacle($classe),
-            ]);
+            ->map(function (Classe $classe) use ($comptes, $comptesMatieres) {
+                $classique = $classe->systeme_notation === Classe::SYSTEME_CLASSIQUE;
+                $total = $classique
+                    ? (int) ($comptesMatieres[$classe->id]->matieres ?? 0)
+                    : (int) ($comptes[$classe->id]->modules ?? 0);
+                $attribues = $classique
+                    ? (int) ($comptesMatieres[$classe->id]->attribues ?? 0)
+                    : (int) ($comptes[$classe->id]->attribues ?? 0);
+
+                return [
+                    ...$this->resumeClasse($classe),
+                    'modules' => $total,
+                    'attribues' => $attribues,
+                    'obstacle' => $classique || $total > 0 ? null : MaquetteClasse::obstacle($classe),
+                ];
+            });
 
         return response()->json(['classes' => $classes->values()]);
     }
@@ -77,6 +96,12 @@ class AttributionModuleController extends Controller
             ->get()
             ->groupBy('enseignant_id');
 
+        // Les matières des classes classiques, lues par enseignant comme les modules.
+        $matieres = ClasseDiscipline::with(['discipline:id,code,nom', 'classe:id,code,nom'])
+            ->whereNotNull('enseignant_id')
+            ->get()
+            ->groupBy('enseignant_id');
+
         $enseignants = Enseignant::orderBy('nom')->get(['id', 'nom', 'matricule', 'fonction'])
             ->map(fn (Enseignant $enseignant) => [
                 'id' => $enseignant->id,
@@ -84,9 +109,8 @@ class AttributionModuleController extends Controller
                 'matricule' => $enseignant->matricule,
                 'fonction' => $enseignant->fonction,
                 'modules' => ($lignes[$enseignant->id] ?? collect())
-                    ->sortBy(fn (ClasseModule $ligne) => ($ligne->classe?->code ?? '').'|'.($ligne->module?->code ?? ''))
                     ->map(fn (ClasseModule $ligne) => [
-                        'classe_module_id' => $ligne->id,
+                        'classe_module_id' => (string) $ligne->id,
                         'classe_id' => $ligne->classe_id,
                         'classe_code' => $ligne->classe?->code,
                         'classe_nom' => $ligne->classe?->nom,
@@ -94,12 +118,26 @@ class AttributionModuleController extends Controller
                         'intitule' => $ligne->module?->intitule,
                         'credit' => $ligne->credit,
                         'volume_horaire' => $ligne->volume_horaire,
-                    ])->values(),
+                    ])
+                    ->concat(($matieres[$enseignant->id] ?? collect())
+                        ->map(fn (ClasseDiscipline $ligne) => [
+                            'classe_module_id' => 'mat-'.$ligne->id,
+                            'classe_id' => $ligne->classe_id,
+                            'classe_code' => $ligne->classe?->code,
+                            'classe_nom' => $ligne->classe?->nom,
+                            'code' => $ligne->discipline?->code,
+                            'intitule' => $ligne->discipline?->nom,
+                            'credit' => null,
+                            'volume_horaire' => null,
+                        ]))
+                    ->sortBy(fn (array $m) => ($m['classe_code'] ?? '').'|'.($m['code'] ?? ''))
+                    ->values(),
             ]);
 
         return response()->json([
             'enseignants' => $enseignants->values(),
-            'non_attribues' => ClasseModule::whereNull('enseignant_id')->count(),
+            'non_attribues' => ClasseModule::whereNull('enseignant_id')->count()
+                + ClasseDiscipline::whereNull('enseignant_id')->count(),
         ]);
     }
 
@@ -253,6 +291,7 @@ class AttributionModuleController extends Controller
             'code' => $classe->code,
             'nom' => $classe->nom,
             'niveau' => $classe->niveau,
+            'systeme_notation' => $classe->systeme_notation,
             'specialite' => $classe->specialiteApc?->only(['id', 'code', 'nom']),
         ];
     }

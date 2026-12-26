@@ -41,7 +41,15 @@ String _nombre(dynamic valeur) =>
 /// et moyennes de classe en dépendent. L'écran ne recalcule rien — il montre
 /// ce qui sera imprimé.
 class AdminConseilScreen extends StatefulWidget {
-  const AdminConseilScreen({super.key});
+  const AdminConseilScreen({super.key, this.classeImposee, this.onRetour});
+
+  /// Classe choisie en amont par l'aiguilleur (écran unifié) : l'écran s'ouvre
+  /// directement sur son conseil, sans re-proposer la liste des classes.
+  final Map<String, dynamic>? classeImposee;
+
+  /// Retour à la liste des classes de l'aiguilleur (quand [classeImposee] est
+  /// fourni, cet écran est rendu dans le body de l'aiguilleur, pas poussé).
+  final VoidCallback? onRetour;
 
   @override
   State<AdminConseilScreen> createState() => _AdminConseilScreenState();
@@ -72,7 +80,16 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
   void initState() {
     super.initState();
     _chargerAnnees();
-    _chargerClasses();
+    final imposee = widget.classeImposee;
+    if (imposee != null) {
+      // Classe imposée : pas de liste à charger, on ouvre son conseil.
+      _classes = [imposee];
+      _chargementClasses = false;
+      _classeId = imposee['id'];
+      _charger();
+    } else {
+      _chargerClasses();
+    }
   }
 
   @override
@@ -143,6 +160,11 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
 
   void _retour() {
     _effacerChrome();
+    // Depuis l'aiguilleur : revenir à sa liste des classes (rendu inline).
+    if (widget.classeImposee != null) {
+      widget.onRetour?.call();
+      return;
+    }
     setState(() {
       _classeId = null;
       _etat = null;

@@ -16,8 +16,7 @@ import 'admin_bornes_screen.dart';
 import 'admin_cahier_texte_screen.dart';
 import 'admin_classes_screen.dart';
 import 'admin_configuration_screen.dart';
-import 'admin_conseil_screen.dart';
-import 'admin_conseil_classique_screen.dart';
+import 'admin_conseil_unifie_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'admin_devices_screen.dart';
 import 'admin_disciplines_screen.dart';
@@ -28,8 +27,7 @@ import 'admin_fiche_progression_screen.dart';
 import 'admin_stats_pedagogie_screen.dart';
 import 'admin_firmwares_screen.dart';
 import 'admin_journal_audit_screen.dart';
-import 'admin_notes_screen.dart';
-import 'admin_notes_classiques_screen.dart';
+import 'admin_saisie_notes_screen.dart';
 import 'admin_personnel_screen.dart';
 import 'admin_ponctualite_screen.dart';
 import 'admin_qr_points_screen.dart';
@@ -295,22 +293,12 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           _AdminMenuEntry(
             title: 'Saisie des notes',
             icon: Symbols.grading_rounded,
-            screen: const AdminNotesScreen(),
-          ),
-          _AdminMenuEntry(
-            title: 'Notes (système classique)',
-            icon: Symbols.grade_rounded,
-            screen: const AdminNotesClassiquesScreen(),
+            screen: const AdminSaisieNotesScreen(),
           ),
           _AdminMenuEntry(
             title: 'Conseil de classe',
             icon: Symbols.how_to_vote_rounded,
-            screen: const AdminConseilScreen(),
-          ),
-          _AdminMenuEntry(
-            title: 'Conseil (système classique)',
-            icon: Symbols.how_to_vote_rounded,
-            screen: const AdminConseilClassiqueScreen(),
+            screen: const AdminConseilUnifieScreen(),
           ),
         ],
       ],

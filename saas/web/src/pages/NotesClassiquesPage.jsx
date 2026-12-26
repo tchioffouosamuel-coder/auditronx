@@ -19,23 +19,30 @@ function messageErreur(error, defaut) {
  * l'avancement matière par matière et séquence par séquence — ce qu'il reste à
  * remplir avant le conseil.
  */
-export default function NotesClassiquesPage() {
+export default function NotesClassiquesPage({ classeImposee = null, onRetour = null }) {
   const [classes, setClasses] = useState([])
-  const [chargementClasses, setChargementClasses] = useState(true)
+  const [chargementClasses, setChargementClasses] = useState(!classeImposee)
   const [annees, setAnnees] = useState([])
   const [recherche, setRecherche] = useState('')
-  const [contexte, setContexte] = useState({ classe_id: '', trimestre: 1, sequence: 1, annee: '' })
+  const [contexte, setContexte] = useState({
+    classe_id: classeImposee?.id ?? '',
+    trimestre: 1,
+    sequence: 1,
+    annee: '',
+  })
 
   const [avancement, setAvancement] = useState(null)
   const [matiereCourante, setMatiereCourante] = useState(null)
 
   useEffect(() => {
-    // Seules les classes en système classique se saisissent ici.
-    fetchAllPages('/classes')
-      .then((liste) => setClasses(liste.filter((c) => c.systeme_notation === 'classique')))
-      .finally(() => setChargementClasses(false))
+    // Quand la classe est imposée par l'aiguilleur, pas de liste à charger.
+    if (!classeImposee) {
+      fetchAllPages('/classes')
+        .then((liste) => setClasses(liste.filter((c) => c.systeme_notation === 'classique')))
+        .finally(() => setChargementClasses(false))
+    }
     api.get('/eleves/annees').then(({ data }) => setAnnees(data))
-  }, [])
+  }, [classeImposee])
 
   const chargerAvancement = useCallback(async () => {
     if (!contexte.classe_id) {
@@ -81,23 +88,23 @@ export default function NotesClassiquesPage() {
     }
   }
 
-  const classeCourante = classes.find((c) => String(c.id) === String(contexte.classe_id))
+  const classeCourante = classeImposee ?? classes.find((c) => String(c.id) === String(contexte.classe_id))
   const nbSequences = avancement?.nombre_sequences ?? 2
   const trimestres = [1, 2, 3]
 
   return (
     <div>
-      {contexte.classe_id && (
+      {(contexte.classe_id || classeImposee) && (
         <button
           type="button"
-          onClick={() => setContexte((c) => ({ ...c, classe_id: '' }))}
+          onClick={() => (onRetour ? onRetour() : setContexte((c) => ({ ...c, classe_id: '' })))}
           className="btn-ghost mb-2 inline-flex items-center gap-1 text-sm"
         >
           ← Toutes les classes
         </button>
       )}
       <h1 className="page-title mb-4">
-        Notes (système classique){classeCourante ? ` — ${classeCourante.code} · ${classeCourante.nom}` : ''}
+        Saisie des notes{classeCourante ? ` — ${classeCourante.code} · ${classeCourante.nom}` : ''}
       </h1>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
@@ -148,7 +155,7 @@ export default function NotesClassiquesPage() {
         </label>
       </div>
 
-      {!contexte.classe_id && (
+      {!classeImposee && !contexte.classe_id && (
         <>
           {classes.length === 0 && !chargementClasses ? (
             <div className="card p-6 text-sm text-ink-500">

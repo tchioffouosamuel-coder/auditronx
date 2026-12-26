@@ -18,12 +18,12 @@ import { notify } from '../lib/swal'
  * L'administration voit tous les modules ; l'enseignant a son propre écran
  * (/enseignant/notes), limité aux modules qui lui sont attribués.
  */
-export default function NotesPage() {
+export default function NotesPage({ classeImposee = null, onRetour = null }) {
   const [classes, setClasses] = useState([])
-  const [chargementClasses, setChargementClasses] = useState(true)
+  const [chargementClasses, setChargementClasses] = useState(!classeImposee)
   const [annees, setAnnees] = useState([])
   const [recherche, setRecherche] = useState('')
-  const [contexte, setContexte] = useState({ classe_id: '', trimestre: 1, annee: '' })
+  const [contexte, setContexte] = useState({ classe_id: classeImposee?.id ?? '', trimestre: 1, annee: '' })
 
   const [avancement, setAvancement] = useState(null)
   const [moduleCourant, setModuleCourant] = useState(null)
@@ -31,9 +31,12 @@ export default function NotesPage() {
   const fichierRef = useRef(null)
 
   useEffect(() => {
-    fetchAllPages('/classes').then(setClasses).finally(() => setChargementClasses(false))
+    // Classe imposée par l'aiguilleur : pas de liste à charger.
+    if (!classeImposee) {
+      fetchAllPages('/classes').then(setClasses).finally(() => setChargementClasses(false))
+    }
     api.get('/eleves/annees').then(({ data }) => setAnnees(data))
-  }, [])
+  }, [classeImposee])
 
   const params = useCallback(
     () => ({
@@ -136,14 +139,14 @@ export default function NotesPage() {
   }
 
   const trimestres = [1, 2, 3]
-  const classeCourante = classes.find((c) => String(c.id) === String(contexte.classe_id))
+  const classeCourante = classeImposee ?? classes.find((c) => String(c.id) === String(contexte.classe_id))
 
   return (
     <div>
-      {contexte.classe_id && (
+      {(contexte.classe_id || classeImposee) && (
         <button
           type="button"
-          onClick={() => setContexte((c) => ({ ...c, classe_id: '' }))}
+          onClick={() => (onRetour ? onRetour() : setContexte((c) => ({ ...c, classe_id: '' })))}
           className="btn-ghost mb-2 inline-flex items-center gap-1 text-sm"
         >
           ← Toutes les classes
@@ -229,7 +232,7 @@ export default function NotesPage() {
         )}
       </div>
 
-      {!contexte.classe_id && (
+      {!classeImposee && !contexte.classe_id && (
         <ClassesTable
           classes={classes}
           recherche={recherche}

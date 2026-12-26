@@ -12,6 +12,7 @@ import '../../services/offline/offline_cache.dart';
 import '../../theme.dart';
 import '../../widgets/admin/admin_field_spec.dart';
 import '../../widgets/admin/admin_select_field.dart';
+import '../../widgets/admin/entete_classe_imposee.dart';
 import '../../widgets/auditron_app_bar.dart';
 
 /// Saisie des notes de l'ancien système (classique) côté direction —
@@ -19,7 +20,13 @@ import '../../widgets/auditron_app_bar.dart';
 /// classique par matière et séquence, grille d'une matière (note /20), et
 /// téléchargement des bulletins PDF.
 class AdminNotesClassiquesScreen extends StatefulWidget {
-  const AdminNotesClassiquesScreen({super.key});
+  const AdminNotesClassiquesScreen({super.key, this.classeImposee, this.onRetour});
+
+  /// Classe choisie en amont par l'aiguilleur (écran unifié).
+  final Map<String, dynamic>? classeImposee;
+
+  /// Retour à la liste des classes de l'aiguilleur (rendu inline).
+  final VoidCallback? onRetour;
 
   @override
   State<AdminNotesClassiquesScreen> createState() => _AdminNotesClassiquesScreenState();
@@ -45,7 +52,14 @@ class _AdminNotesClassiquesScreenState extends State<AdminNotesClassiquesScreen>
   @override
   void initState() {
     super.initState();
-    _chargerClasses();
+    final imposee = widget.classeImposee;
+    if (imposee != null) {
+      _classes = [imposee];
+      _classeId = imposee['id'];
+      _future = _charger();
+    } else {
+      _chargerClasses();
+    }
     _chargerAnnees();
     _chargerBareme();
   }
@@ -156,7 +170,9 @@ class _AdminNotesClassiquesScreenState extends State<AdminNotesClassiquesScreen>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (_classes.isEmpty)
+        if (widget.classeImposee != null)
+          EnteteClasseImposee(classe: widget.classeImposee!, onRetour: widget.onRetour)
+        else if (_classes.isEmpty)
           const Card(
             child: Padding(
               padding: EdgeInsets.all(16),

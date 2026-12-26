@@ -34,10 +34,10 @@ export default function AttributionsPage() {
   return (
     <div>
       <div className="mb-4">
-        <h1 className="page-title">Attribution des modules</h1>
+        <h1 className="page-title">Attribution des enseignements</h1>
         <p className="page-subtitle">
-          Qui enseigne quel module dans quelle classe. Un enseignant ne saisit que les notes des modules qui lui sont
-          attribués ici.
+          Qui enseigne quoi dans quelle classe — modules pour l’APC, matières pour l’ancien système. Un enseignant ne
+          saisit que les notes des enseignements qui lui sont attribués ici.
         </p>
       </div>
 
@@ -82,8 +82,13 @@ function ParClasse() {
     fetchAllPages('/personnel').then(setEnseignants)
   }, [chargerResume])
 
+  const classeResume = resume?.find((c) => String(c.id) === String(classeId))
+  const estClassique = classeResume?.systeme_notation === 'classique'
+
   useEffect(() => {
-    if (!classeId) {
+    // Les classes classiques passent par l'attribution des matières (plus bas) :
+    // inutile d'aller chercher une maquette de modules qu'elles n'ont pas.
+    if (!classeId || estClassique) {
       setDetail(null)
       return
     }
@@ -97,7 +102,7 @@ function ParClasse() {
     return () => {
       actif = false
     }
-  }, [classeId])
+  }, [classeId, estClassique])
 
   const options = useMemo(
     () =>
@@ -162,6 +167,19 @@ function ParClasse() {
   // d'attribution s'ouvre alors seul, avec un fil d'Ariane de retour.
   if (!classeId) {
     return <GrilleClasses resume={resume} onPick={(id) => choisirClasse(String(id))} />
+  }
+
+  // Classe à l'ancien système : on attribue les matières, pas des modules.
+  if (estClassique) {
+    return (
+      <AttributionMatieres
+        classeId={classeId}
+        options={options}
+        onRetour={() => choisirClasse('')}
+        onEnregistre={chargerResume}
+        navigate={navigate}
+      />
+    )
   }
 
   // Vue d'une classe : plein écran, précédée du retour à la liste.
@@ -298,6 +316,181 @@ function ParClasse() {
 }
 
 /**
+ * Attribution des matières d'une classe à l'ancien système (classique) : chaque
+ * matière de la classe reçoit son enseignant. Le coefficient se règle ailleurs
+ * (page « Matières & coefficients ») ; ici on ne touche qu'à l'enseignant, à
+ * l'image de l'attribution des modules pour l'APC.
+ */
+function AttributionMatieres({ classeId, options, onRetour, onEnregistre, navigate }) {
+  const [detail, setDetail] = useState(null)
+  const [lignes, setLignes] = useState([])
+  const [busy, setBusy] = useState(false)
+
+  const charger = useCallback(() => {
+    api.get(`/classes/${classeId}/matieres`).then(({ data }) => {
+      setDetail(data)
+      setLignes(data.lignes)
+    })
+  }, [classeId])
+
+  useEffect(() => {
+    charger()
+  }, [charger])
+
+  const modifiees = lignes.filter((l) => {
+    const origine = detail?.lignes.find((o) => o.discipline_id === l.discipline_id)
+    return origine && (origine.enseignant_id ?? null) !== (l.enseignant_id ?? null)
+  })
+
+  function definir(disciplineId, enseignantId) {
+    setLignes((actuelles) =>
+      actuelles.map((l) =>
+        l.discipline_id === disciplineId ? { ...l, enseignant_id: enseignantId === '' ? null : Number(enseignantId) } : l,
+      ),
+    )
+  }
+
+  function completerAvec(enseignantId) {
+    if (!enseignantId) return
+    setLignes((actuelles) => actuelles.map((l) => (l.enseignant_id ? l : { ...l, enseignant_id: Number(enseignantId) })))
+  }
+
+  async function enregistrer() {
+    setBusy(true)
+    try {
+      const { data } = await api.put(`/classes/${classeId}/matieres`, {
+        lignes: lignes.map((l) => ({
+          discipline_id: l.discipline_id,
+          coefficient: l.coefficient,
+          enseignant_id: l.enseignant_id ?? null,
+          ordre: l.ordre,
+        })),
+      })
+      const nb = modifiees.length
+      setDetail(data)
+      setLignes(data.lignes)
+      onEnregistre?.()
+      notify(`${nb} attribution(s) enregistrée(s).`, { icon: 'success' })
+    } catch (error) {
+      notify(messageErreur(error, 'L’enregistrement a échoué.'), { icon: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div>
+      <button type="button" onClick={onRetour} className="btn-ghost mb-3">
+        ← Toutes les classes
+      </button>
+
+      {!detail && <LoadingState />}
+
+      {detail && (
+        <>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-medium text-ink-900">
+                {detail.classe.code} · {detail.classe.nom}
+              </h2>
+              <p className="text-sm text-ink-500">
+                {[detail.classe.niveau, detail.classe.specialite && `${detail.classe.specialite.code} — ${detail.classe.specialite.nom}`]
+                  .filter(Boolean)
+                  .join(' · ') || 'Niveau et spécialité à renseigner'}
+                {' · '}
+                <span className="text-ink-400">ancien système (matières)</span>
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => navigate(`/classes/${detail.classe.id}/matieres`)} className="btn-ghost">
+                Matières &amp; coefficients
+              </button>
+              <button type="button" disabled={busy || modifiees.length === 0} onClick={enregistrer} className="btn-primary">
+                {busy ? 'Enregistrement…' : `Enregistrer${modifiees.length ? ` (${modifiees.length})` : ''}`}
+              </button>
+            </div>
+          </div>
+
+          {lignes.length === 0 ? (
+            <div className="card border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              Aucune matière dans cette classe. Ajoutez d’abord ses matières et coefficients depuis
+              <button
+                type="button"
+                onClick={() => navigate(`/classes/${detail.classe.id}/matieres`)}
+                className="mx-1 font-semibold underline"
+              >
+                Matières &amp; coefficients
+              </button>
+              , puis revenez les attribuer.
+            </div>
+          ) : (
+            <>
+              <div className="card mb-3 flex flex-wrap items-center gap-3 p-3 text-sm">
+                <span className="text-ink-600">Compléter les matières sans enseignant avec :</span>
+                <div className="w-full sm:w-72">
+                  <SearchSelect options={options} value="" onChange={completerAvec} placeholder="Choisir un enseignant…" />
+                </div>
+              </div>
+
+              {/* Mobile : une carte par matière. */}
+              <div className="space-y-2 lg:hidden">
+                {lignes.map((ligne) => (
+                  <div key={ligne.discipline_id} className="card p-3">
+                    <p className="font-medium text-ink-900">
+                      <span className="text-ink-500">{ligne.code}</span> · {ligne.nom}
+                    </p>
+                    <p className="mb-2 text-xs text-ink-500">coefficient {ligne.coefficient}</p>
+                    <SearchSelect
+                      id={`m-ens-${ligne.discipline_id}`}
+                      options={options}
+                      value={ligne.enseignant_id ?? ''}
+                      onChange={(valeur) => definir(ligne.discipline_id, valeur)}
+                      placeholder="Non attribué"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop : le tableau dense. */}
+              <div className="card hidden overflow-x-auto p-0 lg:block">
+                <table className="w-full min-w-[44rem] text-sm">
+                  <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
+                    <tr>
+                      <th className="px-3 py-2">Code</th>
+                      <th className="px-3 py-2">Matière</th>
+                      <th className="px-3 py-2">Coef.</th>
+                      <th className="w-80 px-3 py-2">Enseignant</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lignes.map((ligne) => (
+                      <tr key={ligne.discipline_id} className="border-t border-ink-100">
+                        <td className="px-3 py-2 font-medium">{ligne.code}</td>
+                        <td className="px-3 py-2">{ligne.nom}</td>
+                        <td className="px-3 py-2">{ligne.coefficient}</td>
+                        <td className="px-3 py-2">
+                          <SearchSelect
+                            id={`ens-${ligne.discipline_id}`}
+                            options={options}
+                            value={ligne.enseignant_id ?? ''}
+                            onChange={(valeur) => definir(ligne.discipline_id, valeur)}
+                            placeholder="Non attribué"
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+/**
  * Tableau d'entrée des classes (même présentation que ClassesTable) : une ligne
  * par classe, avec l'état d'attribution (modules pourvus / total). On clique une
  * ligne pour ouvrir l'écran d'attribution de la classe.
@@ -350,6 +543,7 @@ function GrilleClasses({ resume, onPick }) {
             <tbody className="divide-y divide-ink-100">
               {visibles.map((c) => {
                 const complet = c.modules > 0 && c.attribues === c.modules
+                const vide = c.systeme_notation === 'classique' ? 'sans matière' : 'sans module'
                 return (
                   <tr
                     key={c.id}
@@ -370,7 +564,7 @@ function GrilleClasses({ resume, onPick }) {
                               : 'bg-amber-100 text-amber-800'
                         }`}
                       >
-                        {c.modules === 0 ? 'sans module' : `${c.attribues}/${c.modules}`}
+                        {c.modules === 0 ? vide : `${c.attribues}/${c.modules}`}
                       </span>
                     </td>
                   </tr>

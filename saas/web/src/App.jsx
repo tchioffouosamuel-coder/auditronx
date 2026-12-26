@@ -17,7 +17,7 @@ import AttributionsPage from "./pages/AttributionsPage";
 import CahierTextePage from "./pages/CahierTextePage";
 import ClassesPage from "./pages/ClassesPage";
 import ConfigurationPage from "./pages/ConfigurationPage";
-import ConseilPage from "./pages/ConseilPage";
+import ConseilUnifiePage from "./pages/ConseilUnifiePage";
 import DashboardPage from "./pages/DashboardPage";
 import DisciplinesPage from "./pages/DisciplinesPage";
 import StatsPedagogiePage from "./pages/StatsPedagogiePage";
@@ -32,9 +32,7 @@ import LoginPage from "./pages/LoginPage";
 import MaquettePage from "./pages/MaquettePage";
 import MatieresClassePage from "./pages/MatieresClassePage";
 import MoniteurBornesPage from "./pages/MoniteurBornesPage";
-import NotesPage from "./pages/NotesPage";
-import NotesClassiquesPage from "./pages/NotesClassiquesPage";
-import ConseilClassiquePage from "./pages/ConseilClassiquePage";
+import SaisieNotesPage from "./pages/SaisieNotesPage";
 import SanctionsPage from "./pages/SanctionsPage";
 import PersonnelPage from "./pages/PersonnelPage";
 import ReferentielPage from "./pages/ReferentielPage";
@@ -119,13 +117,11 @@ export default function App() {
             <Route path="/eleves" element={<ElevesPage />} />
             <Route path="/eleves/classe/:classeId" element={<ElevesPage />} />
             <Route path="/attributions" element={<AttributionsPage />} />
-            <Route path="/notes" element={<NotesPage />} />
-            <Route path="/notes-classiques" element={<NotesClassiquesPage />} />
+            <Route path="/notes" element={<SaisieNotesPage />} />
             <Route path="/absences" element={<AbsencesPage />} />
             <Route path="/appel" element={<AppelPage />} />
             <Route path="/sanctions" element={<SanctionsPage />} />
-            <Route path="/conseil" element={<ConseilPage />} />
-            <Route path="/conseil-classique" element={<ConseilClassiquePage />} />
+            <Route path="/conseil" element={<ConseilUnifiePage />} />
             <Route path="/disciplines" element={<DisciplinesPage />} />
             <Route path="/structure" element={<StructurePage />} />
             <Route path="/referentiel" element={<ReferentielPage />} />
