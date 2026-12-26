@@ -175,10 +175,10 @@ export default function DataTable({
               l'écran (listes de personnel, rapports d'assiduité) et on perdait
               le nom des colonnes dès le premier défilement.
             */}
-            <thead className="sticky top-0 z-10 bg-brand-50/95 backdrop-blur-sm">
+            <thead className="sticky top-0 z-10 border-b border-ink-100 bg-white">
               <tr>
                 {selection && (
-                  <th scope="col" className="w-10 px-4 py-2.5">
+                  <th scope="col" className="w-10 px-4 py-3">
                     <input
                       type="checkbox"
                       aria-label="Tout sélectionner"
@@ -189,7 +189,7 @@ export default function DataTable({
                       onChange={(e) =>
                         selection.onToggleFiltered(filteredIds, e.target.checked)
                       }
-                      className="h-4 w-4 rounded border-brand-200 accent-brand-700"
+                      className="h-4 w-4 rounded border-ink-300 accent-brand-700"
                     />
                   </th>
                 )}
@@ -210,7 +210,7 @@ export default function DataTable({
                             ? "none"
                             : undefined
                       }
-                      className={`px-4 py-2.5 text-xs font-bold tracking-wide whitespace-nowrap text-ink-500 uppercase ${
+                      className={`px-4 py-3 text-xs font-bold tracking-wide whitespace-nowrap text-ink-500 uppercase ${
                         c.align === "right" ? "text-right" : "text-left"
                       }`}
                     >
@@ -251,7 +251,7 @@ export default function DataTable({
                 {renderActions && (
                   <th
                     scope="col"
-                    className="px-4 py-2.5 text-right text-xs font-bold tracking-wide text-ink-500 uppercase"
+                    className="px-4 py-3 text-right text-xs font-bold tracking-wide text-ink-500 uppercase"
                   >
                     {actionsLabel}
                   </th>
@@ -297,30 +297,30 @@ export default function DataTable({
                   <tr
                     key={getRowKey ? getRowKey(row, i) : (row[idKey] ?? i)}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    className={`transition-colors hover:bg-brand-50/60 ${
+                    className={`transition-colors hover:bg-ink-50 ${
                       onRowClick ? "cursor-pointer" : ""
                     } ${
                       selection && selection.selectedIds.has(row[idKey])
-                        ? "bg-brand-50/80"
+                        ? "bg-brand-50"
                         : ""
                     }`}
                   >
                     {selection && (
                       /* La case à cocher ne doit pas ouvrir la ligne. */
-                      <td className="w-10 px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
+                      <td className="w-10 px-4 py-3" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           aria-label="Sélectionner la ligne"
                           checked={selection.selectedIds.has(row[idKey])}
                           onChange={() => selection.onToggleRow(row[idKey])}
-                          className="h-4 w-4 rounded border-brand-200 accent-brand-700"
+                          className="h-4 w-4 rounded border-ink-300 accent-brand-700"
                         />
                       </td>
                     )}
                     {columns.map((c) => (
                       <td
                         key={c.key}
-                        className={`px-4 py-2.5 whitespace-nowrap text-ink-700 ${c.align === "right" ? "text-right" : ""}`}
+                        className={`px-4 py-3 whitespace-nowrap text-ink-700 ${c.align === "right" ? "text-right" : ""}`}
                       >
                         {c.render ? c.render(row) : String(row[c.key] ?? "—")}
                       </td>
@@ -329,7 +329,7 @@ export default function DataTable({
                       /* Les actions de ligne (éditer, supprimer, liens) ne
                          déclenchent pas le clic d'ouverture de la ligne. */
                       <td
-                        className="px-4 py-2.5 text-right whitespace-nowrap"
+                        className="px-4 py-3 text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {renderActions(row)}
@@ -376,7 +376,7 @@ export default function DataTable({
                     aria-label="Sélectionner la ligne"
                     checked={selection.selectedIds.has(row[idKey])}
                     onChange={() => selection.onToggleRow(row[idKey])}
-                    className="h-4 w-4 shrink-0 self-start rounded border-brand-200 accent-brand-700 lg:self-center"
+                    className="h-4 w-4 shrink-0 self-start rounded border-ink-300 accent-brand-700 lg:self-center"
                   />
                 )}
                 {/* Les champs (hors case et actions) ouvrent la ligne. */}
@@ -428,7 +428,7 @@ export default function DataTable({
                   setTaillePage(Number(e.target.value));
                   setPage(1);
                 }}
-                className="rounded-lg border border-brand-200 bg-white px-1.5 py-1 text-xs font-medium text-ink-700"
+                className="rounded-lg border border-ink-200 bg-white px-1.5 py-1 text-xs font-medium text-ink-700"
               >
                 {[10, 25, 50, 100].map((n) => (
                   <option key={n} value={n}>
