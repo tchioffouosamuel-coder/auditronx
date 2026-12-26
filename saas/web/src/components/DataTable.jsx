@@ -112,12 +112,11 @@ export default function DataTable({
   const colSpan =
     columns.length + (renderActions ? 1 : 0) + (selection ? 1 : 0);
 
-  // Beaucoup de colonnes → tuiles partout (sinon la table scrolle en X sur
-  // desktop). Seuil : 6 colonnes effectives (une cellule d'actions large, comme
-  // « Reconfigurer · Nouveau token · Révoquer », suffit à faire déborder).
-  const useCards =
-    cards === true ||
-    (cards === undefined && columns.length + (renderActions ? 1 : 0) >= 6);
+  // Par défaut : vrai tableau sur desktop (≥ md), tuiles seulement sur mobile.
+  // Les tableaux larges défilent horizontalement (overflow-x-auto plus bas)
+  // plutôt que de basculer en cartes. Une page peut forcer les tuiles partout
+  // avec `cards`.
+  const useCards = cards === true;
 
   const filteredIds = selection ? filtered.map((row) => row[idKey]) : [];
   const toutFiltreCoche =
