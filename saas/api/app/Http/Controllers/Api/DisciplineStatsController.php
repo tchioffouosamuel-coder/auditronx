@@ -8,6 +8,7 @@ use App\Models\AppelEleve;
 use App\Models\Discipline;
 use App\Models\LeconRealisee;
 use App\Models\Programme;
+use App\Models\User;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
 use App\Services\BaremeClassique;
@@ -30,7 +31,9 @@ class DisciplineStatsController extends Controller
     /** GET /api/disciplines/{discipline}/stats?annee=&trimestre= */
     public function show(Request $request, Discipline $discipline)
     {
-        abort_unless($this->peutUtiliserDiscipline($this->auteur($request), $discipline), 403);
+        $auteur = $request->user();
+        $auteur = $auteur instanceof User ? $auteur : new User();
+        abort_unless($this->peutUtiliserDiscipline($auteur, $discipline), 403);
 
         $request->validate([
             'annee' => ['nullable', 'string'],
