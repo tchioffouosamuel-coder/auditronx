@@ -173,8 +173,8 @@ export default function StatsPedagogiePage() {
                       <th className="px-4 py-3" title="Notes ≥ seuil de réussite / notes saisies">
                         Réussite
                       </th>
-                      <th className="px-4 py-3 text-right" title="Absences d’élèves pointées en séance">
-                        Absences
+                      <th className="px-4 py-3" title="Présences / séances pointées (assiduité stricte)">
+                        Assiduité
                       </th>
                     </tr>
                   </thead>
@@ -226,8 +226,11 @@ export default function StatsPedagogiePage() {
                                     {l.reussite.reussis} / {l.reussite.notes} note(s)
                                   </span>
                                 </td>
-                                <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-ink-800">
-                                  {l.assiduite.absences}
+                                <td className="px-4 py-2.5">
+                                  <Taux valeur={l.assiduite.taux} />
+                                  <span className="text-xs text-ink-400">
+                                    {l.assiduite.absences} abs. / {l.assiduite.pointages} pointage(s)
+                                  </span>
                                 </td>
                               </tr>
                             ))}

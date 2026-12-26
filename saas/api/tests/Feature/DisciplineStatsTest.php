@@ -62,8 +62,9 @@ class DisciplineStatsTest extends TestCase
             ->assertJsonPath('notes.nb_eleves', 0)
             ->assertJsonStructure([
                 'discipline' => ['id', 'code', 'nom', 'specialites'],
-                'pedagogique' => [['classe_id', 'classe', 'recouvrement', 'reussite', 'absences']],
+                'pedagogique' => [['classe_id', 'classe', 'recouvrement', 'reussite', 'assiduite' => ['pointages', 'absences', 'taux']]],
                 'notes' => ['nb_eleves', 'moyenne', 'max', 'min', 'taux_reussite', 'meilleurs', 'faibles'],
+                'assiduite_eleves' => ['assidus', 'moins_assidus'],
             ]);
     }
 }

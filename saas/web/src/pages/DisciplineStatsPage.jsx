@@ -65,6 +65,34 @@ function Classement({ titre, eleves, ton }) {
   )
 }
 
+function ClassementAssiduite({ titre, eleves, ton }) {
+  return (
+    <div className="card overflow-hidden">
+      <div className="border-b border-ink-100 px-4 py-3 text-sm font-bold text-ink-900">{titre}</div>
+      {eleves.length === 0 ? (
+        <p className="p-4 text-sm text-ink-500">Aucun pointage.</p>
+      ) : (
+        <table className="w-full text-sm">
+          <tbody className="divide-y divide-ink-100">
+            {eleves.map((e, i) => (
+              <tr key={`${e.inscription_id}-${i}`} className="hover:bg-ink-50">
+                <td className="w-8 px-4 py-2 text-ink-400 tabular-nums">{i + 1}</td>
+                <td className="px-2 py-2">
+                  <div className="font-medium text-ink-900">{e.eleve}</div>
+                  <div className="text-xs text-ink-500">
+                    {e.classe} · {e.absences} abs. / {e.pointages} pointage(s)
+                  </div>
+                </td>
+                <td className={`px-4 py-2 text-right text-base font-bold tabular-nums ${ton}`}>{e.taux}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
+}
+
 export default function DisciplineStatsPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -149,6 +177,15 @@ export default function DisciplineStatsPage() {
             <Classement titre="Élèves les plus faibles" eleves={data.notes.faibles} ton="text-red-600" />
           </section>
 
+          {/* Assiduité des élèves dans la matière (stricte). */}
+          <section>
+            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-500">Assiduité des élèves</h2>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <ClassementAssiduite titre="Les plus assidus" eleves={data.assiduite_eleves.assidus} ton="text-green-700" />
+              <ClassementAssiduite titre="Les moins assidus" eleves={data.assiduite_eleves.moins_assidus} ton="text-red-600" />
+            </div>
+          </section>
+
           {/* Statistiques pédagogiques par classe. */}
           <section>
             <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-500">
@@ -171,7 +208,7 @@ export default function DisciplineStatsPage() {
                         <th className="px-4 py-3" title="Notes ≥ seuil de réussite / notes saisies">
                           Réussite
                         </th>
-                        <th className="px-4 py-3 text-right">Absences</th>
+                        <th className="px-4 py-3" title="Présences / séances pointées (assiduité stricte)">Assiduité</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ink-100">
@@ -190,8 +227,11 @@ export default function DisciplineStatsPage() {
                               {c.reussite.reussis} / {c.reussite.notes} note(s)
                             </span>
                           </td>
-                          <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-ink-800">
-                            {c.absences}
+                          <td className="px-4 py-2.5">
+                            <Taux valeur={c.assiduite.taux} />
+                            <span className="text-xs text-ink-400">
+                              {c.assiduite.absences} abs. / {c.assiduite.pointages} pointage(s)
+                            </span>
                           </td>
                         </tr>
                       ))}

@@ -123,9 +123,7 @@ class PedagogieStatsController extends Controller
                         'reussis' => $reussis,
                         'taux' => $notes > 0 ? (int) round($reussis * 100 / $notes) : null,
                     ],
-                    'assiduite' => [
-                        'absences' => (int) ($assiduite->get($cle)->absences ?? 0),
-                    ],
+                    'assiduite' => $this->tauxAssiduite($assiduite->get($cle)),
                 ];
             }
         }
@@ -160,18 +158,20 @@ class PedagogieStatsController extends Controller
                 'realisees' => 0,
                 'notes' => 0,
                 'reussis' => 0,
+                'pointages' => 0,
                 'absences' => 0,
             ];
             $cumul['planifiees'] += $ligne['recouvrement']['planifiees'];
             $cumul['realisees'] += $ligne['recouvrement']['realisees'];
             $cumul['notes'] += $ligne['reussite']['notes'];
             $cumul['reussis'] += $ligne['reussite']['reussis'];
+            $cumul['pointages'] += $ligne['assiduite']['pointages'];
             $cumul['absences'] += $ligne['assiduite']['absences'];
             $parMatiere[$id] = $cumul;
         }
 
         return collect($parMatiere)
-            ->filter(fn ($m) => $m['planifiees'] > 0 || $m['notes'] > 0 || $m['absences'] > 0)
+            ->filter(fn ($m) => $m['planifiees'] > 0 || $m['notes'] > 0 || $m['pointages'] > 0)
             ->map(fn ($m) => [
                 'discipline_id' => $m['discipline_id'],
                 'code' => $m['code'],
@@ -186,7 +186,11 @@ class PedagogieStatsController extends Controller
                     'reussis' => $m['reussis'],
                     'taux' => $m['notes'] > 0 ? (int) round($m['reussis'] * 100 / $m['notes']) : null,
                 ],
-                'assiduite' => ['absences' => $m['absences']],
+                'assiduite' => [
+                    'pointages' => $m['pointages'],
+                    'absences' => $m['absences'],
+                    'taux' => $m['pointages'] > 0 ? (int) round(100 * ($m['pointages'] - $m['absences']) / $m['pointages']) : null,
+                ],
             ])
             ->sortBy('nom')
             ->values()
@@ -309,19 +313,47 @@ class PedagogieStatsController extends Controller
             ->keyBy('cle');
     }
 
-    /** @param array<int, int>|null $classeIds */
+    /**
+     * Assiduité par (classe, discipline) : le nombre de pointages et, parmi eux,
+     * les absences (assiduité stricte : tout statut d'absence compte). Le taux se
+     * calcule ensuite — voir tauxAssiduite().
+     *
+     * @param array<int, int>|null $classeIds
+     */
     private function assiduite(string $annee, int $trimestre, ?array $classeIds)
     {
+        $absence = AppelEleve::STATUTS_ABSENCE;
+        $placeholders = implode(',', array_fill(0, count($absence), '?'));
+
         return DB::table('appels_eleves')
             ->join('emploi_du_temps', 'emploi_du_temps.id', '=', 'appels_eleves.emploi_du_temps_id')
             ->where('appels_eleves.annee_scolaire', $annee)
             ->where('appels_eleves.trimestre', $trimestre)
-            ->whereIn('appels_eleves.statut', AppelEleve::STATUTS_ABSENCE)
             ->whereNotNull('emploi_du_temps.discipline_id')
             ->when($classeIds !== null, fn ($q) => $q->whereIn('emploi_du_temps.classe_id', $classeIds))
-            ->selectRaw("concat(emploi_du_temps.classe_id, ':', emploi_du_temps.discipline_id) as cle, count(*) as absences")
+            ->selectRaw(
+                "concat(emploi_du_temps.classe_id, ':', emploi_du_temps.discipline_id) as cle, count(*) as pointages, "
+                ."sum(case when appels_eleves.statut in ($placeholders) then 1 else 0 end) as absences",
+                $absence,
+            )
             ->groupBy('emploi_du_temps.classe_id', 'emploi_du_temps.discipline_id')
             ->get()
             ->keyBy('cle');
+    }
+
+    /**
+     * Taux d'assiduité (strict) = présences / pointages. Non défini (null) tant
+     * qu'aucune séance n'a été pointée.
+     */
+    private function tauxAssiduite(?object $a): array
+    {
+        $pointages = (int) ($a->pointages ?? 0);
+        $absences = (int) ($a->absences ?? 0);
+
+        return [
+            'pointages' => $pointages,
+            'absences' => $absences,
+            'taux' => $pointages > 0 ? (int) round(100 * ($pointages - $absences) / $pointages) : null,
+        ];
     }
 }

@@ -54,6 +54,7 @@ class DisciplineStatsController extends Controller
             'trimestre' => $trimestre,
             'pedagogique' => $this->pedagogique($discipline->id, $annee, $trimestre),
             'notes' => $this->notes($discipline->id, $annee, $trimestre),
+            'assiduite_eleves' => $this->assiduiteEleves($discipline->id, $annee, $trimestre),
         ]);
     }
 
@@ -123,24 +124,32 @@ class DisciplineStatsController extends Controller
             ->get()
             ->keyBy('classe_id');
 
-        $absences = DB::table('appels_eleves')
+        $absence = AppelEleve::STATUTS_ABSENCE;
+        $placeholders = implode(',', array_fill(0, count($absence), '?'));
+        $assiduite = DB::table('appels_eleves')
             ->join('emploi_du_temps', 'emploi_du_temps.id', '=', 'appels_eleves.emploi_du_temps_id')
             ->where('appels_eleves.annee_scolaire', $annee)
             ->where('appels_eleves.trimestre', $trimestre)
-            ->whereIn('appels_eleves.statut', AppelEleve::STATUTS_ABSENCE)
             ->where('emploi_du_temps.discipline_id', $disciplineId)
             ->whereIn('emploi_du_temps.classe_id', $classes)
-            ->selectRaw('emploi_du_temps.classe_id as classe_id, count(*) as absences')
+            ->selectRaw(
+                "emploi_du_temps.classe_id as classe_id, count(*) as pointages, "
+                ."sum(case when appels_eleves.statut in ($placeholders) then 1 else 0 end) as absences",
+                $absence,
+            )
             ->groupBy('emploi_du_temps.classe_id')
             ->get()
             ->keyBy('classe_id');
 
-        return $classes->map(function ($classeId) use ($infos, $planifiees, $realisees, $reussite, $absences) {
+        return $classes->map(function ($classeId) use ($infos, $planifiees, $realisees, $reussite, $assiduite) {
             $plan = $planifiees[$classeId] ?? 0;
             $real = $realisees[$classeId] ?? 0;
             $r = $reussite->get($classeId);
             $notes = (int) ($r->total ?? 0);
             $reussis = (int) ($r->reussis ?? 0);
+            $a = $assiduite->get($classeId);
+            $pointages = (int) ($a->pointages ?? 0);
+            $absences = (int) ($a->absences ?? 0);
 
             return [
                 'classe_id' => $classeId,
@@ -155,9 +164,65 @@ class DisciplineStatsController extends Controller
                     'reussis' => $reussis,
                     'taux' => $notes > 0 ? (int) round($reussis * 100 / $notes) : null,
                 ],
-                'absences' => (int) ($absences->get($classeId)->absences ?? 0),
+                'assiduite' => [
+                    'pointages' => $pointages,
+                    'absences' => $absences,
+                    'taux' => $pointages > 0 ? (int) round(100 * ($pointages - $absences) / $pointages) : null,
+                ],
             ];
         })->sortBy('classe')->values()->all();
+    }
+
+    /**
+     * Assiduité par élève dans la matière (stricte) : les plus assidus et les
+     * moins assidus, par taux de présence aux séances pointées.
+     */
+    private function assiduiteEleves(int $disciplineId, string $annee, int $trimestre): array
+    {
+        $absence = AppelEleve::STATUTS_ABSENCE;
+        $placeholders = implode(',', array_fill(0, count($absence), '?'));
+
+        $eleves = DB::table('appels_eleves as a')
+            ->join('emploi_du_temps as edt', 'edt.id', '=', 'a.emploi_du_temps_id')
+            ->join('inscriptions as i', 'i.id', '=', 'a.inscription_id')
+            ->join('eleves as e', 'e.id', '=', 'i.eleve_id')
+            ->join('classes as c', 'c.id', '=', 'i.classe_id')
+            ->where('edt.discipline_id', $disciplineId)
+            ->where('a.annee_scolaire', $annee)
+            ->where('a.trimestre', $trimestre)
+            ->groupBy('i.id', 'e.nom', 'e.prenoms', 'c.nom', 'c.code')
+            ->selectRaw(
+                "i.id as inscription_id, e.nom as nom, e.prenoms as prenoms, c.nom as classe_nom, c.code as classe_code, "
+                ."count(*) as pointages, sum(case when a.statut in ($placeholders) then 1 else 0 end) as absences",
+                $absence,
+            )
+            ->get()
+            ->map(function ($r) {
+                $pointages = (int) $r->pointages;
+                $absences = (int) $r->absences;
+
+                return [
+                    'inscription_id' => $r->inscription_id,
+                    'eleve' => trim($r->nom.' '.(string) $r->prenoms),
+                    'classe' => $r->classe_nom ?: $r->classe_code,
+                    'pointages' => $pointages,
+                    'absences' => $absences,
+                    'taux' => $pointages > 0 ? (int) round(100 * ($pointages - $absences) / $pointages) : 0,
+                ];
+            });
+
+        if ($eleves->isEmpty()) {
+            return ['assidus' => [], 'moins_assidus' => []];
+        }
+
+        // Plus assidus : taux fort puis plus de séances suivies ; les moins
+        // assidus sont l'ordre inverse (taux faible, le plus d'absences).
+        $tries = $eleves->sortByDesc(fn ($e) => [$e['taux'], $e['pointages']])->values();
+
+        return [
+            'assidus' => $tries->take(10)->values()->all(),
+            'moins_assidus' => $tries->reverse()->take(10)->values()->all(),
+        ];
     }
 
     /**
