@@ -196,7 +196,7 @@ function ParClasse() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-medium text-ink-900">
-                  {detail.classe.code} · {detail.classe.nom}
+                  {detail.classe.nom || detail.classe.code}
                 </h2>
                 <p className="text-sm text-ink-500">
                   {[detail.classe.niveau, detail.classe.specialite && `${detail.classe.specialite.code} — ${detail.classe.specialite.nom}`]
@@ -391,7 +391,7 @@ function AttributionMatieres({ classeId, options, onRetour, onEnregistre, naviga
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-medium text-ink-900">
-                {detail.classe.code} · {detail.classe.nom}
+                {detail.classe.nom || detail.classe.code}
               </h2>
               <p className="text-sm text-ink-500">
                 {[detail.classe.niveau, detail.classe.specialite && `${detail.classe.specialite.code} — ${detail.classe.specialite.nom}`]

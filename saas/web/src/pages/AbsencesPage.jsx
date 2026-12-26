@@ -112,7 +112,7 @@ function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimes
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <h1 className="page-title mr-2">
-          {etat ? `${etat.classe.code} · ${etat.classe.nom}` : 'Absences'}
+          {etat ? (etat.classe.nom || etat.classe.code) : 'Absences'}
         </h1>
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Trimestre</span>

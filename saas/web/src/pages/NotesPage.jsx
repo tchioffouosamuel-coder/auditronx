@@ -153,7 +153,7 @@ export default function NotesPage({ classeImposee = null, onRetour = null }) {
         </button>
       )}
       <h1 className="page-title mb-4">
-        Saisie des notes{classeCourante ? ` — ${classeCourante.code} · ${classeCourante.nom}` : ''}
+        Saisie des notes{classeCourante ? ` — ${classeCourante.nom || classeCourante.code}` : ''}
       </h1>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">

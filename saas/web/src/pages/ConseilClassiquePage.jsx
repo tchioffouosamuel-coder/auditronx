@@ -225,7 +225,7 @@ export default function ConseilClassiquePage({ classeImposee = null, onRetour = 
               ← Toutes les classes
             </button>
             <span className="font-semibold text-ink-900">
-              {classeSelectionnee ? `${classeSelectionnee.code} · ${classeSelectionnee.nom}` : (etat?.classe?.code ?? '')}
+              {classeSelectionnee ? (classeSelectionnee.nom || classeSelectionnee.code) : (etat?.classe?.nom ?? etat?.classe?.code ?? '')}
             </span>
             <button
               type="button"

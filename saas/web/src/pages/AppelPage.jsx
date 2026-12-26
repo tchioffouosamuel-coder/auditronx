@@ -79,7 +79,7 @@ export default function AppelPage() {
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <h1 className="page-title mr-2">
-          Appel — {classeCourante ? `${classeCourante.code} · ${classeCourante.nom}` : '…'}
+          Appel — {classeCourante ? (classeCourante.nom || classeCourante.code) : '…'}
         </h1>
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Date</span>

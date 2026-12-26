@@ -33,7 +33,7 @@ class EnteteClasseImposee extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
           child: Text(
-            [classe['code'], classe['nom']].where((v) => v != null).join(' · '),
+            '${classe['nom'] ?? classe['code'] ?? ''}',
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),

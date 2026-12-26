@@ -330,7 +330,7 @@ export default function ElevesPage() {
             ← Toutes les classes
           </button>
           <h1 className="page-title mb-4">
-            Liste des élèves de {classeOuverte ? `${classeOuverte.code} · ${classeOuverte.nom}` : '…'}
+            Liste des élèves de {classeOuverte ? (classeOuverte.nom || classeOuverte.code) : '…'}
           </h1>
         </>
       ) : (
