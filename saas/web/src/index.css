@@ -105,7 +105,7 @@ body {
 
 /* Surface standard des cartes, sections et tableaux. */
 @utility card {
-  @apply rounded-2xl border border-brand-200/70 bg-white/90 shadow-card backdrop-blur-sm;
+  @apply rounded-2xl border border-ink-100 bg-white shadow-card;
 }
 
 @utility card-interactive {
@@ -135,7 +135,7 @@ body {
   ressort de l'appelant.
 */
 @utility field {
-  @apply rounded-xl border border-brand-200 bg-white px-3 py-2.5 text-sm text-ink-900 transition placeholder:text-ink-300 hover:border-brand-300 focus:border-brand-500;
+  @apply rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-900 transition placeholder:text-ink-300 hover:border-ink-300 focus:border-brand-500;
 }
 
 @utility btn {
@@ -147,11 +147,11 @@ body {
 }
 
 @utility btn-secondary {
-  @apply btn border border-brand-200 bg-white text-brand-800 hover:border-brand-300 hover:bg-brand-50;
+  @apply btn border border-ink-200 bg-white text-ink-700 hover:border-ink-300 hover:bg-ink-50;
 }
 
 @utility btn-ghost {
-  @apply btn text-ink-600 hover:bg-brand-50 hover:text-brand-800;
+  @apply btn text-ink-600 hover:bg-ink-50 hover:text-ink-900;
 }
 
 /* Pastilles d'état (présent / absent / retard …). */

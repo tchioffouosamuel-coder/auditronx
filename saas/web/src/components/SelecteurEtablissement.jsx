@@ -13,22 +13,14 @@ export default function SelecteurEtablissement({ onChoisir }) {
   const [codeSaisi, setCodeSaisi] = useState("");
 
   return (
-    <div className="space-y-5">
-      <div className="text-center">
-        <h2 className="text-lg font-semibold text-brand-900">Votre établissement</h2>
-        <p className="text-sm text-ink-500">
-          Saisissez son code une fois : il sera mémorisé sur cet appareil.
-        </p>
-      </div>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const code = normaliserCode(codeSaisi);
-          if (code) onChoisir(code);
-        }}
-        className="space-y-3"
-      >
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const code = normaliserCode(codeSaisi);
+        if (code) onChoisir(code);
+      }}
+      className="space-y-3"
+    >
         <label className="block text-sm">
           <span className="field-label">Code de l’établissement</span>
           <input
@@ -48,7 +40,6 @@ export default function SelecteurEtablissement({ onChoisir }) {
         <button type="submit" disabled={!normaliserCode(codeSaisi)} className="btn-primary w-full py-3">
           Continuer
         </button>
-      </form>
-    </div>
+    </form>
   );
 }

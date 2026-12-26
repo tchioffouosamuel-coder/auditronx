@@ -181,8 +181,8 @@ function Icone({ nom, className = "" }) {
 function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
   const { user, logout } = useAuth();
   const { code, branding, changerEtablissement } = useTenant();
-  const location = useLocation();
   const [recherche, setRecherche] = useState("");
+  const [copie, setCopie] = useState(false);
 
   // Sections visibles pour ce rôle (une section dont tous les liens sont
   // masqués disparaît, titre compris).
@@ -195,29 +195,24 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
     [user],
   );
 
-  // Section contenant la route courante : c'est elle qu'on déplie.
-  const sectionActive = useMemo(() => {
-    const trouvee = sections.find((section) =>
-      section.liens.some((link) =>
-        link.end ? location.pathname === link.to : location.pathname.startsWith(link.to),
-      ),
-    );
-    return trouvee?.title ?? sections[0]?.title ?? null;
-  }, [sections, location.pathname]);
-
-  // Accordéon : une seule section ouverte à la fois. Celle de la page courante
-  // s'ouvre d'elle-même à chaque navigation ; l'utilisateur peut en ouvrir une
-  // autre à la main entre-temps.
-  const [ouverte, setOuverte] = useState(sectionActive);
-  useEffect(() => setOuverte(sectionActive), [sectionActive]);
-
   // Recherche : liens filtrés à plat, toutes sections confondues ; null tant
-  // que le champ est vide (on garde alors l'accordéon).
+  // que le champ est vide (on garde alors les sections).
   const terme = recherche.trim().toLowerCase();
   const tousLiens = sections.flatMap((section) => section.liens);
   const resultats = terme ? tousLiens.filter((link) => link.label.toLowerCase().includes(terme)) : null;
 
-  // Un lien de navigation (icône + libellé), partagé par l'accordéon, la
+  function copierCode() {
+    if (!code) return;
+    try {
+      navigator.clipboard?.writeText(code);
+      setCopie(true);
+      setTimeout(() => setCopie(false), 1500);
+    } catch {
+      // presse-papier indisponible : on ne bloque pas
+    }
+  }
+
+  // Un lien de navigation (icône + libellé), partagé par les sections, la
   // recherche et le rail réduit. En mode réduit, le libellé passe en infobulle.
   const rendreLien = (link, { montrerLibelle = true } = {}) => (
     <li key={link.to}>
@@ -230,12 +225,12 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
         }}
         title={montrerLibelle ? undefined : link.label}
         className={({ isActive }) =>
-          `group relative flex items-center gap-2.5 rounded-xl py-2 text-sm font-medium transition ${
+          `group relative flex items-center gap-3 rounded-lg py-2 text-sm transition ${
             montrerLibelle ? "pr-2.5 pl-3" : "justify-center px-0"
           } ${
             isActive
-              ? "bg-white/15 text-white shadow-sm"
-              : "text-brand-100 hover:bg-white/10 hover:text-white"
+              ? "bg-brand-50 font-semibold text-brand-800"
+              : "font-medium text-ink-600 hover:bg-ink-50 hover:text-ink-900"
           }`
         }
       >
@@ -243,13 +238,13 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
           <>
             <span
               aria-hidden="true"
-              className={`absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-gold-500 transition-opacity ${
+              className={`absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-600 transition-opacity ${
                 isActive ? "opacity-100" : "opacity-0"
               }`}
             />
             <Icone
               nom={link.icon}
-              className={isActive ? "text-gold-300" : "text-brand-300 transition group-hover:text-brand-100"}
+              className={isActive ? "text-brand-700" : "text-ink-400 transition group-hover:text-ink-600"}
             />
             {montrerLibelle && <span className="min-w-0 flex-1 truncate">{link.label}</span>}
           </>
@@ -259,41 +254,41 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
   );
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-brand-950 via-brand-900 to-brand-800 text-brand-50">
-      {/* Décor : halos diffus façon "circuit" repris de l'identité visuelle. */}
-      <div className="pointer-events-none absolute -top-16 -right-20 h-56 w-56 rounded-full bg-brand-400/20 blur-3xl" />
-      <div className="pointer-events-none absolute top-1/3 -left-16 h-48 w-48 rounded-full bg-gold-500/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -right-10 h-64 w-64 rounded-full bg-brand-500/15 blur-3xl" />
-
+    <div className="flex h-full flex-col overflow-hidden bg-white text-ink-900">
       {/*
-        Un seul portail pour tous les abonnés : l'établissement courant est
-        affiché en permanence. Sans ça, rien ne distinguerait visuellement la
-        session d'un lycée de celle d'un autre — et une saisie faite dans le
-        mauvais établissement ne se voit qu'après coup.
+        Bloc établissement : logo, nom et code (copiable), toujours visibles —
+        rien d'autre ne distingue la session d'un lycée de celle d'un autre.
       */}
-      <div className={`relative z-10 flex items-center border-b border-white/10 py-4 ${reduit ? "flex-col gap-2 px-2" : "gap-3 px-5"}`}>
+      <div className={`flex items-center border-b border-ink-100 py-4 ${reduit ? "flex-col gap-2 px-2" : "gap-3 px-4"}`}>
         <img
-          src={branding?.logo_url || "/logo-inverse.png"}
+          src={branding?.logo_url || "/logo.png"}
           alt=""
-          className="h-10 w-10 shrink-0 rounded-xl bg-white/10 object-contain p-1 drop-shadow"
+          className="h-10 w-10 shrink-0 rounded-xl border border-ink-100 bg-white object-contain p-1"
         />
         {!reduit && (
           <div className="min-w-0 flex-1">
-            <div className="truncate text-base font-bold text-white">
-              {branding?.nom_court || branding?.nom || "Auditron"}
-            </div>
             <button
               type="button"
               onClick={changerEtablissement}
               title="Changer d’établissement"
-              className="group inline-flex items-center gap-1 rounded text-xs text-brand-200 transition hover:text-white"
+              className="group flex min-w-0 items-center gap-1 text-left"
             >
-              <span className="truncate">{code || "Backoffice"}</span>
-              <Icone
-                nom="swap_horiz"
-                className="text-[14px] opacity-60 transition group-hover:opacity-100"
-              />
+              <span className="truncate text-base font-bold text-ink-900">
+                {branding?.nom_court || branding?.nom || "Auditron"}
+              </span>
+              <Icone nom="swap_horiz" className="text-[15px] text-ink-300 transition group-hover:text-brand-600" />
             </button>
+            {code && (
+              <button
+                type="button"
+                onClick={copierCode}
+                title="Copier le code établissement"
+                className="mt-0.5 inline-flex items-center gap-1 rounded text-xs font-medium text-ink-400 transition hover:text-brand-700"
+              >
+                <span className="truncate font-mono">{code}</span>
+                <Icone nom={copie ? "check" : "content_copy"} className="text-[13px]" />
+              </button>
+            )}
           </div>
         )}
         {onToggleReduit && (
@@ -302,7 +297,7 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
             onClick={onToggleReduit}
             title={reduit ? "Déployer le menu" : "Réduire le menu"}
             aria-label={reduit ? "Déployer le menu" : "Réduire le menu"}
-            className="hidden shrink-0 rounded-lg p-1.5 text-brand-200 transition hover:bg-white/10 hover:text-white md:block"
+            className="hidden shrink-0 rounded-lg p-1.5 text-ink-400 transition hover:bg-ink-50 hover:text-ink-700 md:block"
           >
             <Icone nom={reduit ? "chevron_right" : "chevron_left"} className="text-[20px]" />
           </button>
@@ -310,11 +305,11 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
       </div>
 
       {!reduit && (
-        <div className="relative z-10 px-3 pt-3">
+        <div className="px-3 pt-3">
           <div className="relative">
             <Icone
               nom="search"
-              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[18px] text-brand-300"
+              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[18px] text-ink-300"
             />
             <input
               type="search"
@@ -322,7 +317,7 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
               onChange={(e) => setRecherche(e.target.value)}
               placeholder="Rechercher un écran…"
               aria-label="Rechercher un écran"
-              className="w-full rounded-xl border border-white/10 bg-white/5 py-2 pr-2.5 pl-8 text-sm text-white placeholder:text-brand-300 focus:border-white/30 focus:bg-white/10 focus:outline-none"
+              className="w-full rounded-lg border border-ink-100 bg-ink-50 py-2 pr-2.5 pl-8 text-sm text-ink-900 placeholder:text-ink-300 focus:border-brand-300 focus:bg-white focus:outline-none"
             />
           </div>
         </div>
@@ -330,50 +325,35 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
 
       <nav
         aria-label="Navigation principale"
-        className="sidebar-scroll relative z-10 flex-1 overflow-y-auto px-3 py-4"
+        className="sidebar-scroll flex-1 overflow-y-auto px-3 py-4"
       >
         {reduit ? (
           // Rail réduit : toutes les icônes à plat, libellé en infobulle.
           <ul className="space-y-0.5">{tousLiens.map((link) => rendreLien(link, { montrerLibelle: false }))}</ul>
         ) : resultats ? (
-          // Résultats de recherche : liens à plat, toutes sections confondues.
           resultats.length === 0 ? (
-            <p className="px-2.5 py-3 text-sm text-brand-300">Aucun écran pour « {recherche.trim()} ».</p>
+            <p className="px-2.5 py-3 text-sm text-ink-400">Aucun écran pour « {recherche.trim()} ».</p>
           ) : (
             <ul className="space-y-0.5">{resultats.map((link) => rendreLien(link))}</ul>
           )
         ) : (
-          sections.map((section) => {
-            const estOuverte = ouverte === section.title;
-
-            return (
-              <div key={section.title} className="mb-1.5">
-                <button
-                  type="button"
-                  onClick={() => setOuverte((actuelle) => (actuelle === section.title ? null : section.title))}
-                  aria-expanded={estOuverte}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-300/90 transition hover:bg-white/5 hover:text-white"
-                >
-                  <span className="truncate">{section.title}</span>
-                  <Icone
-                    nom="expand_more"
-                    className={`text-[16px] transition-transform ${estOuverte ? "" : "-rotate-90"}`}
-                  />
-                </button>
-                <ul className={`mt-0.5 space-y-0.5 ${estOuverte ? "" : "hidden"}`}>
-                  {section.liens.map((link) => rendreLien(link))}
-                </ul>
-              </div>
-            );
-          })
+          // Sections à plat (toujours déployées), façon tableau de bord moderne.
+          sections.map((section) => (
+            <div key={section.title} className="mb-4">
+              <p className="px-2.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-ink-400">
+                {section.title}
+              </p>
+              <ul className="space-y-0.5">{section.liens.map((link) => rendreLien(link))}</ul>
+            </div>
+          ))
         )}
       </nav>
 
-      <div className={`relative z-10 border-t border-white/10 py-3 ${reduit ? "px-2" : "px-4"}`}>
+      <div className={`border-t border-ink-100 py-3 ${reduit ? "px-2" : "px-3"}`}>
         {reduit ? (
           <div className="flex flex-col items-center gap-2">
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-500/90 text-sm font-bold text-brand-950"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white"
               title={user?.name}
             >
               {user?.name?.[0]?.toUpperCase() ?? "?"}
@@ -382,40 +362,31 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
               onClick={logout}
               title="Déconnexion"
               aria-label="Déconnexion"
-              className="rounded-xl border border-white/15 p-2 text-brand-100 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-2 text-ink-500 transition hover:bg-ink-50 hover:text-ink-900"
             >
               <Icone nom="logout" className="text-[18px]" />
             </button>
           </div>
         ) : (
-          <>
-            <div className="mb-2 flex items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-500/90 text-sm font-bold text-brand-950">
-                {user?.name?.[0]?.toUpperCase() ?? "?"}
-              </div>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-white">
-                  {user?.name}
-                </div>
-                <div className="truncate text-xs text-brand-200" title={user?.email}>
-                  {user?.email}
-                </div>
-              </div>
+          <div className="flex items-center gap-2.5 rounded-xl p-2 hover:bg-ink-50">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
+              {user?.name?.[0]?.toUpperCase() ?? "?"}
             </div>
-            <div className="mb-3 inline-flex max-w-full items-center gap-1 rounded-full bg-gold-500/20 px-2 py-0.5 text-xs font-medium text-gold-300">
-              <Icone nom="verified_user" className="text-[14px]" />
-              <span className="truncate">
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold text-ink-900">{user?.name}</div>
+              <div className="truncate text-xs text-ink-400" title={user?.accreditation?.label}>
                 {user?.accreditation?.label ?? "Aucune accréditation"}
-              </span>
+              </div>
             </div>
             <button
               onClick={logout}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 py-2 text-sm font-semibold text-brand-100 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
+              title="Déconnexion"
+              aria-label="Déconnexion"
+              className="shrink-0 rounded-lg p-2 text-ink-400 transition hover:bg-white hover:text-brand-700"
             >
               <Icone nom="logout" className="text-[18px]" />
-              Déconnexion
             </button>
-          </>
+          </div>
         )}
       </div>
     </div>
@@ -516,7 +487,7 @@ export default function AppLayout() {
       </header>
 
       <aside
-        className={`hidden shrink-0 border-r border-brand-900/20 transition-[width] duration-200 md:block ${
+        className={`hidden shrink-0 border-r border-ink-100 transition-[width] duration-200 md:block ${
           reduit ? "w-[4.75rem]" : "w-72"
         }`}
       >
@@ -553,13 +524,7 @@ export default function AppLayout() {
         id="contenu-principal"
         className="relative min-w-0 flex-1 overflow-hidden p-4 sm:p-6 lg:p-8"
       >
-        <img
-          src="/logo.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/2 opacity-[0.04] select-none"
-        />
-        <div className="relative z-10 mx-auto max-w-7xl">
+        <div className="mx-auto max-w-7xl">
           <Outlet />
         </div>
       </main>
