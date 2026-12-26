@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import LoadingState from '../components/LoadingState'
 import Modal from '../components/Modal'
 import SearchSelect from '../components/SearchSelect'
@@ -248,8 +248,17 @@ function CreneauLigne({ creneau, libelle, onEdit, onDelete }) {
  * le nom — après une édition l'API renvoie le créneau sans ses relations, et
  * grouper par nom aurait créé une entrée « Classe #12 » à côté de la vraie.
  */
-function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, libelleSeance, recherche, onEdit, onDelete, onExport }) {
+function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, libelleSeance, recherche, entiteLabel = 'Classe', onEdit, onDelete, onExport }) {
   const [filtre, setFiltre] = useState('')
+  const [ouverts, setOuverts] = useState(() => new Set())
+
+  function basculer(cle) {
+    setOuverts((set) => {
+      const copie = new Set(set)
+      copie.has(cle) ? copie.delete(cle) : copie.add(cle)
+      return copie
+    })
+  }
 
   const groupes = useMemo(() => {
     const parGroupe = new Map()
@@ -285,62 +294,95 @@ function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, libelleSeance, recher
       {visibles.length === 0 ? (
         <p className="text-sm text-ink-500">Aucun résultat.</p>
       ) : (
-        <div className="space-y-3">
-          {visibles.map((groupe) => {
-            const parJour = new Map()
-            for (const creneau of groupe.items) {
-              const jour = Number(creneau.jour) || 0
-              if (!parJour.has(jour)) parJour.set(jour, [])
-              parJour.get(jour).push(creneau)
-            }
-            const jours = [...parJour.keys()].sort((a, b) => a - b)
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[32rem] text-sm">
+              <thead className="border-b border-ink-100 bg-white text-left text-xs font-bold tracking-wide text-ink-500 uppercase">
+                <tr>
+                  <th className="px-4 py-3">{entiteLabel}</th>
+                  <th className="px-4 py-3">Séances</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink-100">
+                {visibles.map((groupe) => {
+                  const ouvert = ouverts.has(groupe.cle)
+                  const parJour = new Map()
+                  for (const creneau of groupe.items) {
+                    const jour = Number(creneau.jour) || 0
+                    if (!parJour.has(jour)) parJour.set(jour, [])
+                    parJour.get(jour).push(creneau)
+                  }
+                  const jours = [...parJour.keys()].sort((a, b) => a - b)
 
-            return (
-              <details key={groupe.cle} className="card">
-                <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-ink-900">
-                  <span>
-                    {groupe.nom}
-                    <span className="ml-2 font-normal text-ink-500">
-                      {groupe.items.length} séance{groupe.items.length > 1 ? 's' : ''}
-                    </span>
-                  </span>
-                  {onExport && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        onExport(groupe.cle, groupe.nom)
-                      }}
-                      className="btn-secondary ml-auto px-2.5 py-1 text-xs"
-                      title="Exporter l'emploi du temps en PDF"
-                    >
-                      Exporter PDF
-                    </button>
-                  )}
-                </summary>
-                {jours.map((jour) => (
-                  <div key={jour}>
-                    <div className="bg-ink-50 px-4 py-1.5 text-xs font-semibold tracking-wide text-ink-700 uppercase">
-                      {nomJour(jour)}
-                    </div>
-                    {parJour
-                      .get(jour)
-                      .slice()
-                      .sort((a, b) => String(a.heure_debut).localeCompare(String(b.heure_debut)))
-                      .map((creneau) => (
-                        <CreneauLigne
-                          key={creneau.id}
-                          creneau={creneau}
-                          libelle={libelleSeance(creneau)}
-                          onEdit={onEdit}
-                          onDelete={onDelete}
-                        />
-                      ))}
-                  </div>
-                ))}
-              </details>
-            )
-          })}
+                  return (
+                    <Fragment key={groupe.cle}>
+                      <tr
+                        onClick={() => basculer(groupe.cle)}
+                        className="cursor-pointer transition-colors hover:bg-ink-50"
+                      >
+                        <td className="px-4 py-3 font-semibold text-ink-900">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              aria-hidden="true"
+                              className={`material-symbols-rounded text-[18px] text-ink-400 transition-transform ${ouvert ? 'rotate-90' : ''}`}
+                            >
+                              chevron_right
+                            </span>
+                            {groupe.nom}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-ink-600">
+                          {groupe.items.length} séance{groupe.items.length > 1 ? 's' : ''}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {onExport && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onExport(groupe.cle, groupe.nom)
+                              }}
+                              className="btn-secondary px-2.5 py-1 text-xs"
+                              title="Exporter l'emploi du temps en PDF"
+                            >
+                              Exporter PDF
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                      {ouvert && (
+                        <tr>
+                          <td colSpan={3} className="bg-ink-50/40 p-0">
+                            {jours.map((jour) => (
+                              <div key={jour}>
+                                <div className="bg-ink-100 px-4 py-1.5 text-xs font-semibold tracking-wide text-ink-700 uppercase">
+                                  {nomJour(jour)}
+                                </div>
+                                {parJour
+                                  .get(jour)
+                                  .slice()
+                                  .sort((a, b) => String(a.heure_debut).localeCompare(String(b.heure_debut)))
+                                  .map((creneau) => (
+                                    <CreneauLigne
+                                      key={creneau.id}
+                                      creneau={creneau}
+                                      libelle={libelleSeance(creneau)}
+                                      onEdit={onEdit}
+                                      onDelete={onDelete}
+                                    />
+                                  ))}
+                              </div>
+                            ))}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
@@ -651,6 +693,7 @@ export default function EmploisPage() {
           nomGroupe={nomEnseignant}
           libelleSeance={(creneau) => `${nomDiscipline(creneau)} · ${nomClasse(creneau)}`}
           recherche="Rechercher un enseignant…"
+          entiteLabel="Enseignant"
           onEdit={setEdition}
           onDelete={supprimer}
           onExport={async (enseignantId, nom) => {

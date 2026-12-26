@@ -77,11 +77,14 @@ class PedagogieStatsTest extends TestCase
 
         $reponse = $this->getJson('/api/stats/pedagogie?trimestre=1')->assertOk();
 
-        $reponse->assertJsonPath('disciplines.0.code', 'MA');
+        // Grain classe × matière : une seule ligne (classe A, hors périmètre B).
+        $reponse->assertJsonCount(1, 'lignes');
+        $reponse->assertJsonPath('lignes.0.code', 'MA');
+        $reponse->assertJsonPath('lignes.0.classe', '1A');
         // 1 réalisée / 2 planifiées de la classe A SEULEMENT (B hors périmètre).
-        $reponse->assertJsonPath('disciplines.0.recouvrement.planifiees', 2);
-        $reponse->assertJsonPath('disciplines.0.recouvrement.realisees', 1);
-        $reponse->assertJsonPath('disciplines.0.recouvrement.taux', 50);
+        $reponse->assertJsonPath('lignes.0.recouvrement.planifiees', 2);
+        $reponse->assertJsonPath('lignes.0.recouvrement.realisees', 1);
+        $reponse->assertJsonPath('lignes.0.recouvrement.taux', 50);
     }
 
     public function test_acces_total_voit_toutes_les_classes(): void
@@ -105,7 +108,10 @@ class PedagogieStatsTest extends TestCase
 
         $this->getJson('/api/stats/pedagogie?trimestre=1')
             ->assertOk()
-            // 2 classes × 2 leçons = 4 planifiées pour la Direction.
-            ->assertJsonPath('disciplines.0.recouvrement.planifiees', 4);
+            // Une ligne par classe (grain classe × matière) : 2 classes, chacune
+            // 2 leçons planifiées.
+            ->assertJsonCount(2, 'lignes')
+            ->assertJsonPath('lignes.0.recouvrement.planifiees', 2)
+            ->assertJsonPath('lignes.1.recouvrement.planifiees', 2);
     }
 }
