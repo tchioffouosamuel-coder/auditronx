@@ -259,7 +259,7 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
       */}
       <div className={`flex items-center border-b border-ink-100 py-4 ${reduit ? "flex-col gap-2 px-2" : "gap-3 px-4"}`}>
         <img
-          src={branding?.logo_url || "/logo.png"}
+          src={branding?.logo_url || "/logo.png?v=ax1"}
           alt=""
           className="h-10 w-10 shrink-0 rounded-xl border border-ink-100 bg-white object-contain p-1"
         />
@@ -457,7 +457,7 @@ export default function AppLayout() {
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-brand-200/70 bg-white/85 px-4 py-2.5 backdrop-blur-md md:hidden">
         <div className="flex min-w-0 items-center gap-2.5">
           <img
-            src="/logo.png"
+            src="/logo.png?v=ax1"
             alt=""
             className="h-8 w-8 shrink-0 rounded-lg object-cover"
           />

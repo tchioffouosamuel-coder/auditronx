@@ -48,7 +48,7 @@ export default function LoginPage() {
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-10"
-          style={{ backgroundImage: "url(/logo-inverse.png)", backgroundRepeat: "no-repeat", backgroundPosition: "120% -10%", backgroundSize: "70%" }}
+          style={{ backgroundImage: "url(/logo-inverse.png?v=ax1)", backgroundRepeat: "no-repeat", backgroundPosition: "120% -10%", backgroundSize: "70%" }}
         />
         <div className="relative z-10">
           <img src="/logo-complet-inverse.svg" alt="Auditron-X" className="h-10 w-auto" />
@@ -86,7 +86,7 @@ export default function LoginPage() {
         <div className="w-full max-w-sm">
           {/* Logo visible sur petit écran (le panneau de gauche est masqué). */}
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <img src={branding?.logo_url || "/logo.png"} alt="" className="h-10 w-10 object-contain" />
+            <img src={branding?.logo_url || "/logo.png?v=ax1"} alt="" className="h-10 w-10 object-contain" />
             <span className="text-xl font-black tracking-tight text-ink-900">
               {branding?.nom_court || "Auditron-X"}
             </span>

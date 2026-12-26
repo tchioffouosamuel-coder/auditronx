@@ -563,7 +563,7 @@ function ScanHome({ nom, onScan }) {
   return (
     <div className="grid min-h-[calc(100vh-10rem)] place-items-center px-6 py-12 text-center">
       <div>
-        <img src="/logo.png" alt="" className="mx-auto h-16 w-16" />
+        <img src="/logo.png?v=ax1" alt="" className="mx-auto h-16 w-16" />
         <h2 className="mt-4 text-xl font-bold text-ink-900">Bonjour, {nom}</h2>
         <button
           type="button"

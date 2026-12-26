@@ -43,7 +43,7 @@ export default function PlateformeLayout() {
       <header className="sticky top-0 z-30 border-b border-brand-200 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
           <span className="flex items-center gap-2 text-lg font-black tracking-tight text-brand-900">
-            <img src="/logo.png" alt="" className="h-7 w-7 object-contain" />
+            <img src="/logo.png?v=ax1" alt="" className="h-7 w-7 object-contain" />
             Auditron
             {/* Badge « Plateforme » : repère permanent pour ne pas confondre ce
                 portail avec le backoffice d'un établissement. */}
