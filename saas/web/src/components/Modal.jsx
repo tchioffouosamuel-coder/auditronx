@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { jouerClicInterdit } from "../lib/sons";
 
 export default function Modal({ title, onClose, children }) {
   const panneau = useRef(null);
@@ -25,33 +26,27 @@ export default function Modal({ title, onClose, children }) {
   }, []);
 
   /*
-    Échap pour fermer, et défilement de la page bloqué derrière la boîte :
-    jusqu'ici seul le bouton « ✕ » fermait la fenêtre, et faire défiler
-    au-dessus de l'arrière-plan déplaçait la page cachée — on perdait sa place
-    dans la liste en revenant.
+    Défilement de la page bloqué derrière la boîte, pour ne pas perdre sa place
+    dans la liste en revenant. La fermeture ne se fait QUE par le bouton « ✕ »
+    (ou les boutons « Annuler » des formulaires) : ni Échap, ni clic à
+    l'extérieur — on ne perd plus une saisie sur un geste involontaire.
   */
   useEffect(() => {
-    function onKeyDown(event) {
-      if (event.key === "Escape") fermer.current();
-    }
-
     const overflowInitial = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", onKeyDown);
-
     return () => {
       document.body.style.overflow = overflowInitial;
-      document.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 
   return (
     <div
       className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-brand-950/40 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      /* Clic sur le fond seulement : `onMouseDown` sur la cible exacte évite
-         qu'une sélection de texte relâchée hors du panneau ferme la boîte. */
+      /* Clic à l'extérieur du panneau : la boîte reste ouverte, mais on émet un
+         son d'action refusée (comme un « ding » Windows) pour signaler que seul
+         le bouton de fermeture ferme la fenêtre. */
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) jouerClicInterdit();
       }}
     >
       <div

@@ -125,11 +125,10 @@ class SpreadsheetController extends Controller
                 },
             ],
             'disciplines' => [
-                'headings' => ['nom', 'code', 'coefficient', 'departement'],
+                'headings' => ['nom', 'code', 'departement'],
                 'export' => fn() => Discipline::orderBy('nom')->get()->map(fn(Discipline $d) => [
                     $d->nom,
                     $d->code,
-                    $d->coefficient,
                     $d->departement,
                 ])->all(),
                 'import' => function (array $row) {
@@ -143,7 +142,6 @@ class SpreadsheetController extends Controller
                         ['code' => $code],
                         [
                             'nom' => $nom,
-                            'coefficient' => $row['coefficient'] !== '' && $row['coefficient'] !== null ? (int) $row['coefficient'] : 1,
                             'departement' => $this->blankToNull($row['departement'] ?? null),
                         ]
                     );

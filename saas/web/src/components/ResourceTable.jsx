@@ -1,3 +1,4 @@
+import SelectField from './SelectField'
 import { useEffect, useState } from 'react'
 import Select from 'react-select'
 import api from '../lib/api'
@@ -628,7 +629,7 @@ export default function ResourceTable({
               <form onSubmit={bulkUpdateSubmit}>
                 <label className="mb-3 block text-sm">
                   <span className="field-label">Colonne</span>
-                  <select
+                  <SelectField
                     value={bulkEdition.champ}
                     onChange={(e) => setBulkEdition({ champ: e.target.value, valeur: '' })}
                     className="field w-full"
@@ -638,7 +639,7 @@ export default function ResourceTable({
                         {fields.find((f) => f.key === cle)?.label ?? cle}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </label>
 
                 <label className="mb-3 block text-sm">

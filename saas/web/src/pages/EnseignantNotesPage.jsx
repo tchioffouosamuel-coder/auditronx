@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import LoadingState from '../components/LoadingState'
@@ -94,24 +95,24 @@ export default function EnseignantNotesPage() {
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <label className="text-sm">
             <span className="mb-1 block text-ink-700">Trimestre</span>
-            <select value={trimestre} onChange={(e) => setTrimestre(Number(e.target.value))} className="field w-36 py-2">
+            <SelectField value={trimestre} onChange={(e) => setTrimestre(Number(e.target.value))} className="field w-36 py-2">
               {Array.from({ length: nombreTrimestres }, (_, i) => i + 1).map((t) => (
                 <option key={t} value={t}>
                   Trimestre {t}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
           <label className="text-sm">
             <span className="mb-1 block text-ink-700">Année</span>
-            <select value={annee} onChange={(e) => setAnnee(e.target.value)} className="field w-40 py-2">
+            <SelectField value={annee} onChange={(e) => setAnnee(e.target.value)} className="field w-40 py-2">
               <option value="">En cours</option>
               {annees.map((a) => (
                 <option key={a} value={a}>
                   {a}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
         </div>
 

@@ -118,17 +118,19 @@ class SystemeNotationTest extends TestCase
         $this->discipline('MATH', 'Mathématiques', 4);
         $this->discipline('FR', 'Français', 3);
 
+        // Le coefficient par défaut est 1 (il ne vient plus de la discipline,
+        // qui n'en porte plus) : 2 matières → total 2.
         $this->postJson("/api/classes/{$this->classe->id}/matieres/initialiser")
             ->assertOk()
-            ->assertJsonPath('total_coefficient', 7);
+            ->assertJsonPath('total_coefficient', 2);
 
         $lignes = collect(
             $this->getJson("/api/classes/{$this->classe->id}/matieres")->json('lignes')
         )->keyBy('code');
 
-        // Entiers après round-trip JSON : comparaison lâche (4 == 4.0).
-        $this->assertEquals(4, $lignes['MATH']['coefficient']);
-        $this->assertEquals(3, $lignes['FR']['coefficient']);
+        // Coefficient par défaut = 1 pour chaque matière reprise.
+        $this->assertEquals(1, $lignes['MATH']['coefficient']);
+        $this->assertEquals(1, $lignes['FR']['coefficient']);
     }
 
     public function test_initialiser_sans_specialite_est_refuse(): void

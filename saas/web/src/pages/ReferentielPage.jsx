@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useEffect, useMemo, useState } from 'react'
 import ReferentielApcImport from '../components/ReferentielApcImport'
 import ResourceTable from '../components/ResourceTable'
@@ -78,7 +79,7 @@ export default function ReferentielPage() {
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Spécialité</span>
-          <select
+          <SelectField
             value={filtres.specialite_id}
             onChange={(e) => definir('specialite_id', e.target.value)}
             className="field w-56 py-2"
@@ -89,12 +90,12 @@ export default function ReferentielPage() {
                 {s.code} · {s.nom}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
 
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Niveau</span>
-          <select
+          <SelectField
             value={filtres.niveau}
             onChange={(e) => definir('niveau', e.target.value)}
             className="field w-40 py-2"
@@ -105,19 +106,19 @@ export default function ReferentielPage() {
                 {n}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
 
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Bloc</span>
-          <select value={filtres.bloc} onChange={(e) => definir('bloc', e.target.value)} className="field w-72 py-2">
+          <SelectField value={filtres.bloc} onChange={(e) => definir('bloc', e.target.value)} className="field w-72 py-2">
             <option value="">Tous</option>
             {blocs.map((b) => (
               <option key={b.valeur} value={b.valeur}>
                 {b.libelle}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
       </div>
 

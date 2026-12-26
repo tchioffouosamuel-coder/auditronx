@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DeviceLogController;
 use App\Http\Controllers\Api\DisciplineController;
+use App\Http\Controllers\Api\DisciplineStatsController;
 use App\Http\Controllers\Api\EleveController;
 use App\Http\Controllers\Api\ElevePhotoController;
 use App\Http\Controllers\Api\EmploiDuTempsController;
@@ -201,6 +202,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // par département, matière par matière.
     Route::post('/disciplines/bulk-delete', [DisciplineController::class, 'bulkDelete']);
     Route::post('/disciplines/bulk-update', [DisciplineController::class, 'bulkUpdate']);
+    Route::get('/disciplines/{discipline}/stats', [DisciplineStatsController::class, 'show']);
     Route::apiResource('disciplines', DisciplineController::class);
 
     /*

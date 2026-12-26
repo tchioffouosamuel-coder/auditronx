@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
 
@@ -25,12 +26,12 @@ export default function CahierTextePage() {
 
       <label className="mb-4 block max-w-xs text-sm">
         <span className="mb-1 block text-ink-700">Enseignant</span>
-        <select value={enseignantId} onChange={(e) => setEnseignantId(e.target.value)} className="field w-full">
+        <SelectField value={enseignantId} onChange={(e) => setEnseignantId(e.target.value)} className="field w-full">
           <option value="">Sélectionner…</option>
           {enseignants.map((e) => (
             <option key={e.id} value={e.id}>{e.nom}</option>
           ))}
-        </select>
+        </SelectField>
       </label>
 
       {enseignantId && (

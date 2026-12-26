@@ -47,7 +47,7 @@ class ClasseDisciplineController extends Controller
             foreach ($disciplines as $discipline) {
                 ClasseDiscipline::firstOrCreate(
                     ['classe_id' => $classe->id, 'discipline_id' => $discipline->id],
-                    ['coefficient' => max(0.5, (float) ($discipline->coefficient ?: 1)), 'ordre' => ++$ordre],
+                    ['coefficient' => 1, 'ordre' => ++$ordre],
                 );
             }
         });
@@ -102,7 +102,7 @@ class ClasseDisciplineController extends Controller
         $classe->load(['specialiteApc:id,code,nom']);
 
         $lignes = $classe->matieres()
-            ->with(['discipline:id,code,nom,coefficient', 'enseignant:id,nom'])
+            ->with(['discipline:id,code,nom', 'enseignant:id,nom'])
             ->orderBy('ordre')->orderBy('id')->get();
 
         return [
@@ -124,7 +124,7 @@ class ClasseDisciplineController extends Controller
                 'ordre' => $l->ordre,
             ])->all(),
             // Catalogue complet des disciplines pour le sélecteur « ajouter une matière ».
-            'disciplines' => Discipline::orderBy('nom')->get(['id', 'code', 'nom', 'coefficient']),
+            'disciplines' => Discipline::orderBy('nom')->get(['id', 'code', 'nom']),
             'total_coefficient' => round((float) $lignes->sum('coefficient'), 1),
         ];
     }

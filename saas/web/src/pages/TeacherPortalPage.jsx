@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -991,7 +992,7 @@ function AppelSheet({ course, date, onClose, onSaved }) {
                     })}
                   </div>
                   {ligne.statut === "absent" && (
-                    <select
+                    <SelectField
                       value={ligne.motif ?? ""}
                       onChange={(event) =>
                         setMotif(eleve.inscription_id, event.target.value)
@@ -1003,7 +1004,7 @@ function AppelSheet({ course, date, onClose, onSaved }) {
                           {label}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   )}
                 </div>
               );

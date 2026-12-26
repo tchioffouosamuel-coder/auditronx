@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
@@ -274,7 +275,7 @@ function Feuille({ creneau, date, onRetour }) {
                     </td>
                     <td className="px-3 py-2">
                       {ligne.statut === 'absent' && (
-                        <select
+                        <SelectField
                           value={ligne.motif ?? ''}
                           onChange={(e) => setMotif(eleve.inscription_id, e.target.value)}
                           className="field w-44 py-1"
@@ -284,7 +285,7 @@ function Feuille({ creneau, date, onRetour }) {
                               {label}
                             </option>
                           ))}
-                        </select>
+                        </SelectField>
                       )}
                     </td>
                   </tr>

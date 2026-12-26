@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useEffect, useState } from "react";
 import DataTable from "../components/DataTable";
 import api from "../lib/api";
@@ -129,7 +130,7 @@ export default function FirmwaresPage() {
       <form onSubmit={upload} className="card mb-6 flex flex-wrap items-end gap-4 p-4">
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Borne</span>
-          <select
+          <SelectField
             required
             value={form.device_id}
             onChange={(e) => setForm({ ...form, device_id: e.target.value })}
@@ -141,7 +142,7 @@ export default function FirmwaresPage() {
                 {d.device_uuid}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Version (= FIRMWARE_VERSION)</span>

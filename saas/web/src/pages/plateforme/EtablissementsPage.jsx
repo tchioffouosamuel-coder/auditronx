@@ -1,3 +1,4 @@
+import SelectField from '../../components/SelectField'
 import { useEffect, useState } from "react";
 import DataTable from "../../components/DataTable";
 import LoadingState from "../../components/LoadingState";
@@ -244,7 +245,7 @@ export default function EtablissementsPage() {
             label: "Statut",
             render: (e) =>
               estSuperAdmin ? (
-                <select
+                <SelectField
                   value={e.statut}
                   onChange={(ev) => changerStatut(e, ev.target.value)}
                   className="rounded border border-ink-100 px-2 py-1 text-xs"
@@ -254,7 +255,7 @@ export default function EtablissementsPage() {
                       {statut}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               ) : (
                 e.statut
               ),

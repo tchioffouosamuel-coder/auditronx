@@ -1,3 +1,4 @@
+import SelectField from '../../components/SelectField'
 import { useEffect, useState } from "react";
 import DataTable from "../../components/DataTable";
 import LoadingState from "../../components/LoadingState";
@@ -608,11 +609,11 @@ export default function FacturationPage() {
             </div>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-ink-700">Périodicité</span>
-              <select value={planEdition.periodicite ?? "mensuel"} onChange={(e) => setPlanEdition({ ...planEdition, periodicite: e.target.value })} className="field w-full">
+              <SelectField value={planEdition.periodicite ?? "mensuel"} onChange={(e) => setPlanEdition({ ...planEdition, periodicite: e.target.value })} className="field w-full">
                 <option value="mensuel">Mensuelle</option>
                 <option value="trimestriel">Trimestrielle</option>
                 <option value="annuel">Annuelle</option>
-              </select>
+              </SelectField>
             </label>
             <div className="grid grid-cols-2 gap-3">
               <ChampTexte label="Quota personnel (vide = illimité)" type="number" min="1" value={planEdition.max_personnel ?? ""} onChange={(value) => setPlanEdition({ ...planEdition, max_personnel: value || null })} />
@@ -643,12 +644,12 @@ export default function FacturationPage() {
             </label>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-ink-700">Moyen de paiement</span>
-              <select required value={paiement.moyen_paiement} onChange={(e) => setPaiement({ ...paiement, moyen_paiement: e.target.value })} className="field w-full">
+              <SelectField required value={paiement.moyen_paiement} onChange={(e) => setPaiement({ ...paiement, moyen_paiement: e.target.value })} className="field w-full">
                 <option value="mobile_money">Mobile Money</option>
                 <option value="virement">Virement bancaire</option>
                 <option value="especes">Espèces</option>
                 <option value="cheque">Chèque</option>
-              </select>
+              </SelectField>
             </label>
             <ChampTexte label="Référence de transaction (facultatif)" value={paiement.reference_paiement} onChange={(value) => setPaiement({ ...paiement, reference_paiement: value })} />
             <button type="submit" disabled={enCours} className="btn w-full bg-ink-900 text-white">
@@ -674,7 +675,7 @@ function SelectChamp({ label, valeur, options, onChange, disabled = false }) {
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-ink-700">{label}</span>
-      <select
+      <SelectField
         required
         value={valeur ?? ""}
         onChange={(e) => onChange(e.target.value)}
@@ -687,7 +688,7 @@ function SelectChamp({ label, valeur, options, onChange, disabled = false }) {
             {option.label}
           </option>
         ))}
-      </select>
+      </SelectField>
     </label>
   );
 }

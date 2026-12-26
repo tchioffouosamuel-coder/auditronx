@@ -14,12 +14,30 @@ class DisciplineController extends Controller
 
     public function index(Request $request)
     {
-        return response()->json(
-            $this->disciplinesAccessibles($this->auteur($request))
-                ->with('specialites:id,code,nom')
-                ->orderBy('nom')
-                ->get(),
-        );
+        $disciplines = $this->disciplinesAccessibles($this->auteur($request))
+            ->with([
+                'specialites:id,code,nom',
+                'classesEnseignees' => fn ($q) => $q
+                    ->with(['classe:id,code,nom', 'enseignant:id,nom'])
+                    ->orderBy('ordre'),
+            ])
+            ->orderBy('nom')
+            ->get();
+
+        // Chaque matière porte la liste des classes où elle est enseignée, avec
+        // leur coefficient et l'enseignant chargé (colonne « Enseignée dans »).
+        $disciplines->each(function (Discipline $discipline) {
+            $discipline->setAttribute('classes', $discipline->classesEnseignees->map(fn ($cd) => [
+                'classe_id' => $cd->classe_id,
+                'classe_code' => $cd->classe?->code,
+                'classe_nom' => $cd->classe?->nom,
+                'coefficient' => $cd->coefficient,
+                'enseignant' => $cd->enseignant?->nom,
+            ])->values());
+            $discipline->unsetRelation('classesEnseignees');
+        });
+
+        return response()->json($disciplines);
     }
 
     public function store(Request $request)
@@ -27,7 +45,6 @@ class DisciplineController extends Controller
         $data = $request->validate([
             'nom' => ['required', 'string', 'max:255'],
             'code' => ['required', 'string', 'max:50', 'unique:disciplines,code'],
-            'coefficient' => ['nullable', 'integer', 'min:1', 'max:20'],
             'departement' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -72,7 +89,6 @@ class DisciplineController extends Controller
         $data = $request->validate([
             'nom' => ['sometimes', 'string', 'max:255'],
             'code' => ['sometimes', 'string', 'max:50', 'unique:disciplines,code,' . $discipline->id],
-            'coefficient' => ['nullable', 'integer', 'min:1', 'max:20'],
             'departement' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -123,7 +139,7 @@ class DisciplineController extends Controller
 
     /**
      * POST /api/disciplines/bulk-update — pose la même valeur d'une colonne sur
-     * une sélection (coefficient, département). Le nom et le code identifient la
+     * une sélection (département). Le nom et le code identifient la
      * matière : hors liste blanche.
      *
      * Le département est contrôlé des deux côtés, comme à l'édition unitaire :
@@ -136,7 +152,6 @@ class DisciplineController extends Controller
         $auteur = $this->auteurModification($request);
 
         $champs = [
-            'coefficient' => ['nullable', 'integer', 'min:1', 'max:20'],
             'departement' => ['nullable', 'string', 'max:255'],
         ];
 

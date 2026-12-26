@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import LoadingState from '../components/LoadingState'
@@ -1486,14 +1487,14 @@ function TrimestresSaisie() {
 
       <label className="mb-4 block text-sm">
         <span className="field-label">Année scolaire</span>
-        <select value={annee} onChange={(e) => setAnnee(e.target.value)} className="field w-full max-w-xs">
+        <SelectField value={annee} onChange={(e) => setAnnee(e.target.value)} className="field w-full max-w-xs">
           <option value="">En cours</option>
           {annees.map((a) => (
             <option key={a} value={a}>
               {a}
             </option>
           ))}
-        </select>
+        </SelectField>
       </label>
 
       <div className="flex flex-wrap gap-3">
@@ -1772,7 +1773,7 @@ function SystemesNotation() {
                       <strong>{classe.code}</strong>
                       <span className="text-ink-500"> · {classe.nom}</span>
                     </span>
-                    <select
+                    <SelectField
                       value={classe.systeme_notation}
                       onChange={(e) => definir(classe.id, e.target.value)}
                       className="field w-72 py-1"
@@ -1782,7 +1783,7 @@ function SystemesNotation() {
                           {label}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
                 ))}
               </div>

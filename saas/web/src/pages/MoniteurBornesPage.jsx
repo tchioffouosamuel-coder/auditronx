@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useEffect, useMemo, useRef, useState } from "react";
 import api from "../lib/api";
 import { formatDateTime, TIME_ZONE } from "../lib/datetime";
@@ -131,7 +132,7 @@ export default function MoniteurBornesPage() {
       <div className="mb-4 flex flex-wrap items-end gap-4 card p-4">
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Borne</span>
-          <select
+          <SelectField
             value={deviceId}
             onChange={(e) => selectDevice(e.target.value)}
             className="field py-2"
@@ -142,7 +143,7 @@ export default function MoniteurBornesPage() {
                 {d.device_uuid}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Filtrer</span>

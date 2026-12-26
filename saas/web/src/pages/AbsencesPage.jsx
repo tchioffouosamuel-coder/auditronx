@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
@@ -116,7 +117,7 @@ function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimes
         </h1>
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Trimestre</span>
-          <select
+          <SelectField
             value={trimestre}
             onChange={(e) => onTrimestre(Number(e.target.value))}
             className="field w-32 py-2"
@@ -126,18 +127,18 @@ function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimes
                 Trimestre {t}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Année</span>
-          <select value={annee} onChange={(e) => onAnnee(e.target.value)} className="field w-40 py-2">
+          <SelectField value={annee} onChange={(e) => onAnnee(e.target.value)} className="field w-40 py-2">
             <option value="">En cours</option>
             {annees.map((a) => (
               <option key={a} value={a}>
                 {a}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
       </div>
 

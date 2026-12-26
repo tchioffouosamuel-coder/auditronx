@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ElevePhotoButton from '../components/ElevePhotoButton'
@@ -30,7 +31,7 @@ function ImportElevesModal({ fichier, classes, busy, onConfirm, onCancel }) {
         </p>
         <label className="block text-sm">
           <span className="mb-1 block text-ink-700">Classe</span>
-          <select
+          <SelectField
             value={classeId}
             onChange={(e) => setClasseId(e.target.value)}
             disabled={busy}
@@ -42,7 +43,7 @@ function ImportElevesModal({ fichier, classes, busy, onConfirm, onCancel }) {
                 {classe.nom} ({classe.code})
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} disabled={busy} className="btn-secondary">
@@ -94,7 +95,7 @@ function TransfertModal({ classes, count, busy, onConfirm, onCancel }) {
         </p>
         <label className="block text-sm">
           <span className="mb-1 block text-ink-700">Classe de destination</span>
-          <select
+          <SelectField
             value={classeId}
             onChange={(e) => setClasseId(e.target.value)}
             disabled={busy}
@@ -106,7 +107,7 @@ function TransfertModal({ classes, count, busy, onConfirm, onCancel }) {
                 {classe.nom} ({classe.code})
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} disabled={busy} className="btn-secondary">

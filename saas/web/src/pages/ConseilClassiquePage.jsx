@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
@@ -326,7 +327,7 @@ export default function ConseilClassiquePage({ classeImposee = null, onRetour = 
                             {!b ? (
                               '—'
                             ) : modifiable ? (
-                              <select
+                              <SelectField
                                 value={b.decision ?? ''}
                                 onChange={(e) => modifier(b, { decision: e.target.value || null })}
                                 className="field w-56 py-1"
@@ -338,7 +339,7 @@ export default function ConseilClassiquePage({ classeImposee = null, onRetour = 
                                     {d.valeur === b.decision_proposee ? ' (proposée)' : ''}
                                   </option>
                                 ))}
-                              </select>
+                              </SelectField>
                             ) : (
                               b.decision_libelle ?? '—'
                             )}

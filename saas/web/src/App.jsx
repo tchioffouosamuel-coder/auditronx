@@ -20,6 +20,7 @@ import ConfigurationPage from "./pages/ConfigurationPage";
 import ConseilUnifiePage from "./pages/ConseilUnifiePage";
 import DashboardPage from "./pages/DashboardPage";
 import DisciplinesPage from "./pages/DisciplinesPage";
+import DisciplineStatsPage from "./pages/DisciplineStatsPage";
 import StatsPedagogiePage from "./pages/StatsPedagogiePage";
 import ElevesPage from "./pages/ElevesPage";
 import EnseignantNotesPage from "./pages/EnseignantNotesPage";
@@ -123,6 +124,7 @@ export default function App() {
             <Route path="/sanctions" element={<SanctionsPage />} />
             <Route path="/conseil" element={<ConseilUnifiePage />} />
             <Route path="/disciplines" element={<DisciplinesPage />} />
+            <Route path="/disciplines/:id" element={<DisciplineStatsPage />} />
             <Route path="/structure" element={<StructurePage />} />
             <Route path="/referentiel" element={<ReferentielPage />} />
             <Route path="/emplois" element={<EmploisPage />} />

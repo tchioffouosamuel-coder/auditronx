@@ -11,7 +11,7 @@ class Discipline extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['nom', 'code', 'coefficient', 'departement'];
+    protected $fillable = ['nom', 'code', 'departement'];
 
     /**
      * Spécialités qui enseignent cette matière. Une matière transversale
@@ -31,5 +31,14 @@ class Discipline extends Model
     public function programmes(): HasMany
     {
         return $this->hasMany(Programme::class);
+    }
+
+    /**
+     * Rattachements de cette matière aux classes (pivot classe_discipline) :
+     * c'est là que vivent le coefficient par classe et l'enseignant chargé.
+     */
+    public function classesEnseignees(): HasMany
+    {
+        return $this->hasMany(ClasseDiscipline::class);
     }
 }

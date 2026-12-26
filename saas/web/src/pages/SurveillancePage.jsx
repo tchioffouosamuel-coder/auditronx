@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useEffect, useMemo, useState } from "react";
 import {
   Bar,
@@ -273,22 +274,22 @@ export default function SurveillancePage() {
             <p className="page-subtitle">Absences, retards et sanctions des élèves sur le trimestre.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <select value={dimension} onChange={(e) => setDimension(e.target.value)} className="field py-2">
+            <SelectField value={dimension} onChange={(e) => setDimension(e.target.value)} className="field py-2">
               {DIMENSIONS.map((d) => (
                 <option key={d.cle} value={d.cle}>Par {d.label.toLowerCase()}</option>
               ))}
-            </select>
-            <select value={trimestre} onChange={(e) => setTrimestre(Number(e.target.value))} className="field py-2">
+            </SelectField>
+            <SelectField value={trimestre} onChange={(e) => setTrimestre(Number(e.target.value))} className="field py-2">
               {[1, 2, 3].map((t) => (
                 <option key={t} value={t}>Trimestre {t}</option>
               ))}
-            </select>
-            <select value={annee} onChange={(e) => setAnnee(e.target.value)} className="field py-2">
+            </SelectField>
+            <SelectField value={annee} onChange={(e) => setAnnee(e.target.value)} className="field py-2">
               <option value="">En cours</option>
               {annees.map((a) => (
                 <option key={a} value={a}>{a}</option>
               ))}
-            </select>
+            </SelectField>
           </div>
         </div>
 

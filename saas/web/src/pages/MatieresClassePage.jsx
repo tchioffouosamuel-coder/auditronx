@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import LoadingState from '../components/LoadingState'
@@ -171,7 +172,7 @@ export default function MatieresClassePage() {
         </span>
         <label className="ml-auto flex items-center gap-2">
           <span className="text-ink-500">Ajouter une matière</span>
-          <select
+          <SelectField
             value={ajout}
             onChange={(e) => e.target.value && ajouterDiscipline(Number(e.target.value))}
             className="field w-64 py-1"
@@ -183,7 +184,7 @@ export default function MatieresClassePage() {
                 {d.code} — {d.nom}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
       </div>
 
@@ -227,7 +228,7 @@ export default function MatieresClassePage() {
                     />
                   </td>
                   <td className="px-3 py-2">
-                    <select
+                    <SelectField
                       value={ligne.enseignant_id ?? ''}
                       onChange={(e) =>
                         definir(
@@ -244,7 +245,7 @@ export default function MatieresClassePage() {
                           {e.nom}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </td>
                   <td className="px-3 py-2 text-right">
                     <button

@@ -185,7 +185,7 @@ class GestionBulkTest extends TestCase
         $this->assertDatabaseMissing('disciplines', ['id' => $a->id]);
     }
 
-    public function test_disciplines_coefficient_commun(): void
+    public function test_disciplines_departement_commun(): void
     {
         $this->actingAsBackoffice();
         $a = Discipline::factory()->create();
@@ -193,11 +193,11 @@ class GestionBulkTest extends TestCase
 
         $this->postJson('/api/disciplines/bulk-update', [
             'ids' => [$a->id, $b->id],
-            'champ' => 'coefficient',
-            'valeur' => 3,
+            'champ' => 'departement',
+            'valeur' => 'Sciences',
         ])->assertOk()->assertJsonPath('modifies', 2);
 
-        $this->assertSame(3, $a->fresh()->coefficient);
+        $this->assertSame('Sciences', $a->fresh()->departement);
     }
 
     public function test_disciplines_hors_departement_refuse(): void

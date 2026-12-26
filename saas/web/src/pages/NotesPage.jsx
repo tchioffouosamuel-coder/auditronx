@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
@@ -159,7 +160,7 @@ export default function NotesPage({ classeImposee = null, onRetour = null }) {
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Trimestre</span>
-          <select
+          <SelectField
             value={contexte.trimestre}
             onChange={(e) => setContexte((c) => ({ ...c, trimestre: Number(e.target.value) }))}
             className="field w-32 py-2"
@@ -169,12 +170,12 @@ export default function NotesPage({ classeImposee = null, onRetour = null }) {
                 Trimestre {t}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
 
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Année</span>
-          <select
+          <SelectField
             value={contexte.annee}
             onChange={(e) => setContexte((c) => ({ ...c, annee: e.target.value }))}
             className="field w-40 py-2"
@@ -185,7 +186,7 @@ export default function NotesPage({ classeImposee = null, onRetour = null }) {
                 {a}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
 
         {!moduleCourant && (

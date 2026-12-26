@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { useEffect, useMemo, useState } from 'react'
 import DataTable from '../components/DataTable'
 import api from '../lib/api'
@@ -92,13 +93,13 @@ export default function RetardsPage() {
         <div className="flex flex-wrap items-end gap-4">
           <label className="text-sm">
             <span className="mb-1 block text-ink-700">Section du bilan</span>
-            <select value={section} onChange={(e) => setSection(e.target.value)} className="field py-2">
+            <SelectField value={section} onChange={(e) => setSection(e.target.value)} className="field py-2">
               {sections.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
           <button onClick={downloadBilanSection} className="btn-secondary">
             Bilan PDF de la section

@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import LoadingState from '../components/LoadingState'
 import api from '../lib/api'
@@ -99,7 +100,7 @@ export default function StatsPedagogiePage() {
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Trimestre</span>
-          <select
+          <SelectField
             value={trimestre}
             onChange={(e) => setTrimestre(Number(e.target.value))}
             className="field w-32 py-2"
@@ -109,18 +110,18 @@ export default function StatsPedagogiePage() {
                 Trimestre {t}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-ink-700">Année</span>
-          <select value={annee} onChange={(e) => setAnnee(e.target.value)} className="field w-40 py-2">
+          <SelectField value={annee} onChange={(e) => setAnnee(e.target.value)} className="field w-40 py-2">
             <option value="">En cours</option>
             {annees.map((a) => (
               <option key={a} value={a}>
                 {a}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
       </div>
 

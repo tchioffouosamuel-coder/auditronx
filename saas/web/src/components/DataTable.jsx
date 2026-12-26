@@ -1,3 +1,4 @@
+import SelectField from './SelectField'
 import { useMemo, useState } from "react";
 import LoadingState from "./LoadingState";
 
@@ -421,7 +422,7 @@ export default function DataTable({
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-1.5 text-xs">
               <span className="text-ink-400">Lignes</span>
-              <select
+              <SelectField
                 value={taillePage}
                 onChange={(e) => {
                   setTaillePage(Number(e.target.value));
@@ -434,7 +435,7 @@ export default function DataTable({
                     {n}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </label>
 
             {totalPages > 1 && (

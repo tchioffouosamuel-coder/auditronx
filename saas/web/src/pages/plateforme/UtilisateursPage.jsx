@@ -1,3 +1,4 @@
+import SelectField from '../../components/SelectField'
 import { useEffect, useState } from "react";
 import DataTable from "../../components/DataTable";
 import LoadingState from "../../components/LoadingState";
@@ -155,9 +156,9 @@ export default function UtilisateursPage() {
             </label>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-ink-700">Rôle</span>
-              <select value={edition.role ?? "support"} onChange={(event) => setEdition({ ...edition, role: event.target.value })} className="field w-full">
+              <SelectField value={edition.role ?? "support"} onChange={(event) => setEdition({ ...edition, role: event.target.value })} className="field w-full">
                 {ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
-              </select>
+              </SelectField>
             </label>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-ink-700">

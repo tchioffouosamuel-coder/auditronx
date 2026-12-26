@@ -1,3 +1,4 @@
+import SelectField from '../components/SelectField'
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import LoadingState from '../components/LoadingState'
@@ -260,7 +261,7 @@ export default function MaquettePage() {
                         />
                       </td>
                       <td className="px-3 py-2">
-                        <select
+                        <SelectField
                           value={ligne.enseignant_id ?? ''}
                           onChange={(e) =>
                             definir(
@@ -277,7 +278,7 @@ export default function MaquettePage() {
                               {e.nom}
                             </option>
                           ))}
-                        </select>
+                        </SelectField>
                       </td>
                       {trimestres.map((t) => (
                         <td key={t} className="px-2 py-2 text-center">
