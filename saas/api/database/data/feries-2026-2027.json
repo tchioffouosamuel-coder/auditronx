@@ -1,0 +1,28 @@
+[
+  { "date": "2027-01-01", "libelle": "Jour de l'An", "description": "Fête légale (chômé) — calendrier scolaire 2026-2027, arrêté conjoint n°002/86/AC/MINEDUB/MINESEC." },
+  { "date": "2027-02-11", "libelle": "Fête nationale de la Jeunesse", "description": "Fête légale (chômé) — calendrier scolaire 2026-2027." },
+  { "date": "2027-03-26", "libelle": "Vendredi Saint", "description": "Fête légale — calendrier scolaire 2026-2027 (pendant la 2e interruption)." },
+  { "date": "2027-05-06", "libelle": "Ascension", "description": "Fête légale (chômé) — calendrier scolaire 2026-2027." },
+  { "date": "2027-05-20", "libelle": "Fête Nationale", "description": "Fête légale (chômé) — calendrier scolaire 2026-2027." },
+
+  { "date": "2026-12-21", "libelle": "Vacances de Noël", "description": "1re interruption des cours (18 déc. 2026 → 04 jan. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2026-12-22", "libelle": "Vacances de Noël", "description": "1re interruption des cours (18 déc. 2026 → 04 jan. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2026-12-23", "libelle": "Vacances de Noël", "description": "1re interruption des cours (18 déc. 2026 → 04 jan. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2026-12-24", "libelle": "Vacances de Noël", "description": "1re interruption des cours (18 déc. 2026 → 04 jan. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2026-12-25", "libelle": "Vacances de Noël", "description": "1re interruption des cours (18 déc. 2026 → 04 jan. 2027) — Noël. Calendrier scolaire 2026-2027." },
+  { "date": "2026-12-28", "libelle": "Vacances de Noël", "description": "1re interruption des cours (18 déc. 2026 → 04 jan. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2026-12-29", "libelle": "Vacances de Noël", "description": "1re interruption des cours (18 déc. 2026 → 04 jan. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2026-12-30", "libelle": "Vacances de Noël", "description": "1re interruption des cours (18 déc. 2026 → 04 jan. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2026-12-31", "libelle": "Vacances de Noël", "description": "1re interruption des cours (18 déc. 2026 → 04 jan. 2027) — calendrier scolaire 2026-2027." },
+
+  { "date": "2027-03-29", "libelle": "Vacances de Pâques", "description": "2e interruption des cours (25 mar. 2027 → 12 avr. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2027-03-30", "libelle": "Vacances de Pâques", "description": "2e interruption des cours (25 mar. 2027 → 12 avr. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2027-03-31", "libelle": "Vacances de Pâques", "description": "2e interruption des cours (25 mar. 2027 → 12 avr. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2027-04-01", "libelle": "Vacances de Pâques", "description": "2e interruption des cours (25 mar. 2027 → 12 avr. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2027-04-02", "libelle": "Vacances de Pâques", "description": "2e interruption des cours (25 mar. 2027 → 12 avr. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2027-04-05", "libelle": "Vacances de Pâques", "description": "2e interruption des cours (25 mar. 2027 → 12 avr. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2027-04-06", "libelle": "Vacances de Pâques", "description": "2e interruption des cours (25 mar. 2027 → 12 avr. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2027-04-07", "libelle": "Vacances de Pâques", "description": "2e interruption des cours (25 mar. 2027 → 12 avr. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2027-04-08", "libelle": "Vacances de Pâques", "description": "2e interruption des cours (25 mar. 2027 → 12 avr. 2027) — calendrier scolaire 2026-2027." },
+  { "date": "2027-04-09", "libelle": "Vacances de Pâques", "description": "2e interruption des cours (25 mar. 2027 → 12 avr. 2027) — calendrier scolaire 2026-2027." }
+]
