@@ -48,3 +48,15 @@ console série (`help`) ou point d'accès de configuration.
 
 SD : CMD 38, CLK 39, D0 40. Buzzer : 21. Reprises de l'ancien prototype, à
 confirmer sur la carte.
+
+## Commande `pio`
+
+Dans ce dossier, écrire `.\pio` et non `pio` : `pio.cmd` utilise l'outillage
+isolé `C:\pio-core-mixte`. Le `pio` global s'arrête avec « Please specify
+platform », ce qui protège l'outillage des bornes en service.
+
+    .\pio run                                    compile
+    .\pio run -t upload --upload-port COM5       compile et flashe
+    .\pio device monitor --port COM5             moniteur série
+
+Pendant l'envoi, maintenir BOOT quand le message s'affiche, jusqu'à « Connected ».
