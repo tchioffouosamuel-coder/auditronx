@@ -409,7 +409,7 @@ function DetailBulletin({ bulletin, modifiable, onEnregistre, onClose }) {
   }
 
   return (
-    <Modal title={`${bulletin.eleve?.nom_complet ?? ''} · ${bulletin.type === 'annuel' ? 'Bilan annuel' : `Trimestre ${bulletin.trimestre}`}`} onClose={onClose}>
+    <Modal size="5xl" title={`${bulletin.eleve?.nom_complet ?? ''} · ${bulletin.type === 'annuel' ? 'Bilan annuel' : `Trimestre ${bulletin.trimestre}`}`} onClose={onClose}>
       <TableScroll>
         <table className="w-full text-sm">
           <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">

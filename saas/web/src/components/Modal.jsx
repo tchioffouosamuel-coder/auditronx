@@ -1,8 +1,24 @@
 import { useEffect, useRef } from "react";
 import { jouerClicInterdit } from "../lib/sons";
 
-export default function Modal({ title, onClose, children }) {
+/*
+  Largeur maximale, paramétrable : les formulaires restent étroits (défaut
+  « lg »), mais une boîte qui montre un tableau large (bulletin par élève) a
+  besoin de place — sinon son contenu défile horizontalement, pénible à lire.
+*/
+const LARGEURS = {
+  lg: "max-w-lg",
+  xl: "max-w-xl",
+  "2xl": "max-w-2xl",
+  "3xl": "max-w-3xl",
+  "4xl": "max-w-4xl",
+  "5xl": "max-w-5xl",
+  "6xl": "max-w-6xl",
+};
+
+export default function Modal({ title, onClose, children, size = "lg" }) {
   const panneau = useRef(null);
+  const largeur = LARGEURS[size] ?? LARGEURS.lg;
 
   /*
     `onClose` est toujours passé en fonction fléchée par les appelants, donc
@@ -55,7 +71,7 @@ export default function Modal({ title, onClose, children }) {
         aria-modal="true"
         aria-label={typeof title === "string" ? title : undefined}
         tabIndex={-1}
-        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-float outline-none sm:rounded-2xl"
+        className={`flex max-h-[90vh] w-full ${largeur} flex-col rounded-t-2xl bg-white shadow-float outline-none sm:rounded-2xl`}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ink-100 px-6 py-4">
           <h2 className="text-base font-bold text-ink-900">{title}</h2>
