@@ -248,17 +248,149 @@ function CreneauLigne({ creneau, libelle, onEdit, onDelete }) {
  * le nom — après une édition l'API renvoie le créneau sans ses relations, et
  * grouper par nom aurait créé une entrée « Classe #12 » à côté de la vraie.
  */
-function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, libelleSeance, recherche, entiteLabel = 'Classe', onEdit, onDelete, onExport }) {
-  const [filtre, setFiltre] = useState('')
-  const [ouverts, setOuverts] = useState(() => new Set())
+const minutesDe = (valeur) => {
+  const [h, m] = toHeureMinute(valeur).split(':').map(Number)
+  return (h || 0) * 60 + (m || 0)
+}
 
-  function basculer(cle) {
-    setOuverts((set) => {
-      const copie = new Set(set)
-      copie.has(cle) ? copie.delete(cle) : copie.add(cle)
-      return copie
-    })
+/**
+ * Emploi du temps d'une entité (classe ou enseignant) en grille hebdomadaire :
+ * les jours en colonnes, les périodes de l'établissement en lignes. Une séance
+ * occupe autant de lignes que de périodes qu'elle recouvre (rowspan) ; les
+ * cases vides affichent « LIBRE ».
+ */
+function GrilleEmploi({ creneaux, periodes, detailSeance, onEdit, onDelete }) {
+  const jours = JOURS.filter((j) => j.value <= 6)
+  const lignes = useMemo(
+    () => [...periodes].sort((a, b) => minutesDe(a.heure_debut) - minutesDe(b.heure_debut)),
+    [periodes],
+  )
+
+  const parJour = useMemo(() => {
+    const indicesCouverts = (c) => {
+      const d = minutesDe(c.heure_debut)
+      const f = minutesDe(c.heure_fin)
+      const idx = []
+      lignes.forEach((p, i) => {
+        if (minutesDe(p.heure_debut) < f && minutesDe(p.heure_fin) > d) idx.push(i)
+      })
+      if (idx.length === 0) {
+        // Créneau hors grille : on le pose sur la période la plus proche.
+        let best = 0
+        let ecart = Infinity
+        lignes.forEach((p, i) => {
+          const e = Math.abs(minutesDe(p.heure_debut) - d)
+          if (e < ecart) {
+            ecart = e
+            best = i
+          }
+        })
+        idx.push(best)
+      }
+      return idx
+    }
+
+    const resultat = {}
+    for (const j of jours) {
+      const cs = creneaux
+        .filter((c) => Number(c.jour) === j.value)
+        .sort((a, b) => minutesDe(a.heure_debut) - minutesDe(b.heure_debut))
+      const debut = {}
+      const occupe = {}
+      for (const c of cs) {
+        const idx = indicesCouverts(c)
+        const s = idx[0]
+        if (debut[s]) continue // déjà une séance qui démarre ici (chevauchement) : on garde la première
+        debut[s] = { creneau: c, span: idx.length }
+        idx.forEach((i) => {
+          occupe[i] = true
+        })
+      }
+      resultat[j.value] = { debut, occupe }
+    }
+    return resultat
+  }, [creneaux, lignes, jours])
+
+  if (lignes.length === 0) {
+    return (
+      <p className="card p-4 text-sm text-ink-500">
+        Aucune période configurée. Définissez les périodes de cours dans Configuration.
+      </p>
+    )
   }
+
+  return (
+    <div className="card overflow-hidden p-0">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[56rem] border-collapse text-sm">
+          <thead>
+            <tr>
+              <th className="w-20 border border-ink-100 bg-ink-50 px-2 py-2" />
+              {jours.map((j) => (
+                <th key={j.value} className="border border-ink-100 bg-ink-50 px-2 py-2 text-center font-bold text-ink-700">
+                  {j.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.map((p, pi) => (
+              <tr key={pi}>
+                <th className="border border-ink-100 bg-ink-50 px-2 py-2 text-center text-xs font-semibold whitespace-nowrap text-ink-600">
+                  {toHeureAffichee(p.heure_debut)}
+                  <br />–<br />
+                  {toHeureAffichee(p.heure_fin)}
+                </th>
+                {jours.map((j) => {
+                  const { debut, occupe } = parJour[j.value]
+                  if (occupe[pi] && !debut[pi]) return null // couvert par un rowspan au-dessus
+                  const cell = debut[pi]
+                  if (!cell) {
+                    return (
+                      <td
+                        key={j.value}
+                        className="border border-ink-100 bg-red-50/40 px-2 py-3 text-center align-middle text-[11px] font-semibold tracking-wide text-red-300"
+                      >
+                        LIBRE
+                      </td>
+                    )
+                  }
+                  const c = cell.creneau
+                  return (
+                    <td key={j.value} rowSpan={cell.span} className="group border border-ink-100 bg-brand-50/50 p-2 align-top">
+                      <div className="font-bold text-ink-900">{nomDiscipline(c)}</div>
+                      <div className="text-xs text-ink-500">{plageAffichee(c.heure_debut, c.heure_fin)}</div>
+                      <div className="text-xs font-medium text-brand-700">{detailSeance(c)}</div>
+                      {(c.salle || c.type_cours) && (
+                        <div className="mt-0.5 text-[11px] text-ink-400">{[c.salle, c.type_cours].filter(Boolean).join(' · ')}</div>
+                      )}
+                      <div className="mt-1 flex gap-1.5 opacity-0 transition group-hover:opacity-100">
+                        <button type="button" onClick={() => onEdit(c)} title="Éditer" className="text-ink-400 hover:text-brand-700">
+                          <span aria-hidden="true" className="material-symbols-rounded text-[16px]">
+                            edit
+                          </span>
+                        </button>
+                        <button type="button" onClick={() => onDelete(c)} title="Supprimer" className="text-red-400 hover:text-red-600">
+                          <span aria-hidden="true" className="material-symbols-rounded text-[16px]">
+                            delete
+                          </span>
+                        </button>
+                      </div>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periodes, recherche, entiteLabel = 'Classe', onEdit, onDelete, onExport }) {
+  const [filtre, setFiltre] = useState('')
+  const [selection, setSelection] = useState(null) // cle du groupe ouvert en grille
 
   const groupes = useMemo(() => {
     const parGroupe = new Map()
@@ -277,6 +409,34 @@ function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, libelleSeance, recher
       .map(([cle, items]) => ({ cle, nom: noms.get(cle) ?? nomGroupe(items[0]), items }))
       .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
   }, [creneaux, cleGroupe, nomGroupe])
+
+  // Le groupe ouvert est relu depuis `groupes` pour refléter les créneaux à jour
+  // après une édition (la grille se rafraîchit sans refermer).
+  const ouvert = selection ? groupes.find((g) => g.cle === selection) : null
+
+  if (ouvert) {
+    return (
+      <div>
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => setSelection(null)} className="btn-ghost inline-flex items-center gap-1">
+            ← Retour aux {entiteLabel === 'Classe' ? 'classes' : 'enseignants'}
+          </button>
+          <span className="font-semibold text-ink-900">{ouvert.nom}</span>
+          {onExport && (
+            <button
+              type="button"
+              onClick={() => onExport(ouvert.cle, ouvert.nom)}
+              className="btn-secondary ml-auto px-2.5 py-1 text-xs"
+              title="Exporter l'emploi du temps en PDF"
+            >
+              Exporter PDF
+            </button>
+          )}
+        </div>
+        <GrilleEmploi creneaux={ouvert.items} periodes={periodes} detailSeance={detailSeance} onEdit={onEdit} onDelete={onDelete} />
+      </div>
+    )
+  }
 
   const visibles = filtre.trim()
     ? groupes.filter((g) => g.nom.toLowerCase().includes(filtre.trim().toLowerCase()))
@@ -305,81 +465,40 @@ function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, libelleSeance, recher
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
-                {visibles.map((groupe) => {
-                  const ouvert = ouverts.has(groupe.cle)
-                  const parJour = new Map()
-                  for (const creneau of groupe.items) {
-                    const jour = Number(creneau.jour) || 0
-                    if (!parJour.has(jour)) parJour.set(jour, [])
-                    parJour.get(jour).push(creneau)
-                  }
-                  const jours = [...parJour.keys()].sort((a, b) => a - b)
-
-                  return (
-                    <Fragment key={groupe.cle}>
-                      <tr
-                        onClick={() => basculer(groupe.cle)}
-                        className="cursor-pointer transition-colors hover:bg-ink-50"
-                      >
-                        <td className="px-4 py-3 font-semibold text-ink-900">
-                          <span className="inline-flex items-center gap-1.5">
-                            <span
-                              aria-hidden="true"
-                              className={`material-symbols-rounded text-[18px] text-ink-400 transition-transform ${ouvert ? 'rotate-90' : ''}`}
-                            >
-                              chevron_right
-                            </span>
-                            {groupe.nom}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-ink-600">
-                          {groupe.items.length} séance{groupe.items.length > 1 ? 's' : ''}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          {onExport && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                onExport(groupe.cle, groupe.nom)
-                              }}
-                              className="btn-secondary px-2.5 py-1 text-xs"
-                              title="Exporter l'emploi du temps en PDF"
-                            >
-                              Exporter PDF
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                      {ouvert && (
-                        <tr>
-                          <td colSpan={3} className="bg-ink-50/40 p-0">
-                            {jours.map((jour) => (
-                              <div key={jour}>
-                                <div className="bg-ink-100 px-4 py-1.5 text-xs font-semibold tracking-wide text-ink-700 uppercase">
-                                  {nomJour(jour)}
-                                </div>
-                                {parJour
-                                  .get(jour)
-                                  .slice()
-                                  .sort((a, b) => String(a.heure_debut).localeCompare(String(b.heure_debut)))
-                                  .map((creneau) => (
-                                    <CreneauLigne
-                                      key={creneau.id}
-                                      creneau={creneau}
-                                      libelle={libelleSeance(creneau)}
-                                      onEdit={onEdit}
-                                      onDelete={onDelete}
-                                    />
-                                  ))}
-                              </div>
-                            ))}
-                          </td>
-                        </tr>
+                {visibles.map((groupe) => (
+                  <tr
+                    key={groupe.cle}
+                    onClick={() => setSelection(groupe.cle)}
+                    className="cursor-pointer transition-colors hover:bg-ink-50"
+                  >
+                    <td className="px-4 py-3 font-semibold text-ink-900">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span aria-hidden="true" className="material-symbols-rounded text-[18px] text-ink-400">
+                          chevron_right
+                        </span>
+                        {groupe.nom}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-ink-600">
+                      {groupe.items.length} séance{groupe.items.length > 1 ? 's' : ''}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {onExport && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onExport(groupe.cle, groupe.nom)
+                          }}
+                          className="btn-secondary px-2.5 py-1 text-xs"
+                          title="Exporter l'emploi du temps en PDF"
+                        >
+                          Exporter PDF
+                        </button>
                       )}
-                    </Fragment>
-                  )
-                })}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -674,7 +793,8 @@ export default function EmploisPage() {
           creneaux={creneaux}
           cleGroupe="classe_id"
           nomGroupe={nomClasse}
-          libelleSeance={(creneau) => `${nomDiscipline(creneau)} · ${nomEnseignant(creneau)}`}
+          detailSeance={nomEnseignant}
+          periodes={periodes}
           recherche="Rechercher une classe…"
           onEdit={setEdition}
           onDelete={supprimer}
@@ -691,7 +811,8 @@ export default function EmploisPage() {
           creneaux={creneaux}
           cleGroupe="enseignant_id"
           nomGroupe={nomEnseignant}
-          libelleSeance={(creneau) => `${nomDiscipline(creneau)} · ${nomClasse(creneau)}`}
+          detailSeance={nomClasse}
+          periodes={periodes}
           recherche="Rechercher un enseignant…"
           entiteLabel="Enseignant"
           onEdit={setEdition}
