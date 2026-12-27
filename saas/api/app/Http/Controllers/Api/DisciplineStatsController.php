@@ -109,6 +109,9 @@ class DisciplineStatsController extends Controller
             }
         }
 
+        // Réussite par classe, dans les deux systèmes. Une classe relève d'un
+        // seul système (APC ou classique), donc les deux sources ne se
+        // chevauchent jamais sur un même classe_id : on les fusionne.
         $reussite = DB::table('notes_modules')
             ->join('classe_module', 'classe_module.id', '=', 'notes_modules.classe_module_id')
             ->join('modules', 'modules.id', '=', 'classe_module.module_id')
@@ -124,6 +127,23 @@ class DisciplineStatsController extends Controller
             ->groupBy('classe_module.classe_id')
             ->get()
             ->keyBy('classe_id');
+
+        $reussiteClassique = DB::table('notes_disciplines as nd')
+            ->join('classe_discipline as cd', 'cd.id', '=', 'nd.classe_discipline_id')
+            ->where('cd.discipline_id', $disciplineId)
+            ->where('nd.trimestre', $trimestre)
+            ->whereNotNull('nd.note')
+            ->whereIn('cd.classe_id', $classes)
+            ->selectRaw(
+                'cd.classe_id as classe_id, count(*) as total, '
+                .'sum(case when nd.note >= ? then 1 else 0 end) as reussis',
+                [BaremeClassique::seuilReussite()],
+            )
+            ->groupBy('cd.classe_id')
+            ->get()
+            ->keyBy('classe_id');
+
+        $reussite = $reussite->union($reussiteClassique);
 
         $absence = AppelEleve::STATUTS_ABSENCE;
         $placeholders = implode(',', array_fill(0, count($absence), '?'));
