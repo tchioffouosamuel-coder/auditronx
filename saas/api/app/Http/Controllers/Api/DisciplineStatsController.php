@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
 use App\Services\BaremeClassique;
+use App\Services\MoyennesEleves;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -245,7 +246,8 @@ class DisciplineStatsController extends Controller
             ->groupBy('i.id', 'e.nom', 'e.prenoms', 'c.nom', 'c.code')
             ->selectRaw('i.id as inscription_id, e.nom as nom, e.prenoms as prenoms, c.nom as classe_nom, c.code as classe_code, avg(nm.note_finale) as moyenne')
             ->get()
-            ->map(fn ($r) => $this->ligneEleve($r, BaremeApc::seuilReussite()));
+            // Note APC /100 → /20 ; seuil (ex. 70) ramené de même.
+            ->map(fn ($r) => $this->ligneEleve($r, BaremeApc::seuilReussite() * MoyennesEleves::APC_VERS_20, MoyennesEleves::APC_VERS_20));
 
         // Classique : moyenne des notes /20 des matières, par élève.
         $classique = DB::table('notes_disciplines as nd')
@@ -259,7 +261,7 @@ class DisciplineStatsController extends Controller
             ->groupBy('i.id', 'e.nom', 'e.prenoms', 'c.nom', 'c.code')
             ->selectRaw('i.id as inscription_id, e.nom as nom, e.prenoms as prenoms, c.nom as classe_nom, c.code as classe_code, avg(nd.note) as moyenne')
             ->get()
-            ->map(fn ($r) => $this->ligneEleve($r, BaremeClassique::seuilReussite()));
+            ->map(fn ($r) => $this->ligneEleve($r, BaremeClassique::seuilReussite(), 1.0));
 
         $eleves = $apc->concat($classique)->values();
 
@@ -291,9 +293,9 @@ class DisciplineStatsController extends Controller
     }
 
     /** Une ligne élève normalisée (nom complet, classe, moyenne arrondie, réussite). */
-    private function ligneEleve(object $r, float $seuil): array
+    private function ligneEleve(object $r, float $seuil, float $facteur = 1.0): array
     {
-        $moyenne = (float) $r->moyenne;
+        $moyenne = (float) $r->moyenne * $facteur;
 
         return [
             'inscription_id' => $r->inscription_id,

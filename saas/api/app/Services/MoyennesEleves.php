@@ -17,8 +17,15 @@ use Illuminate\Support\Facades\DB;
 class MoyennesEleves
 {
     /**
+     * Les notes APC (modules) sont sur /100 ; les notes classiques (matières)
+     * sur /20. On ramène tout sur /20 pour comparer et classer les élèves d'un
+     * système à l'autre : la note APC est multipliée par ce facteur.
+     */
+    public const APC_VERS_20 = 20 / 100;
+
+    /**
      * @param  array<int, int>|null  $classeIds
-     * @return array<int, float>  inscription_id => moyenne
+     * @return array<int, float>  inscription_id => moyenne sur /20
      */
     public static function generales(string $annee, int $trimestre, ?array $classeIds): array
     {
@@ -39,7 +46,8 @@ class MoyennesEleves
             ->groupBy('i.id', 'cm.id', 'cm.credit')
             ->selectRaw('i.id as inscription_id, cm.credit as poids, avg(nm.note_finale) as note')
             ->get()
-            ->each(fn ($r) => $ajoute((int) $r->inscription_id, (float) $r->note, max(0.5, (float) ($r->poids ?: 1))));
+            // Note APC /100 ramenée sur /20.
+            ->each(fn ($r) => $ajoute((int) $r->inscription_id, (float) $r->note * self::APC_VERS_20, max(0.5, (float) ($r->poids ?: 1))));
 
         DB::table('notes_disciplines as nd')
             ->join('classe_discipline as cd', 'cd.id', '=', 'nd.classe_discipline_id')
@@ -50,6 +58,7 @@ class MoyennesEleves
             ->groupBy('i.id', 'cd.id', 'cd.coefficient')
             ->selectRaw('i.id as inscription_id, cd.coefficient as poids, avg(nd.note) as note')
             ->get()
+            // Note classique déjà sur /20.
             ->each(fn ($r) => $ajoute((int) $r->inscription_id, (float) $r->note, max(0.5, (float) ($r->poids ?: 1))));
 
         $moyennes = [];
@@ -84,7 +93,7 @@ class MoyennesEleves
             ->groupBy('i.id')
             ->selectRaw('i.id as inscription_id, avg(nm.note_finale) as note')
             ->get()
-            ->each(fn ($r) => $moyennes[(int) $r->inscription_id] = (float) $r->note);
+            ->each(fn ($r) => $moyennes[(int) $r->inscription_id] = (float) $r->note * self::APC_VERS_20);
 
         DB::table('notes_disciplines as nd')
             ->join('classe_discipline as cd', 'cd.id', '=', 'nd.classe_discipline_id')

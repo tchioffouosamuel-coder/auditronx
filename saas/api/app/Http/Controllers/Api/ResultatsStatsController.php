@@ -113,24 +113,30 @@ class ResultatsStatsController extends Controller
     /** @param array<int, int>|null $classeIds */
     private function bilan(string $annee, int $trimestre, ?array $classeIds): array
     {
-        $seuil = BaremeClassique::seuilReussite();
+        // Seuil de passage ramené sur /20 selon le système : classique déjà /20,
+        // APC converti (ex. 70/100 → 14/20). Appliqué classe par classe.
+        $seuilClassique = BaremeClassique::seuilReussite();
+        $seuilApc = BaremeApc::seuilReussite() * MoyennesEleves::APC_VERS_20;
         $moyennes = MoyennesEleves::generales($annee, $trimestre, $classeIds);
 
         $inscriptions = Inscription::query()
-            ->with(['eleve:id,nom,prenoms,sexe', 'classe:id,nom,code,niveau,specialite_id', 'classe.specialiteApc:id,cycle'])
+            ->with(['eleve:id,nom,prenoms,sexe', 'classe:id,nom,code,niveau,specialite_id,systeme_notation', 'classe.specialiteApc:id,cycle'])
             ->where('annee_scolaire', $annee)
             ->where('actif', true)
             ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
             ->get();
 
-        // Un enregistrement par élève, avec sa moyenne (ou null si non évalué).
-        $eleves = $inscriptions->map(function (Inscription $i) use ($moyennes) {
+        // Un enregistrement par élève, avec sa moyenne (/20, ou null si non
+        // évalué) et le seuil de passage de SON système (celui de sa classe).
+        $eleves = $inscriptions->map(function (Inscription $i) use ($moyennes, $seuilApc, $seuilClassique) {
             $cycle = $i->classe?->specialiteApc?->cycle;
+            $apc = $i->classe?->systeme_notation === 'apc';
 
             return [
                 'inscription_id' => $i->id,
                 'sexe' => $i->eleve?->sexe === 'F' ? 'F' : 'G',
                 'moyenne' => $moyennes[$i->id] ?? null,
+                'seuil' => $apc ? $seuilApc : $seuilClassique,
                 'classe' => $i->classe?->nom ?: $i->classe?->code ?: '—',
                 'niveau' => $i->classe?->niveau ?: 'Sans niveau',
                 'cycle' => $cycle ? 'Cycle '.$cycle : 'Sans cycle',
@@ -140,7 +146,7 @@ class ResultatsStatsController extends Controller
 
         $parGroupe = fn (string $cle) => $eleves
             ->groupBy($cle)
-            ->map(fn ($grp, $nom) => ['groupe' => (string) $nom] + $this->agrege($grp, $seuil))
+            ->map(fn ($grp, $nom) => ['groupe' => (string) $nom] + $this->agrege($grp))
             ->sortKeys()
             ->values()
             ->all();
@@ -168,8 +174,8 @@ class ResultatsStatsController extends Controller
         return [
             'annee_scolaire' => $annee,
             'trimestre' => $trimestre,
-            'seuil' => $seuil,
-            'global' => $this->agrege($eleves, $seuil),
+            'seuil' => $seuilClassique,
+            'global' => $this->agrege($eleves),
             'par_cycle' => $parGroupe('cycle'),
             'par_niveau' => $parGroupe('niveau'),
             'par_classe' => $parGroupe('classe'),
@@ -186,12 +192,15 @@ class ResultatsStatsController extends Controller
      * @param  \Illuminate\Support\Collection  $grp
      * @return array<string, mixed>
      */
-    private function agrege($grp, float $seuil): array
+    private function agrege($grp): array
     {
+        // Réussite : chaque élève est comparé au seuil de SON système (porté par
+        // la ligne), pas à un seuil global — APC et classique n'ont ni la même
+        // échelle ni le même seuil.
         $bloc = fn ($items) => [
             'effectif' => $items->count(),
             'evalues' => $items->whereNotNull('moyenne')->count(),
-            'moy_sup' => $items->filter(fn ($e) => $e['moyenne'] !== null && $e['moyenne'] >= $seuil)->count(),
+            'moy_sup' => $items->filter(fn ($e) => $e['moyenne'] !== null && $e['moyenne'] >= $e['seuil'])->count(),
             'moyennes' => $items->pluck('moyenne')->filter(fn ($m) => $m !== null)->values(),
         ];
 
