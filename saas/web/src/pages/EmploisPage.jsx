@@ -254,12 +254,25 @@ const minutesDe = (valeur) => {
 }
 
 /**
+ * Couleur de fond stable par matière, pour distinguer les cours d'un coup d'œil.
+ * La teinte est dérivée d'un hachage de la discipline (fond pâle + accent à
+ * gauche plus soutenu).
+ */
+const couleurCours = (creneau) => {
+  const cle = String(creneau.discipline_id ?? creneau.discipline?.nom ?? creneau.id ?? '')
+  let hash = 0
+  for (let i = 0; i < cle.length; i++) hash = (hash * 31 + cle.charCodeAt(i)) >>> 0
+  const teinte = hash % 360
+  return { backgroundColor: `hsl(${teinte} 72% 94%)`, borderLeft: `4px solid hsl(${teinte} 55% 62%)` }
+}
+
+/**
  * Emploi du temps d'une entité (classe ou enseignant) en grille hebdomadaire :
  * les jours en colonnes, les périodes de l'établissement en lignes. Une séance
  * occupe autant de lignes que de périodes qu'elle recouvre (rowspan) ; les
  * cases vides affichent « LIBRE ».
  */
-function GrilleEmploi({ creneaux, periodes, detailSeance, onEdit, onDelete }) {
+function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEdit, onDelete }) {
   const jours = JOURS.filter((j) => j.value <= 6)
   const lignes = useMemo(
     () => [...periodes].sort((a, b) => minutesDe(a.heure_debut) - minutesDe(b.heure_debut)),
@@ -356,13 +369,29 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, onEdit, onDelete }) {
                     )
                   }
                   const c = cell.creneau
+                  const tc = troncCommun[c.id]
                   return (
-                    <td key={j.value} rowSpan={cell.span} className="group border border-ink-100 bg-brand-50/50 p-2 align-top">
+                    <td
+                      key={j.value}
+                      rowSpan={cell.span}
+                      style={couleurCours(c)}
+                      className="group border border-ink-100 p-2 align-top"
+                    >
                       <div className="font-bold text-ink-900">{nomDiscipline(c)}</div>
                       <div className="text-xs text-ink-500">{plageAffichee(c.heure_debut, c.heure_fin)}</div>
                       <div className="text-xs font-medium text-brand-700">{detailSeance(c)}</div>
                       {(c.salle || c.type_cours) && (
                         <div className="mt-0.5 text-[11px] text-ink-400">{[c.salle, c.type_cours].filter(Boolean).join(' · ')}</div>
+                      )}
+                      {tc && (
+                        <div className="mt-1">
+                          <span className="inline-block rounded bg-gold-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-gold-700 uppercase">
+                            Tronc commun · {tc.effectif}
+                          </span>
+                          {!tc.porteur && (
+                            <div className="mt-0.5 text-[11px] text-ink-400 italic">Porté par {tc.porteuseClasse}</div>
+                          )}
+                        </div>
                       )}
                       <div className="mt-1 flex gap-1.5 opacity-0 transition group-hover:opacity-100">
                         <button type="button" onClick={() => onEdit(c)} title="Éditer" className="text-ink-400 hover:text-brand-700">
@@ -388,7 +417,7 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, onEdit, onDelete }) {
   )
 }
 
-function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periodes, recherche, entiteLabel = 'Classe', onEdit, onDelete, onExport }) {
+function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periodes, troncCommun = {}, recherche, entiteLabel = 'Classe', onEdit, onDelete, onExport }) {
   const [filtre, setFiltre] = useState('')
   const [selection, setSelection] = useState(null) // cle du groupe ouvert en grille
 
@@ -433,7 +462,14 @@ function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periode
             </button>
           )}
         </div>
-        <GrilleEmploi creneaux={ouvert.items} periodes={periodes} detailSeance={detailSeance} onEdit={onEdit} onDelete={onDelete} />
+        <GrilleEmploi
+          creneaux={ouvert.items}
+          periodes={periodes}
+          detailSeance={detailSeance}
+          troncCommun={troncCommun}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
       </div>
     )
   }
@@ -661,6 +697,30 @@ export default function EmploisPage() {
   const [options, setOptions] = useState({ enseignants: [], classes: [], disciplines: [] })
   const periodes = usePeriodes()
 
+  // Troncs communs : un même enseignant assure la même matière, au même horaire
+  // exact, pour plusieurs classes. On désigne une classe porteuse (la plus
+  // petite par id — arbitraire mais stable) ; les autres affichent « Porté par ».
+  const troncCommun = useMemo(() => {
+    const groupes = new Map()
+    for (const c of creneaux) {
+      if (!c.enseignant_id || !c.discipline_id) continue
+      const cle = [c.enseignant_id, c.jour, toHeureMinute(c.heure_debut), toHeureMinute(c.heure_fin), c.discipline_id].join('|')
+      if (!groupes.has(cle)) groupes.set(cle, [])
+      groupes.get(cle).push(c)
+    }
+    const map = {}
+    for (const membres of groupes.values()) {
+      const classes = new Set(membres.map((m) => m.classe_id))
+      if (classes.size < 2) continue
+      const porteur = membres.reduce((a, b) => (a.id <= b.id ? a : b))
+      const porteuseClasse = porteur.classe?.nom ?? `Classe #${porteur.classe_id}`
+      for (const m of membres) {
+        map[m.id] = { effectif: classes.size, porteur: m.id === porteur.id, porteuseClasse }
+      }
+    }
+    return map
+  }, [creneaux])
+
   const charger = useCallback(async () => {
     setChargement(true)
     setErreur(null)
@@ -795,6 +855,7 @@ export default function EmploisPage() {
           nomGroupe={nomClasse}
           detailSeance={nomEnseignant}
           periodes={periodes}
+          troncCommun={troncCommun}
           recherche="Rechercher une classe…"
           onEdit={setEdition}
           onDelete={supprimer}
@@ -813,6 +874,7 @@ export default function EmploisPage() {
           nomGroupe={nomEnseignant}
           detailSeance={nomClasse}
           periodes={periodes}
+          troncCommun={troncCommun}
           recherche="Rechercher un enseignant…"
           entiteLabel="Enseignant"
           onEdit={setEdition}

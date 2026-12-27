@@ -189,10 +189,11 @@ class PeriodesEtEmploiSpecialTest extends TestCase
         $this->actingAsBackoffice();
 
         $enseignant = Enseignant::factory()->create(['nom' => 'NGONO Paul']);
-        $discipline = Discipline::factory()->create();
         $premiere = Classe::factory()->create(['nom' => '1ere D']);
         $terminale = Classe::factory()->create(['nom' => 'Tle D']);
 
+        // Vrai conflit : le même enseignant assure DEUX matières différentes au
+        // même horaire (≠ tronc commun, qui est la même matière partagée).
         // Insertion directe : le contrôleur refuse de créer le second créneau,
         // mais un import Excel ou des données antérieures au contrôle en
         // laissent en base — c'est précisément ce que l'écran doit montrer.
@@ -200,7 +201,7 @@ class PeriodesEtEmploiSpecialTest extends TestCase
             EmploiDuTemps::create([
                 'enseignant_id' => $enseignant->id,
                 'classe_id' => $classe->id,
-                'discipline_id' => $discipline->id,
+                'discipline_id' => Discipline::factory()->create()->id,
                 'jour' => 2,
                 'heure_debut' => '08:00',
                 'heure_fin' => '09:00',
@@ -217,6 +218,51 @@ class PeriodesEtEmploiSpecialTest extends TestCase
             ['1ere D', 'Tle D'],
             [$conflits[0]['a']['classe']['nom'], $conflits[0]['b']['classe']['nom']],
         );
+    }
+
+    public function test_le_tronc_commun_nest_pas_un_conflit(): void
+    {
+        $this->actingAsBackoffice();
+
+        $enseignant = Enseignant::factory()->create();
+        $discipline = Discipline::factory()->create();
+
+        // Même enseignant, même matière, même horaire exact, classes différentes
+        // = tronc commun (cours partagé) → ne doit pas apparaître en conflit.
+        foreach ([Classe::factory()->create(), Classe::factory()->create()] as $classe) {
+            EmploiDuTemps::create([
+                'enseignant_id' => $enseignant->id,
+                'classe_id' => $classe->id,
+                'discipline_id' => $discipline->id,
+                'jour' => 2,
+                'heure_debut' => '08:00',
+                'heure_fin' => '09:00',
+            ]);
+        }
+
+        $this->getJson('/api/emplois/conflits')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_le_tronc_commun_est_autorise_a_la_creation(): void
+    {
+        $this->actingAsBackoffice();
+
+        $enseignant = Enseignant::factory()->create();
+        $discipline = Discipline::factory()->create();
+        $commun = [
+            'enseignant_id' => $enseignant->id,
+            'discipline_id' => $discipline->id,
+            'jour' => 3,
+            'heure_debut' => '08:00',
+            'heure_fin' => '09:00',
+        ];
+
+        EmploiDuTemps::create($commun + ['classe_id' => Classe::factory()->create()->id]);
+
+        // Ajouter la même matière/horaire pour une autre classe (tronc commun)
+        // est accepté, là où un double-booking classique serait refusé.
+        $this->postJson('/api/emplois', $commun + ['classe_id' => Classe::factory()->create()->id])
+            ->assertCreated();
     }
 
     public function test_deux_creneaux_disjoints_ne_sont_pas_un_conflit(): void

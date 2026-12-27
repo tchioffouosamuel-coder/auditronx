@@ -187,6 +187,13 @@ class EmploiDuTempsController extends Controller
                         continue;
                     }
 
+                    // Tronc commun : le même enseignant assure la même matière,
+                    // au même horaire exact, pour plusieurs classes à la fois.
+                    // Ce n'est pas un conflit mais un cours partagé.
+                    if ($this->estTroncCommun($a, $b)) {
+                        continue;
+                    }
+
                     $motifs = [];
 
                     if ((int) $a->enseignant_id === (int) $b->enseignant_id) {
@@ -309,13 +316,37 @@ class EmploiDuTempsController extends Controller
     }
 
     /** Détecte les conflits de créneaux pour un même enseignant ou une même classe (§4.2). */
+    /**
+     * Deux séances forment-elles un tronc commun ? Même enseignant, même
+     * matière, même horaire exact, mais des classes différentes — le même cours
+     * donné simultanément à plusieurs classes réunies.
+     */
+    private function estTroncCommun(EmploiDuTemps $a, EmploiDuTemps $b): bool
+    {
+        return (int) $a->enseignant_id === (int) $b->enseignant_id
+            && (int) $a->discipline_id === (int) $b->discipline_id
+            && (int) $a->classe_id !== (int) $b->classe_id
+            && (string) $a->heure_debut === (string) $b->heure_debut
+            && (string) $a->heure_fin === (string) $b->heure_fin;
+    }
+
+    /** Variante tronc commun entre une séance existante et des données entrantes. */
+    private function estTroncCommunData(EmploiDuTemps $c, array $data): bool
+    {
+        return (int) $c->enseignant_id === (int) $data['enseignant_id']
+            && (int) $c->discipline_id === (int) ($data['discipline_id'] ?? 0)
+            && (int) $c->classe_id !== (int) ($data['classe_id'] ?? 0)
+            && (string) $c->heure_debut === (string) $data['heure_debut']
+            && (string) $c->heure_fin === (string) $data['heure_fin'];
+    }
+
     private function assertPasDeConflit(array $data, ?int $ignoreId = null): void
     {
         if (! isset($data['enseignant_id'], $data['jour'], $data['heure_debut'], $data['heure_fin'])) {
             return;
         }
 
-        $conflit = EmploiDuTemps::with(['enseignant', 'classe', 'discipline'])
+        $chevauchements = EmploiDuTemps::with(['enseignant', 'classe', 'discipline'])
             ->where('jour', $data['jour'])
             ->where(function ($q) use ($data) {
                 $q->where('enseignant_id', $data['enseignant_id'])
@@ -324,7 +355,12 @@ class EmploiDuTempsController extends Controller
             ->where('heure_debut', '<', $data['heure_fin'])
             ->where('heure_fin', '>', $data['heure_debut'])
             ->when($ignoreId, fn ($q, $id) => $q->where('id', '!=', $id))
-            ->first();
+            ->get();
+
+        // On ignore les chevauchements qui forment un tronc commun (même
+        // enseignant, même matière, même horaire exact, classe différente) :
+        // c'est un cours partagé légitime, pas un conflit.
+        $conflit = $chevauchements->first(fn ($c) => ! $this->estTroncCommunData($c, $data));
 
         if ($conflit) {
             // Le message nomme la séance en cause : « déjà un cours sur ce
