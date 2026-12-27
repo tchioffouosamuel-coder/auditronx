@@ -110,9 +110,9 @@ class PedagogieStatsTest extends TestCase
     public function test_acces_total_voit_toutes_les_classes(): void
     {
         $annee = AnneeScolaire::courante();
-        $spec = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
-        $c1 = Classe::create(['nom' => '1', 'code' => 'C1', 'specialite_id' => $spec->id]);
-        $c2 = Classe::create(['nom' => '2', 'code' => 'C2', 'specialite_id' => $spec->id]);
+        $spec = Specialite::create(['code' => 'A', 'nom' => 'Spé A', 'cycle' => '2']);
+        $c1 = Classe::create(['nom' => '1', 'code' => 'C1', 'niveau' => '1ère année', 'specialite_id' => $spec->id]);
+        $c2 = Classe::create(['nom' => '2', 'code' => 'C2', 'niveau' => 'Terminale', 'specialite_id' => $spec->id]);
         $maths = Discipline::create(['nom' => 'Maths', 'code' => 'MA']);
 
         foreach ([$c1, $c2] as $classe) {
@@ -132,6 +132,9 @@ class PedagogieStatsTest extends TestCase
             // 2 leçons prévues en présentiel.
             ->assertJsonCount(2, 'lignes')
             ->assertJsonPath('lignes.0.presentiel.prevues', 2)
-            ->assertJsonPath('lignes.1.presentiel.prevues', 2);
+            ->assertJsonPath('lignes.1.presentiel.prevues', 2)
+            // Même spécialité, cycles différents : c'est le niveau qui décide.
+            ->assertJsonPath('lignes.0.cycle', 'Cycle 1')
+            ->assertJsonPath('lignes.1.cycle', 'Cycle 2');
     }
 }

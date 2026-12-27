@@ -21,6 +21,7 @@ class ClasseController extends Controller
         return response()->json(
             $this->classesAccessibles($request->user())
                 ->with('specialiteApc:id,code,nom')->withCount('maquette')->orderBy('nom')->paginate(50)
+                ->through(fn (Classe $classe) => $classe->append('cycle'))
         );
     }
 

@@ -102,6 +102,36 @@ class SurveillanceTest extends TestCase
             ->assertJsonPath('compteurs.absents', 2);
     }
 
+    public function test_stats_disciplinaires_par_cycle_suivent_le_niveau(): void
+    {
+        [$c1, $e1] = $this->classeAvecEdt();
+        [$c2, $e2] = $this->classeAvecEdt();
+        [$c3] = $this->classeAvecEdt();
+        [$c4] = $this->classeAvecEdt();
+        $c1->update(['niveau' => '1ère année']);
+        $c2->update(['niveau' => '4ème année']);
+        $c3->update(['niveau' => 'Terminale']);
+        $c4->update(['niveau' => null]);
+
+        $today = now()->toDateString();
+        $i1 = $this->inscrit($c1);
+        $this->appel($i1, $e1, 'absent', $today);
+        $this->appel($this->inscrit($c2), $e2, 'absent', $today);
+        AbsenceEleve::create(['inscription_id' => $i1->id, 'annee_scolaire' => AnneeScolaire::courante(), 'trimestre' => 1, 'sanctions' => 'Avertissement']);
+
+        $this->actingAsBackoffice(Accreditation::create(['label' => 'Direction', 'acces_total' => true]));
+
+        $groupes = collect($this->getJson('/api/surveillance/disciplinaire?dimension=cycle&trimestre=1')
+            ->assertOk()->assertJsonCount(3, 'groupes')->json('groupes'))->keyBy('libelle');
+
+        // Deux niveaux du même cycle se cumulent en une seule ligne.
+        $this->assertSame(2, $groupes['Cycle 1']['absences']);
+        $this->assertSame(1, $groupes['Cycle 1']['sanctions']);
+        $this->assertSame(60, $groupes['Cycle 1']['effectif']);
+        $this->assertSame(30, $groupes['Cycle 2']['effectif']);
+        $this->assertSame(30, $groupes['Non rattaché']['effectif']);
+    }
+
     public function test_stats_disciplinaires_par_section(): void
     {
         $systeme = Systeme::create(['code' => 'ESTP-FRANC', 'abbreviation' => 'ETF', 'nom' => 'Technique', 'actif' => true]);

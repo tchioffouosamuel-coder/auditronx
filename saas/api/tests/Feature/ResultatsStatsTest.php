@@ -24,7 +24,7 @@ class ResultatsStatsTest extends TestCase
     {
         $annee = AnneeScolaire::courante();
 
-        $spec = Specialite::create(['code' => 'A', 'nom' => 'Spé A', 'cycle' => '1']);
+        $spec = Specialite::create(['code' => 'A', 'nom' => 'Spé A', 'cycle' => '2']);
         $classe = Classe::create(['nom' => '1A', 'code' => '1A', 'niveau' => '1ere Année', 'specialite_id' => $spec->id, 'systeme_notation' => 'classique']);
         $maths = Discipline::create(['nom' => 'Maths', 'code' => 'MA']);
         $cd = ClasseDiscipline::create(['classe_id' => $classe->id, 'discipline_id' => $maths->id, 'coefficient' => 2]);
@@ -54,6 +54,8 @@ class ResultatsStatsTest extends TestCase
         $reponse->assertJsonPath('global.moy_sup.t', 1); // seule la fille ≥ seuil
         $reponse->assertJsonPath('global.reussite.t', 50);
         $reponse->assertJsonPath('classement.0.classe', '1A');
+        // Le cycle vient du niveau (1ère année), pas de la spécialité (2).
+        $reponse->assertJsonPath('par_cycle.0.groupe', 'Cycle 1');
         $reponse->assertJsonStructure([
             'global' => ['effectif', 'evalues', 'participation', 'moy_sup', 'reussite', 'min', 'max', 'moyenne'],
             'par_cycle', 'par_niveau', 'par_classe', 'classement', 'meilleurs', 'faibles',

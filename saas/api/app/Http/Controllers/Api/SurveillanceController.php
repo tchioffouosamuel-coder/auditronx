@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AppelEleve;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
+use App\Services\CycleNiveau;
 use App\Services\PerimetreEncadrement;
 use App\Services\TrimestresOuverts;
 use Illuminate\Http\Request;
@@ -104,7 +105,13 @@ class SurveillanceController extends Controller
         $libelle = $this->exprLibelle($dimension);
 
         $groupes = [];
-        $accumule = function (string $cle, string $libelle, array $valeurs) use (&$groupes) {
+        $accumule = function (string $cle, string $libelle, array $valeurs) use (&$groupes, $dimension) {
+            // SQL regroupe par niveau ; les niveaux d'un même cycle se cumulent ici.
+            if ($dimension === 'cycle') {
+                $cycle = CycleNiveau::depuis($cle);
+                $cle = (string) $cycle;
+                $libelle = $cycle ? "Cycle $cycle" : 'Non rattaché';
+            }
             $groupes[$cle] ??= ['cle' => $cle, 'libelle' => $libelle, 'absences' => 0, 'retards' => 0, 'sanctions' => 0, 'effectif' => 0];
             foreach ($valeurs as $k => $v) {
                 $groupes[$cle][$k] += $v;
@@ -177,7 +184,7 @@ class SurveillanceController extends Controller
         // ne porte que sur une dimension, la valeur brute suffit de clé.
         return match ($dimension) {
             'classe' => 'classes.id',
-            'cycle' => "coalesce(specialites.cycle, '')",
+            'cycle' => "coalesce(classes.niveau, '')",
             default => 'coalesce(sections.id, 0)',
         };
     }
@@ -186,7 +193,7 @@ class SurveillanceController extends Controller
     {
         return match ($dimension) {
             'classe' => 'classes.nom',
-            'cycle' => "coalesce(nullif(specialites.cycle, ''), 'Non rattaché')",
+            'cycle' => "coalesce(classes.niveau, '')",
             default => "coalesce(sections.nom, 'Non rattaché')",
         };
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CycleNiveau;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,6 +29,12 @@ class Classe extends Model
     protected $fillable = ['nom', 'code', 'niveau', 'option', 'specialite', 'specialite_id', 'effectif', 'systeme_notation'];
 
     protected $casts = ['specialite_id' => 'integer', 'effectif' => 'integer'];
+
+    /** Cycle (1 ou 2) déduit du niveau, null si le niveau ne permet pas de trancher. */
+    public function getCycleAttribute(): ?int
+    {
+        return CycleNiveau::depuis($this->niveau);
+    }
 
     public function emploiDuTemps(): HasMany
     {

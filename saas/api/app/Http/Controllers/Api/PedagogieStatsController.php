@@ -133,7 +133,7 @@ class PedagogieStatsController extends Controller
 
             $specialite = $classe->specialiteApc;
             $section = $specialite?->section?->nom ?: 'Sans section';
-            $cycle = $specialite?->cycle ? 'Cycle '.$specialite->cycle : 'Sans cycle';
+            $cycle = $classe->cycle ? 'Cycle '.$classe->cycle : 'Sans cycle';
             $libelleSpecialite = $specialite
                 ? trim(($specialite->code ? $specialite->code.' — ' : '').$specialite->nom)
                 : ($classe->specialite ?: 'Sans spécialité');

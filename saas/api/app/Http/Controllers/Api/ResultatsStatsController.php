@@ -120,7 +120,7 @@ class ResultatsStatsController extends Controller
         $moyennes = MoyennesEleves::generales($annee, $trimestre, $classeIds);
 
         $inscriptions = Inscription::query()
-            ->with(['eleve:id,nom,prenoms,sexe', 'classe:id,nom,code,niveau,specialite_id,systeme_notation', 'classe.specialiteApc:id,cycle'])
+            ->with(['eleve:id,nom,prenoms,sexe', 'classe:id,nom,code,niveau,specialite_id,systeme_notation'])
             ->where('annee_scolaire', $annee)
             ->where('actif', true)
             ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
@@ -129,7 +129,7 @@ class ResultatsStatsController extends Controller
         // Un enregistrement par élève, avec sa moyenne (/20, ou null si non
         // évalué) et le seuil de passage de SON système (celui de sa classe).
         $eleves = $inscriptions->map(function (Inscription $i) use ($moyennes, $seuilApc, $seuilClassique) {
-            $cycle = $i->classe?->specialiteApc?->cycle;
+            $cycle = $i->classe?->cycle;
             $apc = $i->classe?->systeme_notation === 'apc';
 
             return [

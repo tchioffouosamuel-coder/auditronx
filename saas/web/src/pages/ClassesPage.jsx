@@ -57,9 +57,9 @@ export default function ClassesPage() {
         ]}
         columns={[
           { key: 'nom', label: 'Nom' },
-          { key: 'code', label: 'Code' },
           { key: 'niveau', label: 'Niveau' },
-          { key: 'option', label: 'Option' },
+          // Déduit du niveau par l'API (CycleNiveau), non saisi.
+          { key: 'cycle', label: 'Cycle', render: (row) => (row.cycle ? `Cycle ${row.cycle}` : '—') },
           {
             key: 'specialite',
             label: 'Spécialité',
@@ -68,12 +68,6 @@ export default function ClassesPage() {
             render: (row) => row.specialite_apc?.code ?? row.specialite ?? '—',
           },
           { key: 'effectif', label: 'Effectif' },
-          {
-            key: 'maquette_count',
-            label: 'Maquette',
-            render: (row) =>
-              row.maquette_count > 0 ? `${row.maquette_count} module(s)` : '—',
-          },
         ]}
         extraRowActions={(row) => (
           <>
