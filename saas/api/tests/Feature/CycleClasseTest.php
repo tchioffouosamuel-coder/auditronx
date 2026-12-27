@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Classe;
+use App\Models\Eleve;
+use App\Models\Inscription;
 use App\Models\User;
+use App\Services\AnneeScolaire;
 use App\Services\CycleNiveau;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -39,5 +42,23 @@ class CycleClasseTest extends TestCase
         $this->getJson('/api/classes')->assertOk()
             ->assertJsonPath('data.0.cycle', 1)
             ->assertJsonPath('data.1.cycle', 2);
+    }
+
+    public function test_la_liste_des_classes_compte_les_inscrits_actifs_de_l_annee(): void
+    {
+        $classe = Classe::create(['nom' => 'A', 'code' => 'A', 'niveau' => 'Seconde', 'effectif' => 30]);
+        Classe::create(['nom' => 'B', 'code' => 'B', 'niveau' => 'Seconde']);
+        $courante = AnneeScolaire::courante();
+        foreach ([[$courante, true], [$courante, true], [$courante, false], ['2001-2002', true]] as $i => [$annee, $actif]) {
+            $eleve = Eleve::create(['matricule' => "M$i", 'nom' => "Nom$i", 'prenoms' => 'Test']);
+            Inscription::create(['eleve_id' => $eleve->id, 'classe_id' => $classe->id, 'annee_scolaire' => $annee])
+                ->update(['actif' => $actif]);
+        }
+        $this->withToken(User::factory()->create()->createToken('backoffice')->plainTextToken);
+
+        $this->getJson('/api/classes')->assertOk()
+            ->assertJsonPath('data.0.inscrits_count', 2)
+            ->assertJsonPath('data.0.effectif', 30)
+            ->assertJsonPath('data.1.inscrits_count', 0);
     }
 }

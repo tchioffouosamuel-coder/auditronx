@@ -67,7 +67,8 @@ export default function ClassesPage() {
             // reste renseignée sur les classes saisies avant le référentiel.
             render: (row) => row.specialite_apc?.code ?? row.specialite ?? '—',
           },
-          { key: 'effectif', label: 'Effectif' },
+          // Élèves inscrits cette année, et non le champ `effectif` saisi à la main.
+          { key: 'inscrits_count', label: 'Effectif' },
         ]}
         extraRowActions={(row) => (
           <>

@@ -62,7 +62,6 @@ export default function DisciplinesPage() {
         ]}
         columns={[
           { key: 'nom', label: 'Nom' },
-          { key: 'code', label: 'Code' },
           { key: 'specialites', label: 'Spécialités', render: (d) => codes(d.specialites), sortable: false },
           {
             key: 'classes',

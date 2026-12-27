@@ -41,6 +41,12 @@ class Classe extends Model
         return $this->hasMany(EmploiDuTemps::class);
     }
 
+    /** Inscriptions des élèves dans la classe, toutes années confondues. */
+    public function inscriptions(): HasMany
+    {
+        return $this->hasMany(Inscription::class);
+    }
+
     public function programmes(): HasMany
     {
         return $this->hasMany(Programme::class);

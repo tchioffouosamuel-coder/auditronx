@@ -20,7 +20,11 @@ class ClasseController extends Controller
     {
         return response()->json(
             $this->classesAccessibles($request->user())
-                ->with('specialiteApc:id,code,nom')->withCount('maquette')->orderBy('nom')->paginate(50)
+                ->with('specialiteApc:id,code,nom')
+                ->withCount(['maquette', 'inscriptions as inscrits_count' => fn ($q) => $q
+                    ->where('annee_scolaire', AnneeScolaire::courante())
+                    ->where('actif', true)])
+                ->orderBy('nom')->paginate(50)
                 ->through(fn (Classe $classe) => $classe->append('cycle'))
         );
     }
