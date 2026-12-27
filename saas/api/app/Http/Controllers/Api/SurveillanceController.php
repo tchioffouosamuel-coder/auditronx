@@ -101,6 +101,9 @@ class SurveillanceController extends Controller
         $trimestre = (int) ($request->input('trimestre') ?: max(TrimestresOuverts::ouverts($annee) ?: [1]));
         $dimension = $request->input('dimension') ?: 'section';
 
+        // null = aucune restriction ; une liste vide = aucune classe visible.
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+
         $cle = $this->exprCle($dimension);
         $libelle = $this->exprLibelle($dimension);
 
@@ -127,7 +130,7 @@ class SurveillanceController extends Controller
             ->where('appels_eleves.annee_scolaire', $annee)
             ->where('appels_eleves.trimestre', $trimestre)
             ->whereIn('appels_eleves.statut', self::STATUTS)
-            ->when($classeIds = PerimetreEncadrement::classeIds($request->user()), fn ($q) => $q->whereIn('emploi_du_temps.classe_id', $classeIds))
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('emploi_du_temps.classe_id', $classeIds))
             ->groupBy('cle', 'libelle')
             ->selectRaw(
                 "$cle as cle, $libelle as libelle, "
@@ -150,19 +153,23 @@ class SurveillanceController extends Controller
             ->where('absences_eleves.trimestre', $trimestre)
             ->whereNotNull('absences_eleves.sanctions')
             ->where('absences_eleves.sanctions', '<>', '')
-            ->when($classeIds, fn ($q) => $q->whereIn('inscriptions.classe_id', $classeIds))
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('inscriptions.classe_id', $classeIds))
             ->groupBy('cle', 'libelle')
             ->selectRaw("$cle as cle, $libelle as libelle, count(distinct absences_eleves.inscription_id) as sanctions")
             ->get()
             ->each(fn ($r) => $accumule((string) $r->cle, (string) $r->libelle, ['sanctions' => (int) $r->sanctions]));
 
-        // Effectif par groupe (contexte).
+        // Effectif par groupe : élèves réellement inscrits cette année-là, et
+        // non le champ `classes.effectif`, saisi à la main et rarement tenu.
         DB::table('classes')
+            ->leftJoin('inscriptions', fn ($j) => $j->on('inscriptions.classe_id', '=', 'classes.id')
+                ->where('inscriptions.annee_scolaire', $annee)
+                ->where('inscriptions.actif', true))
             ->leftJoin('specialites', 'specialites.id', '=', 'classes.specialite_id')
             ->leftJoin('sections', 'sections.id', '=', 'specialites.section_id')
-            ->when($classeIds, fn ($q) => $q->whereIn('classes.id', $classeIds))
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classes.id', $classeIds))
             ->groupBy('cle', 'libelle')
-            ->selectRaw("$cle as cle, $libelle as libelle, coalesce(sum(classes.effectif),0) as effectif")
+            ->selectRaw("$cle as cle, $libelle as libelle, count(inscriptions.id) as effectif")
             ->get()
             ->each(fn ($r) => $accumule((string) $r->cle, (string) $r->libelle, ['effectif' => (int) $r->effectif]));
 

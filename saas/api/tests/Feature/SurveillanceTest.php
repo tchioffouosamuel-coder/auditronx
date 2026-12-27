@@ -117,6 +117,9 @@ class SurveillanceTest extends TestCase
         $i1 = $this->inscrit($c1);
         $this->appel($i1, $e1, 'absent', $today);
         $this->appel($this->inscrit($c2), $e2, 'absent', $today);
+        $this->inscrit($c3);
+        $this->inscrit($c3)->update(['actif' => false]);
+        $this->inscrit($c3)->update(['annee_scolaire' => '2001-2002']);
         AbsenceEleve::create(['inscription_id' => $i1->id, 'annee_scolaire' => AnneeScolaire::courante(), 'trimestre' => 1, 'sanctions' => 'Avertissement']);
 
         $this->actingAsBackoffice(Accreditation::create(['label' => 'Direction', 'acces_total' => true]));
@@ -127,9 +130,25 @@ class SurveillanceTest extends TestCase
         // Deux niveaux du même cycle se cumulent en une seule ligne.
         $this->assertSame(2, $groupes['Cycle 1']['absences']);
         $this->assertSame(1, $groupes['Cycle 1']['sanctions']);
-        $this->assertSame(60, $groupes['Cycle 1']['effectif']);
-        $this->assertSame(30, $groupes['Cycle 2']['effectif']);
-        $this->assertSame(30, $groupes['Non rattaché']['effectif']);
+        // Effectif = inscrits actifs de l'année, pas le champ saisi (30) : ni
+        // l'inscription désactivée ni celle d'une autre année ne comptent.
+        $this->assertSame(2, $groupes['Cycle 1']['effectif']);
+        $this->assertSame(1, $groupes['Cycle 2']['effectif']);
+        $this->assertSame(0, $groupes['Non rattaché']['effectif']);
+    }
+
+    public function test_un_perimetre_sans_classe_ne_voit_rien(): void
+    {
+        [$classe, $edt] = $this->classeAvecEdt();
+        $this->appel($this->inscrit($classe), $edt, 'absent', now()->toDateString());
+
+        $vide = Specialite::create(['code' => 'VIDE', 'nom' => 'Sans classe']);
+        $acc = Accreditation::create(['label' => 'Animateur']);
+        $acc->specialites()->attach($vide->id);
+        $this->actingAsBackoffice($acc);
+
+        $this->getJson('/api/surveillance/disciplinaire?dimension=classe&trimestre=1')
+            ->assertOk()->assertJsonCount(0, 'groupes');
     }
 
     public function test_stats_disciplinaires_par_section(): void
@@ -155,7 +174,7 @@ class SurveillanceTest extends TestCase
             ->assertJsonPath('groupes.0.absences', 1)
             ->assertJsonPath('groupes.0.retards', 1)
             ->assertJsonPath('groupes.0.sanctions', 1)
-            ->assertJsonPath('groupes.0.effectif', 30);
+            ->assertJsonPath('groupes.0.effectif', 2);
     }
 
     public function test_un_enseignant_ne_peut_pas_ouvrir_le_dashboard_sg(): void
