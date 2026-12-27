@@ -141,6 +141,7 @@ export default function StatsResultatsPage() {
   const [annees, setAnnees] = useState([])
   const [trimestre, setTrimestre] = useState(1)
   const [annee, setAnnee] = useState('')
+  const [systeme, setSysteme] = useState('')
   const [data, setData] = useState(null)
   const [busyExport, setBusyExport] = useState(false)
 
@@ -148,7 +149,10 @@ export default function StatsResultatsPage() {
     api.get('/eleves/annees').then(({ data }) => setAnnees(data)).catch(() => {})
   }, [])
 
-  const params = useCallback(() => ({ trimestre, ...(annee ? { annee } : {}) }), [trimestre, annee])
+  const params = useCallback(
+    () => ({ trimestre, ...(annee ? { annee } : {}), ...(systeme ? { systeme } : {}) }),
+    [trimestre, annee, systeme],
+  )
 
   const charger = useCallback(async () => {
     setData(null)
@@ -200,6 +204,14 @@ export default function StatsResultatsPage() {
                 {a}
               </option>
             ))}
+          </SelectField>
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink-700">Système</span>
+          <SelectField value={systeme} onChange={(e) => setSysteme(e.target.value)} className="field w-44 py-2">
+            <option value="">Tous les systèmes</option>
+            <option value="apc">APC (/100)</option>
+            <option value="classique">Classique (/20)</option>
           </SelectField>
         </label>
         <div className="ml-auto flex items-end gap-2">

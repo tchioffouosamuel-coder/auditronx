@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exports\ArrayExport;
+use App\Http\Controllers\Api\Concerns\FiltreSystemeNotation;
 use App\Http\Controllers\Controller;
 use App\Models\Discipline;
 use App\Models\Inscription;
@@ -22,6 +23,8 @@ use Maatwebsite\Excel\Facades\Excel;
  */
 class PalmaresController extends Controller
 {
+    use FiltreSystemeNotation;
+
     /** GET /api/stats/palmares?annee=&trimestre=&classe=&discipline=&top=&presentation= */
     public function index(Request $request)
     {
@@ -60,6 +63,7 @@ class PalmaresController extends Controller
             'discipline' => ['nullable', 'integer', 'exists:disciplines,id'],
             'top' => ['nullable', 'integer', 'between:1,500'],
             'presentation' => ['nullable', Rule::in(['global', 'classe'])],
+            ...$this->reglesSysteme(),
         ]);
 
         $annee = AnneeScolaire::normalise($request->input('annee')) ?? AnneeScolaire::courante();
@@ -68,8 +72,9 @@ class PalmaresController extends Controller
         $presentation = $request->input('presentation') === 'classe' ? 'classe' : 'global';
         $disciplineId = $request->filled('discipline') ? (int) $request->input('discipline') : null;
 
-        // Périmètre, éventuellement restreint à une classe choisie.
-        $classeIds = PerimetreEncadrement::classeIds($request->user());
+        // Périmètre, éventuellement restreint au système de notation choisi
+        // puis à une classe précise.
+        $classeIds = $this->filtrerParSysteme($request, PerimetreEncadrement::classeIds($request->user()));
         if ($request->filled('classe')) {
             $choisie = (int) $request->input('classe');
             $classeIds = $classeIds === null ? [$choisie] : array_values(array_intersect($classeIds, [$choisie]));

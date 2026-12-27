@@ -175,6 +175,7 @@ export default function StatsPedagogiePage() {
   const [trimestre, setTrimestre] = useState(1)
   const [annee, setAnnee] = useState('')
   const [reference, setReference] = useState('trimestre')
+  const [systeme, setSysteme] = useState('')
   const [data, setData] = useState(null)
   const [dimension, setDimension] = useState('classe')
   const [recherche, setRecherche] = useState('')
@@ -186,8 +187,8 @@ export default function StatsPedagogiePage() {
   }, [])
 
   const params = useCallback(
-    () => ({ trimestre, reference, ...(annee ? { annee } : {}) }),
-    [trimestre, reference, annee],
+    () => ({ trimestre, reference, ...(annee ? { annee } : {}), ...(systeme ? { systeme } : {}) }),
+    [trimestre, reference, annee, systeme],
   )
 
   const charger = useCallback(async () => {
@@ -290,6 +291,14 @@ export default function StatsPedagogiePage() {
           <SelectField value={reference} onChange={(e) => setReference(e.target.value)} className="field w-44 py-2">
             <option value="trimestre">Au trimestre</option>
             <option value="annuel">À l’année</option>
+          </SelectField>
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink-700">Système</span>
+          <SelectField value={systeme} onChange={(e) => setSysteme(e.target.value)} className="field w-44 py-2">
+            <option value="">Tous les systèmes</option>
+            <option value="apc">APC (/100)</option>
+            <option value="classique">Classique (/20)</option>
           </SelectField>
         </label>
         <div className="ml-auto flex items-end gap-2">

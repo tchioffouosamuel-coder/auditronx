@@ -17,6 +17,7 @@ class AdminStatsPedagogieScreen extends StatefulWidget {
 
 class _AdminStatsPedagogieScreenState extends State<AdminStatsPedagogieScreen> {
   int _trimestre = 1;
+  String _systeme = ''; // '' = tous, 'apc', 'classique'
   late Future<Map<String, dynamic>> _future;
 
   @override
@@ -26,9 +27,10 @@ class _AdminStatsPedagogieScreenState extends State<AdminStatsPedagogieScreen> {
   }
 
   Future<Map<String, dynamic>> _load() async {
+    final q = _systeme.isEmpty ? '' : '&systeme=$_systeme';
     final data = await OfflineCache.instance.readThrough(
-      'admin_stats_pedagogie_$_trimestre',
-      () => AdminApiClient.instance.get('/stats/pedagogie?trimestre=$_trimestre'),
+      'admin_stats_pedagogie_${_trimestre}_$_systeme',
+      () => AdminApiClient.instance.get('/stats/pedagogie?trimestre=$_trimestre$q'),
     );
     if (data is Map<String, dynamic>) return data;
     if (data is Map) return Map<String, dynamic>.from(data);
@@ -48,27 +50,48 @@ class _AdminStatsPedagogieScreenState extends State<AdminStatsPedagogieScreen> {
     });
   }
 
+  void _setSysteme(String? s) {
+    if (s == null || s == _systeme) return;
+    setState(() {
+      _systeme = s;
+      _future = _load();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  'Statistiques pédagogiques',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+              Text(
+                'Statistiques pédagogiques',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-              DropdownButton<int>(
-                value: _trimestre,
-                onChanged: _setTrimestre,
-                items: const [
-                  DropdownMenuItem(value: 1, child: Text('Trimestre 1')),
-                  DropdownMenuItem(value: 2, child: Text('Trimestre 2')),
-                  DropdownMenuItem(value: 3, child: Text('Trimestre 3')),
+              Wrap(
+                spacing: 16,
+                children: [
+                  DropdownButton<int>(
+                    value: _trimestre,
+                    onChanged: _setTrimestre,
+                    items: const [
+                      DropdownMenuItem(value: 1, child: Text('Trimestre 1')),
+                      DropdownMenuItem(value: 2, child: Text('Trimestre 2')),
+                      DropdownMenuItem(value: 3, child: Text('Trimestre 3')),
+                    ],
+                  ),
+                  DropdownButton<String>(
+                    value: _systeme,
+                    onChanged: _setSysteme,
+                    items: const [
+                      DropdownMenuItem(value: '', child: Text('Tous les systèmes')),
+                      DropdownMenuItem(value: 'apc', child: Text('APC (/100)')),
+                      DropdownMenuItem(value: 'classique', child: Text('Classique (/20)')),
+                    ],
+                  ),
                 ],
               ),
             ],

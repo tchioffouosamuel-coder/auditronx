@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exports\ArrayExport;
+use App\Http\Controllers\Api\Concerns\FiltreSystemeNotation;
 use App\Http\Controllers\Controller;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
@@ -26,6 +27,8 @@ use Maatwebsite\Excel\Facades\Excel;
  */
 class ResultatsStatsController extends Controller
 {
+    use FiltreSystemeNotation;
+
     /** GET /api/stats/resultats?annee=&trimestre= */
     public function index(Request $request)
     {
@@ -101,11 +104,12 @@ class ResultatsStatsController extends Controller
         $request->validate([
             'annee' => ['nullable', 'string'],
             'trimestre' => ['nullable', 'integer', 'between:1,'.BaremeApc::nombreTrimestres()],
+            ...$this->reglesSysteme(),
         ]);
 
         $annee = AnneeScolaire::normalise($request->input('annee')) ?? AnneeScolaire::courante();
         $trimestre = (int) ($request->input('trimestre') ?: 1);
-        $classeIds = PerimetreEncadrement::classeIds($request->user());
+        $classeIds = $this->filtrerParSysteme($request, PerimetreEncadrement::classeIds($request->user()));
 
         return [$annee, $trimestre, $classeIds];
     }

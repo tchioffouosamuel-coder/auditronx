@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exports\ArrayExport;
+use App\Http\Controllers\Api\Concerns\FiltreSystemeNotation;
 use App\Http\Controllers\Controller;
 use App\Models\AppelEleve;
 use App\Models\Classe;
@@ -34,6 +35,8 @@ use Maatwebsite\Excel\Facades\Excel;
  */
 class PedagogieStatsController extends Controller
 {
+    use FiltreSystemeNotation;
+
     /** GET /api/stats/pedagogie?annee=&trimestre=&reference= */
     public function index(Request $request)
     {
@@ -85,6 +88,7 @@ class PedagogieStatsController extends Controller
             'annee' => ['nullable', 'string'],
             'trimestre' => ['nullable', 'integer', 'between:1,'.BaremeApc::nombreTrimestres()],
             'reference' => ['nullable', Rule::in(['trimestre', 'annuel'])],
+            ...$this->reglesSysteme(),
         ]);
 
         $annee = AnneeScolaire::normalise($request->input('annee')) ?? AnneeScolaire::courante();
@@ -92,7 +96,7 @@ class PedagogieStatsController extends Controller
         $reference = $request->input('reference') === 'annuel' ? 'annuel' : 'trimestre';
 
         // null = aucune restriction (accès total / périmètre non structuré).
-        $classeIds = PerimetreEncadrement::classeIds($request->user());
+        $classeIds = $this->filtrerParSysteme($request, PerimetreEncadrement::classeIds($request->user()));
 
         return [$annee, $trimestre, $reference, $classeIds];
     }
