@@ -11,14 +11,15 @@ import '../../widgets/admin/spreadsheet_actions.dart';
 
 /// Fiche de progression (§admin-mobile) — équivalent mobile de
 /// `FicheProgressionPage.jsx` : onglet "Fiche" (rapport calculé, lecture
-/// seule) + onglet "Programmes officiels" (CRUD via [AdminCrudScreen]).
+/// seule), "Référentiel officiel" (titres de leçons, lecture seule) + onglet
+/// "Programmes officiels" (CRUD via [AdminCrudScreen]).
 class AdminFicheProgressionScreen extends StatelessWidget {
   const AdminFicheProgressionScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Column(
         children: [
           Padding(
@@ -26,11 +27,14 @@ class AdminFicheProgressionScreen extends StatelessWidget {
             child: Text('Fiche de progression', style: Theme.of(context).textTheme.titleLarge),
           ),
           TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             labelColor: AuditronColors.brand700,
             unselectedLabelColor: AuditronColors.ink500,
             indicatorColor: AuditronColors.brand700,
             tabs: const [
               Tab(text: 'Fiche de progression'),
+              Tab(text: 'Référentiel officiel'),
               Tab(text: 'Programmes officiels'),
             ],
           ),
@@ -38,6 +42,7 @@ class AdminFicheProgressionScreen extends StatelessWidget {
             child: TabBarView(
               children: [
                 const _FicheTab(),
+                const _ReferentielTab(),
                 AdminCrudScreen(
                   title: '',
                   resourcePath: '/programmes',
@@ -179,5 +184,201 @@ class _FicheTabState extends State<_FicheTab> {
         },
       ),
     );
+  }
+}
+
+/// Référentiel officiel (lecture seule) — miroir de l'onglet "Référentiel
+/// officiel" du web : la liste des référentiels nationaux, chacun ouvrant le
+/// détail de ses titres de leçons (par trimestre, chapitres, badge TP).
+class _ReferentielTab extends StatefulWidget {
+  const _ReferentielTab();
+
+  @override
+  State<_ReferentielTab> createState() => _ReferentielTabState();
+}
+
+class _ReferentielTabState extends State<_ReferentielTab> {
+  late Future<List<dynamic>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<List<dynamic>> _load() async {
+    final data = await OfflineCache.instance.readThrough(
+      'admin_programmes_officiels',
+      () => AdminApiClient.instance.get('/programmes-officiels'),
+    );
+    if (data is List) return data;
+    if (data is Map && data['data'] is List) return data['data'] as List<dynamic>;
+    return const [];
+  }
+
+  Future<void> _refresh() async {
+    setState(() => _future = _load());
+    await _future;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: FutureBuilder<List<dynamic>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: AuditronLoaderLogo(height: 64));
+          }
+          if (snapshot.hasError) {
+            return ListView(
+              children: [Padding(padding: const EdgeInsets.all(24), child: Text('Erreur : ${snapshot.error}'))],
+            );
+          }
+
+          final items = snapshot.data ?? [];
+          if (items.isEmpty) {
+            return ListView(
+              children: const [Padding(padding: EdgeInsets.all(24), child: Text('Aucun référentiel officiel.'))],
+            );
+          }
+
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            itemBuilder: (context, i) {
+              final item = items[i] as Map<String, dynamic>;
+              final transversale = item['transversale'] == true;
+              final specialite = transversale ? 'Transversale' : (item['specialite']?.toString() ?? '—');
+              final nbLecons = item['nb_lecons'] ?? (item['lecons'] is List ? (item['lecons'] as List).length : 0);
+
+              return Card(
+                child: ListTile(
+                  title: Text('${item['discipline'] ?? '—'}'),
+                  subtitle: Text('$specialite · ${item['niveau'] ?? '—'} · ${item['annee_scolaire'] ?? '—'}'),
+                  trailing: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '$nbLecons',
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: AuditronColors.brand600),
+                      ),
+                      const Text('leçons', style: TextStyle(fontSize: 11, color: AuditronColors.ink500)),
+                    ],
+                  ),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => _ReferentielDetailScreen(referentiel: item)),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Détail d'un référentiel : ses leçons officielles groupées par trimestre,
+/// avec les en-têtes de chapitre et un badge « TP » pour les leçons pratiques.
+class _ReferentielDetailScreen extends StatelessWidget {
+  const _ReferentielDetailScreen({required this.referentiel});
+
+  final Map<String, dynamic> referentiel;
+
+  @override
+  Widget build(BuildContext context) {
+    final transversale = referentiel['transversale'] == true;
+    final specialite = transversale ? 'Transversale' : (referentiel['specialite']?.toString() ?? '—');
+    final titre = '${referentiel['discipline'] ?? '—'} · $specialite · ${referentiel['niveau'] ?? '—'}';
+
+    final lecons = (referentiel['lecons'] as List?) ?? const [];
+    // Regroupement par trimestre, trimestres triés croissant.
+    final parTrimestre = <int, List<Map<String, dynamic>>>{};
+    for (final l in lecons) {
+      if (l is! Map) continue;
+      final t = (l['trimestre'] is num) ? (l['trimestre'] as num).toInt() : 0;
+      parTrimestre.putIfAbsent(t, () => []).add(Map<String, dynamic>.from(l));
+    }
+    final trimestres = parTrimestre.keys.toList()..sort();
+
+    return Scaffold(
+      appBar: AppBar(title: Text(titre, style: const TextStyle(fontSize: 16))),
+      body: lecons.isEmpty
+          ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Aucune leçon.')))
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                for (final t in trimestres) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, bottom: 6),
+                    child: Text(
+                      'Trimestre $t · ${parTrimestre[t]!.length} leçon${parTrimestre[t]!.length > 1 ? 's' : ''}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                        color: AuditronColors.brand700,
+                      ),
+                    ),
+                  ),
+                  ..._leconsDuTrimestre(parTrimestre[t]!),
+                  const SizedBox(height: 8),
+                ],
+              ],
+            ),
+    );
+  }
+
+  /// Rend les lignes d'un trimestre : un en-tête quand le chapitre change,
+  /// puis « ordre. titre » avec un badge TP si la leçon est pratique.
+  List<Widget> _leconsDuTrimestre(List<Map<String, dynamic>> lecons) {
+    final widgets = <Widget>[];
+    String? chapitrePrecedent;
+    for (final l in lecons) {
+      final chapitre = l['chapitre']?.toString();
+      if (chapitre != null && chapitre.isNotEmpty && chapitre != chapitrePrecedent) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 2),
+          child: Text(
+            chapitre,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AuditronColors.ink500),
+          ),
+        ));
+      }
+      chapitrePrecedent = chapitre;
+      widgets.add(Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 28,
+              child: Text('${l['ordre'] ?? ''}.', style: const TextStyle(color: AuditronColors.ink500)),
+            ),
+            Expanded(
+              child: Text('${l['titre'] ?? ''}', style: const TextStyle(color: AuditronColors.ink900)),
+            ),
+            if (l['pratique'] == true)
+              Container(
+                margin: const EdgeInsets.only(left: 6, top: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: AuditronColors.gold100,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  'TP',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AuditronColors.gold700),
+                ),
+              ),
+          ],
+        ),
+      ));
+    }
+    return widgets;
   }
 }
