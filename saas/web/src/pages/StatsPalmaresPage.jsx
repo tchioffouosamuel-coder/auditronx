@@ -18,7 +18,6 @@ export default function StatsPalmaresPage() {
   const [classe, setClasse] = useState('')
   const [discipline, setDiscipline] = useState('')
   const [presentation, setPresentation] = useState('global')
-  const [systeme, setSysteme] = useState('')
   const [top, setTop] = useState(10)
   const [data, setData] = useState(null)
   const [busyExport, setBusyExport] = useState(false)
@@ -37,9 +36,8 @@ export default function StatsPalmaresPage() {
       ...(annee ? { annee } : {}),
       ...(classe ? { classe } : {}),
       ...(discipline ? { discipline } : {}),
-      ...(systeme ? { systeme } : {}),
     }),
-    [trimestre, presentation, top, annee, classe, discipline, systeme],
+    [trimestre, presentation, top, annee, classe, discipline],
   )
 
   const charger = useCallback(async () => {
@@ -106,14 +104,6 @@ export default function StatsPalmaresPage() {
             {classes.map((c) => (
               <option key={c.id} value={c.id}>{c.nom || c.code}</option>
             ))}
-          </SelectField>
-        </label>
-        <label className="text-sm">
-          <span className="mb-1 block text-ink-700">Système</span>
-          <SelectField value={systeme} onChange={(e) => setSysteme(e.target.value)} className="field w-40 py-2">
-            <option value="">Tous les systèmes</option>
-            <option value="apc">APC (/100)</option>
-            <option value="classique">Classique (/20)</option>
           </SelectField>
         </label>
         <label className="text-sm">
