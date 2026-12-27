@@ -50,9 +50,13 @@ const SYNTHESES = {
 /**
  * Cumule les lignes classe × matière en une seule ligne par groupe. Les taux
  * sont recalculés sur les totaux, jamais moyennés.
+ *
+ * Les élèves viennent de `elevesParClasse` et non des lignes : les additionner
+ * matière par matière compterait un élève autant de fois qu'il a de notes.
  */
-function cumuler(lignes, dimension, terme) {
+function cumuler(lignes, elevesParClasse, dimension, terme) {
   const { avecSection } = SYNTHESES[dimension]
+  const parClasse = new Map(elevesParClasse.map((c) => [c.classe_id, c]))
   const map = new Map()
   for (const l of lignes) {
     const nom = l[dimension] || '—'
@@ -64,6 +68,7 @@ function cumuler(lignes, dimension, terme) {
         cle,
         nom,
         section,
+        classes: new Set(),
         eleves: { f: 0, g: 0, t: 0 },
         reussite: { f: 0, g: 0, t: 0 },
         presentiel: { prevues: 0, faites: 0 },
@@ -74,8 +79,16 @@ function cumuler(lignes, dimension, terme) {
       })
     }
     const total = map.get(cle)
-    for (const bloc of ['eleves', 'reussite', 'presentiel', 'digitalise', 'heures', 'tp', 'assiduite']) {
+    for (const bloc of ['presentiel', 'digitalise', 'heures', 'tp', 'assiduite']) {
       for (const champ of Object.keys(total[bloc])) total[bloc][champ] += l[bloc][champ]
+    }
+    // Une seule fois par classe, à sa première matière rencontrée.
+    if (!total.classes.has(l.classe_id)) {
+      total.classes.add(l.classe_id)
+      const comptes = parClasse.get(l.classe_id)
+      for (const bloc of comptes ? ['eleves', 'reussite'] : []) {
+        for (const champ of Object.keys(total[bloc])) total[bloc][champ] += comptes[bloc][champ]
+      }
     }
   }
   return [...map.values()].sort((a, b) =>
@@ -103,7 +116,7 @@ function TableSynthese({ lignes, dimension, reference }) {
         Taux de couverture par rapport {reference === 'annuel' ? 'à l’année' : 'au trimestre'}
       </h2>
       <p className="mb-3 text-xs text-ink-500">
-        Toutes matières cumulées : un élève compte une fois par matière où il est évalué.
+        Chaque élève compte une seule fois, sur sa moyenne générale du trimestre.
       </p>
       <div className="card overflow-hidden">
         <TableScroll>
@@ -118,7 +131,7 @@ function TableSynthese({ lignes, dimension, reference }) {
                 <th colSpan={3}>Couv. heures</th>
                 <th colSpan={3}>Couv. TP</th>
                 <th rowSpan={2}>% Assid. élèves</th>
-                <th colSpan={3} title="Notes atteignant le seuil de réussite">Notes ≥ seuil</th>
+                <th colSpan={3} title="Élèves dont la moyenne générale atteint le seuil de réussite">Moyennes ≥ seuil</th>
                 <th colSpan={3}>Taux de réussite</th>
               </tr>
               <tr className="bg-[#173a5e] [&>th]:text-center">
@@ -240,7 +253,7 @@ export default function StatsPedagogiePage() {
 
   const synthese = SYNTHESES[dimension]
   const cumuls = useMemo(
-    () => (data && SYNTHESES[dimension] ? cumuler(data.lignes, dimension, recherche.trim().toLowerCase()) : []),
+    () => (data && SYNTHESES[dimension] ? cumuler(data.lignes, data.eleves_par_classe ?? [], dimension, recherche.trim().toLowerCase()) : []),
     [data, dimension, recherche],
   )
   const vide = synthese ? cumuls.length === 0 : groupes.length === 0

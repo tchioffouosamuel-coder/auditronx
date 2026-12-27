@@ -14,6 +14,7 @@ use App\Models\ProgressionLecon;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
 use App\Services\BaremeClassique;
+use App\Services\ElevesEvalues;
 use App\Services\PerimetreEncadrement;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -44,6 +45,8 @@ class PedagogieStatsController extends Controller
             'trimestre' => $trimestre,
             'reference' => $reference,
             'lignes' => $lignes,
+            // Élèves distincts par classe : base des vues de synthèse.
+            'eleves_par_classe' => ElevesEvalues::parClasse($annee, $trimestre, $classeIds),
             'disciplines' => $this->agregeParMatiere($lignes),
         ]);
     }
