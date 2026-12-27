@@ -52,6 +52,7 @@ use App\Http\Controllers\Api\ResultatsStatsController;
 use App\Http\Controllers\Api\PeriodeCoursController;
 use App\Http\Controllers\Api\PresenceValidationController;
 use App\Http\Controllers\Api\ProgrammeController;
+use App\Http\Controllers\Api\ProgrammeOfficielController;
 use App\Http\Controllers\Api\QrPointController;
 use App\Http\Controllers\Api\ReferentielApcController;
 use App\Http\Controllers\Api\RelayImportController;
@@ -149,6 +150,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/mes-cours-du-jour/appel', [AppelEleveController::class, 'enregistrer']);
 
     Route::get('/fiche-progression', [FicheProgressionController::class, 'index']);
+    // Référentiel officiel partagé (lecture) : source des titres de leçons.
+    Route::get('/programmes-officiels', [ProgrammeOfficielController::class, 'index']);
     // Actions groupées avant l'apiResource (sinon « bulk-… » serait pris pour
     // un {programme}).
     Route::post('/programmes/bulk-delete', [ProgrammeController::class, 'bulkDelete'])->middleware('backoffice');

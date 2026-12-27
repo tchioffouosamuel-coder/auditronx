@@ -41,6 +41,37 @@ function FicheTab() {
   );
 }
 
+function ReferentielTab() {
+  const [refs, setRefs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api
+      .get("/programmes-officiels")
+      .then(({ data }) => setRefs(data))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <DataTable
+      loading={loading}
+      rows={refs}
+      getRowKey={(r) => r.id}
+      columns={[
+        { key: "discipline", label: "Discipline" },
+        {
+          key: "specialite",
+          label: "Spécialité",
+          render: (r) => (r.transversale ? "Transversale" : r.specialite),
+        },
+        { key: "niveau", label: "Niveau" },
+        { key: "annee_scolaire", label: "Année" },
+        { key: "nb_lecons", label: "Leçons officielles" },
+      ]}
+    />
+  );
+}
+
 export default function FicheProgressionPage() {
   const [tab, setTab] = useState("fiche");
 
@@ -53,7 +84,8 @@ export default function FicheProgressionPage() {
       <div className="mb-4 flex gap-2">
         {[
           ["fiche", "Fiche de progression"],
-          ["programmes", "Programmes officiels"],
+          ["referentiel", "Référentiel officiel"],
+          ["programmes", "Programmes (par classe)"],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -70,6 +102,8 @@ export default function FicheProgressionPage() {
       </div>
 
       {tab === "fiche" && <FicheTab />}
+
+      {tab === "referentiel" && <ReferentielTab />}
 
       {tab === "programmes" && (
         <>
