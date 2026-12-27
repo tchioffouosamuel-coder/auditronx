@@ -1,0 +1,7 @@
+.pio
+# Générés par la compilation avec les composants Espressif
+managed_components
+sdkconfig.*
+/CMakeLists.txt
+/.dummy
+/modeles/

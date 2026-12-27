@@ -1,0 +1,19 @@
+# Table de partitions de la borne mixte (ESP32-S3, 16 Mo de flash).
+#
+# Deux slots OTA de 4 Mo. Les modèles faciaux ont leurs propres partitions,
+# hors du firmware : une mise à jour à distance ne les retransmet pas. Leurs
+# noms sont imposés par les composants Espressif ; les tailles acceptent le
+# plus gros modèle de chaque (détection 0,5 Mo, reconnaissance MBF 3,5 Mo).
+# Vides jusqu'à l'étape « reconnaissance ».
+#
+# "spiffs" (LittleFS, ~3,8 Mo) : file de secours sans carte micro-SD.
+# Changer cette table impose UN flash USB.
+# Name,           Type, SubType,  Offset,    Size
+nvs,              data, nvs,      0x9000,    0x5000
+otadata,          data, ota,      0xe000,    0x2000
+app0,             app,  ota_0,    0x10000,   0x400000
+app1,             app,  ota_1,    0x410000,  0x400000
+human_face_det,   data, spiffs,   0x810000,  0x90000
+human_face_feat,  data, spiffs,   0x8A0000,  0x380000
+spiffs,           data, spiffs,   0xC20000,  0x3D0000
+coredump,         data, coredump, 0xFF0000,  0x10000
