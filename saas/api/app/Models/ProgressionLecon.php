@@ -14,6 +14,7 @@ class ProgressionLecon extends Model
 
     protected $fillable = [
         'programme_id',
+        'lecon_officielle_id',
         'trimestre',
         'semaine_numero',
         'periode',
@@ -35,5 +36,11 @@ class ProgressionLecon extends Model
     public function programme(): BelongsTo
     {
         return $this->belongsTo(Programme::class);
+    }
+
+    /** Leçon du référentiel officiel dont cette ligne de classe est la projection. */
+    public function leconOfficielle(): BelongsTo
+    {
+        return $this->belongsTo(LeconOfficielle::class);
     }
 }
