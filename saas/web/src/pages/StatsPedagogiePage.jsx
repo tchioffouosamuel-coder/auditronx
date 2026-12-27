@@ -2,6 +2,11 @@ import SelectField from '../components/SelectField'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import LoadingState from '../components/LoadingState'
 import api from '../lib/api'
+import { downloadFile } from '../lib/download'
+import { notify } from '../lib/swal'
+
+/** Taux de réussite (réussis / évalués), ou null si personne n'est évalué. */
+const tauxReussite = (reussis, evalues) => (evalues > 0 ? Math.round((100 * reussis) / evalues) : null)
 
 /** Pourcentage compact coloré (rouge → ambre → vert), ou tiret si non défini. */
 function Pct({ v }) {
@@ -24,28 +29,46 @@ const DIMENSIONS = [
   ['cycle', 'Par cycle'],
   ['specialite', 'Par spécialité'],
   ['classe', 'Par classe'],
+  ['nom', 'Par matière'],
 ]
 
 export default function StatsPedagogiePage() {
   const [annees, setAnnees] = useState([])
   const [trimestre, setTrimestre] = useState(1)
   const [annee, setAnnee] = useState('')
+  const [reference, setReference] = useState('trimestre')
   const [data, setData] = useState(null)
   const [dimension, setDimension] = useState('classe')
   const [recherche, setRecherche] = useState('')
   const [ouverts, setOuverts] = useState(() => new Set())
+  const [busyExport, setBusyExport] = useState(false)
 
   useEffect(() => {
     api.get('/eleves/annees').then(({ data }) => setAnnees(data)).catch(() => {})
   }, [])
 
+  const params = useCallback(
+    () => ({ trimestre, reference, ...(annee ? { annee } : {}) }),
+    [trimestre, reference, annee],
+  )
+
   const charger = useCallback(async () => {
     setData(null)
-    const { data } = await api.get('/stats/pedagogie', {
-      params: { trimestre, ...(annee ? { annee } : {}) },
-    })
+    const { data } = await api.get('/stats/pedagogie', { params: params() })
     setData(data)
-  }, [trimestre, annee])
+  }, [params])
+
+  async function exporter(format) {
+    setBusyExport(true)
+    try {
+      const qs = new URLSearchParams({ ...params(), format }).toString()
+      await downloadFile(`/stats/pedagogie/export?${qs}`, `stats-pedagogie-T${trimestre}.${format}`)
+    } catch {
+      notify("L'export a échoué.", { icon: 'error' })
+    } finally {
+      setBusyExport(false)
+    }
+  }
 
   useEffect(() => {
     charger()
@@ -117,6 +140,21 @@ export default function StatsPedagogiePage() {
             ))}
           </SelectField>
         </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink-700">Couverture par rapport à</span>
+          <SelectField value={reference} onChange={(e) => setReference(e.target.value)} className="field w-44 py-2">
+            <option value="trimestre">Au trimestre</option>
+            <option value="annuel">À l’année</option>
+          </SelectField>
+        </label>
+        <div className="ml-auto flex items-end gap-2">
+          <button type="button" disabled={busyExport} onClick={() => exporter('xlsx')} className="btn-secondary">
+            Excel
+          </button>
+          <button type="button" disabled={busyExport} onClick={() => exporter('pdf')} className="btn-secondary">
+            PDF
+          </button>
+        </div>
       </div>
 
       <div className="mb-4 inline-flex flex-wrap rounded-xl border border-ink-100 bg-white p-1 text-sm">
@@ -168,6 +206,7 @@ export default function StatsPedagogiePage() {
                       <th colSpan={3} className="px-2 py-1.5 text-center" title="Travaux pratiques prévus / faits">TP</th>
                       <th rowSpan={2} className="px-2 py-1.5 text-center align-bottom" title="Taux d'assiduité (strict)">% Assid.</th>
                       <th colSpan={3} className="px-2 py-1.5 text-center" title="Élèves dont la moyenne ≥ seuil de réussite">Notes ≥ seuil</th>
+                      <th colSpan={3} className="px-2 py-1.5 text-center" title="Réussis / évalués, par sexe">Réussite %</th>
                     </tr>
                     <tr className="text-[10px] [&>th]:border-l [&>th]:border-ink-100 [&>th]:px-2 [&>th]:py-1 [&>th]:text-center [&>th]:font-semibold [&>th]:text-ink-400">
                       <th>F</th><th>G</th><th className="!text-ink-600">T</th>
@@ -175,6 +214,7 @@ export default function StatsPedagogiePage() {
                       <th>LP</th><th>LF</th><th>%</th>
                       <th>HP</th><th>HF</th><th>%</th>
                       <th>TPP</th><th>TPF</th><th>%</th>
+                      <th>F</th><th>G</th><th className="!text-ink-600">T</th>
                       <th>F</th><th>G</th><th className="!text-ink-600">T</th>
                     </tr>
                   </thead>
@@ -187,7 +227,7 @@ export default function StatsPedagogiePage() {
                             onClick={() => basculer(groupe.nom)}
                             className="cursor-pointer bg-ink-50/60 transition-colors hover:bg-ink-100/70"
                           >
-                            <td colSpan={20} className="px-4 py-2.5 font-semibold text-ink-900">
+                            <td colSpan={23} className="px-4 py-2.5 font-semibold text-ink-900">
                               <span className="inline-flex items-center gap-1.5">
                                 <span
                                   aria-hidden="true"
@@ -197,7 +237,9 @@ export default function StatsPedagogiePage() {
                                 </span>
                                 {groupe.nom}
                                 <span className="font-normal text-ink-400">
-                                  · {groupe.items.length} matière{groupe.items.length > 1 ? 's' : ''}
+                                  {dimension === 'nom'
+                                    ? ` · ${groupe.items.length} classe${groupe.items.length > 1 ? 's' : ''}`
+                                    : ` · ${groupe.items.length} matière${groupe.items.length > 1 ? 's' : ''}`}
                                 </span>
                               </span>
                             </td>
@@ -236,6 +278,9 @@ export default function StatsPedagogiePage() {
                                 <td><Num v={l.reussite.f} /></td>
                                 <td><Num v={l.reussite.g} /></td>
                                 <td className="font-semibold">{l.reussite.t}</td>
+                                <td><Pct v={tauxReussite(l.reussite.f, l.eleves.f)} /></td>
+                                <td><Pct v={tauxReussite(l.reussite.g, l.eleves.g)} /></td>
+                                <td><Pct v={tauxReussite(l.reussite.t, l.eleves.t)} /></td>
                               </tr>
                             ))}
                         </Fragment>

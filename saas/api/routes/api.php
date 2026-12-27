@@ -529,6 +529,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Stats pédagogiques par matière (animateur de spécialité / Direction),
     // scopées au périmètre de l'utilisateur.
     Route::get('/stats/pedagogie', [PedagogieStatsController::class, 'index'])->middleware('backoffice');
+    Route::get('/stats/pedagogie/export', [PedagogieStatsController::class, 'export'])->middleware('backoffice');
 
     // Tableau de bord Surveillance Générale (vie scolaire) : bilan journalier
     // d'assiduité des élèves + stats disciplinaires, scopés au périmètre du SG.
