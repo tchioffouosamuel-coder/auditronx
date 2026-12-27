@@ -48,7 +48,7 @@ class PalmaresController extends Controller
             return Excel::download(new ArrayExport(['Rang', 'Élève', 'Classe', 'Sexe', 'Moyenne /20'], $rows), "{$nom}.xlsx");
         }
 
-        return Pdf::loadView('pdf.palmares', ['data' => $data])->download("{$nom}.pdf");
+        return Pdf::loadView('pdf.palmares-stats', ['data' => $data])->download("{$nom}.pdf");
     }
 
     private function palmares(Request $request): array
