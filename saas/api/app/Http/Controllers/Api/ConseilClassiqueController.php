@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\BulletinClassique;
 use App\Models\Classe;
+use App\Models\User;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeClassique;
 use App\Services\CalculBulletinClassique;
@@ -25,6 +26,14 @@ class ConseilClassiqueController extends Controller
     public function index(Request $request)
     {
         [$classe, $periode, $annee] = $this->contexte($request);
+
+        // Calcul automatique : le brouillon est régénéré s'il est périmé, pour
+        // que l'écran soit toujours à jour sans bouton « Calculer ». Réservé aux
+        // administrateurs (qui conduisent le conseil) : un enseignant en lecture
+        // ne doit rien générer, comme pour l'action `generer` (backoffice).
+        if ($request->user() instanceof User) {
+            ConseilClassique::assurerAJour($classe, $annee, $periode, $request->user()->id);
+        }
 
         return response()->json(ConseilClassique::etat($classe, $annee, $periode));
     }

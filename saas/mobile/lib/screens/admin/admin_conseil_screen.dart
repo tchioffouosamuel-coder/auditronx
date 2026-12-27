@@ -465,12 +465,6 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
     final obstacles = etat['obstacles'] is List && (etat['obstacles'] as List).isNotEmpty;
 
     return [
-      if (statut != 'valide')
-        _item(
-          'generer',
-          Symbols.calculate_rounded,
-          statut == 'aucun' ? 'Calculer les bulletins' : 'Recalculer',
-        ),
       if (modifiable)
         _item(
           'valider',
@@ -768,15 +762,6 @@ class _AdminConseilScreenState extends State<AdminConseilScreen> {
             ),
           ),
 
-          if (modifiable && etat['a_jour'] != true)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text(
-                'Les données ont changé depuis le calcul : recalculez avant de '
-                'valider.',
-                style: TextStyle(color: AuditronColors.orange700),
-              ),
-            ),
 
           if (modifiable && obstacles.isNotEmpty)
             Card(

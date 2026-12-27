@@ -160,8 +160,36 @@ class ConseilClasse
      *
      * @return Collection<int, Bulletin>
      */
+    /**
+     * Régénère le brouillon quand il est absent ou périmé, pour que le conseil
+     * soit toujours à jour sans action manuelle (plus de bouton « Calculer »).
+     * Ne touche jamais un conseil validé (figé) ; `generer` préserve l'éditorial
+     * (décision, observation, conduite).
+     */
+    public static function assurerAJour(Classe $classe, string $anneeScolaire, string $periode, ?int $auteurId): void
+    {
+        $bulletins = self::courants($classe, $anneeScolaire, $periode);
+
+        if ($bulletins->isNotEmpty() && $bulletins->every(fn (Bulletin $b) => $b->estValide())) {
+            return;
+        }
+
+        $empreinte = $bulletins->isEmpty() ? null : CalculBulletin::empreinte($classe, $anneeScolaire, $periode);
+        $aJour = $bulletins->isNotEmpty()
+            && $bulletins->every(fn (Bulletin $b) => $b->empreinte === $empreinte)
+            && $bulletins->count() >= SaisieNotes::inscriptions($classe, $anneeScolaire)->count();
+
+        if (! $aJour) {
+            CalculBulletin::generer($classe, $anneeScolaire, $periode, $auteurId);
+        }
+    }
+
     public static function valider(Classe $classe, string $anneeScolaire, string $periode, ?int $auteurId): Collection
     {
+        // La saisie pouvant avoir évolué depuis l'ouverture de l'écran, on fige
+        // toujours un instantané à jour (il n'y a plus de « Recalculer »).
+        self::assurerAJour($classe, $anneeScolaire, $periode, $auteurId);
+
         $bulletins = self::courants($classe, $anneeScolaire, $periode);
 
         if ($bulletins->isNotEmpty() && $bulletins->every(fn (Bulletin $b) => $b->estValide())) {

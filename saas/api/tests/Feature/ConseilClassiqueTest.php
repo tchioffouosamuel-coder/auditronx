@@ -208,7 +208,7 @@ class ConseilClassiqueTest extends TestCase
         $this->assertSame(2, BulletinClassique::whereNotNull('remplace_at')->count());
     }
 
-    public function test_une_note_modifiee_rend_le_conseil_non_a_jour(): void
+    public function test_une_note_modifiee_est_reprise_automatiquement(): void
     {
         $this->actingAsBackoffice();
         [$a] = $this->scenario();
@@ -218,9 +218,11 @@ class ConseilClassiqueTest extends TestCase
         NoteDiscipline::where('inscription_id', $a->id)->where('classe_discipline_id', $this->maths->id)
             ->where('sequence', 1)->update(['note' => 5]);
 
+        // Calcul automatique : la simple lecture régénère le brouillon, donc le
+        // conseil est de nouveau à jour sans action manuelle (plus de bouton).
         $this->getJson('/api/conseil-classique?classe_id='.$this->classe->id.'&periode=1')
             ->assertOk()
-            ->assertJsonPath('a_jour', false);
+            ->assertJsonPath('a_jour', true);
     }
 
     public function test_le_pdf_fige_se_genere(): void

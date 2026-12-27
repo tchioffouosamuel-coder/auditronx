@@ -597,8 +597,12 @@ class ConseilClasseTest extends TestCase
         $this->putJson("/api/bulletins/{$bulletin->id}", ['observation' => 'Après coup'])->assertStatus(422);
     }
 
-    /** Un conseil ne fige pas des bulletins calculés avant la dernière correction. */
-    public function test_la_validation_refuse_des_bulletins_perimes(): void
+    /**
+     * Calcul automatique : une correction tardive est reprise sans bouton. La
+     * lecture du conseil régénère le brouillon (plus d'état « périmé »), et la
+     * validation fige l'instantané à jour.
+     */
+    public function test_une_correction_tardive_est_reprise_automatiquement(): void
     {
         $this->actingAsBackoffice();
         $this->maquetteDeReference();
@@ -607,11 +611,13 @@ class ConseilClasseTest extends TestCase
 
         $this->note($ngono, 'C5', 3, 50, 31);
 
+        // La simple lecture recalcule : le conseil est toujours à jour.
         $etat = $this->getJson("/api/conseil?classe_id={$this->classe->id}&periode=3")->assertOk()->json();
-        $this->assertFalse($etat['a_jour']);
+        $this->assertTrue($etat['a_jour']);
 
-        $this->conseil('valider')->assertStatus(422);
-        $this->assertSame(Bulletin::STATUT_BROUILLON, $this->bulletinDe($ngono)->statut);
+        // La validation fige l'instantané à jour (la correction est prise en compte).
+        $this->conseil('valider')->assertOk();
+        $this->assertSame(Bulletin::STATUT_VALIDE, $this->bulletinDe($ngono)->statut);
     }
 
     /**

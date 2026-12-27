@@ -174,11 +174,6 @@ export default function ConseilPage({ classeImposee = null, onRetour = null }) {
 
   const boutonsActions = etat && (
     <div className="flex flex-wrap gap-2">
-      {etat.statut !== 'valide' && (
-        <button type="button" disabled={busy} onClick={() => action('generer')} className="btn-secondary">
-          {etat.statut === 'aucun' ? 'Calculer les bulletins' : 'Recalculer'}
-        </button>
-      )}
       {modifiable && (
         <button type="button" disabled={busy || etat.obstacles.length > 0} onClick={valider} className="btn-primary">
           Valider le conseil
@@ -369,12 +364,6 @@ export default function ConseilPage({ classeImposee = null, onRetour = null }) {
               <span className="text-ink-500">{etat.versions_remplacees} bulletin(s) d’une version antérieure conservé(s)</span>
             )}
           </div>
-
-          {etat.statut === 'brouillon' && !etat.a_jour && (
-            <p className="mb-2 text-sm text-amber-700">
-              Les données ont changé depuis le calcul : recalculez avant de valider.
-            </p>
-          )}
 
           {etat.obstacles.length > 0 && etat.statut === 'brouillon' && (
             <div className="card mb-4 border-l-4 border-amber-400 p-4 text-sm text-amber-800">

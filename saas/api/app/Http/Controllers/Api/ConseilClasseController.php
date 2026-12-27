@@ -27,6 +27,14 @@ class ConseilClasseController extends Controller
     {
         [$classe, $annee, $periode] = $this->contexte($request);
 
+        // Calcul automatique : le brouillon est régénéré s'il est périmé, pour
+        // que l'écran soit toujours à jour sans bouton « Calculer ». Réservé aux
+        // administrateurs (qui conduisent le conseil) : un enseignant en lecture
+        // ne doit rien générer, comme pour l'action `generer` (backoffice).
+        if ($request->user() instanceof User) {
+            ConseilClasse::assurerAJour($classe, $annee, $periode, $this->auteur($request));
+        }
+
         return response()->json(ConseilClasse::etat($classe, $annee, $periode));
     }
 

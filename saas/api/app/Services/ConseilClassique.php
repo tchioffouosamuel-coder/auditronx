@@ -78,6 +78,31 @@ class ConseilClassique
     }
 
     /**
+     * Régénère le brouillon des bulletins quand il est absent ou périmé, pour
+     * que le conseil affiche TOUJOURS des valeurs à jour sans action manuelle
+     * (plus de bouton « Calculer »). Ne touche jamais à un conseil validé (il
+     * est figé jusqu'à réouverture) et l'éditorial (décision, observation,
+     * conduite) est préservé par `generer`.
+     */
+    public static function assurerAJour(Classe $classe, string $anneeScolaire, string $periode, ?int $auteurId): void
+    {
+        $bulletins = self::courants($classe, $anneeScolaire, $periode);
+
+        if ($bulletins->isNotEmpty() && $bulletins->every(fn (BulletinClassique $b) => $b->estValide())) {
+            return;
+        }
+
+        $empreinte = $bulletins->isEmpty() ? null : CalculBulletinClassique::empreinte($classe, $anneeScolaire, $periode);
+        $aJour = $bulletins->isNotEmpty()
+            && $bulletins->every(fn (BulletinClassique $b) => $b->empreinte === $empreinte)
+            && $bulletins->count() >= SaisieNotes::inscriptions($classe, $anneeScolaire)->count();
+
+        if (! $aJour) {
+            CalculBulletinClassique::generer($classe, $anneeScolaire, $periode, $auteurId);
+        }
+    }
+
+    /**
      * Décision, observation et conduite du conseil sur un bulletin.
      *
      * @param  array<string, mixed>  $valeurs
@@ -132,6 +157,10 @@ class ConseilClassique
     /** @return Collection<int, BulletinClassique> */
     public static function valider(Classe $classe, string $anneeScolaire, string $periode, ?int $auteurId): Collection
     {
+        // La saisie pouvant avoir évolué depuis l'ouverture de l'écran, on fige
+        // toujours un instantané à jour (il n'y a plus de « Recalculer »).
+        self::assurerAJour($classe, $anneeScolaire, $periode, $auteurId);
+
         $bulletins = self::courants($classe, $anneeScolaire, $periode);
 
         if ($bulletins->isNotEmpty() && $bulletins->every(fn (BulletinClassique $b) => $b->estValide())) {
