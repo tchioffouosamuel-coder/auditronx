@@ -41,7 +41,7 @@ function ImportElevesModal({ fichier, classes, busy, onConfirm, onCancel }) {
             <option value="">Choisir une classe…</option>
             {classes.map((classe) => (
               <option key={classe.id} value={classe.id}>
-                {classe.nom} ({classe.code})
+                {classe.nom || classe.code}
               </option>
             ))}
           </SelectField>
@@ -105,7 +105,7 @@ function TransfertModal({ classes, count, busy, onConfirm, onCancel }) {
             <option value="">Choisir une classe…</option>
             {classes.map((classe) => (
               <option key={classe.id} value={classe.id}>
-                {classe.nom} ({classe.code})
+                {classe.nom || classe.code}
               </option>
             ))}
           </SelectField>
@@ -435,7 +435,7 @@ export default function ElevesPage() {
                 label: 'Classe (inscription à la création)',
                 type: 'select',
                 createOnly: true,
-                options: classes.map((c) => ({ value: c.id, label: `${c.code} · ${c.nom}` })),
+                options: classes.map((c) => ({ value: c.id, label: c.nom || c.code })),
               },
               {
                 key: 'matricule_national',

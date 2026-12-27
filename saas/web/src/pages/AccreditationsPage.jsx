@@ -33,7 +33,7 @@ export default function AccreditationsPage() {
           label: 'Classes confiées (surveillant général)',
           toForm: (v) => (v ?? []).map((c) => c.id),
           renderInput: (props) => (
-            <MultiSelectField {...props} optionsUrl="/classes" placeholder="Classes…" />
+            <MultiSelectField {...props} optionsUrl="/classes" optionLabel={(c) => c.nom || c.code} placeholder="Classes…" />
           ),
         },
         {

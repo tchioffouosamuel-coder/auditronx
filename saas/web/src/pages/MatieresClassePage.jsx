@@ -182,7 +182,7 @@ export default function MatieresClassePage() {
             <option value="">{disponibles.length ? '— choisir —' : 'Toutes ajoutées'}</option>
             {disponibles.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.code} — {d.nom}
+                {d.nom || d.code}
               </option>
             ))}
           </SelectField>
