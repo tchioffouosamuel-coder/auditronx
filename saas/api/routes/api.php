@@ -154,6 +154,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/mes-cours-du-jour/appel', [AppelEleveController::class, 'enregistrer']);
 
     Route::get('/fiche-progression', [FicheProgressionController::class, 'index']);
+    Route::get('/fiche-progression/lecons', [FicheProgressionController::class, 'lecons']);
     // Référentiel officiel partagé (lecture) : source des titres de leçons.
     Route::get('/programmes-officiels', [ProgrammeOfficielController::class, 'index']);
     // Actions groupées avant l'apiResource (sinon « bulk-… » serait pris pour

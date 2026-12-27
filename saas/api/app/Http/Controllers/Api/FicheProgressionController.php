@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\CoursValidation;
 use App\Models\LeconRealisee;
 use App\Models\Programme;
+use App\Models\ProgressionLecon;
+use App\Services\AnneeScolaire;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Fiche de progression (§4.2) : taux d'avancement du programme par classe/discipline,
@@ -48,6 +51,8 @@ class FicheProgressionController extends Controller
                 : 0.0;
 
             return [
+                'classe_id' => $programme->classe_id,
+                'discipline_id' => $programme->discipline_id,
                 'classe' => $programme->classe->nom,
                 'discipline' => $programme->discipline->nom,
                 'annee_scolaire' => $programme->annee_scolaire,
@@ -59,5 +64,75 @@ class FicheProgressionController extends Controller
         });
 
         return response()->json($fiche->values());
+    }
+
+    /**
+     * GET /api/fiche-progression/lecons?classe_id=&discipline_id=&annee_scolaire=
+     *
+     * Détail des leçons d'une classe/matière avec leur statut et leur DATE :
+     * la date de la ligne « achevée » fait foi comme date de fin de la leçon
+     * (sinon la dernière date où elle a été faite). Inclut les leçons/activités
+     * saisies à la main (hors fiche de progression).
+     */
+    public function lecons(Request $request)
+    {
+        $data = $request->validate([
+            'classe_id' => ['required', 'exists:classes,id'],
+            'discipline_id' => ['required', 'exists:disciplines,id'],
+            'annee_scolaire' => ['nullable', 'string'],
+        ]);
+        $annee = AnneeScolaire::normalise($data['annee_scolaire'] ?? null) ?? AnneeScolaire::courante();
+
+        $programmeIds = Programme::where('classe_id', $data['classe_id'])
+            ->where('discipline_id', $data['discipline_id'])
+            ->where('annee_scolaire', $annee)
+            ->pluck('id');
+
+        $lecons = ProgressionLecon::whereIn('programme_id', $programmeIds)
+            ->orderBy('trimestre')
+            ->orderBy('ordre')
+            ->get();
+
+        $realisees = LeconRealisee::whereIn('progression_lecon_id', $lecons->pluck('id'))
+            ->get()
+            ->groupBy('progression_lecon_id');
+
+        $detail = $lecons->map(function (ProgressionLecon $l) use ($realisees) {
+            $rs = $realisees->get($l->id, collect());
+            $achevee = $rs->firstWhere('achevee', true);
+            // La date qui fait foi : celle de l'achèvement, sinon la plus récente.
+            $reference = $achevee ?? $rs->sortByDesc('date')->first();
+
+            return [
+                'ordre' => $l->ordre,
+                'titre' => $l->unite_enseignement,
+                'chapitre' => $l->unite_apprentissage,
+                'trimestre' => $l->trimestre,
+                'pratique' => (bool) $l->pratique,
+                'faite' => $rs->isNotEmpty(),
+                'achevee' => $achevee !== null,
+                'date' => $reference?->date?->toDateString(),
+            ];
+        });
+
+        // Leçons/activités saisies à la main sur les créneaux de cette classe/matière.
+        $manuelles = DB::table('lecons_realisees as lr')
+            ->join('emploi_du_temps as e', 'e.id', '=', 'lr.emploi_du_temps_id')
+            ->whereNull('lr.progression_lecon_id')
+            ->where('e.classe_id', $data['classe_id'])
+            ->where('e.discipline_id', $data['discipline_id'])
+            ->orderBy('lr.date')
+            ->get(['lr.titre', 'lr.achevee', 'lr.date'])
+            ->map(fn ($m) => [
+                'titre' => $m->titre,
+                'achevee' => (bool) $m->achevee,
+                'date' => $m->date,
+            ]);
+
+        return response()->json([
+            'annee_scolaire' => $annee,
+            'lecons' => $detail->values(),
+            'manuelles' => $manuelles->values(),
+        ]);
     }
 }

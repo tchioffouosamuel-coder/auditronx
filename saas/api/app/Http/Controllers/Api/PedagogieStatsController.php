@@ -9,6 +9,7 @@ use App\Models\Classe;
 use App\Models\ClasseDiscipline;
 use App\Models\Discipline;
 use App\Models\LeconRealisee;
+use App\Models\Parametre;
 use App\Models\ProgressionLecon;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
@@ -267,50 +268,98 @@ class PedagogieStatsController extends Controller
         foreach ($lecons as $lecon) {
             $cle = $lecon->classe_id.':'.$lecon->discipline_id;
             $faite = $realisees->has($lecon->id);
-            $heures = $this->heures($lecon->duree);
             $digital = (bool) $lecon->digitalisee;
             $tp = (bool) $lecon->pratique;
 
-            $out[$cle] ??= [
-                'presentiel' => ['prevues' => 0, 'faites' => 0],
-                'digitalise' => ['prevues' => 0, 'faites' => 0],
-                'heures' => ['prevues' => 0, 'faites' => 0],
-                'tp' => ['prevues' => 0, 'faites' => 0],
-            ];
+            $out[$cle] ??= $this->zeroCouverture();
 
             $bucket = $digital ? 'digitalise' : 'presentiel';
             $out[$cle][$bucket]['prevues']++;
-            $out[$cle]['heures']['prevues'] += $heures;
             if ($tp) {
                 $out[$cle]['tp']['prevues']++;
             }
             if ($faite) {
                 $out[$cle][$bucket]['faites']++;
-                $out[$cle]['heures']['faites'] += $heures;
                 if ($tp) {
                     $out[$cle]['tp']['faites']++;
                 }
             }
         }
 
+        // Les heures ne viennent plus de la durée déclarée des leçons (souvent
+        // vide) : HP = volume horaire de l'emploi du temps × semaines du
+        // trimestre ; HF = durée des séances où une leçon a été validée.
+        $this->injecterHeures($out, $trimestre, $reference, $classeIds);
+
         return $out;
     }
 
-    /** Durée d'une leçon en heures, depuis un libellé libre ("2", "2h", "1h30", "1:30"). */
-    private function heures(?string $duree): float
+    /** @return array<string, array{prevues: float, faites: float}> */
+    private function zeroCouverture(): array
     {
-        $duree = trim((string) $duree);
-        if ($duree === '') {
-            return 0;
-        }
-        if (preg_match('/(\d+)\s*[h:]\s*(\d+)/i', $duree, $m)) {
-            return (int) $m[1] + ((int) $m[2]) / 60;
-        }
-        if (preg_match('/(\d+(?:[.,]\d+)?)/', $duree, $m)) {
-            return (float) str_replace(',', '.', $m[1]);
+        return [
+            'presentiel' => ['prevues' => 0, 'faites' => 0],
+            'digitalise' => ['prevues' => 0, 'faites' => 0],
+            'heures' => ['prevues' => 0, 'faites' => 0],
+            'tp' => ['prevues' => 0, 'faites' => 0],
+        ];
+    }
+
+    /**
+     * Calcule les heures prévues (HP) et faites (HF) par (classe, discipline) :
+     * - HP : volume horaire hebdomadaire de l'emploi du temps × nombre de
+     *   semaines du trimestre (paramétrable, défaut 12) ;
+     * - HF : durée des séances effectivement tenues = jours où au moins une
+     *   leçon du trimestre a été validée (une séance comptée une fois).
+     *
+     * @param  array<string, array<string, mixed>>  $out
+     * @param  array<int, int>|null  $classeIds
+     */
+    private function injecterHeures(array &$out, int $trimestre, string $reference, ?array $classeIds): void
+    {
+        $semaines = max(1, (int) Parametre::get('pedagogie.semaines_trimestre', 12));
+
+        $edt = DB::table('emploi_du_temps')
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
+            ->get(['classe_id', 'discipline_id', 'heure_debut', 'heure_fin']);
+        foreach ($edt as $c) {
+            $cle = $c->classe_id.':'.$c->discipline_id;
+            $out[$cle] ??= $this->zeroCouverture();
+            $out[$cle]['heures']['prevues'] += $this->dureeCreneau($c->heure_debut, $c->heure_fin) * $semaines;
         }
 
-        return 0;
+        $sessions = DB::table('lecons_realisees as lr')
+            ->join('emploi_du_temps as e', 'e.id', '=', 'lr.emploi_du_temps_id')
+            ->leftJoin('progression_lecons as pl', 'pl.id', '=', 'lr.progression_lecon_id')
+            // Trimestre de la séance = trimestre de la leçon validée (les leçons
+            // manuelles, sans trimestre, ne comptent qu'en vue annuelle).
+            ->when($reference !== 'annuel', fn ($q) => $q->where('pl.trimestre', $trimestre))
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('e.classe_id', $classeIds))
+            ->distinct()
+            ->get(['e.classe_id', 'e.discipline_id', 'lr.emploi_du_temps_id', 'lr.date', 'e.heure_debut', 'e.heure_fin']);
+        foreach ($sessions as $s) {
+            $cle = $s->classe_id.':'.$s->discipline_id;
+            $out[$cle] ??= $this->zeroCouverture();
+            $out[$cle]['heures']['faites'] += $this->dureeCreneau($s->heure_debut, $s->heure_fin);
+        }
+    }
+
+    /** Durée d'un créneau "H:i → H:i" en heures décimales. */
+    private function dureeCreneau(?string $debut, ?string $fin): float
+    {
+        $d = $this->minutes($debut);
+        $f = $this->minutes($fin);
+
+        return $f > $d ? ($f - $d) / 60 : 0;
+    }
+
+    private function minutes(?string $heure): int
+    {
+        if (! $heure || ! preg_match('/(\d{1,2}):(\d{2})/', $heure, $m)) {
+            return 0;
+        }
+
+        return (int) $m[1] * 60 + (int) $m[2];
     }
 
     /**
