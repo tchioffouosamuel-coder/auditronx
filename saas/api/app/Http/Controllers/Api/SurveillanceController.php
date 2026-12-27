@@ -128,7 +128,7 @@ class SurveillanceController extends Controller
             ->where('appels_eleves.trimestre', $trimestre)
             ->whereIn('appels_eleves.statut', self::STATUTS)
             ->when($classeIds = PerimetreEncadrement::classeIds($request->user()), fn ($q) => $q->whereIn('emploi_du_temps.classe_id', $classeIds))
-            ->groupBy(DB::raw($cle), DB::raw($libelle))
+            ->groupBy('cle', 'libelle')
             ->selectRaw(
                 "$cle as cle, $libelle as libelle, "
                 ."sum(case when appels_eleves.statut in ('absent','renvoye') then 1 else 0 end) as absences, "
@@ -151,7 +151,7 @@ class SurveillanceController extends Controller
             ->whereNotNull('absences_eleves.sanctions')
             ->where('absences_eleves.sanctions', '<>', '')
             ->when($classeIds, fn ($q) => $q->whereIn('inscriptions.classe_id', $classeIds))
-            ->groupBy(DB::raw($cle), DB::raw($libelle))
+            ->groupBy('cle', 'libelle')
             ->selectRaw("$cle as cle, $libelle as libelle, count(distinct absences_eleves.inscription_id) as sanctions")
             ->get()
             ->each(fn ($r) => $accumule((string) $r->cle, (string) $r->libelle, ['sanctions' => (int) $r->sanctions]));
@@ -161,7 +161,7 @@ class SurveillanceController extends Controller
             ->leftJoin('specialites', 'specialites.id', '=', 'classes.specialite_id')
             ->leftJoin('sections', 'sections.id', '=', 'specialites.section_id')
             ->when($classeIds, fn ($q) => $q->whereIn('classes.id', $classeIds))
-            ->groupBy(DB::raw($cle), DB::raw($libelle))
+            ->groupBy('cle', 'libelle')
             ->selectRaw("$cle as cle, $libelle as libelle, coalesce(sum(classes.effectif),0) as effectif")
             ->get()
             ->each(fn ($r) => $accumule((string) $r->cle, (string) $r->libelle, ['effectif' => (int) $r->effectif]));
