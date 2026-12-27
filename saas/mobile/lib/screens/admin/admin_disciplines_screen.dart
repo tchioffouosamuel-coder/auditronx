@@ -20,7 +20,6 @@ class AdminDisciplinesScreen extends StatelessWidget {
       fields: [
         const AdminFieldSpec(key: 'nom', label: 'Nom', required: true),
         const AdminFieldSpec(key: 'code', label: 'Code', required: true),
-        const AdminFieldSpec(key: 'coefficient', label: 'Coefficient', type: AdminFieldType.number),
         AdminFieldSpec(
           key: 'specialites',
           label: 'Spécialités qui enseignent cette matière (vide = transversale)',
@@ -41,7 +40,6 @@ class AdminDisciplinesScreen extends StatelessWidget {
       itemTitle: (item) => item['nom']?.toString() ?? '—',
       itemSubtitle: (item) => [
         if (item['code'] != null) item['code'],
-        if (item['coefficient'] != null) 'Coef. ${item['coefficient']}',
         if ((item['specialites'] as List?)?.isNotEmpty ?? false)
           (item['specialites'] as List).map((s) => s['code']).join(', '),
       ].join(' · '),
