@@ -39,20 +39,31 @@ const tauxPrecis = (part, total) => (total > 0 ? ((100 * part) / total).toFixed(
 /** Nombre à une décimale au plus, virgule française. */
 const nombre = (v) => String(Math.round(v * 10) / 10).replace('.', ',')
 
+// Dimensions présentées en synthèse (une ligne par groupe, sans détail des
+// matières). La spécialité précise en plus sa section (« Système éducatif »).
+const SYNTHESES = {
+  section: { titre: 'Section', recherche: 'Rechercher une section…' },
+  cycle: { titre: 'Cycle', recherche: 'Rechercher un cycle…' },
+  specialite: { titre: 'Spécialité', recherche: 'Rechercher une spécialité…', avecSection: true },
+}
+
 /**
- * Cumule les lignes classe × matière en une seule ligne par spécialité. Les
- * taux sont recalculés sur les totaux, jamais moyennés.
+ * Cumule les lignes classe × matière en une seule ligne par groupe. Les taux
+ * sont recalculés sur les totaux, jamais moyennés.
  */
-function cumulerParSpecialite(lignes, terme) {
+function cumuler(lignes, dimension, terme) {
+  const { avecSection } = SYNTHESES[dimension]
   const map = new Map()
   for (const l of lignes) {
-    if (terme && !`${l.specialite} ${l.section}`.toLowerCase().includes(terme)) continue
-    const cle = `${l.section}|${l.specialite}`
+    const nom = l[dimension] || '—'
+    const section = avecSection ? l.section : ''
+    if (terme && !`${nom} ${section}`.toLowerCase().includes(terme)) continue
+    const cle = `${section}|${nom}`
     if (!map.has(cle)) {
       map.set(cle, {
         cle,
-        specialite: l.specialite,
-        section: l.section,
+        nom,
+        section,
         eleves: { f: 0, g: 0, t: 0 },
         reussite: { f: 0, g: 0, t: 0 },
         presentiel: { prevues: 0, faites: 0 },
@@ -68,7 +79,7 @@ function cumulerParSpecialite(lignes, terme) {
     }
   }
   return [...map.values()].sort((a, b) =>
-    `${a.specialite} ${a.section}`.localeCompare(`${b.specialite} ${b.section}`, 'fr'),
+    `${a.nom} ${a.section}`.localeCompare(`${b.nom} ${b.section}`, 'fr'),
   )
 }
 
@@ -83,8 +94,9 @@ function Couverture({ c }) {
   )
 }
 
-/** Synthèse : une ligne par spécialité, sans détail des matières. */
-function TableSpecialites({ lignes, reference }) {
+/** Synthèse : une ligne par section, cycle ou spécialité, sans détail des matières. */
+function TableSynthese({ lignes, dimension, reference }) {
+  const { titre, avecSection } = SYNTHESES[dimension]
   return (
     <>
       <h2 className="mb-1 font-bold text-ink-900">
@@ -98,8 +110,8 @@ function TableSpecialites({ lignes, reference }) {
           <table className="w-full min-w-[88rem] text-sm tabular-nums">
             <thead className="text-xs font-bold text-white [&_th]:border-l [&_th]:border-white/40 [&_th]:px-2 [&_th]:py-2">
               <tr className="bg-brand-700 [&>th]:text-center">
-                <th rowSpan={2} className="sticky left-0 z-10 w-48 !border-l-0 bg-brand-700 !text-left">Spécialité</th>
-                <th rowSpan={2} className="w-44 !text-left">Système éducatif</th>
+                <th rowSpan={2} className="sticky left-0 z-10 w-48 !border-l-0 bg-brand-700 !text-left">{titre}</th>
+                {avecSection && <th rowSpan={2} className="w-44 !text-left">Système éducatif</th>}
                 <th colSpan={3}>Élèves évalués</th>
                 <th colSpan={3}>Couv. prog. présentiel</th>
                 <th colSpan={3}>Couv. prog. digitalisés</th>
@@ -126,9 +138,9 @@ function TableSpecialites({ lignes, reference }) {
                   className="[&>td]:border-l [&>td]:border-ink-100 [&>td]:px-2 [&>td]:py-2.5 [&>td]:text-center"
                 >
                   <th scope="row" className="sticky left-0 z-10 bg-[#e6eef4] px-2 py-2.5 text-left font-bold text-ink-900">
-                    {l.specialite}
+                    {l.nom}
                   </th>
-                  <td className="!text-left">{l.section}</td>
+                  {avecSection && <td className="!text-left">{l.section}</td>}
                   <td>{l.eleves.f}</td>
                   <td>{l.eleves.g}</td>
                   <td>{l.eleves.t}</td>
@@ -226,11 +238,12 @@ export default function StatsPedagogiePage() {
       .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
   }, [data, dimension, recherche])
 
-  const specialites = useMemo(
-    () => (data && dimension === 'specialite' ? cumulerParSpecialite(data.lignes, recherche.trim().toLowerCase()) : []),
+  const synthese = SYNTHESES[dimension]
+  const cumuls = useMemo(
+    () => (data && SYNTHESES[dimension] ? cumuler(data.lignes, dimension, recherche.trim().toLowerCase()) : []),
     [data, dimension, recherche],
   )
-  const vide = dimension === 'specialite' ? specialites.length === 0 : groupes.length === 0
+  const vide = synthese ? cumuls.length === 0 : groupes.length === 0
 
   return (
     <div>
@@ -312,15 +325,15 @@ export default function StatsPedagogiePage() {
               type="search"
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
-              placeholder={dimension === 'specialite' ? 'Rechercher une spécialité…' : 'Rechercher une classe, une matière…'}
+              placeholder={synthese?.recherche ?? 'Rechercher une classe, une matière…'}
               className="field w-full py-2 pl-9"
             />
           </div>
 
           {vide ? (
             <div className="card p-6 text-sm text-ink-500">Aucune donnée pour ce trimestre.</div>
-          ) : dimension === 'specialite' ? (
-            <TableSpecialites lignes={specialites} reference={reference} />
+          ) : synthese ? (
+            <TableSynthese lignes={cumuls} dimension={dimension} reference={reference} />
           ) : (
             <div className="card overflow-hidden">
               <TableScroll>
