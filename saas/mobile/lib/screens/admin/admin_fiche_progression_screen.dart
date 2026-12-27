@@ -158,10 +158,8 @@ class _FicheTabState extends State<_FicheTab> {
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, i) {
               final item = items[i] as Map<String, dynamic>;
-              final classe = item['classe'];
-              final discipline = item['discipline'];
-              final classeLabel = classe is Map ? classe['nom'] : null;
-              final disciplineLabel = discipline is Map ? discipline['nom'] : null;
+              final classeLabel = item['classe']?.toString();
+              final disciplineLabel = item['discipline']?.toString();
               final enRetard = item['en_retard'] == true;
 
               return Card(
@@ -177,6 +175,13 @@ class _FicheTabState extends State<_FicheTab> {
                       color: enRetard ? Colors.red.shade600 : AuditronColors.brand600,
                     ),
                   ),
+                  onTap: item['classe_id'] == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => _FicheDetailScreen(fiche: item),
+                          ),
+                        ),
                 ),
               );
             },
@@ -380,5 +385,160 @@ class _ReferentielDetailScreen extends StatelessWidget {
       ));
     }
     return widgets;
+  }
+}
+
+/// Détail des leçons d'une classe/matière : statut (Faite/Achevée) et DATE —
+/// la date d'achèvement fait foi (sinon la dernière date de réalisation).
+class _FicheDetailScreen extends StatefulWidget {
+  const _FicheDetailScreen({required this.fiche});
+
+  final Map<String, dynamic> fiche;
+
+  @override
+  State<_FicheDetailScreen> createState() => _FicheDetailScreenState();
+}
+
+class _FicheDetailScreenState extends State<_FicheDetailScreen> {
+  late Future<Map<String, dynamic>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<Map<String, dynamic>> _load() async {
+    final f = widget.fiche;
+    final data = await AdminApiClient.instance.get(
+      '/fiche-progression/lecons',
+      query: {
+        'classe_id': '${f['classe_id']}',
+        'discipline_id': '${f['discipline_id']}',
+        if (f['annee_scolaire'] != null) 'annee_scolaire': '${f['annee_scolaire']}',
+      },
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  static String? _dateFr(dynamic iso) {
+    if (iso == null) return null;
+    final p = iso.toString().split('-');
+    return p.length == 3 ? '${p[2]}-${p[1]}-${p[0]}' : iso.toString();
+  }
+
+  Widget _badge(String texte, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
+        child: Text(
+          texte,
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg),
+        ),
+      );
+
+  Widget _statut(Map l) {
+    final date = _dateFr(l['date']);
+    if (l['achevee'] == true) {
+      return _badge('Achevée${date != null ? ' · $date' : ''}',
+          AuditronColors.brand100, AuditronColors.brand700);
+    }
+    if (l['faite'] == true) {
+      return _badge('Faite${date != null ? ' · $date' : ''}',
+          AuditronColors.gold100, AuditronColors.gold700);
+    }
+    return const Text('—', style: TextStyle(color: AuditronColors.ink500));
+  }
+
+  Widget _ligne(Map l, {required String titre}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(titre, style: const TextStyle(color: AuditronColors.ink900))),
+            const SizedBox(width: 8),
+            _statut(l),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final f = widget.fiche;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${f['classe'] ?? ''} · ${f['discipline'] ?? ''}',
+            style: const TextStyle(fontSize: 16)),
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: AuditronLoaderLogo(height: 64));
+          }
+          if (snapshot.hasError) {
+            return Padding(padding: const EdgeInsets.all(24), child: Text('Erreur : ${snapshot.error}'));
+          }
+          final data = snapshot.data ?? const {};
+          final lecons = (data['lecons'] as List?) ?? const [];
+          final manuelles = (data['manuelles'] as List?) ?? const [];
+
+          final parTrim = <int, List<Map>>{};
+          for (final l in lecons) {
+            if (l is! Map) continue;
+            final t = (l['trimestre'] as num?)?.toInt() ?? 0;
+            parTrim.putIfAbsent(t, () => []).add(Map<String, dynamic>.from(l));
+          }
+          final trims = parTrim.keys.toList()..sort();
+
+          if (lecons.isEmpty && manuelles.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('Aucune leçon dans la fiche de progression.'),
+              ),
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              for (final t in trims) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 4),
+                  child: Text(
+                    'Trimestre $t',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: AuditronColors.brand700,
+                    ),
+                  ),
+                ),
+                for (final l in parTrim[t]!)
+                  _ligne(l, titre: '${l['ordre'] ?? ''}. ${l['titre'] ?? ''}${l['pratique'] == true ? '  (TP)' : ''}'),
+                const Divider(height: 16),
+              ],
+              if (manuelles.isNotEmpty) ...[
+                const Padding(
+                  padding: EdgeInsets.only(top: 8, bottom: 4),
+                  child: Text(
+                    'HORS PROGRESSION (saisies à la main)',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: AuditronColors.ink500,
+                    ),
+                  ),
+                ),
+                for (final m in manuelles)
+                  if (m is Map) _ligne(m, titre: '${m['titre'] ?? ''}'),
+              ],
+            ],
+          );
+        },
+      ),
+    );
   }
 }
