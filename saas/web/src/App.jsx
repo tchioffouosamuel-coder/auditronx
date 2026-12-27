@@ -6,8 +6,6 @@ import { PlatformAuthProvider } from "./context/PlatformAuthContext";
 import { TenantProvider } from "./context/TenantContext";
 import AppLayout from "./layouts/AppLayout";
 import PlateformeLayout from "./layouts/PlateformeLayout";
-import AccreditationsPage from "./pages/AccreditationsPage";
-import UtilisateursPage from "./pages/UtilisateursPage";
 import AlertesPage from "./pages/AlertesPage";
 import AbsencesPage from "./pages/AbsencesPage";
 import AppareilsPage from "./pages/AppareilsPage";
@@ -27,16 +25,13 @@ import StatsPalmaresPage from "./pages/StatsPalmaresPage";
 import ElevesPage from "./pages/ElevesPage";
 import EnseignantNotesPage from "./pages/EnseignantNotesPage";
 import EmploisPage from "./pages/EmploisPage";
-import FeriesPage from "./pages/FeriesPage";
 import FicheProgressionPage from "./pages/FicheProgressionPage";
 import FirmwaresPage from "./pages/FirmwaresPage";
-import JournalAuditPage from "./pages/JournalAuditPage";
 import LoginPage from "./pages/LoginPage";
 import MaquettePage from "./pages/MaquettePage";
 import MatieresClassePage from "./pages/MatieresClassePage";
 import MoniteurBornesPage from "./pages/MoniteurBornesPage";
 import SaisieNotesPage from "./pages/SaisieNotesPage";
-import SanctionsPage from "./pages/SanctionsPage";
 import PersonnelPage from "./pages/PersonnelPage";
 import ProfilPage from "./pages/ProfilPage";
 import ReferentielPage from "./pages/ReferentielPage";
@@ -124,15 +119,12 @@ export default function App() {
             <Route path="/notes" element={<SaisieNotesPage />} />
             <Route path="/absences" element={<AbsencesPage />} />
             <Route path="/appel" element={<AppelPage />} />
-            <Route path="/sanctions" element={<SanctionsPage />} />
             <Route path="/conseil" element={<ConseilUnifiePage />} />
             <Route path="/disciplines" element={<DisciplinesPage />} />
             <Route path="/disciplines/:id" element={<DisciplineStatsPage />} />
             <Route path="/structure" element={<StructurePage />} />
             <Route path="/referentiel" element={<ReferentielPage />} />
             <Route path="/emplois" element={<EmploisPage />} />
-            <Route path="/accreditations" element={<AccreditationsPage />} />
-            <Route path="/utilisateurs" element={<UtilisateursPage />} />
             <Route path="/assiduite-personnel" element={<AssiduitePersonnelPage />} />
             {/* Anciennes URL conservées : elles redirigent vers le bon onglet. */}
             <Route path="/retards" element={<Navigate to="/assiduite-personnel?onglet=retards" replace />} />
@@ -141,7 +133,6 @@ export default function App() {
             <Route path="/validation" element={<ValidationPage />} />
             <Route path="/surveillance" element={<SurveillancePage />} />
             <Route path="/signalements" element={<SignalementsPage />} />
-            <Route path="/feries" element={<FeriesPage />} />
             <Route path="/alertes" element={<AlertesPage />} />
             <Route path="/cahier-texte" element={<CahierTextePage />} />
             <Route
@@ -154,8 +145,15 @@ export default function App() {
             <Route path="/appareils" element={<AppareilsPage />} />
             <Route path="/moniteur-bornes" element={<MoniteurBornesPage />} />
             <Route path="/firmwares" element={<FirmwaresPage />} />
-            <Route path="/journal-audit" element={<JournalAuditPage />} />
             <Route path="/configuration" element={<ConfigurationPage />} />
+            {/* Écrans devenus des onglets de Configuration : anciennes URL conservées. */}
+            {["accreditations", "utilisateurs", "sanctions", "feries", "journal-audit"].map((onglet) => (
+              <Route
+                key={onglet}
+                path={`/${onglet}`}
+                element={<Navigate to={`/configuration?onglet=${onglet}`} replace />}
+              />
+            ))}
             <Route path="/profil" element={<ProfilPage />} />
           </Route>
         </Routes>

@@ -2,20 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTenant } from "../context/TenantContext";
-
-/**
- * Le journal d'audit sert à contrôler les rôles restreints : l'API le réserve
- * aux accréditations à accès total qui ne sont pas elles-mêmes bridées
- * (surveillance générale). On masque le lien dans les mêmes conditions, pour
- * ne pas proposer une page qui répondrait 403.
- */
-function aAccesTotal(user) {
-  const accreditation = user?.accreditation;
-
-  if (!accreditation) return true;
-
-  return accreditation.groupe === "*" && !accreditation.exclut_administration;
-}
+import { aAccesTotal } from "../lib/acces";
 
 /**
  * Détails techniques (appareils, bornes, points QR, firmwares, WiFi des
@@ -130,20 +117,16 @@ const NAV_SECTIONS = [
   },
   {
     // Direction (Art. 33-34) : la gouvernance de l'établissement — structure
-    // pédagogique, référentiels, personnels & accès, réglages et journal
-    // d'audit. Réservé à l'accès total : un rôle à périmètre restreint fait de
-    // la scolarité ou du suivi, pas du paramétrage de l'établissement.
+    // pédagogique, référentiels et réglages. Accréditations, utilisateurs,
+    // sanctions, jours fériés et journal d'audit sont des onglets de
+    // Configuration. Réservé à l'accès total : un rôle à périmètre restreint
+    // fait de la scolarité ou du suivi, pas du paramétrage de l'établissement.
     title: "Direction",
     links: [
       { to: "/structure", label: "Structure", icon: "account_tree", visible: aAccesTotal },
       { to: "/classes", label: "Classes", icon: "meeting_room", visible: aAccesTotal },
       { to: "/disciplines", label: "Disciplines", icon: "menu_book", visible: aAccesTotal },
       { to: "/referentiel", label: "Référentiel APC", icon: "school", visible: aAccesTotal },
-      { to: "/accreditations", label: "Accréditations", icon: "key", visible: aAccesTotal },
-      { to: "/utilisateurs", label: "Utilisateurs", icon: "manage_accounts", visible: aAccesTotal },
-      { to: "/sanctions", label: "Sanctions par absences", icon: "report", visible: aAccesTotal },
-      { to: "/feries", label: "Jours fériés", icon: "event_busy", visible: aAccesTotal },
-      { to: "/journal-audit", label: "Journal d’audit", icon: "history", visible: aAccesTotal },
       { to: "/configuration", label: "Configuration", icon: "settings", visible: aAccesTotal },
     ],
   },

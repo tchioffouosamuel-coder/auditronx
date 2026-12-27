@@ -1,14 +1,21 @@
 import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import LoadingState from '../components/LoadingState'
 import SearchSelect from '../components/SearchSelect'
+import { aAccesTotal } from '../lib/acces'
 import api from '../lib/api'
 import fetchAllPages from '../lib/fetchAllPages'
 import { confirmAction, notify } from '../lib/swal'
 import { definirDureePeriode, definirPauses, dureePeriodeMinutes } from '../lib/grilleHoraire'
 import { JOURS, finApresPeriodes, nomJour, nombrePeriodesEntre, toHeureAffichee, toHeureMinute } from './EmploisPage'
+import AccreditationsPage from './AccreditationsPage'
+import FeriesPage from './FeriesPage'
+import JournalAuditPage from './JournalAuditPage'
+import SanctionsPage from './SanctionsPage'
+import UtilisateursPage from './UtilisateursPage'
 
 /** Messages de validation Laravel aplatis en une phrase. */
 function messageErreur(error, defaut) {
@@ -1928,7 +1935,7 @@ function BaremeClassique() {
 }
 
 export default function ConfigurationPage() {
-  const [tab, setTab] = useState('periodes')
+  const [params, setParams] = useSearchParams()
   const { user } = useAuth()
 
   // Le WiFi des bornes est un détail technique : réservé à l'accréditation
@@ -1936,7 +1943,7 @@ export default function ConfigurationPage() {
   // l'API refuse `/parametres/reseaux-borne` sans ce droit de toute façon.
   const aAccesTechnique = user?.accreditation?.acces_technique === true
 
-  const onglets = [
+  const reglages = [
     ['periodes', 'Périodes de cours'],
     ['pauses', 'Pauses'],
     ['speciaux', 'Emplois du temps spéciaux'],
@@ -1952,21 +1959,48 @@ export default function ConfigurationPage() {
     ...(aAccesTechnique ? [['wifi-borne', 'WiFi des bornes']] : []),
   ]
 
+  // Anciennes entrées du menu « Direction », réservées à l'accès total.
+  const administration = aAccesTotal(user)
+    ? [
+        ['accreditations', 'Accréditations'],
+        ['utilisateurs', 'Utilisateurs'],
+        ['sanctions', 'Sanctions par absences'],
+        ['feries', 'Jours fériés'],
+        ['journal-audit', 'Journal d’audit'],
+      ]
+    : []
+
+  // L'onglet vit dans l'URL : lien direct, rechargement et retour navigateur.
+  // Un onglet inconnu ou interdit à ce rôle retombe sur le premier.
+  const demande = params.get('onglet')
+  const tab = [...reglages, ...administration].some(([cle]) => cle === demande) ? demande : 'periodes'
+
+  const groupes = [
+    ['Réglages', reglages],
+    ['Administration', administration],
+  ].filter(([, onglets]) => onglets.length > 0)
+
   return (
     <div>
       <h1 className="page-title mb-4">Configuration</h1>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {onglets.map(([cle, label]) => (
-          <button
-            key={cle}
-            onClick={() => setTab(cle)}
-            className={`${
-              tab === cle ? 'btn-primary' : 'btn-secondary'
-            }`}
-          >
-            {label}
-          </button>
+      <div className="mb-6 space-y-3">
+        {groupes.map(([titre, onglets]) => (
+          <div key={titre}>
+            <p className="section-title mb-1.5">{titre}</p>
+            <div className="flex flex-wrap gap-2">
+              {onglets.map(([cle, label]) => (
+                <button
+                  key={cle}
+                  type="button"
+                  onClick={() => setParams({ onglet: cle })}
+                  className={tab === cle ? 'btn-primary' : 'btn-secondary'}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
 
@@ -1983,6 +2017,11 @@ export default function ConfigurationPage() {
       {tab === 'trimestres' && <TrimestresSaisie />}
       {tab === 'matricule-national' && <MatriculeNationalParametres />}
       {tab === 'wifi-borne' && <ReseauxBorne />}
+      {tab === 'accreditations' && <AccreditationsPage />}
+      {tab === 'utilisateurs' && <UtilisateursPage />}
+      {tab === 'sanctions' && <SanctionsPage />}
+      {tab === 'feries' && <FeriesPage />}
+      {tab === 'journal-audit' && <JournalAuditPage />}
     </div>
   )
 }
