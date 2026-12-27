@@ -33,6 +33,126 @@ const DIMENSIONS = [
   ['nom', 'Par matière'],
 ]
 
+/** Taux à deux décimales (« 43,38 »), ou tiret sans dénominateur. */
+const tauxPrecis = (part, total) => (total > 0 ? ((100 * part) / total).toFixed(2).replace('.', ',') : '—')
+
+/** Nombre à une décimale au plus, virgule française. */
+const nombre = (v) => String(Math.round(v * 10) / 10).replace('.', ',')
+
+/**
+ * Cumule les lignes classe × matière en une seule ligne par spécialité. Les
+ * taux sont recalculés sur les totaux, jamais moyennés.
+ */
+function cumulerParSpecialite(lignes, terme) {
+  const map = new Map()
+  for (const l of lignes) {
+    if (terme && !`${l.specialite} ${l.section}`.toLowerCase().includes(terme)) continue
+    const cle = `${l.section}|${l.specialite}`
+    if (!map.has(cle)) {
+      map.set(cle, {
+        cle,
+        specialite: l.specialite,
+        section: l.section,
+        eleves: { f: 0, g: 0, t: 0 },
+        reussite: { f: 0, g: 0, t: 0 },
+        presentiel: { prevues: 0, faites: 0 },
+        digitalise: { prevues: 0, faites: 0 },
+        heures: { prevues: 0, faites: 0 },
+        tp: { prevues: 0, faites: 0 },
+        assiduite: { pointages: 0, absences: 0 },
+      })
+    }
+    const total = map.get(cle)
+    for (const bloc of ['eleves', 'reussite', 'presentiel', 'digitalise', 'heures', 'tp', 'assiduite']) {
+      for (const champ of Object.keys(total[bloc])) total[bloc][champ] += l[bloc][champ]
+    }
+  }
+  return [...map.values()].sort((a, b) =>
+    `${a.specialite} ${a.section}`.localeCompare(`${b.specialite} ${b.section}`, 'fr'),
+  )
+}
+
+/** Prévu / fait / % d'une couverture : tirets quand rien n'est planifié ni fait. */
+function Couverture({ c }) {
+  return (
+    <>
+      <td>{c.prevues > 0 ? nombre(c.prevues) : '—'}</td>
+      <td>{c.prevues > 0 || c.faites > 0 ? nombre(c.faites) : '—'}</td>
+      <td>{tauxPrecis(c.faites, c.prevues)}</td>
+    </>
+  )
+}
+
+/** Synthèse : une ligne par spécialité, sans détail des matières. */
+function TableSpecialites({ lignes, reference }) {
+  return (
+    <>
+      <h2 className="mb-1 font-bold text-ink-900">
+        Taux de couverture par rapport {reference === 'annuel' ? 'à l’année' : 'au trimestre'}
+      </h2>
+      <p className="mb-3 text-xs text-ink-500">
+        Toutes matières cumulées : un élève compte une fois par matière où il est évalué.
+      </p>
+      <div className="card overflow-hidden">
+        <TableScroll>
+          <table className="w-full min-w-[88rem] text-sm tabular-nums">
+            <thead className="text-xs font-bold text-white [&_th]:border-l [&_th]:border-white/40 [&_th]:px-2 [&_th]:py-2">
+              <tr className="bg-brand-700 [&>th]:text-center">
+                <th rowSpan={2} className="sticky left-0 z-10 w-48 !border-l-0 bg-brand-700 !text-left">Spécialité</th>
+                <th rowSpan={2} className="w-44 !text-left">Système éducatif</th>
+                <th colSpan={3}>Élèves évalués</th>
+                <th colSpan={3}>Couv. prog. présentiel</th>
+                <th colSpan={3}>Couv. prog. digitalisés</th>
+                <th colSpan={3}>Couv. heures</th>
+                <th colSpan={3}>Couv. TP</th>
+                <th rowSpan={2}>% Assid. élèves</th>
+                <th colSpan={3} title="Notes atteignant le seuil de réussite">Notes ≥ seuil</th>
+                <th colSpan={3}>Taux de réussite</th>
+              </tr>
+              <tr className="bg-[#173a5e] [&>th]:text-center">
+                <th>F</th><th>G</th><th>T</th>
+                <th>LP</th><th>LF</th><th>%</th>
+                <th>LP</th><th>LF</th><th>%</th>
+                <th>HP</th><th>HF</th><th>%</th>
+                <th>TPP</th><th>TPF</th><th>%</th>
+                <th>F</th><th>G</th><th>T</th>
+                <th>F</th><th>G</th><th>T</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ink-100">
+              {lignes.map((l) => (
+                <tr
+                  key={l.cle}
+                  className="[&>td]:border-l [&>td]:border-ink-100 [&>td]:px-2 [&>td]:py-2.5 [&>td]:text-center"
+                >
+                  <th scope="row" className="sticky left-0 z-10 bg-[#e6eef4] px-2 py-2.5 text-left font-bold text-ink-900">
+                    {l.specialite}
+                  </th>
+                  <td className="!text-left">{l.section}</td>
+                  <td>{l.eleves.f}</td>
+                  <td>{l.eleves.g}</td>
+                  <td>{l.eleves.t}</td>
+                  <Couverture c={l.presentiel} />
+                  <Couverture c={l.digitalise} />
+                  <Couverture c={l.heures} />
+                  <Couverture c={l.tp} />
+                  <td>{tauxPrecis(l.assiduite.pointages - l.assiduite.absences, l.assiduite.pointages)}</td>
+                  <td>{l.reussite.f}</td>
+                  <td>{l.reussite.g}</td>
+                  <td>{l.reussite.t}</td>
+                  <td>{tauxPrecis(l.reussite.f, l.eleves.f)}</td>
+                  <td>{tauxPrecis(l.reussite.g, l.eleves.g)}</td>
+                  <td>{tauxPrecis(l.reussite.t, l.eleves.t)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
+      </div>
+    </>
+  )
+}
+
 export default function StatsPedagogiePage() {
   const [annees, setAnnees] = useState([])
   const [trimestre, setTrimestre] = useState(1)
@@ -105,6 +225,12 @@ export default function StatsPedagogiePage() {
       }))
       .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
   }, [data, dimension, recherche])
+
+  const specialites = useMemo(
+    () => (data && dimension === 'specialite' ? cumulerParSpecialite(data.lignes, recherche.trim().toLowerCase()) : []),
+    [data, dimension, recherche],
+  )
+  const vide = dimension === 'specialite' ? specialites.length === 0 : groupes.length === 0
 
   return (
     <div>
@@ -186,13 +312,15 @@ export default function StatsPedagogiePage() {
               type="search"
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher une classe, une matière…"
+              placeholder={dimension === 'specialite' ? 'Rechercher une spécialité…' : 'Rechercher une classe, une matière…'}
               className="field w-full py-2 pl-9"
             />
           </div>
 
-          {groupes.length === 0 ? (
+          {vide ? (
             <div className="card p-6 text-sm text-ink-500">Aucune donnée pour ce trimestre.</div>
+          ) : dimension === 'specialite' ? (
+            <TableSpecialites lignes={specialites} reference={reference} />
           ) : (
             <div className="card overflow-hidden">
               <TableScroll>
