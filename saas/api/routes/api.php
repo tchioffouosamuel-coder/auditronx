@@ -46,7 +46,9 @@ use App\Http\Controllers\Api\NotesClasseurController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OtpController;
 use App\Http\Controllers\Api\ParametreController;
+use App\Http\Controllers\Api\PalmaresController;
 use App\Http\Controllers\Api\PedagogieStatsController;
+use App\Http\Controllers\Api\ResultatsStatsController;
 use App\Http\Controllers\Api\PeriodeCoursController;
 use App\Http\Controllers\Api\PresenceValidationController;
 use App\Http\Controllers\Api\ProgrammeController;
@@ -530,6 +532,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // scopées au périmètre de l'utilisateur.
     Route::get('/stats/pedagogie', [PedagogieStatsController::class, 'index'])->middleware('backoffice');
     Route::get('/stats/pedagogie/export', [PedagogieStatsController::class, 'export'])->middleware('backoffice');
+    Route::get('/stats/resultats', [ResultatsStatsController::class, 'index'])->middleware('backoffice');
+    Route::get('/stats/resultats/export', [ResultatsStatsController::class, 'export'])->middleware('backoffice');
+    Route::get('/stats/palmares', [PalmaresController::class, 'index'])->middleware('backoffice');
+    Route::get('/stats/palmares/export', [PalmaresController::class, 'export'])->middleware('backoffice');
 
     // Tableau de bord Surveillance Générale (vie scolaire) : bilan journalier
     // d'assiduité des élèves + stats disciplinaires, scopés au périmètre du SG.

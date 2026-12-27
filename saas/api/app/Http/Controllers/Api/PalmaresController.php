@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Exports\ArrayExport;
+use App\Http\Controllers\Controller;
+use App\Models\Discipline;
+use App\Models\Inscription;
+use App\Services\AnneeScolaire;
+use App\Services\BaremeApc;
+use App\Services\MoyennesEleves;
+use App\Services\PerimetreEncadrement;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
+
+/**
+ * Palmarès (tableau d'honneur) configurable : classement des élèves par moyenne
+ * générale ou par matière, pour une classe ou tout le périmètre, en un
+ * classement global ou par classe, limité aux N premières places.
+ */
+class PalmaresController extends Controller
+{
+    /** GET /api/stats/palmares?annee=&trimestre=&classe=&discipline=&top=&presentation= */
+    public function index(Request $request)
+    {
+        return response()->json($this->palmares($request));
+    }
+
+    /** GET /api/stats/palmares/export?format=xlsx|pdf&… */
+    public function export(Request $request)
+    {
+        $request->validate(['format' => ['required', Rule::in(['xlsx', 'pdf'])]]);
+        $data = $this->palmares($request);
+        $nom = 'palmares-T'.$data['trimestre'];
+
+        if ($request->input('format') === 'xlsx') {
+            $rows = [];
+            foreach ($data['groupes'] as $groupe) {
+                $rows[] = [$groupe['titre']];
+                foreach ($groupe['eleves'] as $e) {
+                    $rows[] = [$e['rang'], $e['eleve'], $e['classe'], $e['sexe'], $e['moyenne']];
+                }
+                $rows[] = [];
+            }
+
+            return Excel::download(new ArrayExport(['Rang', 'Élève', 'Classe', 'Sexe', 'Moyenne /20'], $rows), "{$nom}.xlsx");
+        }
+
+        return Pdf::loadView('pdf.palmares', ['data' => $data])->download("{$nom}.pdf");
+    }
+
+    private function palmares(Request $request): array
+    {
+        $request->validate([
+            'annee' => ['nullable', 'string'],
+            'trimestre' => ['nullable', 'integer', 'between:1,'.BaremeApc::nombreTrimestres()],
+            'classe' => ['nullable', 'integer', 'exists:classes,id'],
+            'discipline' => ['nullable', 'integer', 'exists:disciplines,id'],
+            'top' => ['nullable', 'integer', 'between:1,500'],
+            'presentation' => ['nullable', Rule::in(['global', 'classe'])],
+        ]);
+
+        $annee = AnneeScolaire::normalise($request->input('annee')) ?? AnneeScolaire::courante();
+        $trimestre = (int) ($request->input('trimestre') ?: 1);
+        $top = (int) ($request->input('top') ?: 10);
+        $presentation = $request->input('presentation') === 'classe' ? 'classe' : 'global';
+        $disciplineId = $request->filled('discipline') ? (int) $request->input('discipline') : null;
+
+        // Périmètre, éventuellement restreint à une classe choisie.
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+        if ($request->filled('classe')) {
+            $choisie = (int) $request->input('classe');
+            $classeIds = $classeIds === null ? [$choisie] : array_values(array_intersect($classeIds, [$choisie]));
+        }
+
+        $moyennes = $disciplineId
+            ? MoyennesEleves::parDiscipline($annee, $trimestre, $disciplineId, $classeIds)
+            : MoyennesEleves::generales($annee, $trimestre, $classeIds);
+
+        $eleves = Inscription::query()
+            ->with(['eleve:id,nom,prenoms,sexe', 'classe:id,nom,code'])
+            ->where('annee_scolaire', $annee)
+            ->where('actif', true)
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
+            ->get()
+            ->filter(fn (Inscription $i) => isset($moyennes[$i->id]))
+            ->map(fn (Inscription $i) => [
+                'eleve' => trim(($i->eleve?->nom ?? '').' '.($i->eleve?->prenoms ?? '')),
+                'classe' => $i->classe?->nom ?: $i->classe?->code ?: '—',
+                'sexe' => $i->eleve?->sexe === 'F' ? 'F' : 'G',
+                'moyenne' => round($moyennes[$i->id], 2),
+            ])
+            ->values();
+
+        $classement = fn ($liste) => $liste
+            ->sortByDesc('moyenne')
+            ->values()
+            ->take($top)
+            ->map(fn ($e, $i) => ['rang' => $i + 1] + $e)
+            ->all();
+
+        if ($presentation === 'classe') {
+            $groupes = $eleves
+                ->groupBy('classe')
+                ->map(fn ($grp, $nom) => ['titre' => (string) $nom, 'eleves' => $classement($grp)])
+                ->sortKeys()
+                ->values()
+                ->all();
+        } else {
+            $groupes = [['titre' => 'Classement général', 'eleves' => $classement($eleves)]];
+        }
+
+        return [
+            'annee_scolaire' => $annee,
+            'trimestre' => $trimestre,
+            'top' => $top,
+            'critere' => $disciplineId ? (Discipline::find($disciplineId)?->nom ?? 'Matière') : 'Moyenne générale',
+            'presentation' => $presentation,
+            'groupes' => $groupes,
+        ];
+    }
+}

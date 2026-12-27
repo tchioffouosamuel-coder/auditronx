@@ -22,6 +22,8 @@ import DashboardPage from "./pages/DashboardPage";
 import DisciplinesPage from "./pages/DisciplinesPage";
 import DisciplineStatsPage from "./pages/DisciplineStatsPage";
 import StatsPedagogiePage from "./pages/StatsPedagogiePage";
+import StatsResultatsPage from "./pages/StatsResultatsPage";
+import StatsPalmaresPage from "./pages/StatsPalmaresPage";
 import ElevesPage from "./pages/ElevesPage";
 import EnseignantNotesPage from "./pages/EnseignantNotesPage";
 import EmploisPage from "./pages/EmploisPage";
@@ -146,6 +148,8 @@ export default function App() {
               element={<FicheProgressionPage />}
             />
             <Route path="/stats-pedagogie" element={<StatsPedagogiePage />} />
+            <Route path="/stats-resultats" element={<StatsResultatsPage />} />
+            <Route path="/stats-palmares" element={<StatsPalmaresPage />} />
             <Route path="/appareils" element={<AppareilsPage />} />
             <Route path="/moniteur-bornes" element={<MoniteurBornesPage />} />
             <Route path="/firmwares" element={<FirmwaresPage />} />

@@ -95,6 +95,8 @@ const NAV_SECTIONS = [
       { to: "/cahier-texte", label: "Cahier de texte", icon: "edit_note", visible: aPedagogie },
       { to: "/fiche-progression", label: "Fiche de progression", icon: "trending_up", visible: aPedagogie },
       { to: "/stats-pedagogie", label: "Statistiques pédagogiques", icon: "insights", visible: aPedagogie },
+      { to: "/stats-resultats", label: "Statistiques des résultats", icon: "leaderboard", visible: aPedagogie },
+      { to: "/stats-palmares", label: "Palmarès des élèves", icon: "emoji_events", visible: aPedagogie },
       { to: "/attributions", label: "Attribution des enseignements", icon: "assignment_ind", visible: aPedagogie },
       { to: "/notes", label: "Saisie des notes", icon: "grading", visible: aPedagogie },
       { to: "/conseil", label: "Conseil de classe", icon: "gavel", visible: aPedagogie },
