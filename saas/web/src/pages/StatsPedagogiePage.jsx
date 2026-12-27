@@ -56,19 +56,17 @@ const SYNTHESES = {
  */
 function cumuler(lignes, elevesParClasse, dimension, terme) {
   const { avecSection } = SYNTHESES[dimension]
-  const parClasse = new Map(elevesParClasse.map((c) => [c.classe_id, c]))
   const map = new Map()
-  for (const l of lignes) {
+  const ajouter = (l, blocs) => {
     const nom = l[dimension] || '—'
     const section = avecSection ? l.section : ''
-    if (terme && !`${nom} ${section}`.toLowerCase().includes(terme)) continue
+    if (terme && !`${nom} ${section}`.toLowerCase().includes(terme)) return
     const cle = `${section}|${nom}`
     if (!map.has(cle)) {
       map.set(cle, {
         cle,
         nom,
         section,
-        classes: new Set(),
         eleves: { f: 0, g: 0, t: 0 },
         reussite: { f: 0, g: 0, t: 0 },
         presentiel: { prevues: 0, faites: 0 },
@@ -79,18 +77,12 @@ function cumuler(lignes, elevesParClasse, dimension, terme) {
       })
     }
     const total = map.get(cle)
-    for (const bloc of ['presentiel', 'digitalise', 'heures', 'tp', 'assiduite']) {
+    for (const bloc of blocs) {
       for (const champ of Object.keys(total[bloc])) total[bloc][champ] += l[bloc][champ]
     }
-    // Une seule fois par classe, à sa première matière rencontrée.
-    if (!total.classes.has(l.classe_id)) {
-      total.classes.add(l.classe_id)
-      const comptes = parClasse.get(l.classe_id)
-      for (const bloc of comptes ? ['eleves', 'reussite'] : []) {
-        for (const champ of Object.keys(total[bloc])) total[bloc][champ] += comptes[bloc][champ]
-      }
-    }
   }
+  for (const l of lignes) ajouter(l, ['presentiel', 'digitalise', 'heures', 'tp', 'assiduite'])
+  for (const c of elevesParClasse) ajouter(c, ['eleves', 'reussite'])
   return [...map.values()].sort((a, b) =>
     `${a.nom} ${a.section}`.localeCompare(`${b.nom} ${b.section}`, 'fr'),
   )

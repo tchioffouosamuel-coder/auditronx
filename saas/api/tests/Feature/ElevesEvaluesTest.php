@@ -46,6 +46,8 @@ class ElevesEvaluesTest extends TestCase
         $this->getJson('/api/stats/pedagogie?trimestre=1')->assertOk()
             ->assertJsonCount(3, 'lignes')
             ->assertJsonCount(1, 'eleves_par_classe')
+            ->assertJsonPath('eleves_par_classe.0.cycle', 'Cycle 2')
+            ->assertJsonPath('eleves_par_classe.0.specialite', 'Sans spécialité')
             ->assertJsonPath('eleves_par_classe.0.eleves', ['f' => 1, 'g' => 1, 't' => 2])
             ->assertJsonPath('eleves_par_classe.0.reussite', ['f' => 1, 'g' => 0, 't' => 1]);
     }

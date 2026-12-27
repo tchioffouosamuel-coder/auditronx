@@ -46,7 +46,7 @@ class PedagogieStatsController extends Controller
             'reference' => $reference,
             'lignes' => $lignes,
             // Élèves distincts par classe : base des vues de synthèse.
-            'eleves_par_classe' => ElevesEvalues::parClasse($annee, $trimestre, $classeIds),
+            'eleves_par_classe' => $this->elevesParClasse($annee, $trimestre, $classeIds),
             'disciplines' => $this->agregeParMatiere($lignes),
         ]);
     }
@@ -135,12 +135,7 @@ class PedagogieStatsController extends Controller
                 continue;
             }
 
-            $specialite = $classe->specialiteApc;
-            $section = $specialite?->section?->nom ?: 'Sans section';
-            $cycle = $classe->cycle ? 'Cycle '.$classe->cycle : 'Sans cycle';
-            $libelleSpecialite = $specialite
-                ? trim(($specialite->code ? $specialite->code.' — ' : '').$specialite->nom)
-                : ($classe->specialite ?: 'Sans spécialité');
+            $structure = $this->structure($classe);
 
             foreach ($disciplines->only(array_keys($set))->sortBy('nom') as $discipline) {
                 $cle = $classe->id.':'.$discipline->id;
@@ -149,9 +144,7 @@ class PedagogieStatsController extends Controller
                     'classe_id' => $classe->id,
                     'classe' => $classe->nom ?: $classe->code,
                     'niveau' => $classe->niveau,
-                    'section' => $section,
-                    'cycle' => $cycle,
-                    'specialite' => $libelleSpecialite,
+                    ...$structure,
                     'discipline_id' => $discipline->id,
                     'code' => $discipline->code,
                     'nom' => $discipline->nom,
@@ -160,6 +153,41 @@ class PedagogieStatsController extends Controller
         }
 
         return $lignes;
+    }
+
+    /**
+     * Section, cycle et spécialité d'une classe : les clés de regroupement.
+     *
+     * @return array{section: string, cycle: string, specialite: string}
+     */
+    private function structure(Classe $classe): array
+    {
+        $specialite = $classe->specialiteApc;
+
+        return [
+            'section' => $specialite?->section?->nom ?: 'Sans section',
+            'cycle' => $classe->cycle ? 'Cycle '.$classe->cycle : 'Sans cycle',
+            'specialite' => $specialite
+                ? trim(($specialite->code ? $specialite->code.' — ' : '').$specialite->nom)
+                : ($classe->specialite ?: 'Sans spécialité'),
+        ];
+    }
+
+    /**
+     * Élèves distincts par classe, avec la structure de la classe : une classe
+     * notée peut n'avoir aucune matière rattachée, donc aucune ligne.
+     *
+     * @param  array<int, int>|null  $classeIds
+     * @return array<int, array<string, mixed>>
+     */
+    private function elevesParClasse(string $annee, int $trimestre, ?array $classeIds): array
+    {
+        $comptes = collect(ElevesEvalues::parClasse($annee, $trimestre, $classeIds))->keyBy('classe_id');
+
+        return Classe::with('specialiteApc.section')->whereIn('id', $comptes->keys())->get()
+            ->map(fn (Classe $classe) => $comptes[$classe->id] + $this->structure($classe))
+            ->values()
+            ->all();
     }
 
     /** En-têtes à plat de l'export. */
