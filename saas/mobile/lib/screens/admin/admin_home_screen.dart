@@ -5,6 +5,7 @@ import '../../services/admin_session.dart';
 import '../../theme.dart';
 import '../../widgets/admin/admin_chrome.dart';
 import '../../widgets/auditron_app_bar.dart';
+import '../../widgets/contenu_responsive.dart';
 import '../../widgets/sync_status_banner.dart';
 import '../change_password_screen.dart';
 import 'admin_accreditations_screen.dart';
@@ -603,7 +604,7 @@ class _AdminHomeScreenState extends State<_AdminHomeScreen> {
           child: Column(
             children: [
               const SyncStatusBanner(),
-              Expanded(child: _flatEntries[_index].screen),
+              Expanded(child: ContenuResponsive(child: _flatEntries[_index].screen)),
             ],
           ),
         ),
