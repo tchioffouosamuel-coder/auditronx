@@ -101,6 +101,211 @@ class _CoursDuJourScreenState extends State<CoursDuJourScreen> {
     await OfflineCache.instance.overwrite(_cacheKey, data);
   }
 
+  /// Exécute une action asynchrone en rafraîchissant l'écran et en signalant
+  /// l'erreur éventuelle par un message.
+  Future<void> _run(Future<void> Function() action) async {
+    try {
+      await action();
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+  }
+
+  static String get _aujourdhui =>
+      DateTime.now().toIso8601String().substring(0, 10);
+
+  /// Coche/décoche « achevée » pour une leçon du programme. « Achevée » implique
+  /// « faite » : la ligne est créée au besoin côté serveur, et sa date fait foi.
+  Future<void> _acheverLecon(
+    Map<String, dynamic> cours,
+    Map<String, dynamic> lecon,
+    bool achevee,
+  ) async {
+    final avant = lecon['achevee'] == true;
+    setState(() {
+      lecon['achevee'] = achevee;
+      if (achevee) lecon['faite'] = true;
+    });
+    final body = {
+      'emploi_du_temps_id': cours['emploi_du_temps_id'],
+      'progression_lecon_id': lecon['id'],
+      'date': _aujourdhui,
+      'achevee': achevee,
+    };
+    try {
+      await ApiClient.instance.post('/mes-cours-du-jour/lecon-achever', body);
+    } on ApiException catch (e) {
+      if (e.statusCode == 0) {
+        await PendingActionsQueue.instance.enqueue(
+          authMode: AuthMode.teacher,
+          path: '/mes-cours-du-jour/lecon-achever',
+          body: body,
+          label: 'Marquer une leçon achevée',
+        );
+        await SyncEngine.instance.notifyEnqueued();
+        return;
+      }
+      if (mounted) setState(() => lecon['achevee'] = avant);
+      rethrow;
+    }
+  }
+
+  /// Saisit une leçon/activité hors fiche de progression (titre libre).
+  Future<void> _ajouterManuelle(
+    Map<String, dynamic> cours,
+    String titre,
+    bool achevee,
+  ) async {
+    final res = await ApiClient.instance.post(
+      '/mes-cours-du-jour/lecon-manuelle',
+      {
+        'emploi_du_temps_id': cours['emploi_du_temps_id'],
+        'date': _aujourdhui,
+        'titre': titre,
+        'achevee': achevee,
+      },
+    );
+    final map = Map<String, dynamic>.from(res as Map);
+    final liste = (cours['lecons_manuelles'] as List<dynamic>?) ?? [];
+    cours['lecons_manuelles'] = [
+      ...liste,
+      {'id': map['id'], 'titre': map['titre'], 'achevee': map['achevee'] == true},
+    ];
+  }
+
+  Future<void> _acheverManuelle(
+    Map<String, dynamic> manuelle,
+    bool achevee,
+  ) async {
+    setState(() => manuelle['achevee'] = achevee);
+    await ApiClient.instance.post('/mes-cours-du-jour/lecon-manuelle-achever', {
+      'id': manuelle['id'],
+      'achevee': achevee,
+    });
+  }
+
+  Future<void> _supprimerManuelle(
+    Map<String, dynamic> cours,
+    Map<String, dynamic> manuelle,
+  ) async {
+    await ApiClient.instance.post(
+      '/mes-cours-du-jour/lecon-manuelle-supprimer',
+      {'id': manuelle['id']},
+    );
+    final liste = (cours['lecons_manuelles'] as List<dynamic>?) ?? [];
+    cours['lecons_manuelles'] =
+        liste.where((m) => m['id'] != manuelle['id']).toList();
+  }
+
+  Future<void> _ouvrirDialogueManuelle(Map<String, dynamic> cours) async {
+    final ctrl = TextEditingController();
+    var achevee = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Leçon / activité hors progression'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Intitulé de la leçon / activité',
+                ),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: achevee,
+                title: const Text('Achevée'),
+                onChanged: (v) => setLocal(() => achevee = v ?? false),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Valider'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && ctrl.text.trim().isNotEmpty) {
+      await _run(() => _ajouterManuelle(cours, ctrl.text.trim(), achevee));
+    }
+  }
+
+  /// Ligne d'une leçon du programme : case « faite » et, si faite, case
+  /// « achevée » (sa date devient la date de fin de la leçon).
+  Widget _ligneLecon(Map<String, dynamic> cours, Map<String, dynamic> lecon) {
+    final faite = lecon['faite'] == true;
+    final achevee = lecon['achevee'] == true;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CheckboxListTile(
+          dense: true,
+          value: faite,
+          title: Text('${lecon['ordre']}. ${lecon['titre']}'),
+          subtitle: lecon['unite_apprentissage'] == null
+              ? null
+              : Text('${lecon['unite_apprentissage']}'),
+          onChanged: (_) => _run(() => _toggle(cours, lecon)),
+        ),
+        if (faite)
+          Padding(
+            padding: const EdgeInsets.only(left: 32, bottom: 6),
+            child: InkWell(
+              onTap: () => _run(() => _acheverLecon(cours, lecon, !achevee)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Checkbox(
+                      value: achevee,
+                      onChanged: (v) =>
+                          _run(() => _acheverLecon(cours, lecon, v ?? false)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text('Achevée'),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Ligne d'une leçon/activité saisie à la main (hors progression) : case
+  /// « achevée » et suppression.
+  Widget _ligneManuelle(Map<String, dynamic> cours, Map<String, dynamic> m) {
+    return CheckboxListTile(
+      dense: true,
+      value: m['achevee'] == true,
+      title: Text('${m['titre']}'),
+      subtitle: const Text('Hors progression'),
+      secondary: IconButton(
+        tooltip: 'Supprimer',
+        icon: const Icon(Symbols.delete_rounded, size: 20),
+        onPressed: () => _run(() => _supprimerManuelle(cours, m)),
+      ),
+      onChanged: (v) => _run(() => _acheverManuelle(m, v ?? false)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
@@ -161,8 +366,11 @@ class _CoursDuJourScreenState extends State<CoursDuJourScreen> {
                 cours[index] as Map<String, dynamic>,
               );
               final lecons = (coursDuJour['lecons'] as List<dynamic>?) ?? [];
+              final manuelles =
+                  (coursDuJour['lecons_manuelles'] as List<dynamic>?) ?? [];
               return Card(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     ListTile(
                       title: Text(
@@ -172,38 +380,10 @@ class _CoursDuJourScreenState extends State<CoursDuJourScreen> {
                         '${coursDuJour['heure_debut']} - ${coursDuJour['heure_fin']}',
                       ),
                     ),
-                    ...lecons.map((item) {
-                      final lecon = item as Map<String, dynamic>;
-                      return CheckboxListTile(
-                        value: lecon['faite'] == true,
-                        title: Text('${lecon['ordre']}. ${lecon['titre']}'),
-                        subtitle: lecon['unite_apprentissage'] == null
-                            ? null
-                            : Text('${lecon['unite_apprentissage']}'),
-                        onChanged: (_) async {
-                          try {
-                            await _toggle(coursDuJour, lecon);
-                            if (mounted) setState(() {});
-                          } catch (error) {
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(
-                              context,
-                            ).showSnackBar(SnackBar(content: Text('$error')));
-                          }
-                        },
-                      );
-                    }),
-                    if (lecons.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text(
-                          'Aucune progression importée pour cette classe et cette matière.',
-                        ),
-                      ),
+                    // L'appel d'abord, puis la validation des leçons en dessous.
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           TextButton.icon(
                             onPressed: () => _openAppelForm(coursDuJour),
@@ -216,6 +396,47 @@ class _CoursDuJourScreenState extends State<CoursDuJourScreen> {
                             label: const Text('Cahier de texte'),
                           ),
                         ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 10, 16, 2),
+                      child: Text(
+                        'LEÇONS DU JOUR',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ),
+                    ...lecons.map(
+                      (item) =>
+                          _ligneLecon(coursDuJour, item as Map<String, dynamic>),
+                    ),
+                    ...manuelles.map(
+                      (m) =>
+                          _ligneManuelle(coursDuJour, m as Map<String, dynamic>),
+                    ),
+                    if (lecons.isEmpty && manuelles.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
+                        child: Text(
+                          'Aucune leçon dans la fiche de progression. '
+                          'Ajoutez la leçon/activité faite ci-dessous.',
+                          style: TextStyle(color: Colors.black54),
+                        ),
+                      ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                        child: TextButton.icon(
+                          onPressed: () => _ouvrirDialogueManuelle(coursDuJour),
+                          icon: const Icon(Symbols.add_rounded, size: 18),
+                          label: const Text('Ajouter une leçon / activité'),
+                        ),
                       ),
                     ),
                   ],

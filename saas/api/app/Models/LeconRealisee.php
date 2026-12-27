@@ -13,9 +13,9 @@ class LeconRealisee extends Model
 
     protected $table = 'lecons_realisees';
 
-    protected $fillable = ['enseignant_id', 'emploi_du_temps_id', 'progression_lecon_id', 'date'];
+    protected $fillable = ['enseignant_id', 'emploi_du_temps_id', 'progression_lecon_id', 'titre', 'date', 'achevee'];
 
-    protected $casts = ['date' => 'date:Y-m-d'];
+    protected $casts = ['date' => 'date:Y-m-d', 'achevee' => 'boolean'];
 
     public function lecon(): BelongsTo
     {

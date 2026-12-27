@@ -96,6 +96,54 @@ class ProgressionEtCoursEnseignantTest extends TestCase
         $this->assertDatabaseHas('lecons_realisees', ['enseignant_id' => $enseignant->id, 'progression_lecon_id' => $lecon->id]);
     }
 
+    public function test_un_enseignant_marque_une_lecon_achevee(): void
+    {
+        [$enseignant, $cours, $lecon] = $this->coursDuJourSansPresence();
+        Presence::create(['enseignant_id' => $enseignant->id, 'date' => now()->toDateString(), 'heure_arrivee' => now()]);
+        $this->withToken($enseignant->createToken('mobile')->plainTextToken);
+
+        // « Achevée » implique « faite » : la ligne est créée même sans toggle préalable.
+        $this->postJson('/api/mes-cours-du-jour/lecon-achever', [
+            'emploi_du_temps_id' => $cours->id,
+            'progression_lecon_id' => $lecon->id,
+            'date' => now()->toDateString(),
+            'achevee' => true,
+        ])->assertOk()->assertJson(['faite' => true, 'achevee' => true]);
+
+        $this->assertDatabaseHas('lecons_realisees', ['progression_lecon_id' => $lecon->id, 'achevee' => true]);
+        $this->getJson('/api/mes-cours-du-jour')
+            ->assertOk()
+            ->assertJsonPath('cours.0.lecons.0.faite', true)
+            ->assertJsonPath('cours.0.lecons.0.achevee', true);
+    }
+
+    public function test_un_enseignant_saisit_et_acheve_une_lecon_manuelle(): void
+    {
+        [$enseignant, $cours] = $this->coursDuJourSansPresence();
+        Presence::create(['enseignant_id' => $enseignant->id, 'date' => now()->toDateString(), 'heure_arrivee' => now()]);
+        $this->withToken($enseignant->createToken('mobile')->plainTextToken);
+
+        $id = $this->postJson('/api/mes-cours-du-jour/lecon-manuelle', [
+            'emploi_du_temps_id' => $cours->id,
+            'date' => now()->toDateString(),
+            'titre' => 'Révision générale',
+        ])->assertCreated()->assertJsonPath('titre', 'Révision générale')->json('id');
+
+        $this->assertDatabaseHas('lecons_realisees', [
+            'id' => $id, 'titre' => 'Révision générale', 'progression_lecon_id' => null, 'achevee' => false,
+        ]);
+        $this->getJson('/api/mes-cours-du-jour')
+            ->assertOk()
+            ->assertJsonPath('cours.0.lecons_manuelles.0.titre', 'Révision générale');
+
+        $this->postJson('/api/mes-cours-du-jour/lecon-manuelle-achever', ['id' => $id, 'achevee' => true])
+            ->assertOk()->assertJson(['achevee' => true]);
+        $this->assertDatabaseHas('lecons_realisees', ['id' => $id, 'achevee' => true]);
+
+        $this->postJson('/api/mes-cours-du-jour/lecon-manuelle-supprimer', ['id' => $id])->assertNoContent();
+        $this->assertDatabaseMissing('lecons_realisees', ['id' => $id]);
+    }
+
     /** Par défaut, le pointage est requis : sans présence, pas de déclaration de leçon. */
     public function test_pointage_requis_par_defaut_bloque_la_lecon_sans_presence(): void
     {

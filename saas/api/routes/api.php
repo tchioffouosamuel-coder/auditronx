@@ -139,6 +139,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/cahier-texte', [CahierTexteController::class, 'store']);
     Route::get('/mes-cours-du-jour', [CoursEnseignantController::class, 'index']);
     Route::post('/mes-cours-du-jour/lecon-toggle', [CoursEnseignantController::class, 'toggleLecon']);
+    Route::post('/mes-cours-du-jour/lecon-achever', [CoursEnseignantController::class, 'acheverLecon']);
+    Route::post('/mes-cours-du-jour/lecon-manuelle', [CoursEnseignantController::class, 'ajouterLeconManuelle']);
+    Route::post('/mes-cours-du-jour/lecon-manuelle-achever', [CoursEnseignantController::class, 'acheverLeconManuelle']);
+    Route::post('/mes-cours-du-jour/lecon-manuelle-supprimer', [CoursEnseignantController::class, 'supprimerLeconManuelle']);
 
     /*
      * Appel des élèves pendant un cours (une séance = un créneau + une date).
