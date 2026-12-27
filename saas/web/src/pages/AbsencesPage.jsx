@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
@@ -154,7 +155,7 @@ function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimes
             remplace le cumul pour ce trimestre. Laissez la sanction vide pour qu’elle soit déduite du barème
             (Configuration). La saisie s’enregistre quand vous quittez la case.
           </p>
-          <div className="card overflow-x-auto p-0">
+          <TableScroll className="card p-0">
             <table className="w-full min-w-[48rem] text-sm">
               <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
                 <tr>
@@ -225,7 +226,7 @@ function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimes
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </>
       )}
     </div>

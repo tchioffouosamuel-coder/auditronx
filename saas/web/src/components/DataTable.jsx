@@ -1,3 +1,4 @@
+import TableScroll from './TableScroll'
 import SelectField from './SelectField'
 import { useMemo, useState } from "react";
 import LoadingState from "./LoadingState";
@@ -169,7 +170,7 @@ export default function DataTable({
           la table est masquée partout au profit des tuiles — pour ne jamais
           scroller en X. */}
       <div className={`card overflow-hidden ${useCards ? "hidden" : "hidden lg:block"}`}>
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="min-w-full divide-y divide-ink-100 text-sm">
             {/*
               En-tête collant : ces tableaux dépassent souvent la hauteur de
@@ -340,7 +341,7 @@ export default function DataTable({
                 ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </div>
 
       {/* Rendu en tuiles : une carte par ligne, paires « libellé : valeur » en

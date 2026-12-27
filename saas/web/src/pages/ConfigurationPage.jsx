@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
@@ -394,7 +395,7 @@ function PeriodesCours() {
       {loading ? (
         <LoadingState />
       ) : (
-        <div className="mb-4 overflow-x-auto">
+        <TableScroll className="mb-4">
           <table className="w-full min-w-[32rem] text-sm">
             <thead>
               <tr className="border-b border-ink-100 text-left text-xs tracking-wide text-ink-500 uppercase">
@@ -432,7 +433,7 @@ function PeriodesCours() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <form onSubmit={enregistrer} className="flex flex-wrap items-end gap-3 border-t border-ink-100 pt-4">
@@ -592,7 +593,7 @@ function Pauses() {
       {loading ? (
         <LoadingState />
       ) : (
-        <div className="mb-4 overflow-x-auto">
+        <TableScroll className="mb-4">
           <table className="w-full min-w-[28rem] text-sm">
             <thead>
               <tr className="border-b border-ink-100 text-left text-xs tracking-wide text-ink-500 uppercase">
@@ -628,7 +629,7 @@ function Pauses() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <form onSubmit={enregistrer} className="flex flex-wrap items-end gap-3 border-t border-ink-100 pt-4">

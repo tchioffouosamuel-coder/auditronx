@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import { useEffect, useMemo, useState } from 'react'
 import DataTable from '../components/DataTable'
 import Modal from '../components/Modal'
@@ -111,7 +112,7 @@ function DetailEntree({ entree, onClose }) {
       {changements.length > 0 && (
         <div className="mb-4">
           <div className="mb-2 text-sm font-medium text-ink-900">Valeurs</div>
-          <div className="overflow-hidden rounded-lg border border-ink-100">
+          <TableScroll className="rounded-lg border border-ink-100">
             <table className="min-w-full divide-y divide-ink-100 text-sm">
               <thead className="bg-ink-50 text-left text-xs text-ink-500">
                 <tr>
@@ -134,7 +135,7 @@ function DetailEntree({ entree, onClose }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
 

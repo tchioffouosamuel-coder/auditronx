@@ -1,3 +1,5 @@
+import TableScroll from './TableScroll'
+
 /**
  * Vue d'entrée « choisir une classe » partagée (Saisie des notes, Absences des
  * élèves, Conseil de classe, …) : une barre de recherche au-dessus d'un tableau
@@ -56,7 +58,7 @@ export default function ClassesTable({ classes, recherche, onRecherche, onPick, 
       ) : visibles.length === 0 ? (
         <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
       ) : (
-        <div className="card overflow-hidden">
+        <TableScroll className="card">
           <table className="w-full text-sm">
             <thead className="bg-brand-50/80 text-xs font-bold tracking-wide text-ink-500 uppercase">
               <tr>
@@ -93,7 +95,7 @@ export default function ClassesTable({ classes, recherche, onRecherche, onPick, 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   )

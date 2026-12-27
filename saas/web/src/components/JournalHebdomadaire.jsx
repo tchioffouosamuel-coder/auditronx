@@ -1,3 +1,4 @@
+import TableScroll from './TableScroll'
 import { useEffect, useMemo, useState } from 'react'
 import api from '../lib/api'
 import { downloadFile } from '../lib/download'
@@ -168,7 +169,7 @@ export default function JournalHebdomadaire({ categorie = 'enseignant' }) {
         <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{erreur}</div>
       )}
 
-      <div className="overflow-x-auto card">
+      <TableScroll className="card">
         <table className="min-w-full divide-y divide-ink-100 text-sm">
           <thead className="bg-ink-50">
             <tr>
@@ -244,7 +245,7 @@ export default function JournalHebdomadaire({ categorie = 'enseignant' }) {
               ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <p className="mt-3 text-xs text-ink-300">
         ABS : attendu selon l’emploi du temps, aucun pointage. SIG : absence signalée.

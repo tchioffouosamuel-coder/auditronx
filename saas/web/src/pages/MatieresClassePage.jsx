@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -194,7 +195,7 @@ export default function MatieresClassePage() {
           ajoutez-les une à une ci-dessus.
         </div>
       ) : (
-        <div className="card overflow-x-auto p-0">
+        <TableScroll className="card p-0">
           <table className="w-full min-w-[44rem] text-sm">
             <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
               <tr>
@@ -260,7 +261,7 @@ export default function MatieresClassePage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   )

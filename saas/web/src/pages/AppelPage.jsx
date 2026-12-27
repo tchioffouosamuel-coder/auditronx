@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
@@ -236,7 +237,7 @@ function Feuille({ creneau, date, onRetour }) {
       {feuille.eleves.length === 0 ? (
         <div className="card p-6 text-sm text-ink-500">Aucun élève inscrit dans cette classe.</div>
       ) : (
-        <div className="card overflow-x-auto p-0">
+        <TableScroll className="card p-0">
           <table className="w-full min-w-[40rem] text-sm">
             <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
               <tr>
@@ -293,7 +294,7 @@ function Feuille({ creneau, date, onRetour }) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   )

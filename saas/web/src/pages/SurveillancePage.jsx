@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -66,7 +67,7 @@ function ElevesList({ title, icon, tone, eleves = [] }) {
       {eleves.length === 0 ? (
         <p className="py-4 text-center text-sm text-ink-300">Aucun élève.</p>
       ) : (
-        <div className="-mx-4 overflow-x-auto sm:mx-0">
+        <TableScroll className="-mx-4 sm:mx-0">
           <table className="min-w-full px-4 text-left text-sm">
             <thead className="border-b border-ink-100 text-xs tracking-wide text-ink-400 uppercase">
               <tr>
@@ -95,7 +96,7 @@ function ElevesList({ title, icon, tone, eleves = [] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </section>
   );
@@ -116,7 +117,7 @@ function EnseignantsList({ title, icon, tone, gens = [] }) {
       {gens.length === 0 ? (
         <p className="py-4 text-center text-sm text-ink-300">Aucun enseignant.</p>
       ) : (
-        <div className="-mx-4 overflow-x-auto sm:mx-0">
+        <TableScroll className="-mx-4 sm:mx-0">
           <table className="min-w-full px-4 text-left text-sm">
             <thead className="border-b border-ink-100 text-xs tracking-wide text-ink-400 uppercase">
               <tr>
@@ -141,7 +142,7 @@ function EnseignantsList({ title, icon, tone, gens = [] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </section>
   );
@@ -322,7 +323,7 @@ export default function SurveillancePage() {
         </div>
 
         <div className="card p-4 sm:p-6">
-          <div className="-mx-4 overflow-x-auto sm:mx-0">
+          <TableScroll className="-mx-4 sm:mx-0">
             <table className="min-w-full px-4 text-left text-sm">
               <thead className="border-b border-ink-100 text-xs tracking-wide text-ink-400 uppercase">
                 <tr>
@@ -351,7 +352,7 @@ export default function SurveillancePage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       </section>
     </div>

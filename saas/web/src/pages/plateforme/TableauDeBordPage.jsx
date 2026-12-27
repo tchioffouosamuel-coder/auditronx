@@ -1,3 +1,4 @@
+import TableScroll from "../../components/TableScroll";
 import { useEffect, useState } from "react";
 import {
   Bar,
@@ -103,7 +104,7 @@ export default function TableauDeBordPage() {
           Usage par établissement
         </h2>
 
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full text-sm">
             <thead className="bg-ink-50 text-left text-xs uppercase text-ink-500">
               <tr>
@@ -139,7 +140,7 @@ export default function TableauDeBordPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </section>
     </div>
   );

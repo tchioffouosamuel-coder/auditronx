@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import LoadingState from '../components/LoadingState'
@@ -40,7 +41,7 @@ function TableauBloc({ titre, lignes, labelGroupe = 'Groupe' }) {
     <section className="mb-6">
       <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-500">{titre}</h2>
       <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[60rem] text-sm">
             <thead className="border-b border-ink-100 bg-white text-xs font-bold tracking-wide text-ink-500 uppercase">
               <tr className="[&>th]:border-l [&>th]:border-ink-100 [&>th:first-child]:border-l-0">
@@ -71,7 +72,7 @@ function TableauBloc({ titre, lignes, labelGroupe = 'Groupe' }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </div>
     </section>
   )
@@ -82,7 +83,7 @@ function Classement({ lignes }) {
   return (
     <section className="mb-6">
       <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-500">Classement des classes</h2>
-      <div className="card overflow-hidden">
+      <TableScroll className="card">
         <table className="w-full text-sm">
           <thead className="border-b border-ink-100 bg-white text-xs font-bold uppercase tracking-wide text-ink-500">
             <tr>
@@ -103,7 +104,7 @@ function Classement({ lignes }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </section>
   )
 }
@@ -115,20 +116,22 @@ function Palmares({ titre, eleves, ton }) {
       {!eleves || eleves.length === 0 ? (
         <p className="p-4 text-sm text-ink-500">Aucun élève évalué.</p>
       ) : (
-        <table className="w-full text-sm">
-          <tbody className="divide-y divide-ink-100">
-            {eleves.map((e, i) => (
-              <tr key={`${e.eleve}-${i}`} className="hover:bg-ink-50">
-                <td className="w-8 px-4 py-2 text-ink-400 tabular-nums">{i + 1}</td>
-                <td className="px-2 py-2">
-                  <div className="font-medium text-ink-900">{e.eleve}</div>
-                  <div className="text-xs text-ink-500">{e.classe} · {e.sexe}</div>
-                </td>
-                <td className={`px-4 py-2 text-right text-base font-bold tabular-nums ${ton}`}>{virgule(e.moyenne)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TableScroll>
+          <table className="w-full text-sm">
+            <tbody className="divide-y divide-ink-100">
+              {eleves.map((e, i) => (
+                <tr key={`${e.eleve}-${i}`} className="hover:bg-ink-50">
+                  <td className="w-8 px-4 py-2 text-ink-400 tabular-nums">{i + 1}</td>
+                  <td className="px-2 py-2">
+                    <div className="font-medium text-ink-900">{e.eleve}</div>
+                    <div className="text-xs text-ink-500">{e.classe} · {e.sexe}</div>
+                  </td>
+                  <td className={`px-4 py-2 text-right text-base font-bold tabular-nums ${ton}`}>{virgule(e.moyenne)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
     </div>
   )

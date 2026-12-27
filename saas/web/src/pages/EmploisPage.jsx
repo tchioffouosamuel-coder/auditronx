@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import LoadingState from '../components/LoadingState'
 import Modal from '../components/Modal'
@@ -334,7 +335,7 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
 
   return (
     <div className="card overflow-hidden p-0">
-      <div className="overflow-x-auto">
+      <TableScroll>
         <table className="w-full min-w-[56rem] border-collapse text-sm">
           <thead>
             <tr>
@@ -412,7 +413,7 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   )
 }
@@ -491,7 +492,7 @@ function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periode
         <p className="text-sm text-ink-500">Aucun résultat.</p>
       ) : (
         <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[32rem] text-sm">
               <thead className="border-b border-ink-100 bg-white text-left text-xs font-bold tracking-wide text-ink-500 uppercase">
                 <tr>
@@ -537,7 +538,7 @@ function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periode
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
     </div>

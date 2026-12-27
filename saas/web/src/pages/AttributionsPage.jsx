@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import LoadingState from '../components/LoadingState'
@@ -261,7 +262,7 @@ function ParClasse() {
                 </div>
 
                 {/* Desktop : le tableau dense. */}
-                <div className="card hidden overflow-x-auto p-0 lg:block">
+                <TableScroll className="card hidden p-0 lg:block">
                   <table className="w-full min-w-[44rem] text-sm">
                     <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
                       <tr>
@@ -306,7 +307,7 @@ function ParClasse() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               </>
             )}
         </>
@@ -452,7 +453,7 @@ function AttributionMatieres({ classeId, options, onRetour, onEnregistre, naviga
               </div>
 
               {/* Desktop : le tableau dense. */}
-              <div className="card hidden overflow-x-auto p-0 lg:block">
+              <TableScroll className="card hidden p-0 lg:block">
                 <table className="w-full min-w-[44rem] text-sm">
                   <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
                     <tr>
@@ -481,7 +482,7 @@ function AttributionMatieres({ classeId, options, onRetour, onEnregistre, naviga
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </>
           )}
         </>
@@ -531,7 +532,7 @@ function GrilleClasses({ resume, onPick }) {
       {visibles.length === 0 ? (
         <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
       ) : (
-        <div className="card overflow-hidden">
+        <TableScroll className="card">
           <table className="w-full text-sm">
             <thead className="bg-brand-50/80 text-xs font-bold tracking-wide text-ink-500 uppercase">
               <tr>
@@ -572,7 +573,7 @@ function GrilleClasses({ resume, onPick }) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   )

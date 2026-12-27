@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -162,7 +163,7 @@ function ClassesTiles({ effectifs, loading, onPick, recherche = '' }) {
       {classes.length === 0 ? (
         <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
       ) : (
-        <div className="card overflow-hidden">
+        <TableScroll className="card">
           <table className="w-full text-sm">
             <thead className="bg-brand-50/80 text-xs font-bold tracking-wide text-ink-500 uppercase">
               <tr>
@@ -189,7 +190,7 @@ function ClassesTiles({ effectifs, loading, onPick, recherche = '' }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   )

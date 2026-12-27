@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -190,7 +191,7 @@ export default function MaquettePage() {
           Aucun module. « Reprendre le référentiel » y verse ceux de la spécialité.
         </div>
       ) : (
-        <div className="card overflow-x-auto p-0">
+        <TableScroll className="card p-0">
           <table className="w-full min-w-[56rem] text-sm">
             <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
               <tr>
@@ -301,7 +302,7 @@ export default function MaquettePage() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   )

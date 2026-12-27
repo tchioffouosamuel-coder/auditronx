@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import LoadingState from '../components/LoadingState'
@@ -139,30 +140,32 @@ export default function StatsPalmaresPage() {
               {groupe.eleves.length === 0 ? (
                 <p className="p-4 text-sm text-ink-500">Aucun élève évalué.</p>
               ) : (
-                <table className="w-full text-sm">
-                  <thead className="border-b border-ink-100 bg-white text-xs font-bold uppercase tracking-wide text-ink-500">
-                    <tr>
-                      <th className="w-12 px-3 py-2 text-left">Rang</th>
-                      <th className="px-3 py-2 text-left">Élève</th>
-                      <th className="px-3 py-2 text-left">Classe</th>
-                      <th className="w-12 px-3 py-2 text-center">Sexe</th>
-                      <th className="px-3 py-2 text-right">Moyenne /20</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ink-100">
-                    {groupe.eleves.map((e) => (
-                      <tr key={`${groupe.titre}-${e.rang}`} className="hover:bg-brand-50/40">
-                        <td className="px-3 py-2 font-semibold text-ink-900 tabular-nums">{e.rang}</td>
-                        <td className="px-3 py-2">{e.eleve}</td>
-                        <td className="px-3 py-2 text-ink-600">{e.classe}</td>
-                        <td className="px-3 py-2 text-center text-ink-500">{e.sexe}</td>
-                        <td className="px-3 py-2 text-right text-base font-bold tabular-nums text-brand-700">
-                          {virgule(e.moyenne)}
-                        </td>
+                <TableScroll>
+                  <table className="w-full text-sm">
+                    <thead className="border-b border-ink-100 bg-white text-xs font-bold uppercase tracking-wide text-ink-500">
+                      <tr>
+                        <th className="w-12 px-3 py-2 text-left">Rang</th>
+                        <th className="px-3 py-2 text-left">Élève</th>
+                        <th className="px-3 py-2 text-left">Classe</th>
+                        <th className="w-12 px-3 py-2 text-center">Sexe</th>
+                        <th className="px-3 py-2 text-right">Moyenne /20</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-ink-100">
+                      {groupe.eleves.map((e) => (
+                        <tr key={`${groupe.titre}-${e.rang}`} className="hover:bg-brand-50/40">
+                          <td className="px-3 py-2 font-semibold text-ink-900 tabular-nums">{e.rang}</td>
+                          <td className="px-3 py-2">{e.eleve}</td>
+                          <td className="px-3 py-2 text-ink-600">{e.classe}</td>
+                          <td className="px-3 py-2 text-center text-ink-500">{e.sexe}</td>
+                          <td className="px-3 py-2 text-right text-base font-bold tabular-nums text-brand-700">
+                            {virgule(e.moyenne)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableScroll>
               )}
             </section>
           ))}

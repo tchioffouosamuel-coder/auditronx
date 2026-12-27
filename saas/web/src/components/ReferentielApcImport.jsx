@@ -1,3 +1,4 @@
+import TableScroll from './TableScroll'
 import { useRef, useState } from 'react'
 import api from '../lib/api'
 
@@ -72,32 +73,34 @@ function Diagnostic({ resultat }) {
         {resultat.specialites.length === 0 ? (
           <p className="mt-1">Aucune spécialité lisible dans ce classeur.</p>
         ) : (
-          <table className="mt-2 w-full text-left text-xs">
-            <thead className="text-ink-500">
-              <tr>
-                <th className="py-1 pr-3">Onglet</th>
-                <th className="py-1 pr-3">Niveau</th>
-                <th className="py-1 pr-3">Modules</th>
-                <th className="py-1 pr-3">Heures</th>
-                <th className="py-1 pr-3">Codes fabriqués</th>
-                <th className="py-1 pr-3">VH à compléter</th>
-                <th className="py-1">Crédits à compléter</th>
-              </tr>
-            </thead>
-            <tbody>
-              {resultat.specialites.map((s) => (
-                <tr key={s.code} className="border-t border-brand-100">
-                  <td className="py-1 pr-3 font-medium">{s.code}</td>
-                  <td className="py-1 pr-3">{s.niveau}</td>
-                  <td className="py-1 pr-3">{s.modules}</td>
-                  <td className="py-1 pr-3">{s.total_volume_horaire} h</td>
-                  <td className="py-1 pr-3">{s.codes_fabriques || '—'}</td>
-                  <td className="py-1 pr-3">{s.volumes_horaires_manquants || '—'}</td>
-                  <td className="py-1">{s.credits_manquants || '—'}</td>
+          <TableScroll>
+            <table className="mt-2 w-full text-left text-xs">
+              <thead className="text-ink-500">
+                <tr>
+                  <th className="py-1 pr-3">Onglet</th>
+                  <th className="py-1 pr-3">Niveau</th>
+                  <th className="py-1 pr-3">Modules</th>
+                  <th className="py-1 pr-3">Heures</th>
+                  <th className="py-1 pr-3">Codes fabriqués</th>
+                  <th className="py-1 pr-3">VH à compléter</th>
+                  <th className="py-1">Crédits à compléter</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {resultat.specialites.map((s) => (
+                  <tr key={s.code} className="border-t border-brand-100">
+                    <td className="py-1 pr-3 font-medium">{s.code}</td>
+                    <td className="py-1 pr-3">{s.niveau}</td>
+                    <td className="py-1 pr-3">{s.modules}</td>
+                    <td className="py-1 pr-3">{s.total_volume_horaire} h</td>
+                    <td className="py-1 pr-3">{s.codes_fabriques || '—'}</td>
+                    <td className="py-1 pr-3">{s.volumes_horaires_manquants || '—'}</td>
+                    <td className="py-1">{s.credits_manquants || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         )}
       </div>
 

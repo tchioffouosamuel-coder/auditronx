@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
@@ -269,7 +270,7 @@ export default function NotesPage({ classeImposee = null, onRetour = null }) {
               Aucun module programmé au trimestre {contexte.trimestre} dans la maquette de cette classe.
             </div>
           ) : (
-            <div className="card overflow-x-auto p-0">
+            <TableScroll className="card p-0">
               <table className="w-full min-w-[48rem] text-sm">
                 <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
                   <tr>
@@ -315,7 +316,7 @@ export default function NotesPage({ classeImposee = null, onRetour = null }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </>
       )}

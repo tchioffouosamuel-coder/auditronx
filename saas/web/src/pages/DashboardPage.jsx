@@ -1,3 +1,4 @@
+import TableScroll from "../components/TableScroll";
 import { useEffect, useState } from "react";
 import {
   Bar,
@@ -133,7 +134,7 @@ function PeopleList({ title, icon, people = [], tone = "neutral" }) {
       {people.length === 0 ? (
         <p className="py-4 text-center text-sm text-ink-300">Aucune personne.</p>
       ) : (
-        <div className="-mx-4 overflow-x-auto sm:mx-0">
+        <TableScroll className="-mx-4 sm:mx-0">
           <table className="min-w-full px-4 text-left text-sm">
             <thead className="border-b border-ink-100 text-xs tracking-wide text-ink-400 uppercase">
               <tr>
@@ -194,7 +195,7 @@ function PeopleList({ title, icon, people = [], tone = "neutral" }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </section>
   );

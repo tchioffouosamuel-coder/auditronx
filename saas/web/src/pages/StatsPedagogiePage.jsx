@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import LoadingState from '../components/LoadingState'
@@ -194,7 +195,7 @@ export default function StatsPedagogiePage() {
             <div className="card p-6 text-sm text-ink-500">Aucune donnée pour ce trimestre.</div>
           ) : (
             <div className="card overflow-hidden">
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[72rem] text-sm">
                   <thead className="border-b border-ink-100 bg-white text-xs font-bold tracking-wide text-ink-500 uppercase">
                     <tr className="[&>th]:border-l [&>th]:border-ink-100 [&>th:first-child]:border-l-0">
@@ -288,7 +289,7 @@ export default function StatsPedagogiePage() {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
           )}
         </>

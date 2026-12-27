@@ -1,3 +1,4 @@
+import TableScroll from '../TableScroll'
 import { useCallback, useEffect, useState } from 'react'
 import api from '../../lib/api'
 import { erreurNote, erreursLigne, messageErreur, noteTrimestre, telechargerReleve } from '../../lib/notes'
@@ -194,7 +195,7 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
         modifie && <p className="mb-2 text-sm text-amber-700">Modifications non enregistrées</p>
       )}
 
-      <div className="card overflow-x-auto p-0">
+      <TableScroll className="card p-0">
         <table className="w-full min-w-[44rem] text-sm">
           <thead className="bg-ink-50 text-xs uppercase tracking-wide text-ink-500">
             <tr>
@@ -252,7 +253,7 @@ export default function GrilleNotes({ contexte, module, onRetour, onEnregistre }
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </>
   )
 }

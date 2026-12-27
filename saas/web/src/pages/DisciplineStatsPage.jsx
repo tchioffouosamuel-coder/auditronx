@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -44,22 +45,24 @@ function Classement({ titre, eleves, ton }) {
       {eleves.length === 0 ? (
         <p className="p-4 text-sm text-ink-500">Aucune note.</p>
       ) : (
-        <table className="w-full text-sm">
-          <tbody className="divide-y divide-ink-100">
-            {eleves.map((e, i) => (
-              <tr key={`${e.inscription_id}-${i}`} className="hover:bg-ink-50">
-                <td className="w-8 px-4 py-2 text-ink-400 tabular-nums">{i + 1}</td>
-                <td className="px-2 py-2">
-                  <div className="font-medium text-ink-900">{e.eleve}</div>
-                  <div className="text-xs text-ink-500">{e.classe}</div>
-                </td>
-                <td className={`px-4 py-2 text-right text-base font-bold tabular-nums ${ton}`}>
-                  {String(e.moyenne).replace('.', ',')}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TableScroll>
+          <table className="w-full text-sm">
+            <tbody className="divide-y divide-ink-100">
+              {eleves.map((e, i) => (
+                <tr key={`${e.inscription_id}-${i}`} className="hover:bg-ink-50">
+                  <td className="w-8 px-4 py-2 text-ink-400 tabular-nums">{i + 1}</td>
+                  <td className="px-2 py-2">
+                    <div className="font-medium text-ink-900">{e.eleve}</div>
+                    <div className="text-xs text-ink-500">{e.classe}</div>
+                  </td>
+                  <td className={`px-4 py-2 text-right text-base font-bold tabular-nums ${ton}`}>
+                    {String(e.moyenne).replace('.', ',')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
     </div>
   )
@@ -72,22 +75,24 @@ function ClassementAssiduite({ titre, eleves, ton }) {
       {eleves.length === 0 ? (
         <p className="p-4 text-sm text-ink-500">Aucun pointage.</p>
       ) : (
-        <table className="w-full text-sm">
-          <tbody className="divide-y divide-ink-100">
-            {eleves.map((e, i) => (
-              <tr key={`${e.inscription_id}-${i}`} className="hover:bg-ink-50">
-                <td className="w-8 px-4 py-2 text-ink-400 tabular-nums">{i + 1}</td>
-                <td className="px-2 py-2">
-                  <div className="font-medium text-ink-900">{e.eleve}</div>
-                  <div className="text-xs text-ink-500">
-                    {e.classe} · {e.absences} abs. / {e.pointages} pointage(s)
-                  </div>
-                </td>
-                <td className={`px-4 py-2 text-right text-base font-bold tabular-nums ${ton}`}>{e.taux}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TableScroll>
+          <table className="w-full text-sm">
+            <tbody className="divide-y divide-ink-100">
+              {eleves.map((e, i) => (
+                <tr key={`${e.inscription_id}-${i}`} className="hover:bg-ink-50">
+                  <td className="w-8 px-4 py-2 text-ink-400 tabular-nums">{i + 1}</td>
+                  <td className="px-2 py-2">
+                    <div className="font-medium text-ink-900">{e.eleve}</div>
+                    <div className="text-xs text-ink-500">
+                      {e.classe} · {e.absences} abs. / {e.pointages} pointage(s)
+                    </div>
+                  </td>
+                  <td className={`px-4 py-2 text-right text-base font-bold tabular-nums ${ton}`}>{e.taux}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
     </div>
   )
@@ -197,7 +202,7 @@ export default function DisciplineStatsPage() {
               </div>
             ) : (
               <div className="card overflow-hidden">
-                <div className="overflow-x-auto">
+                <TableScroll>
                   <table className="w-full min-w-[40rem] text-sm">
                     <thead className="border-b border-ink-100 bg-white text-left text-xs font-bold uppercase tracking-wide text-ink-500">
                       <tr>
@@ -237,7 +242,7 @@ export default function DisciplineStatsPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               </div>
             )}
           </section>

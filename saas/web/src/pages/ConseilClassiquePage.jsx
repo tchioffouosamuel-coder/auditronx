@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
@@ -284,7 +285,7 @@ export default function ConseilClassiquePage({ classeImposee = null, onRetour = 
                 </div>
               )}
 
-              <div className="card overflow-x-auto p-0">
+              <TableScroll className="card p-0">
                 <table className="w-full min-w-[56rem] text-base">
                   <thead className="bg-ink-50 text-left text-sm uppercase tracking-wide text-ink-500">
                     <tr>
@@ -359,7 +360,7 @@ export default function ConseilClassiquePage({ classeImposee = null, onRetour = 
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </>
           )}
         </>
@@ -409,7 +410,7 @@ function DetailBulletin({ bulletin, modifiable, onEnregistre, onClose }) {
 
   return (
     <Modal title={`${bulletin.eleve?.nom_complet ?? ''} · ${bulletin.type === 'annuel' ? 'Bilan annuel' : `Trimestre ${bulletin.trimestre}`}`} onClose={onClose}>
-      <div className="overflow-x-auto">
+      <TableScroll>
         <table className="w-full text-sm">
           <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
             <tr>
@@ -449,7 +450,7 @@ function DetailBulletin({ bulletin, modifiable, onEnregistre, onClose }) {
             </tr>
           </tfoot>
         </table>
-      </div>
+      </TableScroll>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <label className="text-sm">

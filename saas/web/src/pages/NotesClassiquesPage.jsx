@@ -1,3 +1,4 @@
+import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
@@ -217,7 +218,7 @@ export default function NotesClassiquesPage({ classeImposee = null, onRetour = n
               enseignants) depuis la fiche de la classe.
             </div>
           ) : (
-            <div className="card overflow-x-auto p-0">
+            <TableScroll className="card p-0">
               <table className="w-full min-w-[44rem] text-sm">
                 <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
                   <tr>
@@ -262,7 +263,7 @@ export default function NotesClassiquesPage({ classeImposee = null, onRetour = n
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </>
       )}
@@ -369,7 +370,7 @@ function GrilleMatiere({ contexte, matiere, onRetour, onEnregistre }) {
       </div>
       {modifie && <p className="mb-3 text-sm text-amber-700">Modifications non enregistrées</p>}
 
-      <div className="card overflow-x-auto p-0">
+      <TableScroll className="card p-0">
         <table className="w-full min-w-[40rem] text-sm">
           <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
             <tr>
@@ -413,7 +414,7 @@ function GrilleMatiere({ contexte, matiere, onRetour, onEnregistre }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   )
 }
