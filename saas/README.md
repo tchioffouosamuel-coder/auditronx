@@ -10,7 +10,7 @@ l'annuaire commercial de la plateforme. L'établissement de chaque requête est
 désigné par l'en-tête HTTP `X-Tenant`, l'URL étant la même pour tout le monde.
 
 Voir [ARCHITECTURE.md](ARCHITECTURE.md) pour les choix de conception et
-[MIGRATION.md](MIGRATION.md) pour la reprise des trois instances existantes
+[MIGRATION.md](MIGRATION.md) pour la reprise des trois anciennes instances
 (`api-ltm`, `api-lcm`, `api-lbm`).
 
 ## Structure
@@ -20,7 +20,8 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md) pour les choix de conception et
 | [`api/`](api) | API Laravel unique : routes métier (base de l'établissement) + routes plateforme (base centrale) |
 | [`web/`](web) | Portail React unique : espace établissement + espace éditeur (`/plateforme`) |
 | [`mobile/`](mobile) | Application Flutter unique : choix de l'établissement à l'activation |
-| [`hardware/borne/`](hardware/borne) | Firmware ESP32 unique : `TENANT_CODE` dans `include/config.h` |
+| [`hardware/`](hardware) | Firmware ESP32 des bornes en service ; l'établissement est enregistré en NVS à la mise en service |
+| [`hardware-mixte/`](hardware-mixte) | Firmware ESP32-S3 en développement : pointage BLE/QR et, à terme, reconnaissance faciale — voir son [README](hardware-mixte/README.md) |
 
 Les trois couches côté client envoient le même en-tête, mémorisé une fois :
 le portail à la connexion, l'app à l'activation, la borne à sa mise en service.
