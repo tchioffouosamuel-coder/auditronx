@@ -93,7 +93,11 @@ class MoyennesEleves
             ->groupBy('i.id')
             ->selectRaw('i.id as inscription_id, avg(nm.note_finale) as note')
             ->get()
-            ->each(fn ($r) => $moyennes[(int) $r->inscription_id] = (float) $r->note * self::APC_VERS_20);
+            // Closure par référence (pas une fonction fléchée : `fn` capture
+            // `$moyennes` par valeur, les écritures seraient perdues).
+            ->each(function ($r) use (&$moyennes) {
+                $moyennes[(int) $r->inscription_id] = (float) $r->note * self::APC_VERS_20;
+            });
 
         DB::table('notes_disciplines as nd')
             ->join('classe_discipline as cd', 'cd.id', '=', 'nd.classe_discipline_id')
@@ -105,7 +109,9 @@ class MoyennesEleves
             ->groupBy('i.id')
             ->selectRaw('i.id as inscription_id, avg(nd.note) as note')
             ->get()
-            ->each(fn ($r) => $moyennes[(int) $r->inscription_id] = (float) $r->note);
+            ->each(function ($r) use (&$moyennes) {
+                $moyennes[(int) $r->inscription_id] = (float) $r->note;
+            });
 
         return $moyennes;
     }
