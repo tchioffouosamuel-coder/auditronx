@@ -416,6 +416,7 @@ export default function AppLayout() {
     });
   }
 
+  const { user } = useAuth();
   const location = useLocation();
   const titreCourant = useMemo(
     () => libelleCourant(location.pathname),
@@ -476,14 +477,34 @@ export default function AppLayout() {
             )}
           </div>
         </div>
-        <button
-          onClick={() => setMobileOpen(true)}
-          aria-label="Ouvrir le menu"
-          aria-expanded={mobileOpen}
-          className="shrink-0 rounded-xl p-2 text-ink-700 transition hover:bg-brand-100"
-        >
-          <Icone nom="menu" className="text-[24px]" />
-        </button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <NavLink
+            to="/configuration"
+            title="Paramètres"
+            aria-label="Paramètres"
+            className="rounded-xl p-2 text-ink-600 transition hover:bg-brand-100 hover:text-brand-800"
+          >
+            <Icone nom="settings" className="text-[22px]" />
+          </NavLink>
+          <NavLink
+            to="/profil"
+            title="Mon profil"
+            aria-label="Mon profil"
+            className="rounded-xl p-1 transition hover:bg-brand-100"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
+              {user?.name?.[0]?.toUpperCase() ?? "?"}
+            </span>
+          </NavLink>
+          <button
+            onClick={() => setMobileOpen(true)}
+            aria-label="Ouvrir le menu"
+            aria-expanded={mobileOpen}
+            className="rounded-xl p-2 text-ink-700 transition hover:bg-brand-100"
+          >
+            <Icone nom="menu" className="text-[24px]" />
+          </button>
+        </div>
       </header>
 
       <aside
@@ -520,14 +541,56 @@ export default function AppLayout() {
         </div>
       )}
 
-      <main
-        id="contenu-principal"
-        className="relative min-w-0 flex-1 overflow-hidden p-4 sm:p-6 lg:p-8"
-      >
-        <div className="mx-auto max-w-7xl">
-          <Outlet />
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Topbar desktop : rappel de l'écran courant à gauche, accès rapides
+            au profil et aux paramètres à droite. Masquée sur mobile, où le
+            header dédié porte déjà ces accès. Collante car posée hors du
+            `main` (qui est `overflow-hidden` et briserait le `sticky`). */}
+        <div className="sticky top-0 z-20 hidden items-center justify-between gap-3 border-b border-ink-100 bg-white/85 px-6 py-3 backdrop-blur-md md:flex lg:px-8">
+          <h1 className="truncate text-base font-bold text-ink-900">
+            {titreCourant ?? "Auditron"}
+          </h1>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <NavLink
+              to="/configuration"
+              title="Paramètres"
+              aria-label="Paramètres"
+              className={({ isActive }) =>
+                `rounded-xl p-2 transition hover:bg-brand-50 hover:text-brand-700 ${
+                  isActive ? "bg-brand-50 text-brand-700" : "text-ink-500"
+                }`
+              }
+            >
+              <Icone nom="settings" className="text-[22px]" />
+            </NavLink>
+            <NavLink
+              to="/profil"
+              title="Mon profil"
+              className={({ isActive }) =>
+                `flex items-center gap-2 rounded-xl py-1 pr-3 pl-1 transition hover:bg-brand-50 ${
+                  isActive ? "bg-brand-50" : ""
+                }`
+              }
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
+                {user?.name?.[0]?.toUpperCase() ?? "?"}
+              </span>
+              <span className="hidden max-w-[12rem] truncate text-sm font-semibold text-ink-800 lg:inline">
+                {user?.name ?? "Mon profil"}
+              </span>
+            </NavLink>
+          </div>
         </div>
-      </main>
+
+        <main
+          id="contenu-principal"
+          className="relative min-w-0 flex-1 overflow-hidden p-4 sm:p-6 lg:p-8"
+        >
+          <div className="mx-auto max-w-7xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

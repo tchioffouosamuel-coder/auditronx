@@ -113,10 +113,11 @@ export default function DataTable({
   const colSpan =
     columns.length + (renderActions ? 1 : 0) + (selection ? 1 : 0);
 
-  // Par défaut : vrai tableau sur desktop (≥ md), tuiles seulement sur mobile.
-  // Les tableaux larges défilent horizontalement (overflow-x-auto plus bas)
-  // plutôt que de basculer en cartes. Une page peut forcer les tuiles partout
-  // avec `cards`.
+  // Par défaut : vrai tableau sur grand écran (≥ lg), tuiles en dessous
+  // (téléphones ET tablettes). Le défilement horizontal d'un tableau large
+  // est pénible sur petit écran ; on y bascule donc en tuiles « libellé :
+  // valeur » qui tiennent toujours en largeur. Une page peut forcer les tuiles
+  // partout avec `cards`.
   const useCards = cards === true;
 
   const filteredIds = selection ? filtered.map((row) => row[idKey]) : [];
@@ -162,12 +163,12 @@ export default function DataTable({
         )}
       </div>
 
-      {/* Le tableau n'apparaît qu'à partir de `md` : sur téléphone, dix
-          colonnes déborderaient en un défilement horizontal illisible. En
-          dessous, chaque ligne devient une tuile (plus bas). En mode `useCards`
-          (beaucoup de colonnes), la table est masquée partout au profit des
-          tuiles — pour ne jamais scroller en X. */}
-      <div className={`card overflow-hidden ${useCards ? "hidden" : "hidden md:block"}`}>
+      {/* Le tableau n'apparaît qu'à partir de `lg` : en dessous (téléphones et
+          tablettes), les colonnes déborderaient en un défilement horizontal
+          pénible. On y bascule alors en tuiles (plus bas). En mode `useCards`,
+          la table est masquée partout au profit des tuiles — pour ne jamais
+          scroller en X. */}
+      <div className={`card overflow-hidden ${useCards ? "hidden" : "hidden lg:block"}`}>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-ink-100 text-sm">
             {/*
@@ -343,9 +344,9 @@ export default function DataTable({
       </div>
 
       {/* Rendu en tuiles : une carte par ligne, paires « libellé : valeur » en
-          grille responsive. Sur mobile toujours ; en mode `useCards`, à toutes
-          les largeurs (actions à droite sur desktop). */}
-      <div className={`space-y-2.5 ${useCards ? "" : "md:hidden"}`}>
+          grille responsive. Sous `lg` toujours (téléphones et tablettes) ; en
+          mode `useCards`, à toutes les largeurs (actions à droite sur desktop). */}
+      <div className={`space-y-2.5 ${useCards ? "" : "lg:hidden"}`}>
         {loading && (
           <div className="card p-4">
             <LoadingState />

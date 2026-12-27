@@ -38,6 +38,7 @@ import MoniteurBornesPage from "./pages/MoniteurBornesPage";
 import SaisieNotesPage from "./pages/SaisieNotesPage";
 import SanctionsPage from "./pages/SanctionsPage";
 import PersonnelPage from "./pages/PersonnelPage";
+import ProfilPage from "./pages/ProfilPage";
 import ReferentielPage from "./pages/ReferentielPage";
 import SignalementsPage from "./pages/SignalementsPage";
 import StructurePage from "./pages/StructurePage";
@@ -155,6 +156,7 @@ export default function App() {
             <Route path="/firmwares" element={<FirmwaresPage />} />
             <Route path="/journal-audit" element={<JournalAuditPage />} />
             <Route path="/configuration" element={<ConfigurationPage />} />
+            <Route path="/profil" element={<ProfilPage />} />
           </Route>
         </Routes>
       </AuthProvider>
