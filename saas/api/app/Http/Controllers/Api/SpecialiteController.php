@@ -17,7 +17,10 @@ class SpecialiteController extends Controller
     {
         $specialites = Specialite::withCount('modules')
             ->when($request->boolean('actives'), fn ($q) => $q->where('actif', true))
-            ->when($request->filled('section_id'), fn ($q) => $q->where('section_id', $request->query('section_id')))
+            // « aucune » : les spécialités sans section, sinon introuvables dans Structure.
+            ->when($request->filled('section_id'), fn ($q) => $request->query('section_id') === 'aucune'
+                ? $q->whereNull('section_id')
+                : $q->where('section_id', $request->query('section_id')))
             ->orderBy('ordre')
             ->orderBy('code')
             ->paginate(50);

@@ -192,22 +192,34 @@ function SectionsManager({ systeme }) {
   )
 }
 
-/** Gestion des séries / spécialités d'un système, section par section. */
+/** Valeur d'onglet (et de filtre API) des spécialités rattachées à aucune section. */
+const SANS_SECTION = 'aucune'
+
+/**
+ * Gestion des séries / spécialités d'un système, section par section. Celles qui
+ * n'ont pas de section (nées d'un import) ont leur propre onglet, ouvert
+ * d'office : sans lui elles existent partout ailleurs mais restent introuvables ici.
+ */
 function SpecialitesManager({ systeme }) {
   const [sections, setSections] = useState([])
   const [sectionId, setSectionId] = useState(null)
+  const [nbSansSection, setNbSansSection] = useState(0)
   const [copie, setCopie] = useState(null)
   const { code } = useTenant()
   const { user } = useAuth()
   const peutCopier = code === 'LTM' && Number(user?.accreditation?.id) === 1
 
   useEffect(() => {
-    api
-      .get(`/sections?systeme_id=${systeme.id}`)
-      .then(({ data }) => {
+    Promise.all([
+      api.get(`/sections?systeme_id=${systeme.id}`),
+      api.get(`/specialites?section_id=${SANS_SECTION}`),
+    ])
+      .then(([{ data }, { data: orphelines }]) => {
         const liste = Array.isArray(data) ? data : (data.data ?? [])
+        const nb = orphelines.total ?? 0
         setSections(liste)
-        if (liste.length > 0) setSectionId((actuel) => actuel ?? liste[0].id)
+        setNbSansSection(nb)
+        if (liste.length > 0) setSectionId((actuel) => actuel ?? (nb > 0 ? SANS_SECTION : liste[0].id))
       })
       .catch(() => notify('Chargement des sections impossible.', { icon: 'error' }))
   }, [systeme.id])
@@ -235,14 +247,30 @@ function SpecialitesManager({ systeme }) {
             {s.nom}
           </button>
         ))}
+        {nbSansSection > 0 && (
+          <button
+            type="button"
+            onClick={() => setSectionId(SANS_SECTION)}
+            className={sectionId === SANS_SECTION ? 'btn-primary' : 'btn-secondary'}
+          >
+            Sans section
+          </button>
+        )}
       </div>
+
+      {sectionId === SANS_SECTION && (
+        <p className="rounded-xl border border-ink-100 bg-ink-50 px-4 py-3 text-sm text-ink-600">
+          Ces spécialités ne sont rattachées à aucune section. Cochez-les, puis « Définir une valeur… » →
+          Section pour les ranger au bon endroit.
+        </p>
+      )}
 
       {sectionId && (
         <ResourceTable
           key={sectionId}
-          title={`Séries / Spécialités — ${sections.find((s) => s.id === sectionId)?.nom ?? ''}`}
+          title={`Séries / Spécialités — ${sections.find((s) => s.id === sectionId)?.nom ?? 'Sans section'}`}
           resource={`/specialites?section_id=${sectionId}`}
-          createDefaults={{ section_id: sectionId }}
+          createDefaults={sectionId === SANS_SECTION ? {} : { section_id: sectionId }}
           bulkConfig={{
             deleteEndpoint: '/specialites/bulk-delete',
             updateEndpoint: '/specialites/bulk-update',

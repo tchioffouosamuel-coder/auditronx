@@ -187,4 +187,25 @@ class StructureTest extends TestCase
         // La spécialité survit, simplement détachée (nullOnDelete).
         $this->assertDatabaseHas('specialites', ['id' => $specialite->id, 'section_id' => null]);
     }
+
+    public function test_les_specialites_sans_section_se_listent_puis_se_rangent(): void
+    {
+        $this->actingAsBackoffice();
+        $section = Section::create(['systeme_id' => $this->systeme()->id, 'code' => 'IND', 'nom' => 'Industrielle']);
+        $orpheline = Specialite::create(['code' => 'ZZ1', 'nom' => 'Orpheline']);
+        Specialite::create(['code' => 'ZZ2', 'nom' => 'Rangée', 'section_id' => $section->id]);
+
+        $codes = fn (string $filtre) => collect(
+            $this->getJson("/api/specialites?section_id={$filtre}")->assertOk()->json('data')
+        )->pluck('code')->all();
+
+        $this->assertSame(['ZZ1'], $codes('aucune'));
+
+        $this->postJson('/api/specialites/bulk-update', [
+            'ids' => [$orpheline->id], 'champ' => 'section_id', 'valeur' => $section->id,
+        ])->assertOk();
+
+        $this->assertSame([], $codes('aucune'));
+        $this->assertSame(['ZZ1', 'ZZ2'], $codes((string) $section->id));
+    }
 }
