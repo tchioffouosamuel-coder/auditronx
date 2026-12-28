@@ -99,33 +99,63 @@ function Couverture({ c }) {
   )
 }
 
+// Colonnes de statistiques, chacune rattachée à un groupe (0..7). Les groupes
+// impairs sont légèrement teintés — « zébrure » verticale des colonnes.
+const STAT_COLS = [
+  { g: 0, cell: (l) => <Num v={l.eleves.f} /> },
+  { g: 0, cell: (l) => <Num v={l.eleves.g} /> },
+  { g: 0, cell: (l) => <span className="font-semibold">{l.eleves.t}</span> },
+  { g: 1, cell: (l) => <Num v={l.presentiel.prevues} /> },
+  { g: 1, cell: (l) => <Num v={l.presentiel.faites} /> },
+  { g: 1, cell: (l) => <Pct v={l.presentiel.taux} /> },
+  { g: 2, cell: (l) => <Num v={l.digitalise.prevues} /> },
+  { g: 2, cell: (l) => <Num v={l.digitalise.faites} /> },
+  { g: 2, cell: (l) => <Pct v={l.digitalise.taux} /> },
+  { g: 3, cell: (l) => <Num v={l.heures.prevues} /> },
+  { g: 3, cell: (l) => <Num v={l.heures.faites} /> },
+  { g: 3, cell: (l) => <Pct v={l.heures.taux} /> },
+  { g: 4, cell: (l) => <Num v={l.tp.prevues} /> },
+  { g: 4, cell: (l) => <Num v={l.tp.faites} /> },
+  { g: 4, cell: (l) => <Pct v={l.tp.taux} /> },
+  { g: 5, cell: (l) => <Pct v={l.assiduite.taux} /> },
+  { g: 6, cell: (l) => <Num v={l.reussite.f} /> },
+  { g: 6, cell: (l) => <Num v={l.reussite.g} /> },
+  { g: 6, cell: (l) => <span className="font-semibold">{l.reussite.t}</span> },
+  { g: 7, cell: (l) => <Pct v={tauxReussite(l.reussite.f, l.eleves.f)} /> },
+  { g: 7, cell: (l) => <Pct v={tauxReussite(l.reussite.g, l.eleves.g)} /> },
+  { g: 7, cell: (l) => <Pct v={tauxReussite(l.reussite.t, l.eleves.t)} /> },
+]
+const colShade = (g) => (g % 2 === 1 ? 'bg-ink-900/[0.045]' : '')
+
 /**
  * En-tête commun aux tableaux de stats pédagogiques : bandeau vert (groupes de
- * colonnes) + sous-bandeau or (sous-colonnes). `premiere` nomme la 1re colonne
- * (Matière ou Classe selon le regroupement).
+ * colonnes) + sous-bandeau or (sous-colonnes). Deux colonnes de tête : le
+ * groupe (classe ou matière, fusionné dans le corps) et l'élément.
  */
-function EnteteStats({ premiere }) {
+function EnteteStats({ groupeLabel, itemLabel }) {
+  const g = (i) => colShade(i).replace('bg-ink-900/[0.045]', 'bg-black/10')
   return (
-    <thead className="text-xs font-bold text-white [&_th]:border-l [&_th]:border-white/40 [&_th]:px-2 [&_th]:py-2">
+    <thead className="text-xs font-bold text-white [&_th]:border-l [&_th]:border-white/30 [&_th]:px-2 [&_th]:py-2">
       <tr className="bg-brand-700 [&>th]:text-center">
-        <th rowSpan={2} className="sticky left-0 z-10 w-48 !border-l-0 bg-brand-700 px-3 !text-left">{premiere}</th>
+        <th rowSpan={2} className="sticky left-0 z-20 w-36 !border-l-0 bg-brand-700 px-3 !text-left">{groupeLabel}</th>
+        <th rowSpan={2} className="px-3 !text-left">{itemLabel}</th>
         <th colSpan={3} title="Élèves évalués (ayant une note)">Élèves évalués</th>
-        <th colSpan={3} title="Leçons prévues / faites (hors digitalisées)">Prog. présentiel</th>
+        <th colSpan={3} className={g(1)} title="Leçons prévues / faites (hors digitalisées)">Prog. présentiel</th>
         <th colSpan={3} title="Leçons digitalisées prévues / faites">Prog. digitalisé</th>
-        <th colSpan={3} title="Heures prévues / faites">Heures</th>
+        <th colSpan={3} className={g(3)} title="Heures prévues / faites">Heures</th>
         <th colSpan={3} title="Travaux pratiques prévus / faits">TP</th>
-        <th rowSpan={2} title="Taux d'assiduité (strict)">% Assid.</th>
+        <th rowSpan={2} className={g(5)} title="Taux d'assiduité (strict)">% Assid.</th>
         <th colSpan={3} title="Élèves dont la moyenne ≥ seuil">Notes ≥ seuil</th>
-        <th colSpan={3} title="Réussis / évalués, par sexe">Réussite %</th>
+        <th colSpan={3} className={g(7)} title="Réussis / évalués, par sexe">Réussite %</th>
       </tr>
       <tr className="bg-gold-700 [&>th]:text-center">
         <th>F</th><th>G</th><th>T</th>
+        <th className={g(1)}>LP</th><th className={g(1)}>LF</th><th className={g(1)}>%</th>
         <th>LP</th><th>LF</th><th>%</th>
-        <th>LP</th><th>LF</th><th>%</th>
-        <th>HP</th><th>HF</th><th>%</th>
+        <th className={g(3)}>HP</th><th className={g(3)}>HF</th><th className={g(3)}>%</th>
         <th>TPP</th><th>TPF</th><th>%</th>
         <th>F</th><th>G</th><th>T</th>
-        <th>F</th><th>G</th><th>T</th>
+        <th className={g(7)}>F</th><th className={g(7)}>G</th><th className={g(7)}>T</th>
       </tr>
     </thead>
   )
@@ -169,10 +199,10 @@ function TableSynthese({ lignes, dimension, reference }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-ink-100">
-              {lignes.map((l) => (
+              {lignes.map((l, i) => (
                 <tr
                   key={l.cle}
-                  className="[&>td]:border-l [&>td]:border-ink-100 [&>td]:px-2 [&>td]:py-2.5 [&>td]:text-center"
+                  className={`${i % 2 ? 'bg-ink-50/50' : 'bg-white'} hover:bg-brand-50/50 [&>td]:border-l [&>td]:border-ink-100 [&>td]:px-2 [&>td]:py-2.5 [&>td]:text-center`}
                 >
                   <th scope="row" className="sticky left-0 z-10 bg-gold-100 px-2 py-2.5 text-left font-bold text-ink-900">
                     {l.nom}
@@ -211,7 +241,6 @@ export default function StatsPedagogiePage() {
   const [data, setData] = useState(null)
   const [dimension, setDimension] = useState('classe')
   const [recherche, setRecherche] = useState('')
-  const [ouverts, setOuverts] = useState(() => new Set())
   const [busyExport, setBusyExport] = useState(false)
 
   useEffect(() => {
@@ -244,14 +273,6 @@ export default function StatsPedagogiePage() {
   useEffect(() => {
     charger()
   }, [charger])
-
-  function basculer(cle) {
-    setOuverts((set) => {
-      const copie = new Set(set)
-      copie.has(cle) ? copie.delete(cle) : copie.add(cle)
-      return copie
-    })
-  }
 
   const groupes = useMemo(() => {
     if (!data) return []
@@ -381,84 +402,51 @@ export default function StatsPedagogiePage() {
           ) : synthese ? (
             <TableSynthese lignes={cumuls} dimension={dimension} reference={reference} />
           ) : (
-            <div className="space-y-3">
-              {groupes.map((groupe) => {
-                const ouvert = ouverts.has(groupe.nom)
-                return (
-                  <div key={groupe.nom} className="card overflow-hidden">
-                    {/* En-tête de rubrique (repliable) : l'en-tête des colonnes
-                        est répété dans chaque rubrique, pas ancré une seule fois. */}
-                    <button
-                      type="button"
-                      onClick={() => basculer(groupe.nom)}
-                      className="flex w-full items-center gap-1.5 bg-ink-50/60 px-4 py-2.5 text-left font-semibold text-ink-900 transition-colors hover:bg-ink-100/70"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`material-symbols-rounded text-[18px] text-ink-400 transition-transform ${ouvert ? 'rotate-90' : ''}`}
-                      >
-                        chevron_right
-                      </span>
-                      {groupe.nom}
-                      <span className="font-normal text-ink-400">
-                        {dimension === 'nom'
-                          ? ` · ${groupe.items.length} classe${groupe.items.length > 1 ? 's' : ''}`
-                          : ` · ${groupe.items.length} matière${groupe.items.length > 1 ? 's' : ''}`}
-                      </span>
-                    </button>
-                    {ouvert && (
-                      <TableScroll>
-                        <table className="w-full min-w-[72rem] text-sm tabular-nums">
-                          <EnteteStats premiere={dimension === 'nom' ? 'Classe' : 'Matière'} />
-                          <tbody className="divide-y divide-ink-100">
-                            {groupe.items.map((l) => (
-                              <tr
-                                key={`${l.classe_id}-${l.discipline_id}`}
-                                className="hover:bg-brand-50/40 [&>td]:border-l [&>td]:border-ink-100/70 [&>td:first-child]:border-l-0 [&>td+td]:px-2 [&>td+td]:py-2 [&>td+td]:text-center"
+            <div className="card overflow-hidden">
+              <TableScroll>
+                <table className="w-full min-w-[80rem] text-sm tabular-nums">
+                  <EnteteStats
+                    groupeLabel={dimension === 'nom' ? 'Matière' : 'Classe'}
+                    itemLabel={dimension === 'nom' ? 'Classe' : 'Matière'}
+                  />
+                  <tbody>
+                    {groupes.map((groupe) =>
+                      groupe.items.map((l, i) => (
+                        <tr
+                          key={`${l.classe_id}-${l.discipline_id}`}
+                          className={`${i % 2 ? 'bg-ink-50/50' : 'bg-white'} hover:bg-brand-50/50`}
+                        >
+                          {/* La classe (ou la matière) n'apparaît qu'une fois :
+                              cellule fusionnée sur toutes ses lignes. */}
+                          {i === 0 && (
+                            <th
+                              scope="row"
+                              rowSpan={groupe.items.length}
+                              className="sticky left-0 z-10 w-36 border-y border-r border-ink-200 bg-gold-100 px-3 text-left align-middle font-bold text-ink-900"
+                            >
+                              {groupe.nom}
+                            </th>
+                          )}
+                          <td className="border-r border-ink-100 px-3 py-2 text-left text-ink-800">
+                            {dimension === 'nom' ? l.classe : l.nom}
+                          </td>
+                          {STAT_COLS.map((c, k) => {
+                            const bord = k === 0 || STAT_COLS[k - 1].g !== c.g
+                            return (
+                              <td
+                                key={k}
+                                className={`px-2 py-2 text-center ${colShade(c.g)} ${bord ? 'border-l border-ink-100/60' : ''}`}
                               >
-                                <td className="sticky left-0 z-10 bg-white px-3 py-2">
-                                  {/* En vue « Par matière », la matière est déjà le
-                                      titre de la rubrique : on n'affiche que la classe. */}
-                                  {dimension === 'nom' ? (
-                                    <span className="font-semibold text-ink-900">{l.classe}</span>
-                                  ) : (
-                                    <>
-                                      <span className="font-semibold text-ink-900">{l.code}</span>
-                                      <span className="ml-1.5 text-xs text-ink-500">{l.nom}</span>
-                                    </>
-                                  )}
-                                </td>
-                                <td><Num v={l.eleves.f} /></td>
-                                <td><Num v={l.eleves.g} /></td>
-                                <td className="font-semibold">{l.eleves.t}</td>
-                                <td><Num v={l.presentiel.prevues} /></td>
-                                <td><Num v={l.presentiel.faites} /></td>
-                                <td><Pct v={l.presentiel.taux} /></td>
-                                <td><Num v={l.digitalise.prevues} /></td>
-                                <td><Num v={l.digitalise.faites} /></td>
-                                <td><Pct v={l.digitalise.taux} /></td>
-                                <td><Num v={l.heures.prevues} /></td>
-                                <td><Num v={l.heures.faites} /></td>
-                                <td><Pct v={l.heures.taux} /></td>
-                                <td><Num v={l.tp.prevues} /></td>
-                                <td><Num v={l.tp.faites} /></td>
-                                <td><Pct v={l.tp.taux} /></td>
-                                <td><Pct v={l.assiduite.taux} /></td>
-                                <td><Num v={l.reussite.f} /></td>
-                                <td><Num v={l.reussite.g} /></td>
-                                <td className="font-semibold">{l.reussite.t}</td>
-                                <td><Pct v={tauxReussite(l.reussite.f, l.eleves.f)} /></td>
-                                <td><Pct v={tauxReussite(l.reussite.g, l.eleves.g)} /></td>
-                                <td><Pct v={tauxReussite(l.reussite.t, l.eleves.t)} /></td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </TableScroll>
+                                {c.cell(l)}
+                              </td>
+                            )
+                          })}
+                        </tr>
+                      )),
                     )}
-                  </div>
-                )
-              })}
+                  </tbody>
+                </table>
+              </TableScroll>
             </div>
           )}
         </>
