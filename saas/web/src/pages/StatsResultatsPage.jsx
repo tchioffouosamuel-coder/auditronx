@@ -126,7 +126,12 @@ function Palmares({ titre, eleves, ton }) {
                     <div className="font-medium text-ink-900">{e.eleve}</div>
                     <div className="text-xs text-ink-500">{e.classe} · {e.sexe}</div>
                   </td>
-                  <td className={`px-4 py-2 text-right text-base font-bold tabular-nums ${ton}`}>{virgule(e.moyenne)}</td>
+                  <td className={`px-4 py-2 text-right ${ton}`}>
+                    <div className="text-base font-bold tabular-nums">{virgule(e.moyenne)}</div>
+                    {e.moyenne_sur_100 != null && (
+                      <div className="text-[11px] font-normal tabular-nums text-ink-400">{virgule(e.moyenne_sur_100)}/100</div>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -233,10 +238,22 @@ export default function StatsResultatsPage() {
           <TableauBloc titre="Par niveau" lignes={data.par_niveau} labelGroupe="Niveau" />
           <TableauBloc titre="Par classe" lignes={data.par_classe} labelGroupe="Classe" />
           <Classement lignes={data.classement} />
-          <section className="grid gap-4 lg:grid-cols-2">
-            <Palmares titre="Les 10 meilleurs élèves" eleves={data.meilleurs} ton="text-green-700" />
-            <Palmares titre="Les 10 plus faibles élèves" eleves={data.faibles} ton="text-red-600" />
-          </section>
+          {/* Palmarès scindé par système : APC (/100) et classique (/20) ne se
+              comparent pas dans un même classement. */}
+          {(data.palmares ?? []).map((p) => (
+            <section key={p.systeme} className="mb-6">
+              <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-500">
+                Palmarès — {p.label}
+              </h2>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Palmares titre="Les 10 meilleurs élèves" eleves={p.meilleurs} ton="text-green-700" />
+                <Palmares titre="Les 10 plus faibles élèves" eleves={p.faibles} ton="text-red-600" />
+              </div>
+            </section>
+          ))}
+          {(data.palmares ?? []).length === 0 && (
+            <p className="text-sm text-ink-500">Aucun élève évalué.</p>
+          )}
         </>
       )}
     </div>

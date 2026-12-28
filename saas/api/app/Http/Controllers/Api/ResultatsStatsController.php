@@ -140,6 +140,7 @@ class ResultatsStatsController extends Controller
                 'inscription_id' => $i->id,
                 'sexe' => $i->eleve?->sexe === 'F' ? 'F' : 'G',
                 'moyenne' => $moyennes[$i->id] ?? null,
+                'systeme' => $apc ? 'apc' : 'classique',
                 'seuil' => $apc ? $seuilApc : $seuilClassique,
                 'classe' => $i->classe?->nom ?: $i->classe?->code ?: '—',
                 'niveau' => $i->classe?->niveau ?: 'Sans niveau',
@@ -172,8 +173,27 @@ class ResultatsStatsController extends Controller
             'eleve' => $e['eleve'],
             'sexe' => $e['sexe'],
             'moyenne' => round($e['moyenne'], 2),
+            // /100 : natif en APC, remise à l'échelle en classique (×5).
+            'moyenne_sur_100' => round($e['moyenne'] * 5, 2),
             'classe' => $e['classe'],
         ])->values()->all();
+
+        // Palmarès (meilleurs / plus faibles) SCINDÉ par système de notation :
+        // une moyenne APC (ramenée sur /20) et une moyenne classique ne se
+        // comparent pas dans un même classement.
+        $palmaresParSysteme = [];
+        foreach ([['apc', 'APC (/100)'], ['classique', 'Classique (/20)']] as [$cle, $label]) {
+            $liste = $evalues->where('systeme', $cle)->values();
+            if ($liste->isEmpty()) {
+                continue;
+            }
+            $palmaresParSysteme[] = [
+                'systeme' => $cle,
+                'label' => $label,
+                'meilleurs' => $palmares($liste),
+                'faibles' => $palmares($liste->reverse()->values()),
+            ];
+        }
 
         return [
             'annee_scolaire' => $annee,
@@ -184,8 +204,7 @@ class ResultatsStatsController extends Controller
             'par_niveau' => $parGroupe('niveau'),
             'par_classe' => $parGroupe('classe'),
             'classement' => $classement,
-            'meilleurs' => $palmares($evalues),
-            'faibles' => $palmares($evalues->reverse()->values()),
+            'palmares' => $palmaresParSysteme,
         ];
     }
 

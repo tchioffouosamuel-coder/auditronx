@@ -58,8 +58,11 @@ class ResultatsStatsTest extends TestCase
         $reponse->assertJsonPath('par_cycle.0.groupe', 'Cycle 1');
         $reponse->assertJsonStructure([
             'global' => ['effectif', 'evalues', 'participation', 'moy_sup', 'reussite', 'min', 'max', 'moyenne'],
-            'par_cycle', 'par_niveau', 'par_classe', 'classement', 'meilleurs', 'faibles',
+            'par_cycle', 'par_niveau', 'par_classe', 'classement',
+            'palmares' => [['systeme', 'label', 'meilleurs', 'faibles']],
         ]);
-        $this->assertSame('ELEVE F', $reponse->json('meilleurs.0.eleve'));
+        // Palmarès scindé par système : la classe est classique, un seul bloc.
+        $this->assertSame('classique', $reponse->json('palmares.0.systeme'));
+        $this->assertSame('ELEVE F', $reponse->json('palmares.0.meilleurs.0.eleve'));
     }
 }

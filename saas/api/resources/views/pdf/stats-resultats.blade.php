@@ -58,20 +58,23 @@
         @endforeach
     </table>
 
-    <table style="width:49%; float:left; margin-right:2%;">
-        <tr><th colspan="4" class="g">Les 10 meilleurs élèves</th></tr>
-        <tr><th>N°</th><th class="g">Élève</th><th>Classe</th><th>Moy. /20</th></tr>
-        @foreach ($bilan['meilleurs'] as $i => $e)
-            <tr><td>{{ $i + 1 }}</td><td class="g">{{ $e['eleve'] }}</td><td>{{ $e['classe'] }}</td><td>{{ $e['moyenne'] }}</td></tr>
-        @endforeach
-    </table>
-    <table style="width:49%; float:left;">
-        <tr><th colspan="4" class="g">Les 10 plus faibles élèves</th></tr>
-        <tr><th>N°</th><th class="g">Élève</th><th>Classe</th><th>Moy. /20</th></tr>
-        @foreach ($bilan['faibles'] as $i => $e)
-            <tr><td>{{ $i + 1 }}</td><td class="g">{{ $e['eleve'] }}</td><td>{{ $e['classe'] }}</td><td>{{ $e['moyenne'] }}</td></tr>
-        @endforeach
-    </table>
+    @foreach ($bilan['palmares'] as $p)
+        <div style="clear:both;">&nbsp;</div>
+        <table style="width:49%; float:left; margin-right:2%;">
+            <tr><th colspan="5" class="g">Les 10 meilleurs élèves — {{ $p['label'] }}</th></tr>
+            <tr><th>N°</th><th class="g">Élève</th><th>Classe</th><th>Moy. /20</th><th>Moy. /100</th></tr>
+            @foreach ($p['meilleurs'] as $i => $e)
+                <tr><td>{{ $i + 1 }}</td><td class="g">{{ $e['eleve'] }}</td><td>{{ $e['classe'] }}</td><td>{{ $e['moyenne'] }}</td><td>{{ $e['moyenne_sur_100'] ?? '' }}</td></tr>
+            @endforeach
+        </table>
+        <table style="width:49%; float:left;">
+            <tr><th colspan="5" class="g">Les 10 plus faibles élèves — {{ $p['label'] }}</th></tr>
+            <tr><th>N°</th><th class="g">Élève</th><th>Classe</th><th>Moy. /20</th><th>Moy. /100</th></tr>
+            @foreach ($p['faibles'] as $i => $e)
+                <tr><td>{{ $i + 1 }}</td><td class="g">{{ $e['eleve'] }}</td><td>{{ $e['classe'] }}</td><td>{{ $e['moyenne'] }}</td><td>{{ $e['moyenne_sur_100'] ?? '' }}</td></tr>
+            @endforeach
+        </table>
+    @endforeach
 </body>
 
 </html>
