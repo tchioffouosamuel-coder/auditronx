@@ -43,12 +43,12 @@ class PalmaresController extends Controller
             foreach ($data['groupes'] as $groupe) {
                 $rows[] = [$groupe['titre']];
                 foreach ($groupe['eleves'] as $e) {
-                    $rows[] = [$e['rang'], $e['eleve'], $e['classe'], $e['sexe'], $e['moyenne']];
+                    $rows[] = [$e['rang'], $e['eleve'], $e['classe'], $e['sexe'], $e['moyenne'], $e['moyenne_sur_100']];
                 }
                 $rows[] = [];
             }
 
-            return Excel::download(new ArrayExport(['Rang', 'Élève', 'Classe', 'Sexe', 'Moyenne /20'], $rows), "{$nom}.xlsx");
+            return Excel::download(new ArrayExport(['Rang', 'Élève', 'Classe', 'Sexe', 'Moyenne /20', 'Moyenne /100'], $rows), "{$nom}.xlsx");
         }
 
         return Pdf::loadView('pdf.palmares-stats', ['data' => $data])->download("{$nom}.pdf");
@@ -96,6 +96,9 @@ class PalmaresController extends Controller
                 'classe' => $i->classe?->nom ?: $i->classe?->code ?: '—',
                 'sexe' => $i->eleve?->sexe === 'F' ? 'F' : 'G',
                 'moyenne' => round($moyennes[$i->id], 2),
+                // Échelle /100 : native en APC (la /20 affichée vient d'un /100
+                // ramené par ×0,2), simple remise à l'échelle en classique.
+                'moyenne_sur_100' => round($moyennes[$i->id] * 5, 2),
             ])
             ->values();
 

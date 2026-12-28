@@ -294,7 +294,7 @@ export default function StatsPedagogiePage() {
           </SelectField>
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-ink-700">Système</span>
+          <span className="mb-1 block text-ink-700">Système de notation</span>
           <SelectField value={systeme} onChange={(e) => setSysteme(e.target.value)} className="field w-44 py-2">
             <option value="">Tous les systèmes</option>
             <option value="apc">APC (/100)</option>

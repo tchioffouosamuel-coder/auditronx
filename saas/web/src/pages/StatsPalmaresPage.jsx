@@ -109,7 +109,7 @@ export default function StatsPalmaresPage() {
           </SelectField>
         </label>
         <label className="text-sm">
-          <span className="mb-1 block text-ink-700">Système</span>
+          <span className="mb-1 block text-ink-700">Système de notation</span>
           <SelectField value={systeme} onChange={(e) => setSysteme(e.target.value)} className="field w-40 py-2">
             <option value="">Tous les systèmes</option>
             <option value="apc">APC (/100)</option>
@@ -159,6 +159,7 @@ export default function StatsPalmaresPage() {
                         <th className="px-3 py-2 text-left">Classe</th>
                         <th className="w-12 px-3 py-2 text-center">Sexe</th>
                         <th className="px-3 py-2 text-right">Moyenne /20</th>
+                        <th className="px-3 py-2 text-right">Moyenne /100</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ink-100">
@@ -170,6 +171,9 @@ export default function StatsPalmaresPage() {
                           <td className="px-3 py-2 text-center text-ink-500">{e.sexe}</td>
                           <td className="px-3 py-2 text-right text-base font-bold tabular-nums text-brand-700">
                             {virgule(e.moyenne)}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums text-ink-500">
+                            {virgule(e.moyenne_sur_100)}
                           </td>
                         </tr>
                       ))}
