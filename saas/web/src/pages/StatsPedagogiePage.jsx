@@ -137,8 +137,8 @@ function EnteteStats({ groupeLabel, itemLabel }) {
   return (
     <thead className="text-xs font-bold text-white [&_th]:border-l [&_th]:border-white/30 [&_th]:px-2 [&_th]:py-2">
       <tr className="bg-brand-700 [&>th]:text-center">
-        <th rowSpan={2} className="sticky left-0 z-20 w-36 !border-l-0 bg-brand-700 px-3 !text-left">{groupeLabel}</th>
-        <th rowSpan={2} className="px-3 !text-left">{itemLabel}</th>
+        <th rowSpan={2} className="sticky left-0 z-20 w-40 !border-l-0 bg-brand-700 px-3 !text-left">{groupeLabel}</th>
+        <th rowSpan={2} className="sticky left-40 z-20 bg-brand-700 px-3 !text-left">{itemLabel}</th>
         <th colSpan={3} title="Élèves évalués (ayant une note)">Élèves évalués</th>
         <th colSpan={3} className={g(1)} title="Leçons prévues / faites (hors digitalisées)">Prog. présentiel</th>
         <th colSpan={3} title="Leçons digitalisées prévues / faites">Prog. digitalisé</th>
@@ -414,20 +414,22 @@ export default function StatsPedagogiePage() {
                       groupe.items.map((l, i) => (
                         <tr
                           key={`${l.classe_id}-${l.discipline_id}`}
-                          className={`${i % 2 ? 'bg-ink-50/50' : 'bg-white'} hover:bg-brand-50/50`}
+                          className={`${i % 2 ? 'bg-ink-50' : 'bg-white'} hover:bg-brand-50/50`}
                         >
                           {/* La classe (ou la matière) n'apparaît qu'une fois :
-                              cellule fusionnée sur toutes ses lignes. */}
+                              cellule fusionnée sur toutes ses lignes, figée à gauche. */}
                           {i === 0 && (
                             <th
                               scope="row"
                               rowSpan={groupe.items.length}
-                              className="sticky left-0 z-10 w-36 border-y border-r border-ink-200 bg-gold-100 px-3 text-left align-middle font-bold text-ink-900"
+                              className="sticky left-0 z-10 w-40 border-y border-r border-ink-200 bg-gold-100 px-3 text-left align-middle font-bold text-ink-900"
                             >
                               {groupe.nom}
                             </th>
                           )}
-                          <td className="border-r border-ink-100 px-3 py-2 text-left text-ink-800">
+                          <td
+                            className={`sticky left-40 z-10 border-r border-ink-200 px-3 py-2 text-left text-ink-800 ${i % 2 ? 'bg-ink-50' : 'bg-white'}`}
+                          >
                             {dimension === 'nom' ? l.classe : l.nom}
                           </td>
                           {STAT_COLS.map((c, k) => {
