@@ -85,7 +85,7 @@ class PalmaresController extends Controller
             : MoyennesEleves::generales($annee, $trimestre, $classeIds);
 
         $eleves = Inscription::query()
-            ->with(['eleve:id,nom,prenoms,sexe', 'classe:id,nom,code'])
+            ->with(['eleve:id,nom,prenoms,sexe', 'classe:id,nom,code,systeme_notation'])
             ->where('annee_scolaire', $annee)
             ->where('actif', true)
             ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
@@ -95,6 +95,7 @@ class PalmaresController extends Controller
                 'eleve' => trim(($i->eleve?->nom ?? '').' '.($i->eleve?->prenoms ?? '')),
                 'classe' => $i->classe?->nom ?: $i->classe?->code ?: '—',
                 'sexe' => $i->eleve?->sexe === 'F' ? 'F' : 'G',
+                'systeme' => $i->classe?->systeme_notation === 'apc' ? 'apc' : 'classique',
                 'moyenne' => round($moyennes[$i->id], 2),
                 // Échelle /100 : native en APC (la /20 affichée vient d'un /100
                 // ramené par ×0,2), simple remise à l'échelle en classique.
@@ -109,15 +110,29 @@ class PalmaresController extends Controller
             ->map(fn ($e, $i) => ['rang' => $i + 1] + $e)
             ->all();
 
-        if ($presentation === 'classe') {
-            $groupes = $eleves
-                ->groupBy('classe')
+        // Sous-groupes selon la présentation (général ou par classe).
+        $sousGroupes = fn ($liste) => $presentation === 'classe'
+            ? $liste->groupBy('classe')
                 ->map(fn ($grp, $nom) => ['titre' => (string) $nom, 'eleves' => $classement($grp)])
-                ->sortKeys()
-                ->values()
-                ->all();
+                ->sortKeys()->values()->all()
+            : [['titre' => 'Classement général', 'eleves' => $classement($liste)]];
+
+        // Palmarès scindé par système de notation (APC /100 vs classique /20 ne
+        // se comparent pas), sauf si un système est déjà imposé par le filtre.
+        $systemeImpose = in_array($request->input('systeme'), ['apc', 'classique'], true);
+        if ($systemeImpose) {
+            $groupes = $sousGroupes($eleves);
         } else {
-            $groupes = [['titre' => 'Classement général', 'eleves' => $classement($eleves)]];
+            $groupes = [];
+            foreach ([['apc', 'APC (/100)'], ['classique', 'Classique (/20)']] as [$cle, $label]) {
+                $liste = $eleves->where('systeme', $cle)->values();
+                if ($liste->isEmpty()) {
+                    continue;
+                }
+                foreach ($sousGroupes($liste) as $g) {
+                    $groupes[] = ['titre' => $g['titre'].' — '.$label, 'eleves' => $g['eleves']];
+                }
+            }
         }
 
         return [
