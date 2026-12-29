@@ -7,6 +7,7 @@ use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\AppelEleve;
 use App\Models\EmploiDuTemps;
 use App\Models\Enseignant;
+use App\Models\Ferie;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
 use App\Services\GrilleHoraire;
@@ -54,6 +55,10 @@ class AppelEleveController extends Controller
         return response()->json([
             'emploi_du_temps_id' => $cours->id,
             'date' => $date->toDateString(),
+            // Libellé du jour férié / vacances si la date en est un (sinon null) :
+            // le front avertit et demande confirmation avant d'enregistrer, sans
+            // bloquer (rattrapages, cours exceptionnels).
+            'ferie' => Ferie::query()->where('date', $date->toDateString())->value('libelle'),
             'classe' => $cours->classe->nom,
             'discipline' => $cours->discipline?->nom,
             'heure_debut' => $cours->heure_debut,

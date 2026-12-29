@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 import { formatDateTime, todayIso } from "../lib/datetime";
+import { confirmAction } from "../lib/swal";
 
 const TABS = [
   ["scan", "Scanner", "qr_code_scanner"],
@@ -903,6 +904,14 @@ function AppelSheet({ course, date, onClose, onSaved }) {
   }
 
   async function save() {
+    // Jour férié / vacances : on prévient et on confirme avant d'écrire.
+    if (feuille?.ferie) {
+      const ok = await confirmAction(
+        `Le ${date} est un jour non ouvré (${feuille.ferie}). Enregistrer quand même l’appel ?`,
+        { title: "Jour férié", confirmText: "Enregistrer" },
+      );
+      if (!ok) return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -940,6 +949,13 @@ function AppelSheet({ course, date, onClose, onSaved }) {
       </p>
 
       {error && <Alert type="error">{error}</Alert>}
+
+      {feuille?.ferie && (
+        <div className="mx-4 mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <strong>Jour non ouvré — {feuille.ferie}.</strong> L’appel reste possible, une
+          confirmation sera demandée avant d’enregistrer.
+        </div>
+      )}
 
       {loading ? (
         <Loader />

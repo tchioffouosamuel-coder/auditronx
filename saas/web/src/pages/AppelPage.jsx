@@ -7,7 +7,7 @@ import { messageErreur } from '../lib/notes'
 import api from '../lib/api'
 import { todayIso } from '../lib/datetime'
 import fetchAllPages from '../lib/fetchAllPages'
-import { notify } from '../lib/swal'
+import { confirmAction, notify } from '../lib/swal'
 
 /**
  * Appel des élèves côté administration (back-office) : on choisit une classe,
@@ -45,6 +45,9 @@ export default function AppelPage() {
   const [classeId, setClasseId] = useState('')
   const [date, setDate] = useState(todayIso)
   const [creneau, setCreneau] = useState(null)
+  // Jours fériés / vacances, indexés par date (YYYY-MM-DD → libellé) : sert à
+  // avertir qu'on pointe un jour non ouvré, sans l'interdire.
+  const [feries, setFeries] = useState({})
 
   useEffect(() => {
     fetchAllPages('/classes')
@@ -52,7 +55,14 @@ export default function AppelPage() {
       .finally(() => setChargement(false))
   }, [])
 
+  useEffect(() => {
+    fetchAllPages('/feries')
+      .then((rows) => setFeries(Object.fromEntries(rows.map((f) => [f.date, f.libelle]))))
+      .catch(() => setFeries({}))
+  }, [])
+
   const classeCourante = classes.find((c) => String(c.id) === String(classeId))
+  const ferieDuJour = feries[date] ?? null
 
   if (!classeId) {
     return (
@@ -97,10 +107,21 @@ export default function AppelPage() {
         </label>
       </div>
 
+      {ferieDuJour && (
+        <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span className="material-symbols-rounded text-[20px] leading-5" aria-hidden="true">event_busy</span>
+          <span>
+            <strong>Jour non ouvré — {ferieDuJour}.</strong> L’appel reste possible (rattrapage,
+            cours exceptionnel), mais une confirmation sera demandée avant d’enregistrer.
+          </span>
+        </div>
+      )}
+
       {creneau ? (
         <Feuille
           creneau={creneau}
           date={date}
+          ferie={ferieDuJour}
           onRetour={() => setCreneau(null)}
         />
       ) : (
@@ -157,7 +178,7 @@ function Creneaux({ classeId, date, onChoisir }) {
 }
 
 /** La feuille d'appel d'une séance : une ligne par élève, statut + motif. */
-function Feuille({ creneau, date, onRetour }) {
+function Feuille({ creneau, date, ferie = null, onRetour }) {
   const [feuille, setFeuille] = useState(null)
   const [statuts, setStatuts] = useState({})
   const [busy, setBusy] = useState(false)
@@ -191,6 +212,16 @@ function Feuille({ creneau, date, onRetour }) {
   }
 
   async function enregistrer() {
+    // La date est fériée / en vacances : on confirme avant d'écrire (l'appel
+    // n'est pas interdit, mais ce n'est pas un jour de cours habituel).
+    const ferieJour = ferie ?? feuille?.ferie
+    if (ferieJour) {
+      const ok = await confirmAction(
+        `Le ${date} est un jour non ouvré (${ferieJour}). Enregistrer quand même l’appel ?`,
+        { title: 'Jour férié', confirmText: 'Enregistrer' },
+      )
+      if (!ok) return
+    }
     setBusy(true)
     try {
       const lignes = (feuille?.eleves ?? []).map((e) => {
