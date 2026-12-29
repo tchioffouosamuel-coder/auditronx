@@ -132,9 +132,9 @@ export default function StatsPalmaresPage() {
           </SelectField>
         </label>
         <div className="ml-auto flex items-end gap-2">
-          <button type="button" disabled={busyExport} onClick={() => exporter('xlsx')} className="btn-secondary">Excel</button>
-          <button type="button" disabled={busyExport} onClick={() => exporter('docx')} className="btn-secondary">Word</button>
-          <button type="button" disabled={busyExport} onClick={() => exporter('pdf')} className="btn-secondary">PDF</button>
+          <button type="button" disabled={busyExport} onClick={() => exporter('xlsx')} className="rounded-xl bg-green-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 disabled:opacity-60">Excel</button>
+          <button type="button" disabled={busyExport} onClick={() => exporter('docx')} className="rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60">Word</button>
+          <button type="button" disabled={busyExport} onClick={() => exporter('pdf')} className="rounded-xl bg-red-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-60">PDF</button>
         </div>
       </div>
 

@@ -70,6 +70,18 @@ class PalmaresExportTest extends TestCase
         $this->assertStringContainsString('OUMAROU ROGER', $xml);
     }
 
+    public function test_le_palmares_sexporte_en_pdf(): void
+    {
+        $dir = User::factory()->create([
+            'accreditation_id' => Accreditation::create(['label' => 'Direction', 'acces_total' => true])->id,
+        ]);
+        $this->withToken($dir->createToken('backoffice')->plainTextToken);
+
+        $this->get('/api/stats/palmares/export?format=pdf&trimestre=1')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
     public function test_un_format_inconnu_est_refuse(): void
     {
         $dir = User::factory()->create([

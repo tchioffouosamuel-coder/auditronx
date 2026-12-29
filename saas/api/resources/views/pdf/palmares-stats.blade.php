@@ -17,6 +17,8 @@
 </head>
 
 <body>
+    @include('pdf.partials.entete')
+
     <h1>Palmarès — {{ $data['critere'] }}</h1>
     <div class="sous">Trimestre {{ $data['trimestre'] }} · {{ $data['annee_scolaire'] }} · Top {{ $data['top'] }}</div>
 
