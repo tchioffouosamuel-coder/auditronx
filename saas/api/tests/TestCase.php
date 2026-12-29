@@ -30,6 +30,12 @@ abstract class TestCase extends BaseTestCase
     /** Code de l'établissement de test, envoyé dans l'en-tête X-Tenant. */
     protected string $codeEtablissement = 'TEST';
 
+    /**
+     * Les fichiers SQLite locataires sont-ils déjà repartis à neuf pour ce
+     * processus ? Une seule fois par exécution, avant le premier `migrate:fresh`.
+     */
+    private static bool $fichiersTenantNettoyes = false;
+
     protected function refreshApplication()
     {
         parent::refreshApplication();
@@ -64,6 +70,23 @@ abstract class TestCase extends BaseTestCase
             'database.default' => 'central',
             'database.connections.tenant.driver' => 'sqlite',
         ]);
+
+        // Repartir d'un fichier locataire vierge au tout début de l'exécution,
+        // avant le `migrate:fresh` de RefreshDatabase : le fichier
+        // `tenant-test.sqlite` est persistant et réutilisé d'un test à l'autre,
+        // mais une exécution interrompue (timeout, Ctrl+C) le laisse corrompu
+        // (« database disk image is malformed ») ou à moitié migré (« no such
+        // table … »). Comme il n'était recréé que « s'il manque », cet état
+        // cassé contaminait toutes les exécutions suivantes. On le supprime donc
+        // une fois par processus — avec ses journaux -wal/-journal et les
+        // fichiers des établissements supplémentaires — pour que chaque suite
+        // reparte d'un schéma propre et complet.
+        if (! self::$fichiersTenantNettoyes) {
+            foreach (File::glob(storage_path('framework/testing/tenant-*.sqlite*')) as $fichierLocataire) {
+                File::delete($fichierLocataire);
+            }
+            self::$fichiersTenantNettoyes = true;
+        }
 
         DB::purge('central');
         DB::setDefaultConnection('central');
