@@ -85,17 +85,35 @@ const serveur = http.createServer((req, res) => {
       res.writeHead(reponse.statusCode || 502, {
         'content-type': reponse.headers['content-type'] || 'text/html; charset=utf-8',
       })
+      // Une coupure du flux amont en cours de transfert ne doit pas crasher le
+      // process : on ferme simplement la réponse.
+      reponse.on('error', () => res.destroy())
       reponse.pipe(res)
     },
   )
 
   amont.on('timeout', () => amont.destroy(new Error('timeout cartescolaire')))
   amont.on('error', (e) => {
-    res.writeHead(502, { 'content-type': 'text/plain' })
-    res.end('erreur relais : ' + e.message)
+    // Si rien n'a encore été envoyé, on répond 502 ; sinon les en-têtes sont
+    // déjà partis (transfert commencé puis coupé) et on se contente de fermer.
+    if (!res.headersSent) {
+      res.writeHead(502, { 'content-type': 'text/plain' })
+      res.end('erreur relais : ' + e.message)
+    } else {
+      res.destroy()
+    }
+  })
+  // Si le client se déconnecte (navigation annulée, timeout côté appelant), on
+  // abandonne l'appel vers cartescolaire plutôt que de le laisser pendre.
+  res.on('close', () => {
+    if (!amont.destroyed) amont.destroy()
   })
   amont.end()
 })
+
+// Filet de sécurité : aucun imprévu ne doit tuer le relais (il tourne sans
+// surveillance). On journalise et on continue.
+process.on('uncaughtException', (e) => console.error('Exception non rattrapée :', e && e.message))
 
 serveur.listen(PORT, () => {
   console.log(`Relais cartescolaire à l'écoute sur http://localhost:${PORT}${CHEMIN}`)
