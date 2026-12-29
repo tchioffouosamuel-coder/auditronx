@@ -158,6 +158,7 @@ Route::middleware('auth:sanctum')->group(function () {
      */
     Route::get('/mes-cours-du-jour/appel', [AppelEleveController::class, 'feuille']);
     Route::post('/mes-cours-du-jour/appel', [AppelEleveController::class, 'enregistrer']);
+    Route::get('/mes-cours-du-jour/appels-pris', [AppelEleveController::class, 'seancesFaites']);
 
     Route::get('/fiche-progression', [FicheProgressionController::class, 'index']);
     Route::get('/fiche-progression/lecons', [FicheProgressionController::class, 'lecons']);

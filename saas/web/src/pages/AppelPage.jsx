@@ -134,6 +134,8 @@ export default function AppelPage() {
 /** Les séances d'une classe pour la date choisie (créneaux de l'emploi du temps ce jour-là). */
 function Creneaux({ classeId, date, onChoisir }) {
   const [creneaux, setCreneaux] = useState(null)
+  // Ids des séances dont l'appel a déjà été fait ce jour-là (tuiles colorées).
+  const [faites, setFaites] = useState(new Set())
 
   useEffect(() => {
     setCreneaux(null)
@@ -145,6 +147,13 @@ function Creneaux({ classeId, date, onChoisir }) {
           .sort((a, b) => `${a.heure_debut ?? ''}`.localeCompare(`${b.heure_debut ?? ''}`)),
       )
     })
+  }, [classeId, date])
+
+  useEffect(() => {
+    api
+      .get('/mes-cours-du-jour/appels-pris', { params: { classe_id: classeId, date } })
+      .then(({ data }) => setFaites(new Set(data.faites ?? [])))
+      .catch(() => setFaites(new Set()))
   }, [classeId, date])
 
   if (creneaux === null) return <LoadingState />
@@ -159,20 +168,33 @@ function Creneaux({ classeId, date, onChoisir }) {
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {creneaux.map((c) => (
-        <button
-          key={c.id}
-          type="button"
-          onClick={() => onChoisir(c)}
-          className="card p-4 text-left transition hover:border-brand-300 hover:shadow-md"
-        >
-          <p className="font-semibold text-ink-900">
-            {c.heure_debut} – {c.heure_fin}
-          </p>
-          <p className="mt-0.5 text-sm text-ink-600">{c.discipline?.nom ?? 'Matière'}</p>
-          <p className="text-xs text-ink-400">{c.enseignant?.nom ?? 'Enseignant non attribué'}</p>
-        </button>
-      ))}
+      {creneaux.map((c) => {
+        const fait = faites.has(c.id)
+        return (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => onChoisir(c)}
+            className={`card p-4 text-left transition hover:shadow-md ${
+              fait ? 'border-green-400 bg-green-50 hover:border-green-500' : 'hover:border-brand-300'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-semibold text-ink-900">
+                {c.heure_debut} – {c.heure_fin}
+              </p>
+              {fait && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-green-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                  <span className="material-symbols-rounded text-[14px] leading-none" aria-hidden="true">check</span>
+                  Appel fait
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-sm text-ink-600">{c.discipline?.nom ?? 'Matière'}</p>
+            <p className="text-xs text-ink-400">{c.enseignant?.nom ?? 'Enseignant non attribué'}</p>
+          </button>
+        )
+      })}
     </div>
   )
 }

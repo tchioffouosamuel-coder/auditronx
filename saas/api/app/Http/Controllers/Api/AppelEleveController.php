@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\AppelEleve;
+use App\Models\AppelPris;
 use App\Models\EmploiDuTemps;
 use App\Models\Enseignant;
 use App\Models\Ferie;
@@ -137,7 +138,56 @@ class AppelEleveController extends Controller
             ]);
         }
 
+        // Marque la séance comme « appel fait » même si aucune ligne n'a été
+        // écrite (classe tout-présente) : c'est ce qui colore la tuile.
+        AppelPris::updateOrCreate([
+            'emploi_du_temps_id' => $cours->id,
+            'date' => $date->toDateString(),
+        ]);
+
         return $this->feuille($request);
+    }
+
+    /**
+     * GET /mes-cours-du-jour/appels-pris?classe_id=&date= — les ids de séances
+     * de la classe dont l'appel a été fait ce jour-là. « Fait » = un marqueur
+     * `appels_pris` (appels récents, y compris tout-présents) OU au moins une
+     * ligne d'appel (historique, avant le marqueur).
+     */
+    public function seancesFaites(Request $request)
+    {
+        $request->validate([
+            'classe_id' => ['required', 'integer', 'exists:classes,id'],
+            'date' => ['required', 'date'],
+        ]);
+
+        $classeId = $request->integer('classe_id');
+        $user = $request->user();
+
+        $seances = EmploiDuTemps::query()->where('classe_id', $classeId);
+        if ($user instanceof Enseignant) {
+            $seances->where('enseignant_id', $user->id);
+        } else {
+            $this->assertPeutAccederClasse($user, $classeId);
+        }
+        $seanceIds = $seances->pluck('id');
+
+        $date = Carbon::parse($request->input('date'))->toDateString();
+        $faites = AppelPris::query()
+            ->whereIn('emploi_du_temps_id', $seanceIds)
+            ->where('date', $date)
+            ->pluck('emploi_du_temps_id')
+            ->merge(
+                AppelEleve::query()
+                    ->whereIn('emploi_du_temps_id', $seanceIds)
+                    ->where('date', $date)
+                    ->distinct()
+                    ->pluck('emploi_du_temps_id')
+            )
+            ->unique()
+            ->values();
+
+        return response()->json(['faites' => $faites]);
     }
 
     /**
