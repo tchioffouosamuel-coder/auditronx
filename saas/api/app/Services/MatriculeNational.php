@@ -61,10 +61,14 @@ class MatriculeNational
      *
      * @return array<int, array{etablissement: string, nom_complet: string, classe: string, date_naissance: string, sexe: string, matricule_national: string}>
      */
-    public function rechercher(string $nom): array
+    public function rechercher(string $nom, ?string $codeExplicite = null): array
     {
         $nom = trim($nom);
-        $code = $this->codeEtablissement();
+        // Un code explicite (recherche « dans un autre établissement », choisi
+        // dans le registre national) prime sur le code réglé de l'établissement.
+        $code = $codeExplicite !== null && trim($codeExplicite) !== ''
+            ? trim($codeExplicite)
+            : $this->codeEtablissement();
 
         if ($nom === '' || $code === '') {
             return [];

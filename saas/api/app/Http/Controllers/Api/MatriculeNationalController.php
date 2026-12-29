@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Central\NationalSchool;
 use App\Models\Eleve;
 use App\Models\Inscription;
+use App\Services\AnneeScolaire;
 use App\Services\MatriculeNational;
 use App\Services\PerimetreEncadrement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /**
  * Aide à la saisie du matricule national d'un élève (§bulletins APC) : le
@@ -58,15 +61,122 @@ class MatriculeNationalController extends Controller
     {
         $data = $request->validate([
             'nom' => ['required', 'string', 'min:2', 'max:255'],
+            // Recherche « dans un autre établissement » : le code du registre
+            // national choisi dans la liste (national_schools). Absent, on
+            // cherche dans l'établissement courant (code réglé).
+            'code_etablissement' => ['nullable', 'string', 'max:50'],
         ]);
 
-        if ($this->registre->codeEtablissement() === '') {
+        $codeAutre = trim((string) ($data['code_etablissement'] ?? ''));
+
+        if ($codeAutre === '' && $this->registre->codeEtablissement() === '') {
             return response()->json([
                 'message' => "Le code de l'établissement au registre national n'est pas renseigné (Configuration › Matricule national).",
             ], 422);
         }
 
-        return response()->json(['resultats' => $this->registre->rechercher($data['nom'])]);
+        return response()->json([
+            'resultats' => $this->registre->rechercher($data['nom'], $codeAutre !== '' ? $codeAutre : null),
+        ]);
+    }
+
+    /**
+     * GET /api/matricule-national/etablissements?recherche=
+     *
+     * Les établissements du registre national (base centrale), pour choisir
+     * « un autre établissement » où chercher un matricule. Recherche par nom ou
+     * par code ; liste plafonnée, c'est une aide au choix, pas un export.
+     */
+    public function etablissements(Request $request)
+    {
+        $recherche = trim($request->string('recherche')->toString());
+
+        $ecoles = NationalSchool::query()
+            ->when($recherche !== '', fn ($q) => $q->where(
+                fn ($w) => $w->where('name', 'like', "%{$recherche}%")->orWhere('code', 'like', "%{$recherche}%"),
+            ))
+            ->orderBy('name')
+            ->limit(50)
+            ->get(['code', 'name']);
+
+        return response()->json(['etablissements' => $ecoles]);
+    }
+
+    /**
+     * GET /api/matricule-national/eleves?filtre=sans|doublons&q=
+     *
+     * Les élèves de l'année active (dans le périmètre de l'utilisateur) avec
+     * leur matricule national. `filtre=sans` ne garde que ceux qui n'en ont
+     * pas ; `filtre=doublons` ne garde que ceux qui en partagent un avec un
+     * autre élève. Date et lieu de naissance sont inclus pour lever les
+     * homonymies à l'œil.
+     */
+    public function index(Request $request)
+    {
+        $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+        $filtre = $request->string('filtre')->toString();
+
+        $eleves = Eleve::query()
+            ->with(['inscriptions' => fn ($q) => $q->where('annee_scolaire', $annee)->with('classe:id,code,nom')])
+            ->whereDoesntHave('inscriptions', fn ($i) => $i->where('annee_scolaire', $annee)->where('actif', false))
+            ->when($classeIds !== null, fn ($q) => $q->whereHas(
+                'inscriptions',
+                fn ($i) => $i->whereIn('classe_id', $classeIds)->where('annee_scolaire', $annee)
+            ))
+            ->when($filtre === 'sans', fn ($q) => $q->whereNull('matricule_national'))
+            ->when($filtre === 'doublons', fn ($q) => $q->whereNotNull('matricule_national')->whereIn(
+                'matricule_national',
+                // Les matricules nationaux portés par au moins deux élèves.
+                fn ($sub) => $sub->from('eleves')->select('matricule_national')
+                    ->whereNotNull('matricule_national')
+                    ->groupBy('matricule_national')
+                    ->havingRaw('COUNT(*) > 1'),
+            ))
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $recherche = '%'.$request->string('q')->toString().'%';
+                $q->where(fn ($w) => $w->where('nom', 'like', $recherche)
+                    ->orWhere('prenoms', 'like', $recherche)
+                    ->orWhere('matricule_national', 'like', $recherche));
+            })
+            ->orderBy('nom')
+            ->orderBy('prenoms')
+            ->paginate((int) $request->integer('per_page', 50));
+
+        return response()->json($eleves->through(fn (Eleve $e) => [
+            'id' => $e->id,
+            'nom_complet' => $e->nom_complet,
+            'matricule_national' => $e->matricule_national,
+            'date_naissance' => $e->date_naissance?->format('Y-m-d'),
+            'lieu_naissance' => $e->lieu_naissance,
+            'classe' => $e->inscriptions->first()?->classe?->code,
+        ]));
+    }
+
+    /**
+     * PUT /api/matricule-national/eleves/{eleve}
+     *
+     * Fixe (depuis un résultat de recherche) ou efface (valeur vide, action de
+     * suppression des doublons) le matricule national d'un élève, sans toucher
+     * au reste de la fiche. Respecte le périmètre et l'unicité du matricule.
+     */
+    public function majEleve(Request $request, Eleve $eleve)
+    {
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+        if ($classeIds !== null && ! Inscription::where('eleve_id', $eleve->id)->whereIn('classe_id', $classeIds)->exists()) {
+            abort(403, 'Cet élève est hors de votre périmètre.');
+        }
+
+        $data = $request->validate([
+            'matricule_national' => [
+                'present', 'nullable', 'string', 'max:50',
+                Rule::unique('eleves', 'matricule_national')->ignore($eleve->id),
+            ],
+        ]);
+
+        $eleve->update(['matricule_national' => $data['matricule_national'] ?: null]);
+
+        return response()->json(['id' => $eleve->id, 'matricule_national' => $eleve->matricule_national]);
     }
 
     /**

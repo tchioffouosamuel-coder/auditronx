@@ -625,6 +625,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/matricule-national/parametres', [MatriculeNationalController::class, 'parametres']);
     Route::put('/matricule-national/parametres', [MatriculeNationalController::class, 'definirParametres'])->middleware(['backoffice', 'accreditation-admin']);
     Route::get('/matricule-national/recherche', [MatriculeNationalController::class, 'rechercher'])->middleware('backoffice');
+    // Établissements du registre national (central) : choix d'« un autre établissement ».
+    Route::get('/matricule-national/etablissements', [MatriculeNationalController::class, 'etablissements'])->middleware('backoffice');
+    // Liste des élèves avec matricule national (onglets tous / sans / doublons).
+    Route::get('/matricule-national/eleves', [MatriculeNationalController::class, 'index'])->middleware('backoffice');
+    Route::put('/matricule-national/eleves/{eleve}', [MatriculeNationalController::class, 'majEleve'])->middleware('backoffice');
     Route::post('/matricule-national/import', [MatriculeNationalController::class, 'importer'])->middleware('backoffice');
 
     // En-tête officiel imprimé en haut des documents (§4.2).
