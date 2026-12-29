@@ -72,8 +72,8 @@ class MatriculeNationalController extends Controller
     /**
      * POST /api/matricule-national/import
      *
-     * Attribue des matricules nationaux, chaque élève étant désigné par son
-     * matricule interne. Sans `appliquer`, rien n'est écrit : la réponse dit ce
+     * Attribue des matricules nationaux, chaque élève étant désigné par sa
+     * fiche (`eleve_id`). Sans `appliquer`, rien n'est écrit : la réponse dit ce
      * qui changerait. Une case vide n'efface jamais un matricule, et un numéro
      * déjà porté par un autre élève est refusé.
      */
@@ -81,26 +81,26 @@ class MatriculeNationalController extends Controller
     {
         $data = $request->validate([
             'lignes' => ['required', 'array', 'min:1', 'max:5000'],
-            'lignes.*.matricule' => ['required', 'string', 'max:50'],
+            'lignes.*.eleve_id' => ['required', 'integer'],
             'lignes.*.matricule_national' => ['nullable', 'string', 'max:50'],
             'appliquer' => ['sometimes', 'boolean'],
         ]);
 
         $lignes = collect($data['lignes'])
             ->map(fn (array $l) => [
-                'matricule' => trim($l['matricule']),
+                'eleve_id' => (int) $l['eleve_id'],
                 'national' => trim((string) ($l['matricule_national'] ?? '')),
             ])
             ->filter(fn (array $l) => $l['national'] !== '');
 
         $classeIds = PerimetreEncadrement::classeIds($request->user());
-        $eleves = Eleve::whereIn('matricule', $lignes->pluck('matricule'))
+        $eleves = Eleve::whereIn('id', $lignes->pluck('eleve_id'))
             ->when($classeIds !== null, fn ($q) => $q->whereIn(
                 'id',
                 Inscription::whereIn('classe_id', $classeIds)->select('eleve_id')
             ))
             ->get()
-            ->keyBy('matricule');
+            ->keyBy('id');
         $porteurs = Eleve::whereIn('matricule_national', $lignes->pluck('national'))->get()->groupBy('matricule_national');
         $repetes = $lignes->countBy('national');
 
@@ -109,7 +109,7 @@ class MatriculeNationalController extends Controller
         $inchanges = 0;
 
         foreach ($lignes as $ligne) {
-            $eleve = $eleves->get($ligne['matricule']);
+            $eleve = $eleves->get($ligne['eleve_id']);
             $autre = $eleve
                 ? $porteurs->get($ligne['national'])?->first(fn (Eleve $e) => $e->id !== $eleve->id)
                 : null;
@@ -121,20 +121,20 @@ class MatriculeNationalController extends Controller
             }
 
             $motif = match (true) {
-                $eleve === null => 'Matricule interne inconnu',
+                $eleve === null => 'Élève introuvable',
                 $repetes[$ligne['national']] > 1 => 'Matricule national présent plusieurs fois dans le fichier',
                 $autre !== null => "Déjà attribué à {$autre->nom_complet}",
                 default => null,
             };
 
             if ($motif !== null) {
-                $refus[] = ['matricule' => $ligne['matricule'], 'nom_complet' => $eleve?->nom_complet, 'nouveau' => $ligne['national'], 'motif' => $motif];
+                $refus[] = ['eleve_id' => $ligne['eleve_id'], 'nom_complet' => $eleve?->nom_complet, 'nouveau' => $ligne['national'], 'motif' => $motif];
 
                 continue;
             }
 
             $changements[] = [
-                'matricule' => $ligne['matricule'],
+                'eleve_id' => $eleve->id,
                 'nom_complet' => $eleve->nom_complet,
                 'ancien' => $eleve->matricule_national,
                 'nouveau' => $ligne['national'],
@@ -146,7 +146,7 @@ class MatriculeNationalController extends Controller
             // Par modèle, et non en masse : le journal d'audit suit les modèles.
             DB::transaction(function () use ($changements, $eleves) {
                 foreach ($changements as $c) {
-                    $eleves[$c['matricule']]->update(['matricule_national' => $c['nouveau']]);
+                    $eleves[$c['eleve_id']]->update(['matricule_national' => $c['nouveau']]);
                 }
             });
         }

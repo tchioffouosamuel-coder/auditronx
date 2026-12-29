@@ -33,10 +33,11 @@ class BulletinPdfController extends Controller
         $this->assertPeutAccederClasse($request->user(), (int) $bulletin->classe_id);
 
         $bulletin->loadMissing('inscription.eleve');
-        $matricule = $bulletin->inscription?->eleve?->matricule ?? (string) $bulletin->inscription_id;
+        $eleve = $bulletin->inscription?->eleve;
+        $repere = $eleve?->matricule_national ?: ($eleve?->nom_complet ?? (string) $bulletin->inscription_id);
 
         return ImpressionBulletin::pdfBulletins(collect([$bulletin]))
-            ->download(ImpressionBulletin::nomFichier('bulletin', $matricule, $bulletin->periode, $bulletin->annee_scolaire));
+            ->download(ImpressionBulletin::nomFichier('bulletin', $repere, $bulletin->periode, $bulletin->annee_scolaire));
     }
 
     /** GET /api/bulletins/classe/{classe}/pdf?periode=&annee= — toute la classe, une page par élève. */

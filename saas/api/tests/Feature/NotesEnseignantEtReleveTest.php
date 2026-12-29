@@ -90,10 +90,9 @@ class NotesEnseignantEtReleveTest extends TestCase
         ]);
     }
 
-    private function eleve(string $matricule, string $nom, ?Classe $classe = null, ?string $matriculeNational = null): Inscription
+    private function eleve(string $nom, ?Classe $classe = null, ?string $matriculeNational = null): Inscription
     {
         $eleve = Eleve::create([
-            'matricule' => $matricule,
             'matricule_national' => $matriculeNational,
             'nom' => $nom,
         ]);
@@ -124,7 +123,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     {
         $this->enAdmin();
         $ligne = $this->module('C10');
-        $inscription = $this->eleve('TPV25-0142', 'NGONO');
+        $inscription = $this->eleve('NGONO');
 
         $grille = $this->enregistre($ligne, [[
             'inscription_id' => $inscription->id,
@@ -144,7 +143,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     {
         $this->enAdmin();
         $ligne = $this->module('C10');
-        $inscription = $this->eleve('TPV25-0142', 'NGONO');
+        $inscription = $this->eleve('NGONO');
 
         $grille = $this->enregistre($ligne, [[
             'inscription_id' => $inscription->id,
@@ -164,7 +163,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     {
         $this->enAdmin();
         $ligne = $this->module('C10');
-        $inscription = $this->eleve('TPV25-0142', 'NGONO');
+        $inscription = $this->eleve('NGONO');
         $complet = ['inscription_id' => $inscription->id, 'moyenne_uea' => 52, 'note_integratrice' => 35];
 
         $this->enregistre($ligne, [$complet])->assertOk();
@@ -179,7 +178,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     {
         $this->enAdmin();
         $ligne = $this->module('C10');
-        $inscription = $this->eleve('TPV25-0142', 'NGONO');
+        $inscription = $this->eleve('NGONO');
 
         $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'note_integratrice' => 41]])
             ->assertUnprocessable()
@@ -194,7 +193,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     {
         $this->enAdmin();
         $ligne = $this->module('C10');
-        $inscription = $this->eleve('TPV25-0142', 'NGONO');
+        $inscription = $this->eleve('NGONO');
         $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'moyenne_uea' => 52.5, 'note_integratrice' => 35]]);
         $avant = NoteModule::firstOrFail()->only([...NoteModule::CHAMPS_EVALUATIONS, 'note_finale']);
 
@@ -221,7 +220,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     {
         $enseignant = Enseignant::factory()->create();
         $ligne = $this->module('C10', $enseignant);
-        $inscription = $this->eleve('TPV25-0142', 'NGONO');
+        $inscription = $this->eleve('NGONO', matriculeNational: 'TPV25-0142');
         $this->enEnseignant($enseignant);
 
         $this->getJson("/api/notes?classe_id={$this->classe->id}&trimestre=1&classe_module_id={$ligne->id}")
@@ -243,7 +242,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     {
         $collegue = Enseignant::factory()->create();
         $ligne = $this->module('C12', $collegue);
-        $inscription = $this->eleve('TPV25-0142', 'NGONO');
+        $inscription = $this->eleve('NGONO');
         $this->enEnseignant(Enseignant::factory()->create());
 
         $this->enregistre($ligne, [['inscription_id' => $inscription->id, 'moyenne_uea' => 10]])->assertForbidden();
@@ -269,7 +268,7 @@ class NotesEnseignantEtReleveTest extends TestCase
         $enseignant = Enseignant::factory()->create();
         $this->module('C10', $enseignant);
         $this->module('C12', Enseignant::factory()->create());
-        $this->eleve('TPV25-0142', 'NGONO');
+        $this->eleve('NGONO');
         $this->enEnseignant($enseignant);
 
         $binaire = $this->get("/api/notes/classeur/export?classe_id={$this->classe->id}&trimestre=1")
@@ -301,8 +300,8 @@ class NotesEnseignantEtReleveTest extends TestCase
         $this->module('C8', $enseignant, trimestres: [2, 3]);
         $this->module('C20', $enseignant, classe: $autreClasse);
         $this->module('C12', Enseignant::factory()->create());
-        $inscription = $this->eleve('TPV25-0142', 'NGONO');
-        $this->eleve('TPV25-0157', 'TCHAMBA');
+        $inscription = $this->eleve('NGONO');
+        $this->eleve('TCHAMBA');
         NoteModule::create([
             'inscription_id' => $inscription->id, 'classe_module_id' => $c10->id, 'trimestre' => 1,
             'moyenne_uea' => 51, 'note_integratrice' => 34,
@@ -385,8 +384,8 @@ class NotesEnseignantEtReleveTest extends TestCase
     public function test_le_releve_annuel_porte_les_deux_evaluations_de_chaque_trimestre(): void
     {
         $ligne = $this->module('C10');
-        $a = $this->eleve('TPV25-0142', 'NGONO', matriculeNational: '2026-CMR-004218');
-        $this->eleve('TPV25-0157', 'TCHAMBA');
+        $a = $this->eleve('NGONO', matriculeNational: '2026-CMR-004218');
+        $this->eleve('TCHAMBA');
         NoteModule::create([
             'inscription_id' => $a->id, 'classe_module_id' => $ligne->id, 'trimestre' => 1,
             'moyenne_uea' => 52.5, 'note_integratrice' => 35,
@@ -405,7 +404,6 @@ class NotesEnseignantEtReleveTest extends TestCase
         $eleve = $donnees['pages'][0]['eleves'][0];
 
         $this->assertSame('NGONO', $eleve['nom']);
-        // La colonne d'identité est le matricule **national**, pas l'interne.
         $this->assertSame('2026-CMR-004218', $eleve['matricule']);
         $this->assertSame([1, 2, 3], $donnees['trimestres']);
         $this->assertSame(
@@ -424,14 +422,13 @@ class NotesEnseignantEtReleveTest extends TestCase
     }
 
     /**
-     * Pas encore immatriculé : la case reste vide. Y écrire le matricule
-     * interne le ferait lire comme un numéro national faux ; le nom suffit à
-     * reconnaître la ligne en attendant.
+     * Pas encore immatriculé : la case reste vide. Le nom suffit
+     * à reconnaître la ligne en attendant.
      */
     public function test_un_eleve_sans_matricule_national_laisse_la_case_vide(): void
     {
         $ligne = $this->module('C10');
-        $this->eleve('TPV25-0157', 'TCHAMBA');
+        $this->eleve('TCHAMBA');
 
         $donnees = ReleveNotes::donnees($this->classe, collect([$ligne]), AnneeScolaire::courante(), vierge: false);
 
@@ -442,7 +439,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     public function test_le_releve_vierge_a_la_liste_dappel_mais_aucune_note(): void
     {
         $ligne = $this->module('C10');
-        $a = $this->eleve('TPV25-0142', 'NGONO', matriculeNational: '2026-CMR-004218');
+        $a = $this->eleve('NGONO', matriculeNational: '2026-CMR-004218');
         NoteModule::create([
             'inscription_id' => $a->id, 'classe_module_id' => $ligne->id, 'trimestre' => 1,
             'moyenne_uea' => 52, 'note_integratrice' => 35,
@@ -465,8 +462,8 @@ class NotesEnseignantEtReleveTest extends TestCase
     public function test_le_releve_modele_na_ni_module_ni_enseignant_mais_la_liste(): void
     {
         $this->module('C10');
-        $this->eleve('TPV25-0142', 'NGONO Aline', matriculeNational: '2026-CMR-004218');
-        $this->eleve('TPV25-0157', 'TCHAMBA Kevin');
+        $this->eleve('NGONO Aline', matriculeNational: '2026-CMR-004218');
+        $this->eleve('TCHAMBA Kevin');
 
         $donnees = ReleveNotes::donnees($this->classe, collect(), AnneeScolaire::courante(), vierge: false, sansModule: true);
 
@@ -492,7 +489,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     public function test_ladministration_telecharge_le_releve_modele_en_pdf(): void
     {
         $this->enAdmin();
-        $this->eleve('TPV25-0142', 'NGONO');
+        $this->eleve('NGONO');
 
         $reponse = $this->get("/api/notes/releve?classe_id={$this->classe->id}&sans_module=1");
         $reponse->assertOk();
@@ -504,7 +501,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     {
         $enseignant = Enseignant::factory()->create();
         $this->module('C10', $enseignant);
-        $this->eleve('TPV25-0142', 'NGONO');
+        $this->eleve('NGONO');
         $this->enEnseignant($enseignant);
 
         $this->get("/api/notes/releve?classe_id={$this->classe->id}&sans_module=1")->assertOk();
@@ -513,7 +510,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     public function test_un_enseignant_etranger_a_la_classe_nobtient_pas_le_modele(): void
     {
         $this->module('C10', Enseignant::factory()->create());
-        $this->eleve('TPV25-0142', 'NGONO');
+        $this->eleve('NGONO');
         $this->enEnseignant(Enseignant::factory()->create());
 
         $this->getJson("/api/notes/releve?classe_id={$this->classe->id}&sans_module=1")->assertForbidden();
@@ -523,7 +520,7 @@ class NotesEnseignantEtReleveTest extends TestCase
     {
         $enseignant = Enseignant::factory()->create();
         $ligne = $this->module('C10', $enseignant);
-        $this->eleve('TPV25-0142', 'NGONO');
+        $this->eleve('NGONO');
         $this->enEnseignant($enseignant);
 
         foreach ([1, 0] as $vierge) {
@@ -552,8 +549,8 @@ class NotesEnseignantEtReleveTest extends TestCase
         $this->module('C12');
         // Un élève immatriculé, un qui ne l'est pas encore : le document
         // déposé par RELEVE_PDF_DUMP montre les deux cas de la colonne.
-        $a = $this->eleve('TPV25-0142', 'NGONO Aline Carine', matriculeNational: '2026-CMR-004218');
-        $this->eleve('TPV25-0157', 'TCHAMBA Kevin Arnaud');
+        $a = $this->eleve('NGONO Aline Carine', matriculeNational: '2026-CMR-004218');
+        $this->eleve('TCHAMBA Kevin Arnaud');
         NoteModule::create([
             'inscription_id' => $a->id, 'classe_module_id' => $c10->id, 'trimestre' => 1,
             'moyenne_uea' => 51.25, 'note_integratrice' => 34,

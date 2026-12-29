@@ -334,7 +334,7 @@ function rendreCertificat(doc, { entete, eleve, reference, date, codeBarres, tex
     ['Nom et prénoms', 'Full name', eleve.nom_complet],
     [`Né${accord} le`, 'Date of birth', eleve.date_naissance ? formatDate(eleve.date_naissance) : ''],
     ['À', 'Place of birth', eleve.lieu_naissance],
-    ['Matricule', 'Registration No.', eleve.matricule],
+    ['Matricule national', 'National ID No.', eleve.matricule],
     ['Classe', 'Class', eleve.classe],
     ...ajouts,
   ]

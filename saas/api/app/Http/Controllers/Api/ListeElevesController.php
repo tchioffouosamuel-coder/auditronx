@@ -222,16 +222,6 @@ class ListeElevesController extends Controller
         return response()->json(['importes' => $importes, 'erreurs' => $erreurs]);
     }
 
-    /** Un matricule interne unique, clé technique invisible côté utilisateur. */
-    private function matriculeInterneUnique(): string
-    {
-        do {
-            $matricule = 'EL-'.strtoupper(\Illuminate\Support\Str::random(8));
-        } while (Eleve::where('matricule', $matricule)->exists());
-
-        return $matricule;
-    }
-
     /** @param array<string, mixed> $ligne */
     private function importer(array $ligne, ?Classe $classe, string $annee): ?string
     {
@@ -271,11 +261,8 @@ class ListeElevesController extends Controller
             'telephone' => $this->texte($ligne['telephone'] ?? null),
         ];
 
-        // Identité : le matricule national. Le matricule interne du classeur
-        // n'est plus lu — c'est souvent un numéro d'ordre (1, 2, 3…) qui se
-        // répète d'une classe à l'autre, et s'en servir comme clé faisait
-        // s'écraser des élèves de classes différentes. Un nouvel élève reçoit
-        // un matricule interne généré, unique, invisible côté utilisateur.
+        // Identité : le matricule national, seul numéro qui ne se répète pas
+        // d'une classe à l'autre.
         $national = $this->texte($ligne['matricule_national'] ?? null);
 
         if ($national !== null) {
@@ -283,18 +270,12 @@ class ListeElevesController extends Controller
             if ($eleve) {
                 $eleve->update($attributs);
             } else {
-                $eleve = Eleve::create($attributs + [
-                    'matricule_national' => $national,
-                    'matricule' => $this->matriculeInterneUnique(),
-                ]);
+                $eleve = Eleve::create($attributs + ['matricule_national' => $national]);
             }
         } else {
             // Sans matricule national, on ne peut pas reconnaître un élève déjà
             // présent : on crée une fiche (à dédoublonner à la main si besoin).
-            $eleve = Eleve::create($attributs + [
-                'matricule_national' => null,
-                'matricule' => $this->matriculeInterneUnique(),
-            ]);
+            $eleve = Eleve::create($attributs);
         }
 
         if ($classe) {

@@ -46,7 +46,6 @@ const COLONNES = [
   { key: 'lieu', label: 'Lieu de naissance', largeur: 20, valeur: (e) => e.lieu_naissance || '' },
   { key: 'classe', label: 'Classe', largeur: 14, valeur: (e) => e.classe },
   { key: 'national', label: 'Matricule national', largeur: 20, valeur: (e) => e.matricule_national || '' },
-  { key: 'matricule', label: 'Matricule interne', largeur: 18, valeur: (e) => e.matricule },
   { key: 'precision', label: 'Précision', largeur: 24, valeur: (e) => e.precision || '' },
 ]
 
@@ -294,7 +293,7 @@ export default function ProfilsElevesPage() {
                   <table className="min-w-full text-sm text-ink-700">
                     <thead className="border-b border-ink-100 text-left text-xs font-bold tracking-wide text-ink-500 uppercase">
                       <tr>
-                        {['N°', 'Élève', 'Sexe', 'Naissance', 'Classe', 'Matricule national', 'Matricule interne', 'Précision', ''].map((t) => (
+                        {['N°', 'Élève', 'Sexe', 'Naissance', 'Classe', 'Matricule national', 'Précision', ''].map((t) => (
                           <th key={t} scope="col" className="px-4 py-2.5 whitespace-nowrap">{t}</th>
                         ))}
                       </tr>
@@ -311,7 +310,6 @@ export default function ProfilsElevesPage() {
                           </td>
                           <td className="px-4 py-2.5 whitespace-nowrap">{e.classe}</td>
                           <td className="px-4 py-2.5 tabular-nums">{e.matricule_national || '—'}</td>
-                          <td className="px-4 py-2.5">{e.matricule}</td>
                           <td className="px-4 py-2.5">{e.precision || '—'}</td>
                           <td className="px-4 py-2.5 text-right">
                             <button type="button" onClick={() => retirer(e, l)} className="btn-ghost text-sm text-red-700">Retirer</button>

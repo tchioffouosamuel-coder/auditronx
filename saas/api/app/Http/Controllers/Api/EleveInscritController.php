@@ -27,7 +27,7 @@ class EleveInscritController extends Controller
             ->where('annee_scolaire', $annee)
             ->where('actif', true)
             ->whereIn('classe_id', $classes->pluck('id'))
-            ->with('eleve:id,matricule,matricule_national,nom,prenoms,sexe,date_naissance,lieu_naissance')
+            ->with('eleve:id,matricule_national,nom,prenoms,sexe,date_naissance,lieu_naissance')
             ->get(['id', 'eleve_id', 'classe_id'])
             ->map(fn (Inscription $inscription) => [
                 'eleve_id' => $inscription->eleve_id,
@@ -37,7 +37,6 @@ class EleveInscritController extends Controller
                 'sexe' => $inscription->eleve->sexe,
                 'date_naissance' => $inscription->eleve->date_naissance?->toDateString(),
                 'lieu_naissance' => $inscription->eleve->lieu_naissance,
-                'matricule' => $inscription->eleve->matricule,
                 'matricule_national' => $inscription->eleve->matricule_national,
             ])
             ->sortBy(fn (array $eleve) => mb_strtolower($eleve['nom_complet'], 'UTF-8'))

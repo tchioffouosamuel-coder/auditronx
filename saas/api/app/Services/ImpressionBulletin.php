@@ -132,8 +132,7 @@ class ImpressionBulletin
                 'nom_complet' => $eleve?->nom_complet ?? '',
                 // Le matricule **national** : le bulletin sort de
                 // l'établissement. Vide tant que l'élève n'est pas
-                // immatriculé — y mettre le matricule interne le ferait lire
-                // comme un numéro national faux.
+                // immatriculé.
                 'matricule' => $eleve?->matricule_national ?? '',
                 'sexe' => $eleve?->sexe ?? '',
                 'date_naissance' => $eleve?->date_naissance?->format('d/m/Y') ?? '',

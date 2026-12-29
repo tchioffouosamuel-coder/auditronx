@@ -480,8 +480,7 @@ export default function ResourceTable({
           <form onSubmit={handleSubmit}>
             {/* `createOnly` : champ visible à la seule création (ex. la classe
                 d'inscription d'un nouvel élève). `editOnly` : l'inverse, visible
-                à la seule édition (ex. le matricule interne, généré à la
-                création et seulement corrigé ensuite). */}
+                à la seule édition. */}
             {fields
               .filter(
                 (f) =>

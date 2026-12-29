@@ -38,7 +38,7 @@ class AppelEleveTest extends TestCase
 
     private function inscrire(Classe $classe, string $matricule = 'E1'): Inscription
     {
-        $eleve = Eleve::create(['matricule' => $matricule, 'nom' => 'ELEVE']);
+        $eleve = Eleve::create(['matricule_national' => $matricule, 'nom' => 'ELEVE']);
 
         return Inscription::create([
             'eleve_id' => $eleve->id,

@@ -174,7 +174,7 @@ function SaisieClasse({ classeId, trimestre, annee, annees, trimestres, onTrimes
                   <tr key={l.inscription_id} className="border-t border-ink-100">
                     <td className="px-3 py-2">
                       <div className="font-medium text-ink-900">{l.nom_complet}</div>
-                      <div className="text-xs text-ink-500">{l.matricule_national || l.matricule}</div>
+                      <div className="text-xs text-ink-500">{l.matricule_national}</div>
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       {cumulNj === 0 && cumulJ === 0 ? (

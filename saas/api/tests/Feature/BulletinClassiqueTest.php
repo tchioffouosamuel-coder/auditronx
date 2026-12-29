@@ -59,7 +59,7 @@ class BulletinClassiqueTest extends TestCase
     private function eleve(string $nom): Inscription
     {
         $eleve = Eleve::create([
-            'matricule' => 'M'.fake()->unique()->numberBetween(1000, 999999),
+            'matricule_national' => 'M'.fake()->unique()->numberBetween(1000, 999999),
             'nom' => $nom, 'prenoms' => 'T', 'sexe' => Eleve::SEXE_MASCULIN,
         ]);
 

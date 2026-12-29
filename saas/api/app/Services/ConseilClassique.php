@@ -29,7 +29,6 @@ class ConseilClassique
 
         $eleves = $inscriptions->map(fn (Inscription $i) => [
             'inscription_id' => $i->id,
-            'matricule' => $i->eleve?->matricule,
             'matricule_national' => $i->eleve?->matricule_national,
             'nom_complet' => $i->eleve?->nom_complet,
             'statut_inscription' => $i->statut,

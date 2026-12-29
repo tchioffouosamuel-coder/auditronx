@@ -64,7 +64,7 @@ class NotesClasseurController extends Controller
                 'code' => (string) ($ligne->module?->code ?? $ligne->module_id),
                 'intitule' => (string) $ligne->module?->intitule,
                 'lignes' => $inscriptions->map(fn (Inscription $inscription) => [
-                    $inscription->eleve?->matricule,
+                    $inscription->id,
                     $inscription->eleve?->nom_complet,
                     $parInscription->get($inscription->id)?->moyenne_uea,
                     $parInscription->get($inscription->id)?->note_integratrice,
@@ -84,7 +84,7 @@ class NotesClasseurController extends Controller
      * POST /api/notes/classeur/import
      *
      * Chaque onglet est rapproché d'un module par son **code**, chaque ligne
-     * d'un élève par son **matricule** : ni l'ordre des onglets ni celui des
+     * d'un élève par sa **référence** (l'inscription) : ni l'ordre des onglets ni celui des
      * lignes ne comptent, et un classeur dont on a trié les élèves reste
      * importable.
      *
@@ -95,7 +95,8 @@ class NotesClasseurController extends Controller
      * séquences (`s1_uea_60`, `s2_…`) est **refusé onglet par onglet** plutôt
      * que lu de travers : ses colonnes 3 et 4 sont la première séquence, pas
      * les notes du trimestre, et les importer silencieusement écrirait des
-     * notes fausses.
+     * notes fausses. Même refus pour un classeur qui désigne les élèves par
+     * matricule : ses numéros se liraient comme des références.
      */
     public function import(Request $request): JsonResponse
     {
@@ -116,10 +117,7 @@ class NotesClasseurController extends Controller
         $lignesParCode = SaisieNotes::modulesSaisissables($classe, $trimestre)
             ->keyBy(fn (ClasseModule $ligne) => $this->normalise((string) $ligne->module?->code));
 
-        $inscriptionsParMatricule = Inscription::activesDe($classe->id, $annee)
-            ->with('eleve:id,matricule')
-            ->get()
-            ->keyBy(fn (Inscription $inscription) => $this->normalise((string) $inscription->eleve?->matricule));
+        $inscriptions = Inscription::activesDe($classe->id, $annee)->get()->keyBy('id');
 
         $verrouillees = NoteModule::whereIn('classe_module_id', $lignesParCode->pluck('id'))
             ->where('trimestre', $trimestre)
@@ -147,11 +145,11 @@ class NotesClasseurController extends Controller
                 continue;
             }
 
-            if ($this->ongletParSequences($lignes)) {
+            if ($this->ongletPerime($lignes)) {
                 $erreurs[] = [
                     'feuille' => $nomOnglet,
                     'ligne' => 1,
-                    'erreur' => 'classeur à l’ancien format par séquences (colonne « s1_… ») : '
+                    'erreur' => 'classeur à l’ancien format : '
                         .'téléchargez le classeur à jour, qui attend les deux notes du trimestre '
                         .'(uea_'.$repartition['uea'].', integratrice_'.$repartition['integratrice'].') : onglet ignoré',
                     'valeurs' => [],
@@ -162,20 +160,20 @@ class NotesClasseurController extends Controller
 
             foreach ($lignes as $numero => $cellules) {
                 $numeroLigne = $numero + 1;
-                $matricule = $this->normalise((string) ($cellules[0] ?? ''));
+                $reference = $this->normalise((string) ($cellules[0] ?? ''));
 
                 // En-tête et lignes vides.
-                if ($matricule === '' || $matricule === 'matricule') {
+                if ($reference === '' || $reference === 'ref') {
                     continue;
                 }
 
-                $inscription = $inscriptionsParMatricule->get($matricule);
+                $inscription = ctype_digit($reference) ? $inscriptions->get((int) $reference) : null;
 
                 if ($inscription === null) {
                     $erreurs[] = [
                         'feuille' => $nomOnglet,
                         'ligne' => $numeroLigne,
-                        'erreur' => "aucun élève de matricule « {$cellules[0]} » inscrit en {$classe->code} pour {$annee}",
+                        'erreur' => "aucun élève de référence « {$cellules[0]} » inscrit en {$classe->code} pour {$annee}",
                         'valeurs' => ['nom' => $cellules[1] ?? null],
                     ];
 
@@ -202,7 +200,7 @@ class NotesClasseurController extends Controller
                         'feuille' => $nomOnglet,
                         'ligne' => $numeroLigne,
                         'erreur' => 'note verrouillée par un bulletin validé : ligne ignorée',
-                        'valeurs' => ['matricule' => $cellules[0] ?? null],
+                        'valeurs' => ['nom' => $cellules[1] ?? null],
                     ];
 
                     continue;
@@ -288,18 +286,18 @@ class NotesClasseurController extends Controller
     }
 
     /**
-     * L'onglet vient-il d'un classeur par séquences, désormais refusé ? Lu sur
-     * sa ligne d'en-tête (celle dont la première case vaut « matricule ») : la
-     * troisième colonne y commence par `s1`. Sans en-tête, l'onglet est lu au
-     * format courant.
+     * L'onglet vient-il d'un ancien classeur : élèves désignés par matricule, ou
+     * notes par séquences (troisième colonne « s1_… ») ? Sans en-tête, l'onglet
+     * est lu au format courant.
      *
      * @param  array<int, array<int, mixed>>  $lignes
      */
-    private function ongletParSequences(array $lignes): bool
+    private function ongletPerime(array $lignes): bool
     {
         foreach ($lignes as $cellules) {
-            if ($this->normalise((string) ($cellules[0] ?? '')) === 'matricule') {
-                return str_starts_with($this->normalise((string) ($cellules[2] ?? '')), 's1');
+            if ($this->normalise((string) ($cellules[0] ?? '')) === 'matricule'
+                || str_starts_with($this->normalise((string) ($cellules[2] ?? '')), 's1')) {
+                return true;
             }
         }
 

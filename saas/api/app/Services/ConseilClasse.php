@@ -39,12 +39,8 @@ class ConseilClasse
 
         $eleves = $inscriptions->map(fn (Inscription $inscription) => [
             'inscription_id' => $inscription->id,
-            'matricule' => $inscription->eleve?->matricule,
             // Le matricule national est celui que portent le relevé, le
-            // bulletin et le PV : la table du conseil montre le même, sans
-            // quoi on rapproche deux identifiants d'un élève sans savoir
-            // lequel fait foi. Le matricule interne reste exposé — il nomme
-            // les fichiers exportés, et il est toujours renseigné.
+            // bulletin et le PV : la table du conseil montre le même.
             'matricule_national' => $inscription->eleve?->matricule_national,
             'nom_complet' => $inscription->eleve?->nom_complet,
             'statut_inscription' => $inscription->statut,

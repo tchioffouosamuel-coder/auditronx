@@ -29,7 +29,7 @@ class ElevesEvaluesTest extends TestCase
         // La fille réussit (14 partout), le garçon échoue en moyenne (12, 6, 6),
         // le troisième élève n'a aucune note.
         foreach ([['F', [14, 14, 14]], ['M', [12, 6, 6]], ['M', []]] as $i => [$sexe, $notes]) {
-            $eleve = Eleve::create(['matricule' => "M$i", 'nom' => "Nom$i", 'prenoms' => 'Test', 'sexe' => $sexe]);
+            $eleve = Eleve::create(['matricule_national' => "M$i", 'nom' => "Nom$i", 'prenoms' => 'Test', 'sexe' => $sexe]);
             $inscription = Inscription::create([
                 'eleve_id' => $eleve->id, 'classe_id' => $classe->id,
                 'annee_scolaire' => AnneeScolaire::courante(), 'statut' => 'actif', 'actif' => true,

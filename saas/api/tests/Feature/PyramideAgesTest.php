@@ -24,7 +24,7 @@ class PyramideAgesTest extends TestCase
 
     private function inscrire(string $nom, ?string $sexe, ?string $naissance, bool $actif = true, string $annee = '2025/2026'): void
     {
-        $eleve = Eleve::create(['matricule' => $nom, 'nom' => $nom, 'sexe' => $sexe, 'date_naissance' => $naissance]);
+        $eleve = Eleve::create(['matricule_national' => $nom, 'nom' => $nom, 'sexe' => $sexe, 'date_naissance' => $naissance]);
         Inscription::create([
             'eleve_id' => $eleve->id, 'classe_id' => $this->classe->id, 'annee_scolaire' => $annee, 'actif' => $actif,
         ]);

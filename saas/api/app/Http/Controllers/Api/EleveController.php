@@ -47,7 +47,7 @@ class EleveController extends Controller
                 $recherche = '%'.$request->string('q')->toString().'%';
                 $q->where(fn ($w) => $w->where('nom', 'like', $recherche)
                     ->orWhere('prenoms', 'like', $recherche)
-                    ->orWhere('matricule', 'like', $recherche));
+                    ->orWhere('matricule_national', 'like', $recherche));
             })
             ->orderBy('nom')
             ->orderBy('prenoms')
@@ -91,7 +91,6 @@ class EleveController extends Controller
             'eleves' => $inscriptions->map(fn (Inscription $inscription) => [
                 'inscription_id' => $inscription->id,
                 'eleve_id' => $inscription->eleve_id,
-                'matricule' => $inscription->eleve?->matricule,
                 'matricule_national' => $inscription->eleve?->matricule_national,
                 'nom_complet' => $inscription->eleve?->nom_complet,
                 'sexe' => $inscription->eleve?->sexe,
@@ -113,14 +112,6 @@ class EleveController extends Controller
 
     public function store(Request $request)
     {
-        // Matricule interne facultatif à la saisie manuelle : la liste
-        // officielle le porte à l'import, mais un ajout à la main n'a pas
-        // toujours ce numéro sous la main. On en fabrique un, unique, pour
-        // respecter la clé obligatoire sans l'imposer à l'écran.
-        if (! $request->filled('matricule')) {
-            $request->merge(['matricule' => $this->genererMatricule()]);
-        }
-
         $eleve = Eleve::create($this->valide($request));
 
         // Classe facultative à la création : si elle est fournie, on inscrit
@@ -148,7 +139,7 @@ class EleveController extends Controller
 
     public function update(Request $request, Eleve $eleve)
     {
-        $eleve->update($this->valide($request, $eleve));
+        $eleve->update($this->valide($request));
 
         return response()->json($eleve);
     }
@@ -233,7 +224,7 @@ class EleveController extends Controller
     /**
      * POST /api/eleves/bulk-update — pose la même valeur d'une colonne sur
      * plusieurs fiches. Volontairement limité aux champs qui peuvent
-     * légitimement être partagés : ni le matricule, ni le nom, ni le matricule
+     * légitimement être partagés : ni le nom, ni le matricule
      * national — l'identité d'un élève ne se saisit pas en lot.
      */
     public function bulkUpdate(Request $request)
@@ -257,22 +248,8 @@ class EleveController extends Controller
         return response()->json(['modifies' => $modifies]);
     }
 
-    /**
-     * Un matricule interne unique pour un élève créé à la main. Préfixe lisible
-     * et suffixe aléatoire plutôt qu'un compteur, qui supposerait un verrou
-     * pour rester unique sous écritures concurrentes.
-     */
-    private function genererMatricule(): string
-    {
-        do {
-            $matricule = 'EL-'.strtoupper(\Illuminate\Support\Str::random(8));
-        } while (Eleve::where('matricule', $matricule)->exists());
-
-        return $matricule;
-    }
-
     /** @return array<string, mixed> */
-    private function valide(Request $request, ?Eleve $eleve = null): array
+    private function valide(Request $request): array
     {
         // La date arrive parfois au format camerounais (16/08/2010) — saisie à
         // la main ou recopiée du registre national. La règle `date` l'écarte ;
@@ -281,7 +258,6 @@ class EleveController extends Controller
         $request->merge(['date_naissance' => self::dateIso($request->input('date_naissance'))]);
 
         return $request->validate([
-            'matricule' => ['required', 'string', 'max:50', Rule::unique('eleves', 'matricule')->ignore($eleve?->id)],
             'matricule_national' => ['nullable', 'string', 'max:50'],
             'nom' => ['required', 'string', 'max:255'],
             'prenoms' => ['nullable', 'string', 'max:255'],

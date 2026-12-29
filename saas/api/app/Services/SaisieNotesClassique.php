@@ -70,7 +70,8 @@ class SaisieNotesClassique
 
                 return [
                     'inscription_id' => $inscription->id,
-                    'matricule' => $inscription->eleve?->matricule,
+                    // Lue sous ce nom par l'application mobile.
+                    'matricule' => $inscription->eleve?->matricule_national,
                     'nom_complet' => $inscription->eleve?->nom_complet,
                     'note' => $note?->note,
                     'appreciation' => $note?->appreciation,

@@ -202,14 +202,13 @@ titre.
 
 - un onglet par classe ; ligne 1, titre fusionné
   « LISTE DES ÉLÈVES — 2nde F4-BA — 2026-2027 » ;
-- ligne 3, les en-têtes : N°, NOMS ET PRÉNOMS, MATRICULE NATIONAL, MATRICULE
-  INTERNE, DATE DE NAISSANCE, LIEU DE NAISSANCE, TÉLÉPHONE, SEXE, STATUT ;
+- ligne 3, les en-têtes : N°, NOMS ET PRÉNOMS, MATRICULE NATIONAL, DATE DE NAISSANCE, LIEU DE NAISSANCE, TÉLÉPHONE, SEXE, STATUT ;
 - un élève par ligne à partir de la 4.
 
 Correspondances :
 
-- la clé est le **matricule interne** (`eleves.matricule`) ; le matricule
-  national manque sur une bonne part des listes et ne peut pas l'être ;
+- la clé est le **matricule national** ; une ligne qui n'en porte pas crée une
+  nouvelle fiche ;
 - NOMS ET PRÉNOMS va dans `nom`, espaces réduits, et efface `prenoms`, pour que
   le nom ne s'imprime pas deux fois ;
 - STATUT N (nouveau) → `regulier`, R → `redoublant` ; une cellule vide vaut N ;

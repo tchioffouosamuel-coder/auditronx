@@ -117,7 +117,7 @@ class BulletinsDeReferenceTest extends TestCase
     private function eleve(string $matricule, string $nom, string $prenoms, string $sexe, string $naissance, string $lieu): void
     {
         $eleve = Eleve::create([
-            'matricule' => $matricule, 'nom' => $nom, 'prenoms' => $prenoms, 'sexe' => $sexe,
+            'nom' => $nom, 'prenoms' => $prenoms, 'sexe' => $sexe,
             'matricule_national' => 'N-'.$matricule,
             'date_naissance' => $naissance, 'lieu_naissance' => $lieu,
         ]);

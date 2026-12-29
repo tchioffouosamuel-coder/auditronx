@@ -79,7 +79,7 @@ class TransfertController extends Controller
                 'reference' => sprintf('%s-CT-%s-%04d', $code, str_replace('/', '-', $annee), $numero),
                 'classe_id' => $inscription->classe_id,
                 'nom_complet' => $inscription->eleve->nom_complet,
-                'matricule' => $inscription->eleve->matricule_national ?: $inscription->eleve->matricule,
+                'matricule' => $inscription->eleve->matricule_national,
                 'classe' => $inscription->classe->nom ?: $inscription->classe->code,
                 'enregistre_par' => $auteur,
             ]);
@@ -125,7 +125,7 @@ class TransfertController extends Controller
                 'sexe' => $eleve->sexe,
                 'date_naissance' => $eleve->date_naissance?->toDateString(),
                 'lieu_naissance' => $eleve->lieu_naissance,
-                'matricule' => $eleve->matricule_national ?: $eleve->matricule,
+                'matricule' => $eleve->matricule_national,
                 'classe' => $transfert->classe,
             ],
         ];

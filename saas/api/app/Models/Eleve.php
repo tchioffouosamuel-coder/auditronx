@@ -23,7 +23,6 @@ class Eleve extends Model
     public const SEXES = [self::SEXE_FEMININ, self::SEXE_MASCULIN];
 
     protected $fillable = [
-        'matricule',
         'matricule_national',
         'nom',
         'prenoms',

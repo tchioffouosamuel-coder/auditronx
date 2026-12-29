@@ -21,8 +21,7 @@ use Tests\TestCase;
  * l'administration : un onglet par classe, « LISTE DES ÉLÈVES — classe —
  * année » en titre, les en-têtes N°, NOMS ET PRÉNOMS, MATRICULE NATIONAL,
  * DATE DE NAISSANCE, LIEU DE NAISSANCE, TÉLÉPHONE, SEXE, STATUT en ligne 3.
- * L'identité d'un élève tient à son matricule national ; le matricule interne
- * reste en base mais ne circule plus dans le fichier.
+ * L'identité d'un élève tient à son matricule national.
  */
 class ListeElevesTest extends TestCase
 {
@@ -59,7 +58,7 @@ class ListeElevesTest extends TestCase
     }
 
     /**
-     * Une ligne : [nom, matricule national, matricule interne, date, lieu,
+     * Une ligne : [nom, matricule national, date, lieu,
      * téléphone, sexe, statut].
      *
      * @param  array<int, mixed>  $valeurs
@@ -68,7 +67,7 @@ class ListeElevesTest extends TestCase
     private function ligne(array $valeurs): array
     {
         return array_combine(
-            ['nom', 'matricule_national', 'matricule', 'date_naissance', 'lieu_naissance', 'telephone', 'sexe', 'statut'],
+            ['nom', 'matricule_national', 'date_naissance', 'lieu_naissance', 'telephone', 'sexe', 'statut'],
             $valeurs,
         );
     }
@@ -128,8 +127,8 @@ class ListeElevesTest extends TestCase
         $this->actingAsBackoffice();
 
         $resultat = $this->importe([
-            ['ALPHA BETA', '', '26T0001', '05/02/2008', 'VILLE-A', 600000001, 'M', 'N'],
-            ['GAMMA  DELTA JOSEPH  ', '100000001', '21T0002', '11/06/2006', 'VILLE-B', '600000002', 'M', 'R'],
+            ['ALPHA BETA', '', '05/02/2008', 'VILLE-A', 600000001, 'M', 'N'],
+            ['GAMMA  DELTA JOSEPH  ', '100000001', '11/06/2006', 'VILLE-B', '600000002', 'M', 'R'],
         ]);
 
         $this->assertSame(2, $resultat['importes']);
@@ -160,7 +159,7 @@ class ListeElevesTest extends TestCase
     {
         $this->actingAsBackoffice();
 
-        $this->importe([['NGONO ALINE', '', 'M1', '', '', '', 'F', '']], '2f4ba', '2025/26');
+        $this->importe([['NGONO ALINE', '', '', '', '', 'F', '']], '2f4ba', '2025/26');
 
         $this->assertSame(1, Inscription::activesDe($this->classe->id, '2025/2026')->count());
     }
@@ -177,7 +176,7 @@ class ListeElevesTest extends TestCase
         $ws = $classeur->getActiveSheet();
         $ws->fromArray([
             ['Liste des eleves - 2nde F4-BA - 2026-2027'],
-            ['Sexe', 'Matricule interne', 'Noms et prenoms', 'Statut', 'Date de naissance'],
+            ['Sexe', 'Matricule', 'Noms et prenoms', 'Statut', 'Date de naissance'],
             ['F', '26X0001', 'MOUSSA AÏCHA', 'r', 39521],
             [],
             ['M', '26X0002', 'BELLO PAUL', '', '14/03/2008'],
@@ -202,11 +201,11 @@ class ListeElevesTest extends TestCase
         $this->actingAsBackoffice();
 
         $resultat = $this->importe([
-            ['', '', '', '', '', '', 'M', 'N'],
-            ['SEXE FAUX', '', 'M3', '', '', '', 'Autre', 'N'],
-            ['DATE FAUSSE', '', 'M4', '32/13/2008', '', '', 'F', 'N'],
-            ['STATUT FAUX', '', 'M5', '', '', '', 'F', 'auditeur'],
-            ['BONNE LIGNE', '', 'M6', '', '', '', 'F', 'N'],
+            ['', '', '', '', '', 'M', 'N'],
+            ['SEXE FAUX', '', '', '', '', 'Autre', 'N'],
+            ['DATE FAUSSE', '', '32/13/2008', '', '', 'F', 'N'],
+            ['STATUT FAUX', '', '', '', '', 'F', 'auditeur'],
+            ['BONNE LIGNE', '', '', '', '', 'F', 'N'],
         ]);
 
         $this->assertSame(1, $resultat['importes']);
@@ -231,7 +230,7 @@ class ListeElevesTest extends TestCase
     {
         $this->actingAsBackoffice();
 
-        $resultat = $this->importe([['NGONO ALINE', '', 'M1', '', '', '', 'F', 'N']], '2nde F9-ZZ');
+        $resultat = $this->importe([['NGONO ALINE', '', '', '', '', 'F', 'N']], '2nde F9-ZZ');
 
         $this->assertSame(0, $resultat['importes']);
         $this->assertCount(1, $resultat['erreurs']);
@@ -251,7 +250,7 @@ class ListeElevesTest extends TestCase
         $this->actingAsBackoffice();
 
         $binaire = $this->classeur('2nde F9-ZZ', '2026-2027', [
-            ['NGONO ALINE', '', 'M1', '', '', '', 'F', 'N'],
+            ['NGONO ALINE', '', '', '', '', 'F', 'N'],
         ]);
 
         $resultat = $this->post('/api/spreadsheet/eleves/import', [
@@ -275,7 +274,7 @@ class ListeElevesTest extends TestCase
         $this->actingAsBackoffice();
 
         $binaire = $this->classeur('2nde F4-BA', '2026-2027', [
-            ['NGONO ALINE', '', 'M1', '', '', '', 'F', 'N'],
+            ['NGONO ALINE', '', '', '', '', 'F', 'N'],
         ]);
 
         $this->post('/api/spreadsheet/eleves/import', [
@@ -291,7 +290,7 @@ class ListeElevesTest extends TestCase
     {
         $this->actingAsBackoffice();
 
-        $resultat = $this->importe([['NOUVEAU PIERRE', '', 'M9', '', '', '', 'M', '']], ListeEleves::SANS_CLASSE);
+        $resultat = $this->importe([['NOUVEAU PIERRE', '', '', '', '', 'M', '']], ListeEleves::SANS_CLASSE);
 
         $this->assertSame(1, $resultat['importes']);
         $this->assertSame(1, Eleve::count());
@@ -302,8 +301,8 @@ class ListeElevesTest extends TestCase
     {
         $this->actingAsBackoffice();
 
-        $this->importe([['ALPHA BETA', '100000002', '', '05/02/2008', 'VILLE-A', '', 'M', 'N']]);
-        $this->importe([['ALPHA BETA', '100000002', '', '05/02/2008', 'VILLE-C', '', 'M', 'R']]);
+        $this->importe([['ALPHA BETA', '100000002', '05/02/2008', 'VILLE-A', '', 'M', 'N']]);
+        $this->importe([['ALPHA BETA', '100000002', '05/02/2008', 'VILLE-C', '', 'M', 'R']]);
 
         $this->assertSame(1, Eleve::count());
         $this->assertSame(1, Inscription::count());
@@ -357,10 +356,10 @@ class ListeElevesTest extends TestCase
         $this->actingAsBackoffice();
 
         $this->importe([
-            ['ZETA JEAN PAUL', '100000003', '', '07/04/2009', 'VILLE-D', '600000003', 'M', 'N'],
-            ['ALPHA OMEGA', '100000004', '', '09/08/2010', 'VILLE-E', '', 'M', 'R'],
+            ['ZETA JEAN PAUL', '100000003', '07/04/2009', 'VILLE-D', '600000003', 'M', 'N'],
+            ['ALPHA OMEGA', '100000004', '09/08/2010', 'VILLE-E', '', 'M', 'R'],
         ]);
-        Eleve::create(['matricule' => 'X1', 'nom' => 'NON AFFECTE', 'matricule_national' => '100000005']);
+        Eleve::create(['nom' => 'NON AFFECTE', 'matricule_national' => '100000005']);
 
         $reponse = $this->get('/api/spreadsheet/eleves/export')->assertOk();
         $binaire = $this->contenu($reponse);
@@ -388,7 +387,7 @@ class ListeElevesTest extends TestCase
         $enseignant = Enseignant::factory()->create();
         $this->withToken($enseignant->createToken('mobile')->plainTextToken);
 
-        $this->envoie($this->classeur('2nde F4-BA', '2026-2027', [['X', '', 'M1', '', '', '', 'M', 'N']]))
+        $this->envoie($this->classeur('2nde F4-BA', '2026-2027', [['X', '', '', '', '', 'M', 'N']]))
             ->assertForbidden();
         $this->assertSame(0, Eleve::count());
     }

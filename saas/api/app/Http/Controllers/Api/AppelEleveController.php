@@ -65,7 +65,7 @@ class AppelEleveController extends Controller
             'eleves' => $inscriptions->map(fn (Inscription $i) => [
                 'inscription_id' => $i->id,
                 'nom_complet' => $i->eleve?->nom_complet,
-                'matricule' => $i->eleve?->matricule_national ?: $i->eleve?->matricule,
+                'matricule' => $i->eleve?->matricule_national,
                 'statut' => $appels->get($i->id)?->statut ?? AppelEleve::STATUT_PRESENT,
                 'motif' => $appels->get($i->id)?->motif,
                 'remarque' => $appels->get($i->id)?->remarque,

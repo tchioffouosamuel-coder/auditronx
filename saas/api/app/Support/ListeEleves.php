@@ -57,7 +57,6 @@ class ListeEleves
         'NOMS ET PRENOMS' => 'nom', 'NOM ET PRENOMS' => 'nom', 'NOMS ET PRENOM' => 'nom',
         'NOM ET PRENOM' => 'nom',
         'MATRICULE NATIONAL' => 'matricule_national',
-        'MATRICULE INTERNE' => 'matricule', 'MATRICULE' => 'matricule',
         'DATE DE NAISSANCE' => 'date_naissance',
         'LIEU DE NAISSANCE' => 'lieu_naissance',
         'TELEPHONE' => 'telephone', 'TEL' => 'telephone', 'CONTACT' => 'telephone',
@@ -241,8 +240,8 @@ class ListeEleves
     }
 
     /**
-     * La ligne des en-têtes : la première qui nomme au moins le nom et le
-     * matricule interne.
+     * La ligne des en-têtes : la première qui nomme les noms et au moins
+     * une autre colonne du modèle.
      *
      * @param  array<int, array<int, mixed>>  $cellules
      * @return array{0: int, 1: array<string, int>}|null indice de la ligne, position de chaque colonne
@@ -258,10 +257,7 @@ class ListeEleves
                 }
             }
 
-            // Une liste se reconnaît à sa colonne de noms et à au moins un
-            // matricule — national (le modèle actuel) ou interne (vieux fichiers
-            // encore acceptés, mais le matricule interne n'est plus lu).
-            if (isset($positions['nom']) && (isset($positions['matricule_national']) || isset($positions['matricule']))) {
+            if (isset($positions['nom']) && count($positions) > 1) {
                 return [$i, $positions];
             }
         }

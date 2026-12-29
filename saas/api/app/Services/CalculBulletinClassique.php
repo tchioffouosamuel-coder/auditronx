@@ -93,7 +93,6 @@ class CalculBulletinClassique
             return [
                 'inscription_id' => $inscription->id,
                 'eleve' => [
-                    'matricule' => $inscription->eleve?->matricule,
                     'matricule_national' => $inscription->eleve?->matricule_national,
                     'nom_complet' => $inscription->eleve?->nom_complet,
                     'sexe' => $inscription->eleve?->sexe,
@@ -360,7 +359,6 @@ class CalculBulletinClassique
             'bulletins' => $bulletins->map(fn (BulletinClassique $b) => [
                 'inscription_id' => $b->inscription_id,
                 'eleve' => [
-                    'matricule' => $b->inscription?->eleve?->matricule,
                     'matricule_national' => $b->inscription?->eleve?->matricule_national,
                     'nom_complet' => $b->inscription?->eleve?->nom_complet,
                     'sexe' => $b->inscription?->eleve?->sexe,

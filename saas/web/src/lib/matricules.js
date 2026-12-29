@@ -39,7 +39,7 @@ const normaliser = (texte) =>
     .trim()
 
 /**
- * Lignes `{ matricule, matricule_national }` d'un classeur : on y cherche la
+ * Lignes `{ eleve_id, matricule_national }` d'un classeur : on y cherche la
  * ligne d'en-têtes, où qu'elle soit, sur chaque feuille.
  */
 export async function lireClasseur(fichier) {
@@ -48,22 +48,22 @@ export async function lireClasseur(fichier) {
   const lignes = []
   for (const nom of classeur.SheetNames) {
     const rangees = XLSX.utils.sheet_to_json(classeur.Sheets[nom], { header: 1, raw: false, defval: '' })
-    let interne = -1
+    let reference = -1
     let nationale = -1
     for (const rangee of rangees) {
-      if (interne < 0) {
+      if (reference < 0) {
         const titres = rangee.map(normaliser)
-        const i = titres.indexOf('matricule interne')
+        const i = titres.indexOf('ref')
         const n = titres.indexOf('matricule national')
-        if (i >= 0 && n >= 0) [interne, nationale] = [i, n]
+        if (i >= 0 && n >= 0) [reference, nationale] = [i, n]
         continue
       }
-      const matricule = String(rangee[interne] ?? '').trim()
-      if (matricule) lignes.push({ matricule, matricule_national: String(rangee[nationale] ?? '').trim() })
+      const eleveId = Number(rangee[reference])
+      if (eleveId > 0) lignes.push({ eleve_id: eleveId, matricule_national: String(rangee[nationale] ?? '').trim() })
     }
   }
   if (!lignes.length) {
-    throw new Error('Colonnes « Matricule interne » et « Matricule national » introuvables. Partez du fichier exporté depuis cette page.')
+    throw new Error('Colonnes « Réf. » et « Matricule national » introuvables. Partez du fichier exporté depuis cette page.')
   }
   return lignes
 }

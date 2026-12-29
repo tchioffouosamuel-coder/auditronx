@@ -50,7 +50,7 @@
                 <td class="cle">Élève</td>
                 <td><strong>{{ $bulletin['eleve']['nom_complet'] }}</strong></td>
                 <td class="cle">Matricule</td>
-                <td>{{ $bulletin['eleve']['matricule'] ?? '—' }}</td>
+                <td>{{ $bulletin['eleve']['matricule_national'] ?? '—' }}</td>
             </tr>
             <tr>
                 <td class="cle">Classe</td>

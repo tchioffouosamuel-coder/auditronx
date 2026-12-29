@@ -22,7 +22,7 @@ use Throwable;
  *     "classes": [
  *       { "classe": "Tle F5",
  *         "eleves": [
- *           { "matricule": "24L3046", "nom": "...",
+ *           { "nom": "...",
  *             "notes": [ { "discipline": "Anglais", "sequence": 1, "note": 11.0 }, ... ] }
  *         ] }
  *     ]
@@ -30,7 +30,8 @@ use Throwable;
  *
  *   php artisan auditron:importer-notes-classiques notes-t1.json --etablissement=LTM --etablissement=TEST
  *
- * Matching : classe par nom exact ; élève par matricule ; matière (discipline)
+ * Matching : classe par nom exact ; élève par nom complet
+ * (deux homonymes dans la classe : ligne écartée) ; matière (discipline)
  * par nom insensible aux espaces, avec l'alias E.P.S et un repli préfixe unique
  * (en-têtes SYGEST tronqués). Idempotent (upsert) ; les notes verrouillées (un
  * bulletin validé) ne sont jamais écrasées. --dry-run n'écrit rien.
@@ -144,16 +145,16 @@ class ImporterNotesClassiques extends Command
                 }
             }
 
-            // Index des inscriptions de la classe par matricule normalisé.
-            $parMatricule = [];
+            // Index des inscriptions de la classe par nom normalisé ; un nom porté
+            // par deux élèves ne désigne personne.
+            $parEleve = [];
             foreach (Inscription::with('eleve')->where('classe_id', $classe->id)->get() as $ins) {
-                if ($ins->eleve && $ins->eleve->matricule) {
-                    $parMatricule[$this->norm($ins->eleve->matricule)] = $ins->id;
-                }
+                $cle = $this->norm((string) $ins->eleve?->nom_complet);
+                $parEleve[$cle] = array_key_exists($cle, $parEleve) ? null : $ins->id;
             }
 
             foreach ((array) ($c['eleves'] ?? []) as $el) {
-                $inscriptionId = $parMatricule[$this->norm((string) ($el['matricule'] ?? ''))] ?? null;
+                $inscriptionId = $parEleve[$this->norm((string) ($el['nom'] ?? ''))] ?? null;
                 if (! $inscriptionId) {
                     $elevesAbsents++;
                     continue;

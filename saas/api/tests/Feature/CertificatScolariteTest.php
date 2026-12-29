@@ -27,7 +27,7 @@ class CertificatScolariteTest extends TestCase
 
     private function inscrire(string $matricule, ?string $annee = null, bool $actif = true): Inscription
     {
-        $eleve = Eleve::create(['matricule' => $matricule, 'nom' => "Nom {$matricule}", 'sexe' => Eleve::SEXE_FEMININ]);
+        $eleve = Eleve::create(['matricule_national' => $matricule, 'nom' => "Nom {$matricule}", 'sexe' => Eleve::SEXE_FEMININ]);
 
         return Inscription::create([
             'eleve_id' => $eleve->id,

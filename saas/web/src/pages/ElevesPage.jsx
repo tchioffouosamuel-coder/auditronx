@@ -364,7 +364,6 @@ export default function ElevesPage() {
 
   async function enregistrerMatriculeNational(row, matriculeNational) {
     await api.put(`/eleves/${row.id}`, {
-      matricule: row.matricule,
       matricule_national: matriculeNational,
       nom: row.nom,
       prenoms: row.prenoms,
@@ -583,7 +582,7 @@ export default function ElevesPage() {
             bulkConfig={{
               deleteEndpoint: '/eleves/bulk-delete',
               updateEndpoint: '/eleves/bulk-update',
-              // Pas l'identité (matricule, nom, matricule national) : seulement
+              // Pas l'identité (nom, matricule national) : seulement
               // les champs qu'une sélection peut légitimement partager.
               champs: ['sexe', 'lieu_naissance', 'telephone'],
               customActions: [
@@ -649,8 +648,8 @@ export default function ElevesPage() {
               {
                 key: 'matricule_national',
                 label: 'Matricule national',
-                searchValue: (row) => row.matricule_national || row.matricule,
-                sortValue: (row) => row.matricule_national || row.matricule,
+                searchValue: (row) => row.matricule_national ?? '',
+                sortValue: (row) => row.matricule_national ?? '',
                 render: (row) =>
                   row.matricule_national ? (
                     // Matricule + Retirer réunis dans un badge coloré.

@@ -104,8 +104,7 @@ class BulletinPdfTest extends TestCase
     private function eleve(string $matricule, string $nom, string $prenoms, string $sexe, float $uea, float $ei, array $exceptions = []): void
     {
         $eleve = Eleve::create([
-            'matricule' => $matricule, 'nom' => $nom, 'prenoms' => $prenoms, 'sexe' => $sexe,
-            // Bulletin et PV portent le matricule national, pas l'interne.
+            'nom' => $nom, 'prenoms' => $prenoms, 'sexe' => $sexe,
             'matricule_national' => 'N-'.$matricule,
             'date_naissance' => '2008-03-14', 'lieu_naissance' => 'Yaoundé',
         ]);
@@ -217,7 +216,7 @@ class BulletinPdfTest extends TestCase
         $pdf = $this->assertPdf($reponse);
         $this->deposer('t1-tchamba.pdf', $pdf);
 
-        $this->assertStringContainsString('bulletin-tpv25-0157-t1-2025-2026.pdf', $reponse->headers->get('content-disposition'));
+        $this->assertStringContainsString('bulletin-n-tpv25-0157-t1-2025-2026.pdf', $reponse->headers->get('content-disposition'));
         $this->assertSame(1, preg_match_all('/\/Type\s*\/Page[^s]/', $pdf));
     }
 
@@ -412,7 +411,7 @@ class BulletinPdfTest extends TestCase
         foreach ($this->classe->maquette as $ligne) {
             ClasseModule::create([...$ligne->only(['module_id', 'credit', 'volume_horaire', 'trimestres', 'ordre']), 'classe_id' => $autre->id]);
         }
-        $eleve = Eleve::create(['matricule' => 'TPV24-0001', 'nom' => 'ESSOMBA']);
+        $eleve = Eleve::create(['nom' => 'ESSOMBA']);
         Inscription::create(['eleve_id' => $eleve->id, 'classe_id' => $autre->id, 'annee_scolaire' => AnneeScolaire::courante()]);
         CalculBulletin::generer($autre, AnneeScolaire::courante(), '3'); // brouillon : hors archive
 

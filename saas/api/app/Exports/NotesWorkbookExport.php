@@ -16,7 +16,7 @@ use Maatwebsite\Excel\Concerns\WithTitle;
  * C'est la voie hors ligne, et dans bien des établissements la voie
  * principale : la connexion ne tient pas une heure de saisie, et les notes
  * circulent de toute façon en classeur entre les enseignants et le censeur.
- * Le fichier est **pré-rempli** — matricule et nom en colonnes figées — pour
+ * Le fichier est **pré-rempli** — référence et nom en colonnes figées — pour
  * qu'aucun appariement à la main ne soit nécessaire au retour.
  *
  * Le nom de l'onglet porte le code du module : c'est par lui que l'import
@@ -65,7 +65,7 @@ class NotesWorkbookExport implements Export, WithMultipleSheets
     private function entetes(): array
     {
         return [
-            'matricule',
+            'ref',
             'nom',
             'uea_'.$this->baremeUea,
             'integratrice_'.$this->baremeIntegratrice,

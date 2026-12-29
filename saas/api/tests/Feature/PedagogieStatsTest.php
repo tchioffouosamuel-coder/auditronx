@@ -65,7 +65,7 @@ class PedagogieStatsTest extends TestCase
 
         // Une absence : l'assiduité porte alors une clé "classe:discipline", ce
         // qui exerce la fusion des clés (régression #500 : clés mal lues).
-        $eleve = \App\Models\Eleve::create(['matricule' => 'E-'.uniqid(), 'nom' => 'ELEVE', 'prenoms' => 'Test']);
+        $eleve = \App\Models\Eleve::create(['matricule_national' => 'E-'.uniqid(), 'nom' => 'ELEVE', 'prenoms' => 'Test']);
         $inscription = \App\Models\Inscription::create([
             'eleve_id' => $eleve->id,
             'classe_id' => $cA->id,

@@ -33,7 +33,7 @@ class ElevePhotoTest extends TestCase
     private function eleve(): Eleve
     {
         return Eleve::create([
-            'matricule' => 'TPV25-0142',
+            'matricule_national' => 'TPV25-0142',
             'nom' => 'NGONO',
             'prenoms' => 'Aline',
             'sexe' => Eleve::SEXE_FEMININ,
@@ -50,7 +50,7 @@ class ElevePhotoTest extends TestCase
             'photo' => UploadedFile::fake()->image('photo.jpg', 400, 400),
         ])->assertOk();
 
-        // Le fichier est bâti sur l'id interne, non sur le matricule.
+        // Le fichier est bâti sur l'id, non sur le matricule.
         $chemin = "eleves-photos/{$eleve->id}.jpg";
         Storage::disk('public_direct')->assertExists($chemin);
 

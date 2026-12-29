@@ -61,7 +61,7 @@ class ElevesEtInscriptionsTest extends TestCase
     private function eleve(string $matricule, string $nom, string $prenoms = ''): Eleve
     {
         return Eleve::create([
-            'matricule' => $matricule,
+            'matricule_national' => $matricule,
             'nom' => $nom,
             'prenoms' => $prenoms,
             'sexe' => Eleve::SEXE_FEMININ,
@@ -227,7 +227,8 @@ class ElevesEtInscriptionsTest extends TestCase
         $ligne = $this->getJson("/api/classes/{$this->classe->id}/eleves")->assertOk()->json('eleves.0');
 
         $this->assertSame($inscription->id, $ligne['inscription_id']);
-        $this->assertSame('TPV25-0142', $ligne['matricule']);
+        $this->assertSame('TPV25-0142', $ligne['matricule_national']);
+        $this->assertArrayNotHasKey('matricule', $ligne);
         $this->assertSame('NGONO Aline Carine', $ligne['nom_complet']);
         $this->assertSame('F', $ligne['sexe']);
         $this->assertSame('2008-03-14', $ligne['date_naissance']);
@@ -252,21 +253,11 @@ class ElevesEtInscriptionsTest extends TestCase
     /* Fiches élèves                                                       */
     /* ------------------------------------------------------------------ */
 
-    public function test_le_matricule_est_unique(): void
-    {
-        $this->actingAsBackoffice();
-        $this->eleve('TPV25-0142', 'NGONO');
-
-        $this->postJson('/api/eleves', ['matricule' => 'TPV25-0142', 'nom' => 'AUTRE'])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('matricule');
-    }
-
     public function test_le_sexe_nadmet_que_m_ou_f(): void
     {
         $this->actingAsBackoffice();
 
-        $this->postJson('/api/eleves', ['matricule' => 'X1', 'nom' => 'ESSAI', 'sexe' => 'Autre'])
+        $this->postJson('/api/eleves', ['nom' => 'ESSAI', 'sexe' => 'Autre'])
             ->assertStatus(422)
             ->assertJsonValidationErrors('sexe');
     }
@@ -286,7 +277,12 @@ class ElevesEtInscriptionsTest extends TestCase
         $this->getJson("/api/eleves?classe_id={$this->classe->id}")
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.matricule', 'TPV25-0142');
+            ->assertJsonPath('data.0.matricule_national', 'TPV25-0142');
+
+        $this->getJson('/api/eleves?q=F225-0001')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.nom', 'MBALLA');
 
         $this->getJson('/api/eleves?q=MBALLA')
             ->assertOk()
@@ -358,7 +354,7 @@ class ElevesEtInscriptionsTest extends TestCase
         $this->getJson("/api/classes/{$this->classe->id}/eleves")->assertOk()->assertJsonPath('effectif', 1);
         $this->getJson('/api/inscriptions')->assertOk();
 
-        $this->postJson('/api/eleves', ['matricule' => 'X', 'nom' => 'X'])->assertForbidden();
+        $this->postJson('/api/eleves', ['nom' => 'X'])->assertForbidden();
         $this->deleteJson("/api/eleves/{$eleve->id}")->assertForbidden();
         $this->deleteJson("/api/inscriptions/{$inscription->id}")->assertForbidden();
 

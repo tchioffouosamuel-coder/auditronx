@@ -61,7 +61,7 @@ class TrimestresOuvertsTest extends TestCase
 
     private function inscrit(): Inscription
     {
-        $eleve = Eleve::create(['matricule' => 'M1', 'nom' => 'ALPHA']);
+        $eleve = Eleve::create(['matricule_national' => 'M1', 'nom' => 'ALPHA']);
 
         return Inscription::create([
             'eleve_id' => $eleve->id, 'classe_id' => $this->classe->id,

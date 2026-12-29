@@ -36,7 +36,7 @@ class ElevesInscriptionsBulkTest extends TestCase
     private function eleve(string $matricule): Eleve
     {
         return Eleve::create([
-            'matricule' => $matricule,
+            'matricule_national' => $matricule,
             'nom' => "Nom {$matricule}",
             'sexe' => Eleve::SEXE_FEMININ,
         ]);
@@ -81,7 +81,7 @@ class ElevesInscriptionsBulkTest extends TestCase
         // Le matricule identifie l'élève : hors liste blanche.
         $this->postJson('/api/eleves/bulk-update', [
             'ids' => [$a->id],
-            'champ' => 'matricule',
+            'champ' => 'matricule_national',
             'valeur' => 'X9',
         ])->assertStatus(422);
     }
@@ -186,12 +186,11 @@ class ElevesInscriptionsBulkTest extends TestCase
         $this->actingAsBackoffice();
 
         $this->postJson('/api/eleves', [
-            'matricule' => 'N1',
             'nom' => 'NOUVEL ELEVE',
             'classe_id' => $this->classe->id,
         ])->assertCreated();
 
-        $eleve = Eleve::where('matricule', 'N1')->firstOrFail();
+        $eleve = Eleve::where('nom', 'NOUVEL ELEVE')->firstOrFail();
         $this->assertDatabaseHas('inscriptions', [
             'eleve_id' => $eleve->id,
             'classe_id' => $this->classe->id,
@@ -205,21 +204,21 @@ class ElevesInscriptionsBulkTest extends TestCase
         $this->actingAsBackoffice();
 
         $this->postJson('/api/eleves', [
-            'matricule' => 'N2',
             'nom' => 'SANS CLASSE',
         ])->assertCreated();
 
         $this->assertSame(0, Inscription::count());
     }
 
-    public function test_creation_sans_matricule_en_genere_un_unique(): void
+    public function test_creation_sans_matricule_nen_fabrique_pas(): void
     {
         $this->actingAsBackoffice();
 
         $this->postJson('/api/eleves', ['nom' => 'SANS MATRICULE'])->assertCreated();
 
         $eleve = Eleve::where('nom', 'SANS MATRICULE')->firstOrFail();
-        $this->assertNotEmpty($eleve->matricule);
+        $this->assertNull($eleve->matricule_national);
+        $this->assertArrayNotHasKey('matricule', $eleve->getAttributes());
     }
 
     public function test_effectifs_compte_filles_garcons_total_par_classe(): void
@@ -227,9 +226,9 @@ class ElevesInscriptionsBulkTest extends TestCase
         $this->actingAsBackoffice();
         $annee = AnneeScolaire::courante();
 
-        $f1 = Eleve::create(['matricule' => 'F1', 'nom' => 'A', 'sexe' => Eleve::SEXE_FEMININ]);
-        $f2 = Eleve::create(['matricule' => 'F2', 'nom' => 'B', 'sexe' => Eleve::SEXE_FEMININ]);
-        $g1 = Eleve::create(['matricule' => 'G1', 'nom' => 'C', 'sexe' => Eleve::SEXE_MASCULIN]);
+        $f1 = Eleve::create(['matricule_national' => 'F1', 'nom' => 'A', 'sexe' => Eleve::SEXE_FEMININ]);
+        $f2 = Eleve::create(['matricule_national' => 'F2', 'nom' => 'B', 'sexe' => Eleve::SEXE_FEMININ]);
+        $g1 = Eleve::create(['matricule_national' => 'G1', 'nom' => 'C', 'sexe' => Eleve::SEXE_MASCULIN]);
         foreach ([$f1, $f2, $g1] as $e) {
             Inscription::create(['eleve_id' => $e->id, 'classe_id' => $this->classe->id, 'annee_scolaire' => $annee]);
         }
@@ -255,7 +254,7 @@ class ElevesInscriptionsBulkTest extends TestCase
             ['X1', null, Inscription::STATUT_REGULIER],
         ];
         foreach ($cas as [$matricule, $sexe, $statut]) {
-            $eleve = Eleve::create(['matricule' => $matricule, 'nom' => $matricule, 'sexe' => $sexe]);
+            $eleve = Eleve::create(['matricule_national' => $matricule, 'nom' => $matricule, 'sexe' => $sexe]);
             Inscription::create(['eleve_id' => $eleve->id, 'classe_id' => $this->classe->id, 'annee_scolaire' => $annee, 'statut' => $statut]);
         }
 

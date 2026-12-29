@@ -50,7 +50,7 @@ class CycleClasseTest extends TestCase
         Classe::create(['nom' => 'B', 'code' => 'B', 'niveau' => 'Seconde']);
         $courante = AnneeScolaire::courante();
         foreach ([[$courante, true], [$courante, true], [$courante, false], ['2001-2002', true]] as $i => [$annee, $actif]) {
-            $eleve = Eleve::create(['matricule' => "M$i", 'nom' => "Nom$i", 'prenoms' => 'Test']);
+            $eleve = Eleve::create(['matricule_national' => "M$i", 'nom' => "Nom$i", 'prenoms' => 'Test']);
             Inscription::create(['eleve_id' => $eleve->id, 'classe_id' => $classe->id, 'annee_scolaire' => $annee])
                 ->update(['actif' => $actif]);
         }

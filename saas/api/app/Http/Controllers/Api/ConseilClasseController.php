@@ -87,7 +87,7 @@ class ConseilClasseController extends Controller
             'trimestre' => $bulletin->trimestre,
             'annee_scolaire' => $bulletin->annee_scolaire,
             'classe' => ['id' => $bulletin->classe_id, 'code' => $bulletin->classe_code, 'nom' => $bulletin->classe_nom],
-            'eleve' => $bulletin->inscription?->eleve?->only(['id', 'matricule', 'nom', 'prenoms', 'nom_complet', 'sexe', 'date_naissance', 'lieu_naissance']),
+            'eleve' => $bulletin->inscription?->eleve?->only(['id', 'matricule_national', 'nom', 'prenoms', 'nom_complet', 'sexe', 'date_naissance', 'lieu_naissance']),
             'statut_inscription' => $bulletin->statut_inscription,
             'effectif' => $bulletin->effectif,
             'effectif_classe' => $bulletin->effectif_classe,

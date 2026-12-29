@@ -51,7 +51,7 @@ class SurveillanceTest extends TestCase
     private function inscrit(Classe $classe): Inscription
     {
         $s = ++$this->seq;
-        $eleve = Eleve::create(['matricule' => "M$s", 'nom' => "Nom$s", 'prenoms' => 'Test']);
+        $eleve = Eleve::create(['matricule_national' => "M$s", 'nom' => "Nom$s", 'prenoms' => 'Test']);
 
         return Inscription::create(['eleve_id' => $eleve->id, 'classe_id' => $classe->id, 'annee_scolaire' => AnneeScolaire::courante()]);
     }

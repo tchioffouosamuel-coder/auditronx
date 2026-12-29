@@ -104,7 +104,7 @@ class CertificatScolariteController extends Controller
                     'inscription_id' => $inscription->id,
                     'classe_id' => $inscription->classe_id,
                     'nom_complet' => $inscription->eleve->nom_complet,
-                    'matricule' => $inscription->eleve->matricule_national ?: $inscription->eleve->matricule,
+                    'matricule' => $inscription->eleve->matricule_national,
                     'classe' => $inscription->classe->nom ?: $inscription->classe->code,
                     'delivre_le' => $delivreLe,
                     'delivre_par' => $auteur,
@@ -127,7 +127,7 @@ class CertificatScolariteController extends Controller
                         'sexe' => $eleve->sexe,
                         'date_naissance' => $eleve->date_naissance?->toDateString(),
                         'lieu_naissance' => $eleve->lieu_naissance,
-                        'matricule' => $eleve->matricule_national ?: $eleve->matricule,
+                        'matricule' => $eleve->matricule_national,
                         'classe' => $inscription->classe->nom ?: $inscription->classe->code,
                     ],
                 ];

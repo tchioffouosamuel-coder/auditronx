@@ -31,7 +31,7 @@ class ResultatsStatsTest extends TestCase
 
         // Deux élèves : une fille à 12/20 (réussite), un garçon à 8/20 (échec).
         foreach ([['F', 12], ['M', 8]] as [$sexe, $note]) {
-            $eleve = Eleve::create(['matricule' => 'E-'.uniqid(), 'nom' => 'ELEVE', 'prenoms' => $sexe, 'sexe' => $sexe]);
+            $eleve = Eleve::create(['matricule_national' => 'E-'.uniqid(), 'nom' => 'ELEVE', 'prenoms' => $sexe, 'sexe' => $sexe]);
             $inscription = Inscription::create([
                 'eleve_id' => $eleve->id, 'classe_id' => $classe->id,
                 'annee_scolaire' => $annee, 'statut' => 'actif', 'actif' => true,

@@ -98,9 +98,7 @@ class ReleveNotes
                     // hors de l'établissement, et le relevé est la pièce qu'on
                     // joint à un dossier. Il manque sur une part des listes
                     // (élèves pas encore immatriculés) : la case reste alors
-                    // vide plutôt que de recevoir le matricule interne, qui se
-                    // lirait comme un numéro national faux. Le nom identifie
-                    // la ligne entre-temps.
+                    // vide, et le nom identifie la ligne entre-temps.
                     'matricule' => $inscription->eleve?->matricule_national ?? '',
                     'nom' => $inscription->eleve?->nom_complet,
                     'evaluations' => $evaluations,

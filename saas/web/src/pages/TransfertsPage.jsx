@@ -23,7 +23,7 @@ const COLONNES = [
   {
     key: 'nom_complet',
     label: 'Élève',
-    searchValue: (t) => `${t.nom_complet} ${t.matricule}`,
+    searchValue: (t) => `${t.nom_complet} ${t.matricule ?? ''}`,
     render: (t) => surDeuxLignes(t.nom_complet, t.matricule),
   },
   { key: 'classe', label: 'Classe' },

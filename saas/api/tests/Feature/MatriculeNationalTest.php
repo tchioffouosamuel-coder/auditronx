@@ -155,13 +155,12 @@ class MatriculeNationalTest extends TestCase
 
         // Et le matricule reste saisissable à la main sur la fiche élève.
         $this->postJson('/api/eleves', [
-            'matricule' => 'LTM-0001',
             'matricule_national' => '21M0123456',
             'nom' => 'NGONO',
             'prenoms' => 'Marie Claire',
         ])->assertCreated();
 
-        $this->assertSame('21M0123456', Eleve::firstWhere('matricule', 'LTM-0001')->matricule_national);
+        $this->assertSame('21M0123456', Eleve::firstWhere('nom', 'NGONO')->matricule_national);
     }
 
     public function test_la_recherche_est_reservee_au_backoffice(): void

@@ -90,7 +90,7 @@ class ConseilClasseTest extends TestCase
 
     private function eleve(string $matricule, string $nom): Inscription
     {
-        $eleve = Eleve::create(['matricule' => $matricule, 'nom' => $nom]);
+        $eleve = Eleve::create(['matricule_national' => $matricule, 'nom' => $nom]);
 
         return Inscription::create([
             'eleve_id' => $eleve->id,
@@ -709,7 +709,7 @@ class ConseilClasseTest extends TestCase
 
         $this->getJson('/api/bulletins/'.$this->bulletinDe($ngono)->id)
             ->assertOk()
-            ->assertJsonPath('eleve.matricule', 'TPV25-0142')
+            ->assertJsonPath('eleve.matricule_national', 'TPV25-0142')
             ->assertJsonPath('classe.code', '1TPV')
             ->assertJsonCount(3, 'lignes')
             ->assertJsonPath('lignes.0.code', 'C10');

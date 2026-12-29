@@ -27,9 +27,9 @@ class ScolariteTest extends TestCase
         $this->withToken(User::factory()->create()->createToken('backoffice')->plainTextToken);
     }
 
-    private function inscrire(string $matricule, ?string $national = null): Inscription
+    private function inscrire(string $nom, ?string $national = null): Inscription
     {
-        $eleve = Eleve::create(['matricule' => $matricule, 'nom' => "Nom {$matricule}", 'sexe' => 'F', 'matricule_national' => $national]);
+        $eleve = Eleve::create(['nom' => "Nom {$nom}", 'sexe' => 'F', 'matricule_national' => $national]);
 
         return Inscription::create([
             'eleve_id' => $eleve->id, 'classe_id' => $this->classe->id, 'annee_scolaire' => AnneeScolaire::courante(), 'actif' => true,
@@ -96,21 +96,21 @@ class ScolariteTest extends TestCase
         foreach (['/api/profils-eleves', '/api/transferts', '/api/eleves/inscrits'] as $url) {
             $this->getJson($url)->assertForbidden();
         }
-        $this->postJson('/api/matricule-national/import', ['lignes' => [['matricule' => 'A']]])->assertForbidden();
+        $this->postJson('/api/matricule-national/import', ['lignes' => [['eleve_id' => 1]]])->assertForbidden();
     }
 
     public function test_l_import_des_matricules_simule_puis_applique(): void
     {
         $a = $this->inscrire('A');
-        $this->inscrire('B', '222');
-        $this->inscrire('C', '333');
-        $this->inscrire('D');
+        $b = $this->inscrire('B', '222');
+        $c = $this->inscrire('C', '333');
+        $d = $this->inscrire('D');
         $lignes = [
-            ['matricule' => 'A', 'matricule_national' => '111'],
-            ['matricule' => 'B', 'matricule_national' => ''],
-            ['matricule' => 'C', 'matricule_national' => '333'],
-            ['matricule' => 'D', 'matricule_national' => '222'],
-            ['matricule' => 'Z', 'matricule_national' => '999'],
+            ['eleve_id' => $a->eleve_id, 'matricule_national' => '111'],
+            ['eleve_id' => $b->eleve_id, 'matricule_national' => ''],
+            ['eleve_id' => $c->eleve_id, 'matricule_national' => '333'],
+            ['eleve_id' => $d->eleve_id, 'matricule_national' => '222'],
+            ['eleve_id' => 999999, 'matricule_national' => '999'],
         ];
 
         $this->postJson('/api/matricule-national/import', compact('lignes'))->assertOk()
@@ -118,13 +118,13 @@ class ScolariteTest extends TestCase
             ->assertJsonCount(1, 'changements')
             ->assertJsonPath('inchanges', 1)
             ->assertJsonPath('refus.0.motif', 'Déjà attribué à Nom B')
-            ->assertJsonPath('refus.1.motif', 'Matricule interne inconnu');
+            ->assertJsonPath('refus.1.motif', 'Élève introuvable');
         $this->assertNull($a->eleve->fresh()->matricule_national);
 
         $this->postJson('/api/matricule-national/import', compact('lignes') + ['appliquer' => true])->assertOk();
         $this->assertSame(
-            ['A' => '111', 'B' => '222', 'C' => '333', 'D' => null],
-            Eleve::orderBy('matricule')->pluck('matricule_national', 'matricule')->all(),
+            ['Nom A' => '111', 'Nom B' => '222', 'Nom C' => '333', 'Nom D' => null],
+            Eleve::orderBy('nom')->pluck('matricule_national', 'nom')->all(),
         );
     }
 }

@@ -13,7 +13,7 @@ const MANQUANT = <span className="text-xs font-medium text-amber-700">Non rensei
 
 const COLONNES = [
   { key: 'nom_complet', label: 'Nom et prénoms' },
-  { key: 'matricule', label: 'Matricule', searchValue: (e) => `${e.matricule_national ?? ''} ${e.matricule ?? ''}`, render: (e) => e.matricule_national || e.matricule || '—' },
+  { key: 'matricule_national', label: 'Matricule national', render: (e) => e.matricule_national || '—' },
   { key: 'classe', label: 'Classe' },
   { key: 'date_naissance', label: 'Né(e) le', sortValue: (e) => e.date_naissance ?? '', render: (e) => (e.date_naissance ? formatDate(e.date_naissance) : MANQUANT) },
   { key: 'lieu_naissance', label: 'À', searchValue: (e) => e.lieu_naissance ?? '', render: (e) => e.lieu_naissance || MANQUANT },
@@ -22,7 +22,7 @@ const COLONNES = [
 const COLONNES_REGISTRE = [
   { key: 'reference', label: 'N°', sortValue: (c) => c.numero },
   { key: 'nom_complet', label: 'Nom et prénoms' },
-  { key: 'matricule', label: 'Matricule' },
+  { key: 'matricule', label: 'Matricule national', render: (c) => c.matricule || '—' },
   { key: 'classe', label: 'Classe' },
   { key: 'delivre_le', label: 'Délivré le', sortValue: (c) => c.delivre_le, render: (c) => formatDate(c.delivre_le) },
   { key: 'delivre_par', label: 'Par' },

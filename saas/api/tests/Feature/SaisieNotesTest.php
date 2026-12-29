@@ -94,7 +94,7 @@ class SaisieNotesTest extends TestCase
 
     private function eleve(string $matricule, string $nom): Inscription
     {
-        $eleve = Eleve::create(['matricule' => $matricule, 'nom' => $nom]);
+        $eleve = Eleve::create(['matricule_national' => $matricule, 'nom' => $nom]);
 
         return $this->inscriptions[$matricule] = Inscription::create([
             'eleve_id' => $eleve->id,
@@ -294,7 +294,7 @@ class SaisieNotesTest extends TestCase
         $this->eleve('TPV25-0142', 'NGONO');
 
         $autre = Classe::create(['nom' => 'Autre', 'code' => 'AUT', 'niveau' => 'Seconde']);
-        $eleve = Eleve::create(['matricule' => 'X1', 'nom' => 'AILLEURS']);
+        $eleve = Eleve::create(['matricule_national' => 'X1', 'nom' => 'AILLEURS']);
         $inscription = Inscription::create([
             'eleve_id' => $eleve->id,
             'classe_id' => $autre->id,
@@ -433,8 +433,8 @@ class SaisieNotesTest extends TestCase
         $this->assertSame(['C10', 'C12'], $onglets);
 
         $feuilles = Excel::toArray(new \App\Imports\FeuillesBrutesImport, $fichier);
-        $this->assertSame(['matricule', 'nom', 'uea_60', 'integratrice_40'], $feuilles[0][0]);
-        $this->assertSame('TPV25-0142', $feuilles[0][1][0]);
+        $this->assertSame(['ref', 'nom', 'uea_60', 'integratrice_40'], $feuilles[0][0]);
+        $this->assertEquals($this->inscriptions['TPV25-0142']->id, $feuilles[0][1][0]);
         $this->assertSame('NGONO', $feuilles[0][1][1]);
     }
 
@@ -456,19 +456,40 @@ class SaisieNotesTest extends TestCase
         );
 
         $this->assertSame(0, $resultat['lues']);
-        $this->assertStringContainsString('ancien format par séquences', $resultat['erreurs'][0]['erreur']);
+        $this->assertStringContainsString('ancien format', $resultat['erreurs'][0]['erreur']);
         $this->assertSame(0, NoteModule::count());
     }
 
-    /** @param array<string, array<int, array<int, mixed>>> $parOnglet */
+    /** Ses numéros se liraient comme des références d'autres élèves. */
+    public function test_un_classeur_par_matricule_est_refuse(): void
+    {
+        $this->actingAsBackoffice();
+        $this->module('C10', 10);
+        $a = $this->eleve('TPV25-0142', 'NGONO');
+
+        $resultat = $this->importeClasseur(
+            ['C10' => [[(string) $a->id, 'NGONO', 52, 35]]],
+            entetes: ['matricule', 'nom', 'uea_60', 'integratrice_40'],
+        );
+
+        $this->assertSame(0, $resultat['lues']);
+        $this->assertStringContainsString('ancien format', $resultat['erreurs'][0]['erreur']);
+    }
+
+    /**
+     * La première case d'une ligne nomme l'élève par la clé du test ; elle est
+     * remplacée par sa référence.
+     *
+     * @param  array<string, array<int, array<int, mixed>>>  $parOnglet
+     */
     private function importeClasseur(array $parOnglet, array $extra = [], ?array $entetes = null): array
     {
         $feuilles = [];
         foreach ($parOnglet as $code => $lignes) {
             $feuilles[] = new \App\Exports\NotesModuleSheetExport(
                 $code,
-                $lignes,
-                $entetes ?? ['matricule', 'nom', 'uea_60', 'integratrice_40'],
+                array_map(fn (array $l) => [$this->inscriptions[$l[0]]?->id ?? $l[0], ...array_slice($l, 1)], $lignes),
+                $entetes ?? ['ref', 'nom', 'uea_60', 'integratrice_40'],
             );
         }
 
@@ -495,7 +516,7 @@ class SaisieNotesTest extends TestCase
 
     /**
      * Les onglets sont rapprochés par code de module, les lignes par
-     * matricule : ni l'ordre des onglets ni celui des lignes ne comptent.
+     * référence : ni l'ordre des onglets ni celui des lignes ne comptent.
      */
     public function test_le_classeur_se_reimporte_quel_que_soit_lordre(): void
     {

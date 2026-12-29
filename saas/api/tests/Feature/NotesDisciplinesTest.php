@@ -60,7 +60,7 @@ class NotesDisciplinesTest extends TestCase
     private function inscription(string $nom): Inscription
     {
         $eleve = Eleve::create([
-            'matricule' => 'M'.fake()->unique()->numberBetween(1000, 999999),
+            'matricule_national' => 'M'.fake()->unique()->numberBetween(1000, 999999),
             'nom' => $nom, 'prenoms' => 'Test', 'sexe' => Eleve::SEXE_MASCULIN,
         ]);
 
@@ -192,7 +192,7 @@ class NotesDisciplinesTest extends TestCase
         $this->actingAsBackoffice();
 
         $autre = Classe::create(['nom' => '4e', 'code' => '4E', 'niveau' => 'Quatrième']);
-        $eleve = Eleve::create(['matricule' => 'X1', 'nom' => 'Intrus', 'prenoms' => 'T', 'sexe' => Eleve::SEXE_MASCULIN]);
+        $eleve = Eleve::create(['matricule_national' => 'X1', 'nom' => 'Intrus', 'prenoms' => 'T', 'sexe' => Eleve::SEXE_MASCULIN]);
         $inscAutre = Inscription::create([
             'eleve_id' => $eleve->id, 'classe_id' => $autre->id, 'annee_scolaire' => $this->annee, 'actif' => true,
         ]);

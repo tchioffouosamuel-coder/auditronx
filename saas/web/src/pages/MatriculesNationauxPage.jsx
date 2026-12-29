@@ -14,17 +14,17 @@ import { bilan, formaterTaux, lireClasseur, matriculesEnDouble, national, palier
 import { notify, toast } from '../lib/swal'
 import { useInscrits } from '../lib/useInscrits'
 
+// « Réf. » désigne la fiche de l'élève : l'import la relit.
 const COLONNES_EXPORT = [
+  { key: 'ref', label: 'Réf.', largeur: 10, valeur: (e) => String(e.eleve_id) },
   { key: 'classe', label: 'Classe', largeur: 16, valeur: (e) => e.classe },
   { key: 'nom', label: 'Noms et prénoms', largeur: 36, valeur: (e) => e.nom_complet },
-  { key: 'matricule', label: 'Matricule interne', largeur: 20, valeur: (e) => e.matricule },
   { key: 'national', label: 'Matricule national', largeur: 22, valeur: (e) => national(e) },
 ]
 
 const COLONNES_ELEVES = [
   { key: 'nom_complet', label: 'Nom et prénoms' },
   { key: 'classe', label: 'Classe' },
-  { key: 'matricule', label: 'Matricule interne' },
   { key: 'matricule_national', label: 'Matricule national', render: (e) => national(e) || '—' },
 ]
 
@@ -51,7 +51,7 @@ function ConfirmationImport({ apercu, busy, onAppliquer, onClose }) {
         {changements.length > 0 && (
           <ul className="divide-y divide-ink-100">
             {changements.map((c) => (
-              <li key={c.matricule} className="flex flex-wrap justify-between gap-x-4 py-1.5">
+              <li key={c.eleve_id} className="flex flex-wrap justify-between gap-x-4 py-1.5">
                 <span className="font-medium text-ink-900">{c.nom_complet}</span>
                 <span className="tabular-nums text-ink-600">
                   {c.ancien ? `${c.ancien} → ` : ''}<strong className="text-ink-900">{c.nouveau}</strong>
@@ -65,8 +65,8 @@ function ConfirmationImport({ apercu, busy, onAppliquer, onClose }) {
             <h3 className="mb-1 font-semibold text-red-700">Lignes refusées</h3>
             <ul className="divide-y divide-ink-100">
               {refus.map((r, i) => (
-                <li key={`${r.matricule}-${i}`} className="flex flex-wrap justify-between gap-x-4 py-1.5">
-                  <span className="text-ink-900">{r.nom_complet || r.matricule} · {r.nouveau}</span>
+                <li key={`${r.eleve_id}-${i}`} className="flex flex-wrap justify-between gap-x-4 py-1.5">
+                  <span className="text-ink-900">{r.nom_complet || `Réf. ${r.eleve_id}`} · {r.nouveau}</span>
                   <span className="text-ink-600">{r.motif}</span>
                 </li>
               ))}
@@ -137,7 +137,7 @@ function Comparaison({ classes, eleves, onClose, onModifie }) {
   async function choisir(eleve, matricule) {
     try {
       const { data } = await api.post('/matricule-national/import', {
-        lignes: [{ matricule: eleve.matricule, matricule_national: matricule }],
+        lignes: [{ eleve_id: eleve.eleve_id, matricule_national: matricule }],
         appliquer: true,
       })
       if (data.refus.length) {
