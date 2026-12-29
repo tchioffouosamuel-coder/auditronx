@@ -26,6 +26,7 @@ const effNJ = (r) => r.heures_non_justifiees ?? r.cumul_non_justifiees ?? 0
 const effJ = (r) => r.heures_justifiees ?? r.cumul_justifiees ?? 0
 
 const COLONNES = [
+  { label: 'N°', valeur: (_, i) => i + 1, largeur: 6 },
   { label: 'Élève', valeur: (r) => r.nom_complet ?? '', largeur: 34 },
   { label: 'Matricule', valeur: (r) => r.matricule_national ?? '', largeur: 18 },
   { label: 'Abs. non justifiées (h)', valeur: (r) => effNJ(r), largeur: 16 },
@@ -43,9 +44,9 @@ function horodatage() {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`
 }
 
-export default function MenusExportAbsences({ classes, trimestre, annee }) {
+export default function MenusExportAbsences({ classes, trimestre, annee, compact = false }) {
   const { lancerTache } = useTaches()
-  const { branding } = useTenant()
+  const { code, branding } = useTenant()
 
   async function generer(format) {
     if (!classes.length) {
@@ -54,9 +55,11 @@ export default function MenusExportAbsences({ classes, trimestre, annee }) {
     }
     const stamp = horodatage()
     const anneeNom = annee || String(new Date().getFullYear())
+    // Une seule classe (export par ligne) : son code nomme le fichier et la tâche.
+    const cibleUnique = classes.length === 1 ? classes[0].code || classes[0].nom : null
 
     await lancerTache({
-      titre: `${FORMAT_LABEL[format]} — Absences T${trimestre}`,
+      titre: `${FORMAT_LABEL[format]} — Absences ${cibleUnique ? `${cibleUnique} ` : ''}T${trimestre}`,
       sousTitre: `Trimestre ${trimestre} · ${anneeNom}`,
       executer: async (maj) => {
         maj(0.03, 'Collecte des absences…')
@@ -85,7 +88,8 @@ export default function MenusExportAbsences({ classes, trimestre, annee }) {
 
         const g = await import('../../lib/exports/generateurs')
         const titre = `ABSENCES DES ÉLÈVES — TRIMESTRE ${trimestre} — ${anneeNom}`
-        const nom = `Absences_T${trimestre}_${assaini(anneeNom)}_${stamp}`
+        const base = cibleUnique ? `Absences_${assaini(cibleUnique)}_T${trimestre}` : `Absences_T${trimestre}`
+        const nom = `${base}_${assaini(anneeNom)}_${stamp}`
 
         if (format === 'excel') {
           maj(0.7, 'Génération du classeur…')
@@ -97,16 +101,26 @@ export default function MenusExportAbsences({ classes, trimestre, annee }) {
         }
 
         // PDF / Word : liste officielle, une page par classe (sans cartouche
-        // Garçons/Filles — hors sujet pour les absences).
+        // Garçons/Filles — hors sujet pour les absences). Les absences relèvent
+        // du surveillant général : c'est lui qui signe. Référence PDF417 par
+        // classe (établissement-classe-année-horodatage).
         maj(0.6, 'Préparation de l’en-tête…')
-        const entete = await chargerEntete()
-        const documents = groupes.map((groupe) => ({
-          groupe,
-          titreFr: `ABSENCES — ${String(groupe.titre).replace(/_/g, ' ')} — TRIMESTRE ${trimestre}`,
-          titreEn: null,
-          effectif: null,
-          codeBarres: null,
-        }))
+        const [enteteBrute, { codeBarres }] = await Promise.all([
+          chargerEntete(),
+          import('../../lib/exports/codebarres'),
+        ])
+        const entete = { ...enteteBrute, signataire: 'Le Surveillant Général' }
+        const etab = String(code || 'DOC').toUpperCase()
+        const documents = groupes.map((groupe) => {
+          const reference = [etab, assaini(groupe.code || groupe.titre).toUpperCase(), assaini(anneeNom).toUpperCase(), stamp].join('-')
+          return {
+            groupe,
+            titreFr: `ABSENCES — ${String(groupe.titre).replace(/_/g, ' ')} — TRIMESTRE ${trimestre}`,
+            titreEn: null,
+            effectif: null,
+            codeBarres: codeBarres(reference),
+          }
+        })
         maj(0.75, 'Génération du document…')
         const blob =
           format === 'pdf'
@@ -116,6 +130,25 @@ export default function MenusExportAbsences({ classes, trimestre, annee }) {
         maj(1, 'Terminé')
       },
     })
+  }
+
+  if (compact) {
+    return (
+      <div className="flex items-center gap-1">
+        {FORMATS.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => generer(f.key)}
+            title={`Absences ${f.label}`}
+            aria-label={`Télécharger les absences en ${f.label}`}
+            className={`grid h-8 w-8 place-items-center rounded-lg text-white shadow-sm transition ${f.bouton}`}
+          >
+            <span className="material-symbols-rounded text-[18px] leading-none" aria-hidden="true">{f.icon}</span>
+          </button>
+        ))}
+      </div>
+    )
   }
 
   return (

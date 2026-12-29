@@ -69,7 +69,15 @@ export default function AbsencesPage() {
           </div>
         </div>
 
-        <ClassesTable classes={classes} recherche={q} onRecherche={setQ} onPick={setClasseId} loading={chargementClasses} />
+        <ClassesTable
+          classes={classes}
+          recherche={q}
+          onRecherche={setQ}
+          onPick={setClasseId}
+          loading={chargementClasses}
+          actionsLabel="Absences"
+          renderActions={(c) => <MenusExportAbsences classes={[c]} trimestre={trimestre} annee={annee} compact />}
+        />
       </div>
     )
   }

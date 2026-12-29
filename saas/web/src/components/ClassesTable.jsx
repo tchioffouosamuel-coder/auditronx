@@ -12,7 +12,16 @@ import TableScroll from './TableScroll'
  * `loading` évite le faux « Aucune classe » tant que la première requête n'est
  * pas revenue.
  */
-export default function ClassesTable({ classes, recherche, onRecherche, onPick, effectifs = false, loading = false }) {
+export default function ClassesTable({
+  classes,
+  recherche,
+  onRecherche,
+  onPick,
+  effectifs = false,
+  loading = false,
+  renderActions = null,
+  actionsLabel = '',
+}) {
   const terme = recherche.trim().toLowerCase()
   const visibles = terme
     ? classes.filter((c) => `${c.code} ${c.nom ?? ''} ${c.niveau ?? ''}`.toLowerCase().includes(terme))
@@ -62,6 +71,7 @@ export default function ClassesTable({ classes, recherche, onRecherche, onPick, 
           <table className="w-full text-sm">
             <thead className="bg-brand-50/80 text-xs font-bold tracking-wide text-ink-500 uppercase">
               <tr>
+                {renderActions && <th className="px-4 py-2.5 text-left">{actionsLabel}</th>}
                 <th className="px-4 py-2.5 text-left">Classe</th>
                 <th className="px-4 py-2.5 text-left">Nom</th>
                 {effectifs && (
@@ -80,6 +90,11 @@ export default function ClassesTable({ classes, recherche, onRecherche, onPick, 
                   onClick={() => onPick(String(c.id))}
                   className="cursor-pointer transition-colors hover:bg-brand-50/60"
                 >
+                  {renderActions && (
+                    <td className="px-4 py-2.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      {renderActions(c)}
+                    </td>
+                  )}
                   <td className="px-4 py-2.5 font-semibold whitespace-nowrap text-ink-900">{c.code}</td>
                   <td className="px-4 py-2.5 text-ink-600">
                     {[c.nom, c.niveau].filter(Boolean).join(' · ') || 'Niveau à renseigner'}
