@@ -74,27 +74,44 @@ class MatriculeNational
             return [];
         }
 
-        return Cache::remember(
-            'matricule-national.'.Str::slug($code.'-'.$nom),
-            now()->addMinutes(self::CACHE_MINUTES),
-            function () use ($nom, $code) {
-                $reponse = Http::withHeaders([
-                    // Le registre renvoie une page d'erreur aux clients sans
-                    // navigateur déclaré.
-                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36',
-                    'Accept' => 'text/html,application/xhtml+xml',
-                    'Referer' => rtrim(config('services.cartescolaire.url'), '/').'/',
-                ])
-                    ->timeout(self::TIMEOUT_SECONDES)
-                    ->get(config('services.cartescolaire.recherche'), [
-                        '_token' => config('services.cartescolaire.token'),
-                        'student_name' => $nom,
-                        'school_code' => $code,
-                    ]);
+        $cle = 'matricule-national.'.Str::slug($code.'-'.$nom);
+        $enCache = Cache::get($cle);
+        if ($enCache !== null) {
+            return $enCache;
+        }
 
-                return $reponse->successful() ? $this->analyser($reponse->body()) : [];
-            },
-        );
+        try {
+            $reponse = Http::withHeaders([
+                // Le registre renvoie une page d'erreur aux clients sans
+                // navigateur déclaré.
+                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36',
+                'Accept' => 'text/html,application/xhtml+xml',
+                'Referer' => rtrim((string) config('services.cartescolaire.url'), '/').'/',
+            ])
+                ->timeout(self::TIMEOUT_SECONDES)
+                ->get(config('services.cartescolaire.recherche'), [
+                    '_token' => config('services.cartescolaire.token'),
+                    'student_name' => $nom,
+                    'school_code' => $code,
+                ]);
+        } catch (\Throwable $e) {
+            // Registre injoignable (timeout de connexion, DNS, TLS…) : on ne
+            // bloque pas la saisie — liste vide, et surtout PAS de 500. On
+            // journalise pour le diagnostic, sans mettre l'échec en cache (pour
+            // réessayer dès la frappe suivante plutôt que d'attendre 30 min).
+            report($e);
+
+            return [];
+        }
+
+        if (! $reponse->successful()) {
+            return [];
+        }
+
+        $resultats = $this->analyser($reponse->body());
+        Cache::put($cle, $resultats, now()->addMinutes(self::CACHE_MINUTES));
+
+        return $resultats;
     }
 
     /**
