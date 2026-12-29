@@ -1,6 +1,65 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import api from '../lib/api'
+import DropdownButton from './DropdownButton'
+import Modal from './Modal'
+
+/** Choisir un établissement du registre national où chercher le matricule. */
+function ChoixEtablissementModal({ onChoisir, onClose }) {
+  const [recherche, setRecherche] = useState('')
+  const [etablissements, setEtablissements] = useState([])
+  const [busy, setBusy] = useState(false)
+
+  async function chercher() {
+    setBusy(true)
+    try {
+      const { data } = await api.get('/matricule-national/etablissements', { params: { recherche } })
+      setEtablissements(data.etablissements ?? [])
+    } catch {
+      setEtablissements([])
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title="Choisir un autre établissement" onClose={onClose}>
+      <div className="space-y-3">
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') chercher() }}
+            placeholder="Nom ou code de l'établissement…"
+            autoFocus
+            className="field w-full"
+          />
+          <button type="button" onClick={chercher} disabled={busy} className="btn-secondary shrink-0">
+            {busy ? '…' : 'Chercher'}
+          </button>
+        </div>
+        <div className="max-h-80 space-y-1 overflow-y-auto">
+          {etablissements.length === 0 ? (
+            <p className="py-6 text-center text-sm text-ink-400">Saisissez un nom ou un code, puis « Chercher ».</p>
+          ) : (
+            etablissements.map((etab) => (
+              <button
+                key={etab.code}
+                type="button"
+                onClick={() => onChoisir(etab)}
+                className="flex w-full items-center justify-between gap-3 rounded-lg border border-ink-100 bg-white px-3 py-2 text-left transition hover:border-brand-300 hover:bg-brand-50"
+              >
+                <span className="min-w-0 truncate text-sm font-medium text-ink-900">{etab.name}</span>
+                <span className="shrink-0 rounded-lg bg-ink-100 px-2 py-0.5 font-mono text-[11px] text-ink-600">{etab.code}</span>
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+    </Modal>
+  )
+}
 
 /**
  * Champ « matricule national » avec recherche au registre national.
@@ -29,6 +88,8 @@ export default function MatriculeNationalField({
   const [recherche, setRecherche] = useState(false)
   const [enregistrement, setEnregistrement] = useState(false)
   const [message, setMessage] = useState(null)
+  // Chooser « un autre établissement » ouvert ?
+  const [choixEtab, setChoixEtab] = useState(false)
   // Position de la modale draggable des résultats, et décalage de prise.
   const [pos, setPos] = useState({ x: 0, y: 0 })
   const dragOffset = useRef(null)
@@ -53,7 +114,7 @@ export default function MatriculeNationalField({
     .filter(Boolean)
     .join(' ')
 
-  async function chercher() {
+  async function chercher(codeEtablissement = null) {
     if (nom.length < 2) {
       setResultats([])
       setMessage('Renseignez d’abord le nom de l’élève.')
@@ -63,7 +124,9 @@ export default function MatriculeNationalField({
     setRecherche(true)
     setMessage(null)
     try {
-      const { data } = await api.get('/matricule-national/recherche', { params: { nom } })
+      const { data } = await api.get('/matricule-national/recherche', {
+        params: { nom, ...(codeEtablissement ? { code_etablissement: codeEtablissement } : {}) },
+      })
       const trouves = data.resultats ?? []
       setResultats(trouves)
       if (trouves.length === 0) {
@@ -111,26 +174,26 @@ export default function MatriculeNationalField({
             className={`field w-full ${erreur ? 'border-red-300' : ''}`}
           />
         )}
-        <button
-          type="button"
-          onClick={chercher}
+        {/* Recherche au registre : dans l'établissement courant, ou dans un
+            autre établissement choisi dans le registre national. */}
+        <DropdownButton
+          icon={recherche || enregistrement ? 'progress_activity' : 'search'}
+          label={recherche ? 'Recherche…' : enregistrement ? 'Enregistrement…' : 'Rechercher'}
+          buttonClassName="btn-secondary shrink-0 py-2.5"
           disabled={recherche || enregistrement}
-          title="Rechercher au registre national"
-          className="btn-secondary shrink-0 py-2.5"
-        >
-          {recherche || enregistrement ? (
-            <span
-              aria-hidden="true"
-              className="h-4 w-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-700"
-            />
-          ) : (
-            <span aria-hidden="true" className="material-symbols-rounded text-[18px]">
-              search
-            </span>
-          )}
-          {recherche ? 'Recherche…' : enregistrement ? 'Enregistrement…' : 'Rechercher'}
-        </button>
+          items={[
+            { key: 'ici', label: 'Dans cet établissement', icon: 'home_work', onClick: () => chercher() },
+            { key: 'autre', label: 'Dans un autre établissement', icon: 'travel_explore', onClick: () => setChoixEtab(true) },
+          ]}
+        />
       </div>
+
+      {choixEtab && (
+        <ChoixEtablissementModal
+          onClose={() => setChoixEtab(false)}
+          onChoisir={(etab) => { setChoixEtab(false); chercher(etab.code) }}
+        />
+      )}
 
       {message && <p className="mt-1 text-xs font-medium text-ink-500">{message}</p>}
 
