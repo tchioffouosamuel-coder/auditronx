@@ -45,10 +45,16 @@ class ListeElevesController extends Controller
      * GET /api/spreadsheet/eleves/template — un onglet vierge par classe, le
      * titre déjà rempli : il ne reste qu'à saisir les élèves.
      */
-    public function template(): BinaryFileResponse
+    public function template(Request $request): BinaryFileResponse
     {
         $annee = AnneeScolaire::affichage(AnneeScolaire::courante());
-        $classes = Classe::orderBy('code')->get(['id', 'code', 'nom']);
+
+        // Périmètre d'accréditation : le modèle ne propose un onglet que pour
+        // les classes du périmètre. `null` = accès total (toutes).
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+        $classes = Classe::when($classeIds !== null, fn ($q) => $q->whereIn('id', $classeIds))
+            ->orderBy('code')
+            ->get(['id', 'code', 'nom']);
 
         $feuilles = $classes->isEmpty()
             ? [['onglet' => 'Eleves', 'classe' => 'CODE DE LA CLASSE', 'annee' => $annee, 'lignes' => []]]

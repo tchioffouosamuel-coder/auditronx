@@ -123,7 +123,14 @@ class AttributionModuleController extends Controller
             ->get()
             ->groupBy('enseignant_id');
 
-        $enseignants = Enseignant::orderBy('nom')->get(['id', 'nom', 'matricule', 'fonction'])
+        // Rôle restreint : on ne liste que les enseignants ayant au moins une
+        // charge dans le périmètre — un enseignant sans module ni matière sur
+        // ses classes n'a rien à y montrer, et son nom n'a pas à y figurer.
+        // (L'affectation, elle, pioche dans /personnel.)
+        $idsEnPerimetre = $lignes->keys()->merge($matieres->keys())->unique();
+
+        $enseignants = Enseignant::when($classeIds !== null, fn ($q) => $q->whereIn('id', $idsEnPerimetre))
+            ->orderBy('nom')->get(['id', 'nom', 'matricule', 'fonction'])
             ->map(fn (Enseignant $enseignant) => [
                 'id' => $enseignant->id,
                 'nom' => $enseignant->nom,
@@ -157,8 +164,12 @@ class AttributionModuleController extends Controller
 
         return response()->json([
             'enseignants' => $enseignants->values(),
-            'non_attribues' => ClasseModule::whereNull('enseignant_id')->count()
-                + ClasseDiscipline::whereNull('enseignant_id')->count(),
+            // Compteur limité au périmètre : un rôle restreint ne compte que
+            // les modules/matières non attribués de ses propres classes.
+            'non_attribues' => ClasseModule::whereNull('enseignant_id')
+                ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))->count()
+                + ClasseDiscipline::whereNull('enseignant_id')
+                    ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))->count(),
         ]);
     }
 
