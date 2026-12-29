@@ -1,6 +1,6 @@
 import TableScroll from '../components/TableScroll'
 import SelectField from '../components/SelectField'
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
 import api from '../lib/api'
@@ -126,21 +126,6 @@ export default function NotesClassiquesPage({ classeImposee = null, onRetour = n
         </label>
 
         <label className="text-sm">
-          <span className="mb-1 block text-ink-700">Séquence</span>
-          <SelectField
-            value={contexte.sequence}
-            onChange={(e) => setContexte((c) => ({ ...c, sequence: Number(e.target.value) }))}
-            className="field w-32 py-2"
-          >
-            {Array.from({ length: nbSequences }, (_, i) => i + 1).map((s) => (
-              <option key={s} value={s}>
-                Séquence {s}
-              </option>
-            ))}
-          </SelectField>
-        </label>
-
-        <label className="text-sm">
           <span className="mb-1 block text-ink-700">Année</span>
           <SelectField
             value={contexte.annee}
@@ -256,7 +241,7 @@ export default function NotesClassiquesPage({ classeImposee = null, onRetour = n
                           onClick={() => setMatiereCourante(matiere)}
                           className="btn-ghost"
                         >
-                          Saisir séq. {contexte.sequence}
+                          Saisir les notes
                         </button>
                       </td>
                     </tr>
@@ -272,6 +257,7 @@ export default function NotesClassiquesPage({ classeImposee = null, onRetour = n
         <GrilleMatiere
           contexte={contexte}
           matiere={matiereCourante}
+          nbSequences={nbSequences}
           onRetour={() => setMatiereCourante(null)}
           onEnregistre={chargerAvancement}
         />
@@ -281,61 +267,113 @@ export default function NotesClassiquesPage({ classeImposee = null, onRetour = n
 }
 
 /**
- * Grille d'une matière pour une séquence : une note /20 par élève et une
- * appréciation facultative. Les lignes se saisissent en mémoire et partent en
- * un envoi.
+ * Grille d'une matière pour TOUTES les séquences du trimestre, côte à côte :
+ * une note /20 et une appréciation par séquence et par élève. Les séquences se
+ * remplissent sur la même page — chacune est enregistrée par un envoi `bulk`
+ * dédié (le backend reste séquence par séquence), seules les séquences
+ * réellement modifiées partent.
  */
-function GrilleMatiere({ contexte, matiere, onRetour, onEnregistre }) {
-  const [grille, setGrille] = useState(null)
-  const [lignes, setLignes] = useState([])
-  const [modifie, setModifie] = useState(false)
+function GrilleMatiere({ contexte, matiere, nbSequences, onRetour, onEnregistre }) {
+  const sequences = useMemo(() => Array.from({ length: nbSequences }, (_, i) => i + 1), [nbSequences])
+  const [bareme, setBareme] = useState(null)
+  const [lignes, setLignes] = useState(null)
+  const [modifiees, setModifiees] = useState(() => new Set())
   const [busy, setBusy] = useState(false)
 
-  const params = {
-    classe_id: contexte.classe_id,
-    trimestre: contexte.trimestre,
-    sequence: contexte.sequence,
-    ...(contexte.annee ? { annee: contexte.annee } : {}),
-  }
+  const paramsBase = useMemo(
+    () => ({
+      classe_id: contexte.classe_id,
+      trimestre: contexte.trimestre,
+      ...(contexte.annee ? { annee: contexte.annee } : {}),
+    }),
+    [contexte.classe_id, contexte.trimestre, contexte.annee],
+  )
 
   const charger = useCallback(async () => {
-    const { data } = await api.get('/notes-classiques', {
-      params: { ...params, classe_discipline_id: matiere.classe_discipline_id },
-    })
-    setGrille(data)
-    setLignes(data.eleves)
-    setModifie(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matiere.classe_discipline_id, contexte.trimestre, contexte.sequence, contexte.annee, contexte.classe_id])
+    setLignes(null)
+    const grilles = await Promise.all(
+      sequences.map((s) =>
+        api
+          .get('/notes-classiques', {
+            params: { ...paramsBase, sequence: s, classe_discipline_id: matiere.classe_discipline_id },
+          })
+          .then(({ data }) => ({ sequence: s, data })),
+      ),
+    )
+
+    setBareme(grilles[0]?.data.bareme ?? null)
+
+    // Fusion par élève : l'ordre et la liste viennent de la première séquence,
+    // chaque séquence vient y déposer sa note et son appréciation.
+    const parEleve = new Map()
+    for (const ligne of grilles[0]?.data.eleves ?? []) {
+      parEleve.set(ligne.inscription_id, {
+        inscription_id: ligne.inscription_id,
+        nom_complet: ligne.nom_complet,
+        seq: {},
+      })
+    }
+    for (const { sequence, data } of grilles) {
+      for (const ligne of data.eleves ?? []) {
+        const row = parEleve.get(ligne.inscription_id)
+        if (!row) continue
+        row.seq[sequence] = {
+          note: ligne.note ?? '',
+          appreciation: ligne.appreciation ?? '',
+          verrouillee: !!ligne.verrouillee,
+        }
+      }
+    }
+
+    setLignes([...parEleve.values()])
+    setModifiees(new Set())
+  }, [matiere.classe_discipline_id, paramsBase, sequences])
 
   useEffect(() => {
     charger()
   }, [charger])
 
-  function definir(inscriptionId, champ, valeur) {
+  function definir(inscriptionId, sequence, champ, valeur) {
     setLignes((actuelles) =>
-      actuelles.map((l) => (l.inscription_id === inscriptionId ? { ...l, [champ]: valeur } : l)),
+      actuelles.map((l) =>
+        l.inscription_id === inscriptionId
+          ? { ...l, seq: { ...l.seq, [sequence]: { ...l.seq[sequence], [champ]: valeur } } }
+          : l,
+      ),
     )
-    setModifie(true)
+    setModifiees((actuelles) => new Set(actuelles).add(sequence))
   }
 
   async function enregistrer() {
     setBusy(true)
     try {
-      const { data } = await api.put('/notes-classiques/bulk', {
-        classe_discipline_id: matiere.classe_discipline_id,
-        notes: lignes.map((l) => ({
-          inscription_id: l.inscription_id,
-          note: l.note === '' || l.note === null || l.note === undefined ? null : Number(l.note),
-          appreciation: l.appreciation ?? null,
-        })),
-      }, { params })
-      setGrille(data)
-      setLignes(data.eleves)
-      setModifie(false)
-      notify(`${data.bilan.enregistrees} note(s) enregistrée(s), ${data.bilan.effacees} effacée(s).`, {
-        icon: 'success',
-      })
+      let enregistrees = 0
+      let effacees = 0
+      // Une requête par séquence modifiée ; on n'envoie pas les lignes
+      // verrouillées (un bulletin validé), que le backend refuserait.
+      for (const s of sequences) {
+        if (!modifiees.has(s)) continue
+        const notes = lignes
+          .filter((l) => !l.seq[s]?.verrouillee)
+          .map((l) => {
+            const cell = l.seq[s] ?? {}
+            const note = cell.note
+            return {
+              inscription_id: l.inscription_id,
+              note: note === '' || note === null || note === undefined ? null : Number(note),
+              appreciation: cell.appreciation || null,
+            }
+          })
+        const { data } = await api.put(
+          '/notes-classiques/bulk',
+          { classe_discipline_id: matiere.classe_discipline_id, notes },
+          { params: { ...paramsBase, sequence: s } },
+        )
+        enregistrees += data.bilan.enregistrees
+        effacees += data.bilan.effacees
+      }
+      notify(`${enregistrees} note(s) enregistrée(s), ${effacees} effacée(s).`, { icon: 'success' })
+      await charger()
       onEnregistre?.()
     } catch (error) {
       notify(messageErreur(error, 'L’enregistrement a échoué.'), { icon: 'error' })
@@ -344,9 +382,10 @@ function GrilleMatiere({ contexte, matiere, onRetour, onEnregistre }) {
     }
   }
 
-  if (!grille) return <LoadingState />
+  if (!lignes) return <LoadingState />
 
-  const max = grille.bareme?.note_maximale ?? 20
+  const max = bareme?.note_maximale ?? 20
+  const modifie = modifiees.size > 0
 
   return (
     <div>
@@ -356,7 +395,7 @@ function GrilleMatiere({ contexte, matiere, onRetour, onEnregistre }) {
             {matiere.code} · {matiere.nom}
           </h2>
           <p className="text-sm text-ink-500">
-            Trimestre {contexte.trimestre} · Séquence {contexte.sequence} · note sur {max}
+            Trimestre {contexte.trimestre} · {nbSequences} séquence{nbSequences > 1 ? 's' : ''} · note sur {max}
           </p>
         </div>
         <div className="flex gap-2">
@@ -374,42 +413,70 @@ function GrilleMatiere({ contexte, matiere, onRetour, onEnregistre }) {
         <table className="w-full min-w-[40rem] text-sm">
           <thead className="bg-ink-50 text-left text-xs uppercase tracking-wide text-ink-500">
             <tr>
-              <th className="px-3 py-2">Élève</th>
-              <th className="w-28 px-3 py-2">Note /{max}</th>
-              <th className="px-3 py-2">Appréciation</th>
+              <th rowSpan={2} className="px-3 py-2 align-bottom">
+                Élève
+              </th>
+              {sequences.map((s) => (
+                <th key={s} colSpan={2} className="border-l border-ink-100 px-3 py-2 text-center">
+                  Séquence {s}
+                </th>
+              ))}
+            </tr>
+            <tr>
+              {sequences.map((s) => (
+                <Fragment key={s}>
+                  <th className="w-24 border-l border-ink-100 px-3 py-1.5 text-center normal-case">Note /{max}</th>
+                  <th className="min-w-[10rem] px-3 py-1.5 normal-case">Appréciation</th>
+                </Fragment>
+              ))}
             </tr>
           </thead>
           <tbody>
             {lignes.map((ligne) => (
               <tr key={ligne.inscription_id} className="border-t border-ink-100">
-                <td className="px-3 py-2">
-                  {ligne.nom_complet}
-                  {ligne.verrouillee && (
-                    <span className="ml-2 rounded bg-ink-100 px-1.5 py-0.5 text-xs text-ink-600">verrouillée</span>
-                  )}
-                </td>
-                <td className="px-3 py-2">
-                  <input
-                    type="number"
-                    min={0}
-                    max={max}
-                    step={0.25}
-                    disabled={ligne.verrouillee}
-                    value={ligne.note ?? ''}
-                    onChange={(e) => definir(ligne.inscription_id, 'note', e.target.value === '' ? null : e.target.value)}
-                    className="field w-24 py-1"
-                  />
-                </td>
-                <td className="px-3 py-2">
-                  <input
-                    type="text"
-                    maxLength={255}
-                    disabled={ligne.verrouillee}
-                    value={ligne.appreciation ?? ''}
-                    onChange={(e) => definir(ligne.inscription_id, 'appreciation', e.target.value)}
-                    className="field w-full py-1"
-                  />
-                </td>
+                <td className="px-3 py-2">{ligne.nom_complet}</td>
+                {sequences.map((s) => {
+                  const cell = ligne.seq[s] ?? {}
+                  return (
+                    <Fragment key={s}>
+                      <td className="border-l border-ink-100 px-3 py-2">
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            min={0}
+                            max={max}
+                            step={0.25}
+                            disabled={cell.verrouillee}
+                            value={cell.note ?? ''}
+                            onChange={(e) =>
+                              definir(ligne.inscription_id, s, 'note', e.target.value === '' ? null : e.target.value)
+                            }
+                            className="field w-20 py-1"
+                          />
+                          {cell.verrouillee && (
+                            <span
+                              title="Note verrouillée (bulletin validé)"
+                              aria-hidden="true"
+                              className="material-symbols-rounded text-[16px] text-ink-400"
+                            >
+                              lock
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <input
+                          type="text"
+                          maxLength={255}
+                          disabled={cell.verrouillee}
+                          value={cell.appreciation ?? ''}
+                          onChange={(e) => definir(ligne.inscription_id, s, 'appreciation', e.target.value)}
+                          className="field w-full py-1"
+                        />
+                      </td>
+                    </Fragment>
+                  )
+                })}
               </tr>
             ))}
           </tbody>
