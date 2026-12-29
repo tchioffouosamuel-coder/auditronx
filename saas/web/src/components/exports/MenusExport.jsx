@@ -89,7 +89,7 @@ export default function MenusExport({ scopes, disabled }) {
     })
   }
 
-  async function generer({ colonnes, feuilleParGroupe, packaging }) {
+  async function generer({ colonnes, feuilleParGroupe, packaging, orientation }) {
     const { format, scope } = choix
     setChoix(null)
     const colRes = resoudreColonnes(scope.contexte, colonnes)
@@ -131,8 +131,8 @@ export default function MenusExport({ scopes, disabled }) {
         const documents = await construireDocuments(groupes, scope)
         const faire = (docs) =>
           format === 'pdf'
-            ? g.genererPdf({ entete, colonnes: colRes, documents: docs })
-            : g.genererWord({ entete, colonnes: colRes, documents: docs })
+            ? g.genererPdf({ entete, colonnes: colRes, documents: docs, orientation })
+            : g.genererWord({ entete, colonnes: colRes, documents: docs, orientation })
 
         if (packaging === 'zip') {
           maj(0.66, 'Génération des fichiers…')

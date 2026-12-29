@@ -38,6 +38,10 @@ export default function DispositionModale({ contexte, format, scope, onGenerer, 
   const estParClasse = scope?.key === 'par-classe'
   const [modeExcel, setModeExcel] = useState('feuilles')
 
+  // Orientation de la page pour les listes PDF / Word, choisie à la config.
+  // Défaut : paysage si le modèle est large (beaucoup de colonnes).
+  const [orientation, setOrientation] = useState(() => (parDefaut.length > 6 ? 'paysage' : 'portrait'))
+
   useEffect(() => {
     api
       .get('/export-dispositions', { params: { contexte } })
@@ -119,7 +123,7 @@ export default function DispositionModale({ contexte, format, scope, onGenerer, 
         packaging = 'zip'
       }
     }
-    onGenerer({ colonnes: selection, feuilleParGroupe, packaging })
+    onGenerer({ colonnes: selection, feuilleParGroupe, packaging, orientation })
   }
 
   const meta = FORMATS[format] ?? FORMATS.excel
@@ -252,6 +256,25 @@ export default function DispositionModale({ contexte, format, scope, onGenerer, 
           <div className="flex items-start gap-2 rounded-xl border border-ink-100 bg-ink-50/50 p-3 text-sm text-ink-600">
             <span aria-hidden="true" className="material-symbols-rounded text-[18px] text-ink-400">folder_zip</span>
             <span>Un fichier {format === 'pdf' ? 'PDF' : 'Word'} par classe, réunis dans un paquet ZIP.</span>
+          </div>
+        )}
+
+        {/* Orientation de la page (listes PDF / Word). */}
+        {format !== 'excel' && (
+          <div className="rounded-xl border border-ink-100 p-3">
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-ink-500">Orientation (A4)</span>
+            <div className="flex flex-col gap-2 sm:flex-row sm:gap-5">
+              <label className="flex items-center gap-2 text-sm text-ink-700">
+                <input type="radio" name="orientation" checked={orientation === 'portrait'} onChange={() => setOrientation('portrait')} className="accent-brand-600" />
+                <span aria-hidden="true" className="material-symbols-rounded text-[18px] text-ink-400">crop_portrait</span>
+                A4 Portrait
+              </label>
+              <label className="flex items-center gap-2 text-sm text-ink-700">
+                <input type="radio" name="orientation" checked={orientation === 'paysage'} onChange={() => setOrientation('paysage')} className="accent-brand-600" />
+                <span aria-hidden="true" className="material-symbols-rounded text-[18px] text-ink-400">crop_landscape</span>
+                A4 Paysage
+              </label>
+            </div>
           </div>
         )}
 

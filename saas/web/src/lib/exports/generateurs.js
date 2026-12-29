@@ -239,8 +239,10 @@ function rendreDocumentPdf(doc, { entete, colonnes, document: d }) {
   }
 }
 
-export function genererPdf({ entete, colonnes, documents }) {
-  const paysage = colonnes.length > 6
+export function genererPdf({ entete, colonnes, documents, orientation }) {
+  // Orientation choisie à la configuration ; à défaut, paysage si le tableau
+  // est large (plus de 6 colonnes).
+  const paysage = orientation ? orientation === 'paysage' : colonnes.length > 6
   const doc = new jsPDF({ orientation: paysage ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' })
   documents.forEach((d, i) => {
     if (i > 0) doc.addPage()
@@ -328,7 +330,8 @@ function cartoucheEffectifWord(eff) {
   })
 }
 
-export async function genererWord({ entete, colonnes, documents }) {
+export async function genererWord({ entete, colonnes, documents, orientation }) {
+  const paysage = orientation ? orientation === 'paysage' : colonnes.length > 6
   const bordures = {
     top: bordure(), bottom: bordure(), left: bordure(), right: bordure(),
     insideHorizontal: bordure(), insideVertical: bordure(),
@@ -369,7 +372,7 @@ export async function genererWord({ entete, colonnes, documents }) {
   const doc = new Document({
     sections: [
       {
-        properties: { page: colonnes.length > 6 ? { size: { orientation: PageOrientation.LANDSCAPE } } : undefined },
+        properties: { page: paysage ? { size: { orientation: PageOrientation.LANDSCAPE } } : undefined },
         children,
       },
     ],
