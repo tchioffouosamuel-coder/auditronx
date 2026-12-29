@@ -24,18 +24,16 @@ class AdminStructureScreen extends StatelessWidget {
       resourcePath: '/specialites',
       cacheKey: 'admin_specialites',
       icon: Symbols.account_tree_rounded,
-      searchFields: const ['code', 'nom', 'cycle'],
-      searchHint: 'Code, nom, cycle…',
+      searchFields: const ['code', 'nom'],
+      searchHint: 'Code, nom…',
       fields: const [
         AdminFieldSpec(key: 'code', label: 'Code', required: true),
         AdminFieldSpec(key: 'nom', label: 'Nom', required: true),
-        AdminFieldSpec(key: 'cycle', label: 'Cycle'),
       ],
       itemTitle: (item) => [item['code'], item['nom']]
           .where((v) => v != null && '$v'.isNotEmpty)
           .join(' — '),
       itemSubtitle: (item) => [
-        item['cycle'],
         if (item['modules_count'] != null) '${item['modules_count']} module(s)',
       ].where((v) => v != null && '$v'.isNotEmpty).join(' · '),
     );

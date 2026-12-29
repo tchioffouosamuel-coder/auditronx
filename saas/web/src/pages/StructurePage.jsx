@@ -274,7 +274,7 @@ function SpecialitesManager({ systeme }) {
           bulkConfig={{
             deleteEndpoint: '/specialites/bulk-delete',
             updateEndpoint: '/specialites/bulk-update',
-            champs: ['cycle', 'section_id'],
+            champs: ['section_id'],
           }}
           fields={[
             { key: 'code', label: 'Code', required: true },
@@ -286,12 +286,10 @@ function SpecialitesManager({ systeme }) {
               optionsUrl: `/sections?systeme_id=${systeme.id}`,
               optionLabel: 'nom',
             },
-            { key: 'cycle', label: 'Cycle' },
           ]}
           columns={[
             { key: 'code', label: 'Code' },
             { key: 'nom', label: 'Nom' },
-            { key: 'cycle', label: 'Cycle' },
             { key: 'modules_count', label: 'Modules' },
           ]}
           extraRowActions={
