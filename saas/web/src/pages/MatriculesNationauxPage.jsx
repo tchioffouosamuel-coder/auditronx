@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ChoixAnnee from '../components/ChoixAnnee'
 import DataTable from '../components/DataTable'
+import DropdownButton from '../components/DropdownButton'
 import LoadingState from '../components/LoadingState'
 import Modal from '../components/Modal'
 import SelectField from '../components/SelectField'
@@ -11,7 +12,7 @@ import api from '../lib/api'
 import { formatDate } from '../lib/datetime'
 import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
 import { bilan, formaterTaux, lireClasseur, matriculesEnDouble, national, palier, PALIERS } from '../lib/matricules'
-import { notify, toast } from '../lib/swal'
+import { confirmAction, notify, toast } from '../lib/swal'
 import { useInscrits } from '../lib/useInscrits'
 
 // « Réf. » désigne la fiche de l'élève : l'import la relit.
@@ -20,12 +21,6 @@ const COLONNES_EXPORT = [
   { key: 'classe', label: 'Classe', largeur: 16, valeur: (e) => e.classe },
   { key: 'nom', label: 'Noms et prénoms', largeur: 36, valeur: (e) => e.nom_complet },
   { key: 'national', label: 'Matricule national', largeur: 22, valeur: (e) => national(e) },
-]
-
-const COLONNES_ELEVES = [
-  { key: 'nom_complet', label: 'Nom et prénoms' },
-  { key: 'classe', label: 'Classe' },
-  { key: 'matricule_national', label: 'Matricule national', render: (e) => national(e) || '—' },
 ]
 
 function BarreTaux({ taux, epaisse = false }) {
@@ -228,6 +223,167 @@ function Comparaison({ classes, eleves, onClose, onModifie }) {
 
 const VUES = { classes: 'Par classe', sans: 'Élèves sans matricule', doubles: 'Matricules en double' }
 
+/** Choisir un établissement du registre national où chercher le matricule. */
+function ChoixEtablissementModal({ onChoisir, onClose }) {
+  const [recherche, setRecherche] = useState('')
+  const [etablissements, setEtablissements] = useState([])
+  const [busy, setBusy] = useState(false)
+
+  async function chercher() {
+    setBusy(true)
+    try {
+      const { data } = await api.get('/matricule-national/etablissements', { params: { recherche } })
+      setEtablissements(data.etablissements ?? [])
+    } catch {
+      setEtablissements([])
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title="Choisir un autre établissement" onClose={onClose}>
+      <div className="space-y-3">
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') chercher() }}
+            placeholder="Nom ou code de l'établissement…"
+            autoFocus
+            className="field w-full"
+          />
+          <button type="button" onClick={chercher} disabled={busy} className="btn-secondary shrink-0">
+            {busy ? '…' : 'Chercher'}
+          </button>
+        </div>
+        <div className="max-h-80 space-y-1 overflow-y-auto">
+          {etablissements.length === 0 ? (
+            <p className="py-6 text-center text-sm text-ink-400">Saisissez un nom ou un code, puis « Chercher ».</p>
+          ) : (
+            etablissements.map((etab) => (
+              <button
+                key={etab.code}
+                type="button"
+                onClick={() => onChoisir(etab)}
+                className="flex w-full items-center justify-between gap-3 rounded-lg border border-ink-100 bg-white px-3 py-2 text-left transition hover:border-brand-300 hover:bg-brand-50"
+              >
+                <span className="min-w-0 truncate text-sm font-medium text-ink-900">{etab.name}</span>
+                <span className="shrink-0 rounded-lg bg-ink-100 px-2 py-0.5 font-mono text-[11px] text-ink-600">{etab.code}</span>
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/** Rechercher le matricule national au registre et l'appliquer à l'élève. */
+function RechercheRegistreModal({ eleve, etablissement, onClose, onApplique }) {
+  const [nom, setNom] = useState(eleve.nom_complet)
+  const [resultats, setResultats] = useState([])
+  const [message, setMessage] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  async function chercher() {
+    const terme = nom.trim()
+    if (terme.length < 2) {
+      setMessage("Saisissez le nom complet de l'élève.")
+      return
+    }
+    setBusy(true)
+    setMessage(null)
+    try {
+      const { data } = await api.get('/matricule-national/recherche', {
+        params: { nom: terme, ...(etablissement ? { code_etablissement: etablissement.code } : {}) },
+      })
+      const trouves = data.resultats ?? []
+      setResultats(trouves)
+      if (trouves.length === 0) setMessage('Aucun résultat au registre national.')
+    } catch (error) {
+      setResultats([])
+      setMessage(error.response?.data?.message ?? 'Le registre national est injoignable.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useEffect(() => { chercher() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function appliquer(resultat) {
+    if (!resultat.matricule_national) return
+    try {
+      await api.put(`/matricule-national/eleves/${eleve.eleve_id}`, { matricule_national: resultat.matricule_national })
+      toast('Matricule national enregistré.')
+      onApplique()
+    } catch (error) {
+      setMessage(error.response?.data?.message ?? "Impossible d'enregistrer le matricule national.")
+    }
+  }
+
+  return (
+    <Modal
+      title={`Rechercher — ${eleve.nom_complet}${etablissement ? ` · ${etablissement.name}` : ''}`}
+      onClose={onClose}
+      size="xl"
+    >
+      <div className="space-y-4">
+        <div className="flex items-end gap-2">
+          <label className="flex-1 text-sm">
+            <span className="mb-1 block text-ink-700">Nom complet</span>
+            <input
+              type="text"
+              value={nom}
+              onChange={(e) => setNom(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') chercher() }}
+              autoFocus
+              className="field w-full"
+            />
+          </label>
+          <button type="button" onClick={chercher} disabled={busy} className="btn-primary shrink-0">
+            {busy ? 'Recherche…' : 'Rechercher'}
+          </button>
+        </div>
+        {message && <p className="text-xs font-medium text-red-500">{message}</p>}
+        {resultats.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Résultats — choisissez l'élève</p>
+            {resultats.map((r, i) => (
+              <button
+                key={`${r.matricule_national}-${i}`}
+                type="button"
+                onClick={() => appliquer(r)}
+                className="flex w-full items-start justify-between gap-3 rounded-lg border border-ink-100 bg-white px-3 py-2 text-left transition hover:border-brand-300 hover:bg-brand-50"
+              >
+                <span className="min-w-0">
+                  <span className="block font-medium text-ink-900">{r.nom_complet || r.etablissement || 'Élève'}</span>
+                  <span className="mt-0.5 block text-xs text-ink-500">
+                    {[r.classe, r.date_naissance, r.sexe].filter(Boolean).join(' · ') || '—'}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-lg bg-brand-100 px-2 py-1 font-mono text-[11px] font-semibold text-brand-700">
+                  {r.matricule_national}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
+/** Colonnes des vues « sans matricule » / « doublons » : avec date et lieu de naissance. */
+const COLONNES_ELEVES_DETAIL = [
+  { key: 'nom_complet', label: 'Nom et prénoms' },
+  { key: 'classe', label: 'Classe' },
+  { key: 'date_naissance', label: 'Né(e) le', sortValue: (e) => e.date_naissance ?? '', render: (e) => formatDate(e.date_naissance) },
+  { key: 'lieu_naissance', label: 'À', render: (e) => e.lieu_naissance || '—' },
+  { key: 'matricule_national', label: 'Matricule national', render: (e) => national(e) || '—' },
+]
+
 /** Suivi des matricules nationaux : complétude, doublons, import et comparaison. */
 export default function MatriculesNationauxPage() {
   const { lancerTache } = useTaches()
@@ -238,7 +394,28 @@ export default function MatriculesNationauxPage() {
   const [comparaison, setComparaison] = useState(false)
   const [importation, setImportation] = useState(null)
   const [busy, setBusy] = useState(false)
+  // Recherche au registre : { eleve, etablissement? } ; choix d'un autre
+  // établissement : l'élève concerné ; suppression en cours : son eleve_id.
+  const [recherchePour, setRecherchePour] = useState(null)
+  const [choixEtabPour, setChoixEtabPour] = useState(null)
+  const [effacementId, setEffacementId] = useState(null)
   const champFichier = useRef(null)
+
+  async function effacerMatricule(eleve) {
+    if (!(await confirmAction(`Effacer le matricule national de ${eleve.nom_complet} ? La fiche élève reste intacte.`, { confirmText: 'Effacer' }))) {
+      return
+    }
+    setEffacementId(eleve.eleve_id)
+    try {
+      await api.put(`/matricule-national/eleves/${eleve.eleve_id}`, { matricule_national: '' })
+      toast('Matricule national effacé.')
+      await recharger()
+    } catch (error) {
+      notify(error.response?.data?.message ?? "L'effacement a échoué.", { icon: 'error' })
+    } finally {
+      setEffacementId(null)
+    }
+  }
 
   const { eleves, doubles, global, parClasse } = useMemo(() => {
     const noms = new Map((donnees?.classes ?? []).map((c) => [c.id, c.nom]))
@@ -390,12 +567,36 @@ export default function MatriculesNationauxPage() {
           ) : (
             <DataTable
               key={vue}
-              columns={COLONNES_ELEVES}
+              columns={COLONNES_ELEVES_DETAIL}
               rows={listeEleves}
               idKey="inscription_id"
               pageSize={25}
               emptyMessage={vue === 'sans' ? 'Tous les élèves ont un matricule national.' : 'Aucun matricule en double.'}
               searchPlaceholder="Nom, classe, matricule…"
+              renderActions={(e) => (
+                <div className="flex justify-end gap-1.5">
+                  <DropdownButton
+                    icon="search"
+                    label="Rechercher"
+                    buttonClassName="btn-secondary px-2.5 py-1.5 text-xs"
+                    disabled={effacementId === e.eleve_id}
+                    items={[
+                      { key: 'ici', label: 'Dans cet établissement', icon: 'home_work', onClick: () => setRecherchePour({ eleve: e }) },
+                      { key: 'autre', label: 'Dans un autre établissement', icon: 'travel_explore', onClick: () => setChoixEtabPour(e) },
+                    ]}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => effacerMatricule(e)}
+                    disabled={!national(e) || effacementId === e.eleve_id}
+                    title="Effacer le matricule national"
+                    aria-label="Effacer le matricule national"
+                    className="btn-ghost px-2 py-1 text-red-600 disabled:opacity-30"
+                  >
+                    <span aria-hidden="true" className="material-symbols-rounded text-[18px]">delete</span>
+                  </button>
+                </div>
+              )}
             />
           )}
         </>
@@ -406,6 +607,20 @@ export default function MatriculesNationauxPage() {
       )}
       {importation && (
         <ConfirmationImport apercu={importation.apercu} busy={busy} onAppliquer={appliquer} onClose={() => setImportation(null)} />
+      )}
+      {choixEtabPour && (
+        <ChoixEtablissementModal
+          onClose={() => setChoixEtabPour(null)}
+          onChoisir={(etab) => { setRecherchePour({ eleve: choixEtabPour, etablissement: etab }); setChoixEtabPour(null) }}
+        />
+      )}
+      {recherchePour && (
+        <RechercheRegistreModal
+          eleve={recherchePour.eleve}
+          etablissement={recherchePour.etablissement}
+          onClose={() => setRecherchePour(null)}
+          onApplique={() => { setRecherchePour(null); recharger() }}
+        />
       )}
     </div>
   )
