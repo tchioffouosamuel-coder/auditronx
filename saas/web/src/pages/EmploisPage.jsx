@@ -4,6 +4,7 @@ import LoadingState from '../components/LoadingState'
 import Modal from '../components/Modal'
 import SearchSelect from '../components/SearchSelect'
 import SpreadsheetActions from '../components/SpreadsheetActions'
+import MenusExportEmplois from '../components/exports/MenusExportEmplois'
 import api from '../lib/api'
 import {
   finApresPeriodes,
@@ -870,6 +871,7 @@ export default function EmploisPage() {
         label="emplois du temps"
         hint="Dans le classeur, le jour se choisit en clair (Lundi, Mardi…) et les heures parmi les périodes de l’établissement, configurées dans Configuration."
         onImported={charger}
+        renderExport={<MenusExportEmplois creneaux={creneaux} />}
       />
 
       {conflits.length > 0 && tab !== 'conflits' && (
