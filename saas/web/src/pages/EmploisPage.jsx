@@ -336,12 +336,12 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
   return (
     <div className="card overflow-hidden p-0">
       <TableScroll>
-        <table className="w-full min-w-[56rem] table-fixed border-collapse text-sm">
+        <table className="w-full min-w-[56rem] table-fixed border-collapse text-xs">
           <thead>
             <tr>
-              <th className="w-20 border border-ink-100 bg-ink-50 px-2 py-2" />
+              <th className="w-24 border border-ink-100 bg-ink-50 px-1 py-1.5" />
               {jours.map((j) => (
-                <th key={j.value} className="border border-ink-100 bg-ink-50 px-2 py-2 text-center font-bold text-ink-700">
+                <th key={j.value} className="border border-ink-100 bg-ink-50 px-1 py-1.5 text-center text-sm font-bold text-ink-700">
                   {j.label}
                 </th>
               ))}
@@ -350,10 +350,8 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
           <tbody>
             {lignes.map((p, pi) => (
               <tr key={pi}>
-                <th className="border border-ink-100 bg-ink-50 px-2 py-2 text-center text-xs font-semibold whitespace-nowrap text-ink-600">
-                  {toHeureAffichee(p.heure_debut)}
-                  <br />–<br />
-                  {toHeureAffichee(p.heure_fin)}
+                <th className="border border-ink-100 bg-ink-50 px-1 py-1.5 text-center text-[11px] font-semibold whitespace-nowrap text-ink-600">
+                  {toHeureAffichee(p.heure_debut)}–{toHeureAffichee(p.heure_fin)}
                 </th>
                 {jours.map((j) => {
                   const { debut, occupe } = parJour[j.value]
@@ -363,7 +361,7 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
                     return (
                       <td
                         key={j.value}
-                        className="border border-ink-100 bg-red-50/40 px-2 py-3 text-center align-middle text-[11px] font-semibold tracking-wide text-red-300"
+                        className="border border-ink-100 bg-red-50/40 px-1 py-1.5 text-center align-middle text-[10px] font-semibold tracking-wide text-red-300"
                       >
                         LIBRE
                       </td>
@@ -376,11 +374,13 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
                       key={j.value}
                       rowSpan={cell.span}
                       style={couleurCours(c)}
-                      className="group border border-ink-100 p-2 align-top break-words"
+                      className="group relative border border-ink-100 px-1.5 py-1 align-top leading-tight break-words"
                     >
                       <div className="font-bold text-ink-900">{nomDiscipline(c)}</div>
-                      <div className="text-xs text-ink-500">{plageAffichee(c.heure_debut, c.heure_fin)}</div>
-                      <div className="text-xs font-medium text-brand-700">{detailSeance(c)}</div>
+                      <div className="mt-0.5 flex flex-wrap gap-x-1.5 text-[11px]">
+                        <span className="text-ink-500">{plageAffichee(c.heure_debut, c.heure_fin)}</span>
+                        <span className="font-medium text-brand-700">{detailSeance(c)}</span>
+                      </div>
                       {(c.salle || c.type_cours) && (
                         <div className="mt-0.5 text-[11px] text-ink-400">{[c.salle, c.type_cours].filter(Boolean).join(' · ')}</div>
                       )}
@@ -394,7 +394,7 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
                           )}
                         </div>
                       )}
-                      <div className="mt-1 flex gap-1.5 opacity-0 transition group-hover:opacity-100">
+                      <div className="absolute top-0.5 right-0.5 flex gap-1 rounded bg-white/90 px-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
                         <button type="button" onClick={() => onEdit(c)} title="Éditer" className="text-ink-400 hover:text-brand-700">
                           <span aria-hidden="true" className="material-symbols-rounded text-[16px]">
                             edit
