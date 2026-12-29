@@ -65,4 +65,18 @@ class ResultatsStatsTest extends TestCase
         $this->assertSame('classique', $reponse->json('palmares.0.systeme'));
         $this->assertSame('ELEVE F', $reponse->json('palmares.0.meilleurs.0.eleve'));
     }
+
+    public function test_le_bilan_resultats_sexporte_en_pdf(): void
+    {
+        $dir = User::factory()->create([
+            'accreditation_id' => Accreditation::create(['label' => 'Direction', 'acces_total' => true])->id,
+        ]);
+        $this->withToken($dir->createToken('backoffice')->plainTextToken);
+
+        // L'include de l'entête établissement ne doit pas écraser la variable
+        // `$entete` (ligne d'en-tête des tableaux) du blade.
+        $this->get('/api/stats/resultats/export?format=pdf&trimestre=1')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
 }

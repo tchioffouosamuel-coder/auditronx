@@ -34,6 +34,8 @@
 @endphp
 
 <body>
+    @include('pdf.partials.entete')
+
     <h1>Statistiques des résultats</h1>
     <div class="sous">Trimestre {{ $trimestre }} · {{ $annee }}</div>
 
