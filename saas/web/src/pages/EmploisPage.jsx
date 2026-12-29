@@ -303,7 +303,7 @@ function Seance({ creneau: c, style, detail, tc, onEdit, onDelete }) {
  * occupe autant de lignes que de périodes qu'elle recouvre (rowspan) ; les
  * cases vides affichent « LIBRE ».
  */
-function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEdit, onDelete }) {
+function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEdit, onDelete, onNew, prefill }) {
   const jours = JOURS.filter((j) => j.value <= 6)
   const lignes = useMemo(
     () => [...periodes].sort((a, b) => minutesDe(a.heure_debut) - minutesDe(b.heure_debut)),
@@ -393,12 +393,35 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
                   const cell = parJour[j.value].find((x) => x.debut <= pi && pi <= x.fin)
                   if (cell && cell.debut < pi) return null // couvert par un rowspan au-dessus
                   if (!cell) {
+                    // Case vide cliquable : ouvre la création d'un créneau déjà
+                    // positionné sur ce jour et cette période (classe/enseignant
+                    // courant hérités de `prefill`).
                     return (
-                      <td
-                        key={j.value}
-                        className="border border-ink-100 bg-red-50/40 px-1 py-1.5 text-center align-middle text-[10px] font-semibold tracking-wide text-red-300"
-                      >
-                        LIBRE
+                      <td key={j.value} className="border border-ink-100 bg-red-50/40 p-0 align-middle">
+                        {onNew ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onNew({
+                                ...prefill,
+                                jour: j.value,
+                                heure_debut: toHeureMinute(p.heure_debut),
+                                heure_fin: toHeureMinute(p.heure_fin),
+                              })
+                            }
+                            title="Ajouter un créneau sur cette période"
+                            className="group flex h-full w-full items-center justify-center px-1 py-1.5 text-[10px] font-semibold tracking-wide text-red-300 transition-colors hover:bg-brand-50 hover:text-brand-600"
+                          >
+                            <span className="group-hover:hidden">LIBRE</span>
+                            <span aria-hidden="true" className="material-symbols-rounded hidden text-[16px] group-hover:inline">
+                              add
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="block px-1 py-1.5 text-center text-[10px] font-semibold tracking-wide text-red-300">
+                            LIBRE
+                          </span>
+                        )}
                       </td>
                     )
                   }
@@ -433,7 +456,7 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
   )
 }
 
-function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periodes, troncCommun = {}, recherche, entiteLabel = 'Classe', onEdit, onDelete, onExport }) {
+function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periodes, troncCommun = {}, recherche, entiteLabel = 'Classe', onEdit, onDelete, onNew, onExport }) {
   const [filtre, setFiltre] = useState('')
   const [selection, setSelection] = useState(null) // cle du groupe ouvert en grille
 
@@ -459,6 +482,10 @@ function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periode
   // après une édition (la grille se rafraîchit sans refermer).
   const ouvert = selection ? groupes.find((g) => g.cle === selection) : null
 
+  // Créneau pré-positionné sur l'entité ouverte : la classe (ou l'enseignant)
+  // est déjà choisie, il ne reste qu'à compléter dans la modale.
+  const prefill = ouvert ? { [cleGroupe]: Number(ouvert.cle) } : null
+
   if (ouvert) {
     return (
       <div>
@@ -467,16 +494,31 @@ function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periode
             ← Retour aux {entiteLabel === 'Classe' ? 'classes' : 'enseignants'}
           </button>
           <span className="font-semibold text-ink-900">{ouvert.nom}</span>
-          {onExport && (
-            <button
-              type="button"
-              onClick={() => onExport(ouvert.cle, ouvert.nom)}
-              className="btn-secondary ml-auto px-2.5 py-1 text-xs"
-              title="Exporter l'emploi du temps en PDF"
-            >
-              Exporter PDF
-            </button>
-          )}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {onNew && (
+              <button
+                type="button"
+                onClick={() => onNew(prefill)}
+                className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-xs"
+                title={`Ajouter un créneau à ${ouvert.nom}`}
+              >
+                <span aria-hidden="true" className="material-symbols-rounded text-[16px]">
+                  add
+                </span>
+                Nouveau créneau
+              </button>
+            )}
+            {onExport && (
+              <button
+                type="button"
+                onClick={() => onExport(ouvert.cle, ouvert.nom)}
+                className="btn-secondary px-2.5 py-1 text-xs"
+                title="Exporter l'emploi du temps en PDF"
+              >
+                Exporter PDF
+              </button>
+            )}
+          </div>
         </div>
         <GrilleEmploi
           creneaux={ouvert.items}
@@ -485,6 +527,8 @@ function GroupedSchedule({ creneaux, cleGroupe, nomGroupe, detailSeance, periode
           troncCommun={troncCommun}
           onEdit={onEdit}
           onDelete={onDelete}
+          onNew={onNew}
+          prefill={prefill}
         />
       </div>
     )
@@ -913,6 +957,7 @@ export default function EmploisPage() {
           recherche="Rechercher une classe…"
           onEdit={setEdition}
           onDelete={supprimer}
+          onNew={setEdition}
           onExport={async (classeId, nom) => {
             try {
               await downloadFile(`/emplois/classe/${classeId}/pdf`, `emploi-du-temps-${nom}.pdf`)
@@ -933,6 +978,7 @@ export default function EmploisPage() {
           entiteLabel="Enseignant"
           onEdit={setEdition}
           onDelete={supprimer}
+          onNew={setEdition}
           onExport={exporterIndividuel}
         />
       ) : (
@@ -946,7 +992,7 @@ export default function EmploisPage() {
 
       {edition && (
         <CreneauModal
-          creneau={edition.id ? edition : null}
+          creneau={edition}
           periodes={periodes}
           options={options}
           onClose={() => setEdition(null)}
