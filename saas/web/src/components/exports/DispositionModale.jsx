@@ -32,9 +32,11 @@ export default function DispositionModale({ contexte, format, scope, onGenerer, 
   const [nomDisposition, setNomDisposition] = useState('')
   const [enregistrement, setEnregistrement] = useState(false)
 
-  // Excel multi-classes : un onglet par classe, ou tout sur une feuille.
-  const multiGroupes = scope?.key === 'parClasse'
-  const [feuille, setFeuille] = useState('parFeuille')
+  // Portée « par classe » : plusieurs classes à exporter. Excel propose alors un
+  // seul classeur (une feuille par classe) ou un paquet ZIP (un fichier par
+  // classe) ; Word et PDF produisent toujours un ZIP (un fichier par classe).
+  const estParClasse = scope?.key === 'par-classe'
+  const [modeExcel, setModeExcel] = useState('feuilles')
 
   useEffect(() => {
     api
@@ -106,7 +108,18 @@ export default function DispositionModale({ contexte, format, scope, onGenerer, 
 
   function lancer() {
     if (selection.length === 0) return
-    onGenerer({ colonnes: selection, feuilleParGroupe: multiGroupes && feuille === 'parFeuille' })
+    let packaging = 'single'
+    let feuilleParGroupe = false
+    if (estParClasse) {
+      if (format === 'excel') {
+        if (modeExcel === 'zip') packaging = 'zip'
+        else feuilleParGroupe = true
+      } else {
+        // Word et PDF : toujours un fichier par classe, dans un ZIP.
+        packaging = 'zip'
+      }
+    }
+    onGenerer({ colonnes: selection, feuilleParGroupe, packaging })
   }
 
   const meta = FORMATS[format] ?? FORMATS.excel
@@ -213,20 +226,32 @@ export default function DispositionModale({ contexte, format, scope, onGenerer, 
           </ul>
         </div>
 
-        {/* Excel : disposition des feuilles quand plusieurs classes */}
-        {format === 'excel' && multiGroupes && (
+        {/* Portée « par classe » : conditionnement des fichiers selon le format. */}
+        {estParClasse && format === 'excel' && (
           <div className="rounded-xl border border-ink-100 p-3">
-            <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-ink-500">Feuilles</span>
-            <div className="flex flex-col gap-2 sm:flex-row sm:gap-5">
-              <label className="flex items-center gap-2 text-sm text-ink-700">
-                <input type="radio" name="feuille" checked={feuille === 'parFeuille'} onChange={() => setFeuille('parFeuille')} className="accent-brand-600" />
-                Une classe par feuille
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-ink-500">Fichiers</span>
+            <div className="flex flex-col gap-2">
+              <label className="flex items-start gap-2 text-sm text-ink-700">
+                <input type="radio" name="modeExcel" checked={modeExcel === 'feuilles'} onChange={() => setModeExcel('feuilles')} className="mt-0.5 accent-brand-600" />
+                <span>
+                  <span className="font-medium">Un seul classeur</span>
+                  <span className="block text-xs text-ink-500">Une feuille par classe.</span>
+                </span>
               </label>
-              <label className="flex items-center gap-2 text-sm text-ink-700">
-                <input type="radio" name="feuille" checked={feuille === 'uneFeuille'} onChange={() => setFeuille('uneFeuille')} className="accent-brand-600" />
-                Tout sur une même feuille
+              <label className="flex items-start gap-2 text-sm text-ink-700">
+                <input type="radio" name="modeExcel" checked={modeExcel === 'zip'} onChange={() => setModeExcel('zip')} className="mt-0.5 accent-brand-600" />
+                <span>
+                  <span className="font-medium">Un fichier par classe (ZIP)</span>
+                  <span className="block text-xs text-ink-500">Un classeur Excel par classe, réunis dans un paquet ZIP.</span>
+                </span>
               </label>
             </div>
+          </div>
+        )}
+        {estParClasse && format !== 'excel' && (
+          <div className="flex items-start gap-2 rounded-xl border border-ink-100 bg-ink-50/50 p-3 text-sm text-ink-600">
+            <span aria-hidden="true" className="material-symbols-rounded text-[18px] text-ink-400">folder_zip</span>
+            <span>Un fichier {format === 'pdf' ? 'PDF' : 'Word'} par classe, réunis dans un paquet ZIP.</span>
           </div>
         )}
 

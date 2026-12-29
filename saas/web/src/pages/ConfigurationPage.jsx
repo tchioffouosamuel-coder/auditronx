@@ -917,7 +917,7 @@ const ENTETE_ANGLAIS = [
 ]
 
 const ENTETE_VIDE = Object.fromEntries(
-  [...ENTETE_FRANCAIS, ...ENTETE_ANGLAIS, ['contact', '']].map(([cle]) => [cle, '']),
+  [...ENTETE_FRANCAIS, ...ENTETE_ANGLAIS, ['contact', ''], ['signataire', '']].map(([cle]) => [cle, '']),
 )
 
 /** Intitulé d'une ligne venue des champs nommés, pour la repérer dans la liste. */
@@ -1027,6 +1027,7 @@ function EnteteEtablissement() {
     try {
       const corps = {
         contact: valeurs.contact ?? '',
+        signataire: valeurs.signataire ?? '',
         lignes: {
           gauche: lignes.gauche.filter((l) => l.texte.trim() !== ''),
           droite: lignes.droite.filter((l) => l.texte.trim() !== ''),
@@ -1194,6 +1195,21 @@ function EnteteEtablissement() {
           onChange={(e) => definir('contact', e.target.value)}
           className="field w-full py-3 text-base"
         />
+      </label>
+
+      <label className="mt-2 block text-sm">
+        <span className="mb-1 block text-ink-700">Signataire des documents</span>
+        <input
+          type="text"
+          maxLength={150}
+          placeholder="Le Proviseur"
+          value={valeurs.signataire || ''}
+          onChange={(e) => definir('signataire', e.target.value)}
+          className="field w-full py-3 text-base"
+        />
+        <span className="mt-1 block text-xs text-ink-400">
+          Imprimé en bas des listes et fiches (Proviseur, Principal, Directeur…).
+        </span>
       </label>
 
       <button type="submit" disabled={saving} className="btn-primary mt-5">

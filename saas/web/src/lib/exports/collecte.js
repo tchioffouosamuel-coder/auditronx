@@ -59,7 +59,8 @@ export async function collecterElevesParClasse({ classes, annee, maj }) {
       { classe_id: classe.id, ...(annee ? { annee } : {}) },
       undefined,
     )
-    groupes.push({ titre: titreClasse(classe), lignes })
+    // `code`/`nom` servent au titre bilingue et à la référence du code-barres.
+    groupes.push({ titre: titreClasse(classe), code: classe.code, nom: classe.nom, lignes })
   }
 
   maj?.(1, 'Mise en forme…')

@@ -172,7 +172,9 @@ class ParametreController extends Controller
     /** GET /api/parametres/entete-etablissement */
     public function enteteEtablissement(EnteteEtablissement $entete)
     {
-        return response()->json($entete->valeurs());
+        // `ville` complète les valeurs pour le « Fait à … le … » des documents
+        // générés côté client (listes d'élèves en PDF / Word).
+        return response()->json($entete->valeurs() + ['ville' => $entete->ville()]);
     }
 
     /**

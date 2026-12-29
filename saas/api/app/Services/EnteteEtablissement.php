@@ -68,6 +68,10 @@ class EnteteEtablissement
         'delegation_en' => '',
         'etablissement_en' => '',
         'contact' => '',
+        // Signataire imprimé au bas des documents officiels (listes, fiches).
+        // Varie selon le type d'établissement : Proviseur (lycée), Principal
+        // (collège), Directeur. Configurable, défaut « Le Proviseur ».
+        'signataire' => 'Le Proviseur',
     ];
 
     /** Champs de la colonne française, de haut en bas. */

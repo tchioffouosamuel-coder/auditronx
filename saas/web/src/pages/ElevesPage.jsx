@@ -295,11 +295,13 @@ export default function ElevesPage() {
   // Sur une classe ouverte : cette classe, ou tous les élèves.
   const scopesExport = useMemo(() => {
     const annee = filtres.annee || undefined
+    const anneeLabel = filtres.annee || ''
     const tous = {
       key: 'tous',
       label: 'Liste de tous les élèves',
       icon: 'groups',
       contexte: 'eleves',
+      annee: anneeLabel,
       titreDoc: 'Liste de tous les élèves',
       titreFichier: `tous-les-eleves${suffixeAnnee}`,
       collecter: (maj) => collecterTousEleves({ annee, maj }),
@@ -315,6 +317,7 @@ export default function ElevesPage() {
           label: 'Cette classe',
           icon: 'list_alt',
           contexte: 'eleves',
+          annee: anneeLabel,
           titreDoc: `Liste des élèves — ${classeOuverteRef?.nom || classeOuverteRef?.code || ''}`,
           titreFichier: `eleves-${classeOuverteRef?.code || 'classe'}${suffixeAnnee}`,
           collecter: (maj) => collecterElevesParClasse({ classes: row, annee, maj }),
@@ -329,6 +332,7 @@ export default function ElevesPage() {
         label: 'Liste des classes',
         icon: 'meeting_room',
         contexte: 'classes',
+        annee: anneeLabel,
         titreDoc: 'Liste des classes',
         titreFichier: `classes${suffixeAnnee}`,
         collecter: (maj) => collecterClasses({ classes: classesFiltrees ?? [], maj }),
@@ -338,6 +342,7 @@ export default function ElevesPage() {
         label: 'Liste des élèves par classe',
         icon: 'view_list',
         contexte: 'eleves',
+        annee: anneeLabel,
         titreDoc: 'Liste des élèves par classe',
         titreFichier: `eleves-par-classe${suffixeAnnee}`,
         collecter: (maj) => collecterElevesParClasse({ classes: classesFiltrees ?? [], annee, maj }),
