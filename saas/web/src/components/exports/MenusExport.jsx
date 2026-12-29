@@ -5,7 +5,7 @@ import { useTaches } from '../../context/TachesContext'
 import { useTenant } from '../../context/TenantContext'
 import { resoudreColonnes } from '../../lib/exports/catalogues'
 import { chargerEntete } from '../../lib/exports/entete'
-import { nomFichierSafe, telechargerBlob } from '../../lib/exports/telecharger'
+import { telechargerBlob } from '../../lib/exports/telecharger'
 
 /**
  * Trois boutons déroulants d'export — Excel (vert), PDF (rouge), Word (bleu) —
@@ -36,6 +36,23 @@ function horodatage() {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`
 }
 
+/** Jeton de nom de fichier : lettres, chiffres, « _ », « - » ; le reste en « _ ». */
+function assaini(s) {
+  return String(s).trim().replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'X'
+}
+
+/** Code à mettre dans le nom de fichier : code de la classe, ou TOUS / CLASSES. */
+function tokenClasse(scope, groupe) {
+  if (scope.contexte !== 'eleves') return 'CLASSES'
+  if (scope.key === 'tous') return 'TOUS'
+  return assaini(groupe.code || groupe.titre)
+}
+
+/** Nom de fichier d'une liste : Liste_CODECLASSE_Année_TIMESTAMP (sans extension). */
+function nomListe(token, annee, stamp) {
+  return `Liste_${token}_${assaini(annee)}_${stamp}`
+}
+
 /** Effectif d'un groupe par sexe (M/F), pour le cartouche des listes d'élèves. */
 function compterSexe(lignes) {
   let garcons = 0
@@ -53,11 +70,10 @@ export default function MenusExport({ scopes, disabled }) {
   const { code, branding } = useTenant()
   const [choix, setChoix] = useState(null)
 
-  /** Descripteurs de documents (titre bilingue, effectif, code-barres) par groupe. */
-  async function construireDocuments(groupes, scope) {
+  /** Descripteurs de documents (titre bilingue, effectif, code PDF417) par groupe. */
+  async function construireDocuments(groupes, scope, stamp, anneeNom) {
     const { codeBarres } = await import('../../lib/exports/codebarres')
-    const stamp = horodatage()
-    const annee = scope.annee ? nomFichierSafe(scope.annee).toUpperCase() : ''
+    const annee = assaini(anneeNom).toUpperCase()
     const etab = String(code || 'DOC').toUpperCase()
 
     return groupes.map((groupe) => {
@@ -93,7 +109,14 @@ export default function MenusExport({ scopes, disabled }) {
     const { format, scope } = choix
     setChoix(null)
     const colRes = resoudreColonnes(scope.contexte, colonnes)
-    const base = nomFichierSafe(scope.titreFichier)
+    // Un seul horodatage et une seule année par export : le nom des fichiers et
+    // la référence du code PDF417 partagent les mêmes.
+    const stamp = horodatage()
+    const anneeNom = scope.annee || String(new Date().getFullYear())
+    // Nom d'une liste : Liste_CODECLASSE_Année_TIMESTAMP ; le paquet ZIP
+    // (plusieurs classes) prend « Listes_Année_TIMESTAMP ».
+    const nomGroupe = (grp) => nomListe(tokenClasse(scope, grp), anneeNom, stamp)
+    const nomPaquet = `Listes_${assaini(anneeNom)}_${stamp}`
 
     await lancerTache({
       titre: `${FORMAT_LABEL[format]} — ${scope.label}`,
@@ -112,14 +135,16 @@ export default function MenusExport({ scopes, disabled }) {
               const grp = groupes[i]
               maj(0.6 + (i / Math.max(1, groupes.length)) * 0.3, `Fichier ${grp.titre} (${i + 1}/${groupes.length})`)
               const blob = g.genererExcel({ etablissement, titre: scope.titreDoc, groupes: [grp], colonnes: colRes, options: { feuilleParGroupe: true } })
-              entries.push({ nom: `${nomFichierSafe(grp.titre) || 'classe'}.xlsx`, blob })
+              entries.push({ nom: `${nomGroupe(grp)}.xlsx`, blob })
             }
             maj(0.92, 'Compression…')
-            telechargerBlob(await g.zipper(entries, (f) => maj(0.92 + f * 0.05)), `${base}.zip`)
+            telechargerBlob(await g.zipper(entries, (f) => maj(0.92 + f * 0.05)), `${nomPaquet}.zip`)
           } else {
             maj(0.66, 'Génération du fichier…')
             const blob = g.genererExcel({ etablissement, titre: scope.titreDoc, sousTitre: scope.titreDoc, groupes, colonnes: colRes, options: { feuilleParGroupe } })
-            telechargerBlob(blob, `${base}.xlsx`)
+            // Un seul groupe → nom de classe ; plusieurs onglets → nom de paquet.
+            const nom = groupes.length === 1 ? nomGroupe(groupes[0]) : nomPaquet
+            telechargerBlob(blob, `${nom}.xlsx`)
           }
           maj(1, 'Terminé')
           return
@@ -128,7 +153,7 @@ export default function MenusExport({ scopes, disabled }) {
         // PDF / Word : documents officiels bilingues.
         maj(0.55, 'Préparation de l’en-tête…')
         const entete = await chargerEntete()
-        const documents = await construireDocuments(groupes, scope)
+        const documents = await construireDocuments(groupes, scope, stamp, anneeNom)
         const faire = (docs) =>
           format === 'pdf'
             ? g.genererPdf({ entete, colonnes: colRes, documents: docs, orientation })
@@ -140,13 +165,14 @@ export default function MenusExport({ scopes, disabled }) {
           for (let i = 0; i < documents.length; i++) {
             const d = documents[i]
             maj(0.66 + (i / Math.max(1, documents.length)) * 0.26, `Fichier ${d.groupe.titre} (${i + 1}/${documents.length})`)
-            entries.push({ nom: `${nomFichierSafe(d.groupe.titre) || 'classe'}.${EXT[format]}`, blob: await faire([d]) })
+            entries.push({ nom: `${nomGroupe(d.groupe)}.${EXT[format]}`, blob: await faire([d]) })
           }
           maj(0.93, 'Compression…')
-          telechargerBlob(await g.zipper(entries, (f) => maj(0.93 + f * 0.05)), `${base}.zip`)
+          telechargerBlob(await g.zipper(entries, (f) => maj(0.93 + f * 0.05)), `${nomPaquet}.zip`)
         } else {
           maj(0.7, 'Génération du document…')
-          telechargerBlob(await faire(documents), `${base}.${EXT[format]}`)
+          const nom = documents.length === 1 ? nomGroupe(documents[0].groupe) : nomPaquet
+          telechargerBlob(await faire(documents), `${nom}.${EXT[format]}`)
         }
         maj(1, 'Terminé')
       },

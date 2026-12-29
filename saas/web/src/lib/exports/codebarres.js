@@ -1,25 +1,21 @@
-import JsBarcode from 'jsbarcode'
+import bwipjs from 'bwip-js'
 import { dataUrlVersBytes } from './image'
 
 /**
- * Code-barres Code128 d'une référence de document, rendu sur un canvas.
- * Renvoie le data URL (jsPDF) et les octets PNG (docx), avec ses dimensions ;
- * la valeur est imprimée sous les barres. `null` hors navigateur.
+ * Code PDF417 (code-barres 2D empilé) de la référence d'un document, rendu sur
+ * un canvas. Renvoie le data URL (jsPDF) et les octets PNG (docx), avec ses
+ * dimensions. `null` hors navigateur ou en cas d'échec d'encodage.
  */
-export function codeBarres(texte, { largeur = 1.6, hauteur = 46 } = {}) {
+export function codeBarres(texte) {
   if (typeof document === 'undefined') return null
   try {
     const canvas = document.createElement('canvas')
-    JsBarcode(canvas, String(texte || ' '), {
-      format: 'CODE128',
-      width: largeur,
-      height: hauteur,
-      displayValue: true,
-      fontSize: 13,
-      textMargin: 2,
-      margin: 8,
-      background: '#ffffff',
-      lineColor: '#000000',
+    bwipjs.toCanvas(canvas, {
+      bcid: 'pdf417',
+      text: String(texte || ' '),
+      scale: 3,
+      padding: 2,
+      backgroundcolor: 'FFFFFF',
     })
     const dataUrl = canvas.toDataURL('image/png')
     return { dataUrl, bytes: dataUrlVersBytes(dataUrl), width: canvas.width, height: canvas.height }
