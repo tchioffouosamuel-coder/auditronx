@@ -83,7 +83,7 @@ class AccreditationController extends Controller
      */
     public function bulkUpdate(Request $request)
     {
-        $booleens = ['acces_total', 'exclut_administration', 'acces_technique'];
+        $booleens = ['acces_total', 'exclut_administration', 'acces_technique', 'gere_scolarite'];
         $listes = ['specialites', 'classes'];
         $champ = $request->input('champ');
 
@@ -160,6 +160,9 @@ class AccreditationController extends Controller
             'niveau' => ['nullable', 'integer', 'between:1,4'],
             'exclut_administration' => ['sometimes', 'boolean'],
             'acces_technique' => ['sometimes', 'boolean'],
+            // Scolarité : décoché pour un rôle purement pédagogique (section
+            // « Générale »), qui ne crée ni classe ni élève.
+            'gere_scolarite' => ['sometimes', 'boolean'],
         ]);
     }
 

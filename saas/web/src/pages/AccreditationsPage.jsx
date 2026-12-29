@@ -10,10 +10,13 @@ export default function AccreditationsPage() {
       title="Accréditations"
       subtitle="La portée se décrit par accès total, par spécialités (animateur / censeur) et/ou par classes (surveillant général)."
       resource="/accreditations"
+      // Nouvelle accréditation : gère la scolarité par défaut (comportement
+      // historique). On décoche pour un rôle purement pédagogique (Générale).
+      createDefaults={{ gere_scolarite: true }}
       bulkConfig={{
         deleteEndpoint: '/accreditations/bulk-delete',
         updateEndpoint: '/accreditations/bulk-update',
-        champs: ['specialites', 'classes', 'acces_total', 'exclut_administration', 'acces_technique'],
+        champs: ['specialites', 'classes', 'acces_total', 'exclut_administration', 'acces_technique', 'gere_scolarite'],
       }}
       // Les accréditations système (ex. « Conception ») s'assignent mais ne se
       // gèrent pas comme les autres : masquées de la liste.
@@ -51,6 +54,11 @@ export default function AccreditationsPage() {
           label: 'Accès aux détails techniques (appareils, bornes, points QR, firmwares, WiFi des bornes)',
           type: 'checkbox',
         },
+        {
+          key: 'gere_scolarite',
+          label: 'Gère la scolarité — créer/modifier des classes, ajouter et inscrire des élèves (décochez pour un rôle purement pédagogique, ex. section Générale)',
+          type: 'checkbox',
+        },
         // Hérité : l'ancien périmètre texte, conservé le temps de la transition.
         { key: 'groupe', label: "Groupe texte (hérité, optionnel)" },
       ]}
@@ -75,6 +83,12 @@ export default function AccreditationsPage() {
           label: 'Technique',
           render: (a) => (a.acces_technique ? 'Oui' : '—'),
           sortValue: (a) => (a.acces_technique ? 1 : 0),
+        },
+        {
+          key: 'gere_scolarite',
+          label: 'Scolarité',
+          render: (a) => (a.gere_scolarite ? 'Oui' : 'Non'),
+          sortValue: (a) => (a.gere_scolarite ? 1 : 0),
         },
       ]}
     />

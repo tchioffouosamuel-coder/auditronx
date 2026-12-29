@@ -22,13 +22,14 @@ class Accreditation extends Model
      */
     public const PREFIXE_SECTION_ADMINISTRATIVE = 'admin';
 
-    protected $fillable = ['label', 'groupe', 'acces_total', 'niveau', 'exclut_administration', 'acces_technique', 'systeme'];
+    protected $fillable = ['label', 'groupe', 'acces_total', 'niveau', 'exclut_administration', 'acces_technique', 'systeme', 'gere_scolarite'];
 
     protected $casts = [
         'acces_total' => 'boolean',
         'exclut_administration' => 'boolean',
         'acces_technique' => 'boolean',
         'systeme' => 'boolean',
+        'gere_scolarite' => 'boolean',
     ];
 
     public function users(): HasMany
@@ -58,6 +59,21 @@ class Accreditation extends Model
     public function administreLesAcces(): bool
     {
         return $this->estAccesTotal() && ! $this->exclutAdministration();
+    }
+
+    /**
+     * L'accréditation gère-t-elle la scolarité (créer/modifier des classes,
+     * ajouter ou inscrire des élèves, gérer leurs responsables) ?
+     *
+     * Les rôles purement pédagogiques (ex. section « Générale » : un groupe de
+     * matières et d'enseignants, aucune classe) ont ce drapeau à `false` : ils
+     * animent la pédagogie de leurs matières sans jamais toucher à la scolarité.
+     * L'accès total l'emporte toujours (la Direction gère tout). Voir
+     * EnsureGereScolarite.
+     */
+    public function gereScolarite(): bool
+    {
+        return $this->estAccesTotal() || (bool) $this->gere_scolarite;
     }
 
     /** Accréditation à périmètre total (direction/admin). */

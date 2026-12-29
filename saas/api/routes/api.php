@@ -187,7 +187,7 @@ Route::middleware('auth:sanctum')->group(function () {
      * réservée au backoffice.
      */
     Route::get('/classes/{classe}/maquette', [MaquetteClasseController::class, 'show']);
-    Route::middleware('backoffice')->group(function () {
+    Route::middleware(['backoffice', 'scolarite'])->group(function () {
         Route::post('/classes/{classe}/maquette/initialiser', [MaquetteClasseController::class, 'initialiser']);
         Route::put('/classes/{classe}/maquette', [MaquetteClasseController::class, 'update']);
         Route::delete('/classes/{classe}/maquette/{module}', [MaquetteClasseController::class, 'destroy']);
@@ -196,23 +196,30 @@ Route::middleware('auth:sanctum')->group(function () {
     // Matières d'une classe (ancien système classique) : avant l'apiResource.
     // Lecture ouverte, écriture backoffice — même schéma que la maquette.
     Route::get('/classes/{classe}/matieres', [ClasseDisciplineController::class, 'show']);
-    Route::middleware('backoffice')->group(function () {
+    Route::middleware(['backoffice', 'scolarite'])->group(function () {
         Route::post('/classes/{classe}/matieres/initialiser', [ClasseDisciplineController::class, 'initialiser']);
         Route::put('/classes/{classe}/matieres', [ClasseDisciplineController::class, 'update']);
     });
 
     // Système de notation par classe (config) : chemins fixes avant l'apiResource.
     Route::get('/classes/systemes-notation', [ClasseController::class, 'systemesNotation']);
-    Route::put('/classes/systemes-notation', [ClasseController::class, 'definirSystemesNotation'])->middleware('backoffice');
+    Route::put('/classes/systemes-notation', [ClasseController::class, 'definirSystemesNotation'])->middleware(['backoffice', 'scolarite']);
 
     // Avant l'apiResource, sinon « effectifs » serait pris pour un {classe}.
     Route::get('/classes/effectifs', [ClasseController::class, 'effectifs']);
     // Actions groupées : avant l'apiResource (sinon « bulk-… » serait pris pour
     // un {classe}), réservées au backoffice comme un geste d'administration.
-    Route::post('/classes/bulk-delete', [ClasseController::class, 'bulkDelete'])->middleware('backoffice');
-    Route::post('/classes/bulk-update', [ClasseController::class, 'bulkUpdate'])->middleware('backoffice');
+    Route::post('/classes/bulk-delete', [ClasseController::class, 'bulkDelete'])->middleware(['backoffice', 'scolarite']);
+    Route::post('/classes/bulk-update', [ClasseController::class, 'bulkUpdate'])->middleware(['backoffice', 'scolarite']);
+    // Lecture ouverte (listes, détail) ; écriture — créer/modifier/supprimer une
+    // classe — réservée aux accréditations qui gèrent la scolarité.
     Route::apiResource('classes', ClasseController::class)
+        ->only(['index', 'show'])
         ->parameters(['classes' => 'classe']);
+    Route::apiResource('classes', ClasseController::class)
+        ->except(['index', 'show'])
+        ->parameters(['classes' => 'classe'])
+        ->middleware(['backoffice', 'scolarite']);
     // Disciplines : actions groupées avant l'apiResource. Pas de middleware
     // `backoffice` (comme les routes unitaires de la ressource) — le contrôleur
     // réserve l'écriture aux comptes d'administration et vérifie le périmètre
@@ -238,15 +245,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/eleves/inscrits', EleveInscritController::class)->middleware('backoffice');
     // Avant l'apiResource, sinon le segment « bulk-… » / « transferer » serait
     // pris pour un {eleve}.
-    Route::post('/eleves/bulk-delete', [EleveController::class, 'bulkDelete'])->middleware('backoffice');
-    Route::post('/eleves/bulk-update', [EleveController::class, 'bulkUpdate'])->middleware('backoffice');
-    Route::post('/eleves/transferer', [EleveController::class, 'transferer'])->middleware('backoffice');
+    Route::post('/eleves/bulk-delete', [EleveController::class, 'bulkDelete'])->middleware(['backoffice', 'scolarite']);
+    Route::post('/eleves/bulk-update', [EleveController::class, 'bulkUpdate'])->middleware(['backoffice', 'scolarite']);
+    Route::post('/eleves/transferer', [EleveController::class, 'transferer'])->middleware(['backoffice', 'scolarite']);
 
     // Photo de la fiche élève : téléversement et retrait, réservés au
     // backoffice comme l'écriture des fiches. Déclarées avant l'apiResource
     // pour que le segment « photo » ne soit pas pris pour une action REST.
-    Route::post('/eleves/{eleve}/photo', [ElevePhotoController::class, 'store'])->middleware('backoffice');
-    Route::delete('/eleves/{eleve}/photo', [ElevePhotoController::class, 'destroy'])->middleware('backoffice');
+    Route::post('/eleves/{eleve}/photo', [ElevePhotoController::class, 'store'])->middleware(['backoffice', 'scolarite']);
+    Route::delete('/eleves/{eleve}/photo', [ElevePhotoController::class, 'destroy'])->middleware(['backoffice', 'scolarite']);
 
     // `parameters` explicite : le singulier déduit de « eleves » est
     // « elefe », qui ne correspond à aucun paramètre type-hinté et casse la
@@ -257,10 +264,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('eleves', EleveController::class)
         ->except(['index', 'show'])
         ->parameters(['eleves' => 'eleve'])
-        ->middleware('backoffice');
+        ->middleware(['backoffice', 'scolarite']);
 
-    // Certificats de scolarité : numérotation et registre.
-    Route::middleware('backoffice')->group(function () {
+    // Certificats de scolarité : numérotation et registre. Scolarité : hors de
+    // portée d'un rôle purement pédagogique (section « Générale »).
+    Route::middleware(['backoffice', 'scolarite'])->group(function () {
         Route::get('/certificats-scolarite', [CertificatScolariteController::class, 'index']);
         Route::post('/certificats-scolarite', [CertificatScolariteController::class, 'store']);
 
@@ -275,12 +283,12 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Avant l'apiResource, sinon « bulk-… » serait pris pour un {inscription}.
-    Route::post('/inscriptions/bulk-delete', [InscriptionController::class, 'bulkDelete'])->middleware('backoffice');
-    Route::post('/inscriptions/bulk-update', [InscriptionController::class, 'bulkUpdate'])->middleware('backoffice');
+    Route::post('/inscriptions/bulk-delete', [InscriptionController::class, 'bulkDelete'])->middleware(['backoffice', 'scolarite']);
+    Route::post('/inscriptions/bulk-update', [InscriptionController::class, 'bulkUpdate'])->middleware(['backoffice', 'scolarite']);
     Route::apiResource('inscriptions', InscriptionController::class)->only(['index', 'show']);
     Route::apiResource('inscriptions', InscriptionController::class)
         ->except(['index', 'show'])
-        ->middleware('backoffice');
+        ->middleware(['backoffice', 'scolarite']);
 
     /*
      * Saisie des notes (§bulletins APC).
@@ -532,7 +540,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/spreadsheet/eleves/template', [ListeElevesController::class, 'template']);
     Route::get('/spreadsheet/eleves/export', [ListeElevesController::class, 'export']);
     Route::post('/spreadsheet/eleves/import', [ListeElevesController::class, 'import'])
-        ->middleware('backoffice');
+        ->middleware(['backoffice', 'scolarite']);
 
     /*
      * Dispositions d'export réutilisables (sélection ordonnée de colonnes),
@@ -638,7 +646,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/matricule-national/etablissements', [MatriculeNationalController::class, 'etablissements'])->middleware('backoffice');
     // Liste des élèves avec matricule national (onglets tous / sans / doublons).
     Route::get('/matricule-national/eleves', [MatriculeNationalController::class, 'index'])->middleware('backoffice');
-    Route::put('/matricule-national/eleves/{eleve}', [MatriculeNationalController::class, 'majEleve'])->middleware('backoffice');
+    Route::put('/matricule-national/eleves/{eleve}', [MatriculeNationalController::class, 'majEleve'])->middleware(['backoffice', 'scolarite']);
     Route::post('/matricule-national/import', [MatriculeNationalController::class, 'importer'])->middleware('backoffice');
 
     // En-tête officiel imprimé en haut des documents (§4.2).
