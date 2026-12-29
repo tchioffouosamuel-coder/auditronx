@@ -13,6 +13,12 @@ export default function UtilisateursPage() {
       title="Utilisateurs"
       createLabel="Nouvel utilisateur"
       resource="/utilisateurs"
+      bulkConfig={{
+        deleteEndpoint: '/utilisateurs/bulk-delete',
+        updateEndpoint: '/utilisateurs/bulk-update',
+        // Le nom, l'email et le mot de passe sont propres à chaque compte.
+        champs: ['accreditation_id'],
+      }}
       fields={[
         { key: 'name', label: 'Nom', required: true },
         { key: 'email', label: 'Email', required: true },

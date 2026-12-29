@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Accreditation;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -87,6 +88,62 @@ class UtilisateurController extends Controller
         $utilisateur->delete();
 
         return response()->json(status: 204);
+    }
+
+    /**
+     * POST /api/utilisateurs/bulk-delete — tout ou rien, avec les protections
+     * de la suppression unitaire et celle de l'écran : un compte enseignant se
+     * gère sous Personnel.
+     */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:users,id'],
+        ]);
+
+        $comptes = User::with('accreditation')->whereIn('id', $data['ids'])->orderBy('name')->get();
+
+        $refus = [
+            'votre propre compte' => $comptes->where('id', $request->user()->id),
+            'comptes administrateurs' => $comptes->filter(fn (User $u) => $u->accreditation?->estAccesTotal() ?? false),
+            'comptes enseignants (à gérer sous Personnel)' => $comptes->whereNotNull('enseignant_id'),
+        ];
+        $motifs = collect($refus)->filter->isNotEmpty()
+            ->map(fn ($liste, $motif) => $motif.' : '.$liste->take(5)->pluck('name')->implode(', ')
+                .($liste->count() > 5 ? '… ('.$liste->count().')' : ''));
+
+        abort_if($motifs->isNotEmpty(), 422, 'Aucun compte supprimé. À décocher — '.$motifs->implode(' ; ').'.');
+
+        $supprimes = User::whereIn('id', $comptes->pluck('id'))->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
+
+    /**
+     * POST /api/utilisateurs/bulk-update — donne la même accréditation à
+     * plusieurs comptes. Jamais vide : un compte sans accréditation a un accès
+     * total, ce qui ne s'accorde pas par une case oubliée.
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:users,id'],
+            'champ' => ['required', Rule::in(['accreditation_id'])],
+            'valeur' => ['required', 'integer', 'exists:accreditations,id'],
+        ], ['valeur.required' => 'Choisissez une accréditation.']);
+
+        abort_if(
+            in_array($request->user()->id, array_map('intval', $data['ids']), true)
+                && ! Accreditation::findOrFail($data['valeur'])->administreLesAcces(),
+            422,
+            'Cette accréditation vous retirerait la gestion des accès : décochez votre propre compte.',
+        );
+
+        $modifies = User::whereIn('id', $data['ids'])->update(['accreditation_id' => $data['valeur']]);
+
+        return response()->json(['modifies' => $modifies]);
     }
 
     /** @return array<string, mixed> */

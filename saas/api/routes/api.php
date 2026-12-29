@@ -492,6 +492,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Comptes backoffice (dont l'équipe Conception) : même garde que les
     // accréditations — donner une accréditation réserve un périmètre.
+    Route::middleware(['backoffice', 'accreditation-admin'])->group(function () {
+        Route::post('/utilisateurs/bulk-delete', [UtilisateurController::class, 'bulkDelete']);
+        Route::post('/utilisateurs/bulk-update', [UtilisateurController::class, 'bulkUpdate']);
+    });
     Route::apiResource('utilisateurs', UtilisateurController::class)
         ->parameters(['utilisateurs' => 'utilisateur'])
         ->middleware(['backoffice', 'accreditation-admin']);
