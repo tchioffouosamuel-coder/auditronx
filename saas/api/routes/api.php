@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BulletinClassiqueController;
 use App\Http\Controllers\Api\BulletinPdfController;
 use App\Http\Controllers\Api\CahierTexteController;
+use App\Http\Controllers\Api\CertificatScolariteController;
 use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\ClasseDisciplineController;
 use App\Http\Controllers\Api\ConseilClasseController;
@@ -250,6 +251,12 @@ Route::middleware('auth:sanctum')->group(function () {
         ->except(['index', 'show'])
         ->parameters(['eleves' => 'eleve'])
         ->middleware('backoffice');
+
+    // Certificats de scolarité : numérotation et registre.
+    Route::middleware('backoffice')->group(function () {
+        Route::get('/certificats-scolarite', [CertificatScolariteController::class, 'index']);
+        Route::post('/certificats-scolarite', [CertificatScolariteController::class, 'store']);
+    });
 
     // Avant l'apiResource, sinon « bulk-… » serait pris pour un {inscription}.
     Route::post('/inscriptions/bulk-delete', [InscriptionController::class, 'bulkDelete'])->middleware('backoffice');

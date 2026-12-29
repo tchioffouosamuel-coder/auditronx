@@ -72,6 +72,9 @@ class EnteteEtablissement
         // Varie selon le type d'établissement : Proviseur (lycée), Principal
         // (collège), Directeur. Configurable, défaut « Le Proviseur ».
         'signataire' => 'Le Proviseur',
+        // Nom du chef d'établissement, imprimé sur les certificats de scolarité.
+        // Vide : la ligne reste en pointillés, à remplir à la main.
+        'chef_etablissement' => '',
     ];
 
     /** Champs de la colonne française, de haut en bas. */

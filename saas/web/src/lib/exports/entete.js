@@ -26,10 +26,11 @@ export function chargerEntete() {
         contact: (data.contact || '').trim(),
         ville: (data.ville || '').trim(),
         signataire: (data.signataire || 'Le Proviseur').trim(),
+        chef: (data.chef_etablissement || '').trim(),
         logo,
       }
     } catch {
-      return { gauche: [], droite: [], contact: '', ville: '', signataire: 'Le Proviseur', logo: null }
+      return { gauche: [], droite: [], contact: '', ville: '', signataire: 'Le Proviseur', chef: '', logo: null }
     }
   })()
   return cache

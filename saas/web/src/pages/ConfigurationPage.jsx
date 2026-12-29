@@ -7,6 +7,7 @@ import LoadingState from '../components/LoadingState'
 import SearchSelect from '../components/SearchSelect'
 import { aAccesTotal } from '../lib/acces'
 import api from '../lib/api'
+import { rafraichirEntete } from '../lib/exports/entete'
 import fetchAllPages from '../lib/fetchAllPages'
 import { confirmAction, notify } from '../lib/swal'
 import { definirDureePeriode, definirPauses, dureePeriodeMinutes } from '../lib/grilleHoraire'
@@ -917,7 +918,7 @@ const ENTETE_ANGLAIS = [
 ]
 
 const ENTETE_VIDE = Object.fromEntries(
-  [...ENTETE_FRANCAIS, ...ENTETE_ANGLAIS, ['contact', ''], ['signataire', '']].map(([cle]) => [cle, '']),
+  [...ENTETE_FRANCAIS, ...ENTETE_ANGLAIS, ['contact', ''], ['signataire', ''], ['chef_etablissement', '']].map(([cle]) => [cle, '']),
 )
 
 /** Intitulé d'une ligne venue des champs nommés, pour la repérer dans la liste. */
@@ -1028,6 +1029,7 @@ function EnteteEtablissement() {
       const corps = {
         contact: valeurs.contact ?? '',
         signataire: valeurs.signataire ?? '',
+        chef_etablissement: valeurs.chef_etablissement ?? '',
         lignes: {
           gauche: lignes.gauche.filter((l) => l.texte.trim() !== ''),
           droite: lignes.droite.filter((l) => l.texte.trim() !== ''),
@@ -1036,6 +1038,7 @@ function EnteteEtablissement() {
       const { data } = await api.put('/parametres/entete-etablissement', corps)
       setValeurs({ ...ENTETE_VIDE, ...data })
       setLignes({ gauche: data.lignes?.gauche ?? [], droite: data.lignes?.droite ?? [] })
+      rafraichirEntete()
       notify('En-tête de l’établissement enregistré.', { icon: 'success' })
     } catch (error) {
       notify(messageErreur(error, "L'enregistrement a échoué."), { icon: 'error' })
@@ -1209,6 +1212,21 @@ function EnteteEtablissement() {
         />
         <span className="mt-1 block text-xs text-ink-400">
           Imprimé en bas des listes et fiches (Proviseur, Principal, Directeur…).
+        </span>
+      </label>
+
+      <label className="mt-2 block text-sm">
+        <span className="mb-1 block text-ink-700">Nom du chef d’établissement</span>
+        <input
+          type="text"
+          maxLength={150}
+          placeholder="Nom et prénoms"
+          value={valeurs.chef_etablissement || ''}
+          onChange={(e) => definir('chef_etablissement', e.target.value)}
+          className="field w-full py-3 text-base"
+        />
+        <span className="mt-1 block text-xs text-ink-400">
+          Imprimé sur les certificats de scolarité. Laissé vide, il reste en pointillés.
         </span>
       </label>
 

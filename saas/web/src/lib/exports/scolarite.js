@@ -232,13 +232,15 @@ export function genererEffectifsExcel({ etablissement, tableau, affichage, annee
 
 const POINTS = '……………………………………'
 
-function signature(doc, entete, xDroite, y, date) {
+function signature(doc, entete, xDroite, y, date, nom) {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10.5)
   doc.setTextColor(40)
   doc.text(`Fait à ${entete.ville || '…………………'}, le ${date || '……………………'}`, xDroite, y, { align: 'right' })
   doc.setFont('helvetica', 'bold')
   doc.text(entete.signataire || 'Le Proviseur', xDroite, y + 24, { align: 'right' })
+  // Le nom, sous l'espace laissé à la signature et au cachet.
+  if (nom) doc.text(nom, xDroite, y + 100, { align: 'right' })
 }
 
 /** Texte français, suivi de sa traduction en italique ; renvoie l'ordonnée suivante. */
@@ -258,7 +260,7 @@ function paragraphe(doc, fr, en, x, y, largeur) {
   return bas
 }
 
-function rendreCertificat(doc, { entete, eleve, annee, date, codeBarres }) {
+function rendreCertificat(doc, { entete, eleve, annee, reference, date, codeBarres }) {
   const w = doc.internal.pageSize.getWidth()
   const h = doc.internal.pageSize.getHeight()
   const m = 56
@@ -270,7 +272,7 @@ function rendreCertificat(doc, { entete, eleve, annee, date, codeBarres }) {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
   doc.setTextColor(40)
-  doc.text('N° ……………………………', m, y + 8)
+  doc.text(`N° ${reference}`, m, y + 8)
 
   y += 62
   doc.setFont('helvetica', 'bold')
@@ -285,7 +287,7 @@ function rendreCertificat(doc, { entete, eleve, annee, date, codeBarres }) {
 
   y = paragraphe(
     doc,
-    `Je soussigné(e), ${POINTS}${POINTS}, agissant en qualité de ${fonction} de l’établissement désigné ci-dessus, certifie que l’élève :`,
+    `Je soussigné(e), ${entete.chef || POINTS + POINTS}, agissant en qualité de ${fonction} de l’établissement désigné ci-dessus, certifie que l’élève :`,
     'I, the undersigned, head of the above-named school, hereby certify that the student:',
     m,
     y,
@@ -296,7 +298,7 @@ function rendreCertificat(doc, { entete, eleve, annee, date, codeBarres }) {
     ['Nom et prénoms', 'Full name', eleve.nom_complet],
     [`Né${accord} le`, 'Date of birth', eleve.date_naissance ? formatDate(eleve.date_naissance) : ''],
     ['À', 'Place of birth', eleve.lieu_naissance],
-    ['Matricule', 'Registration No.', eleve.matricule_national || eleve.matricule],
+    ['Matricule', 'Registration No.', eleve.matricule],
     ['Classe', 'Class', eleve.classe],
   ]
   autoTable(doc, {
@@ -325,12 +327,12 @@ function rendreCertificat(doc, { entete, eleve, annee, date, codeBarres }) {
     y + 12,
     w - 2 * m,
   )
-  signature(doc, entete, w - m, y + 34, date)
+  signature(doc, entete, w - m, y + 34, date, entete.chef)
 
   if (codeBarres) {
     const bw = 170
     const bh = Math.min((codeBarres.height / codeBarres.width) * bw || 50, 58)
-    doc.addImage(codeBarres.dataUrl, 'PNG', m, h - 34 - bh, bw, bh)
+    doc.addImage(codeBarres.dataUrl, 'PNG', w / 2 - bw / 2, h - 34 - bh, bw, bh)
   }
 }
 
