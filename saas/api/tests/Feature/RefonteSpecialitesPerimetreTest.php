@@ -110,6 +110,27 @@ class RefonteSpecialitesPerimetreTest extends TestCase
         $this->assertNotContains($c2->id, PerimetreEncadrement::classeIds($user));
     }
 
+    public function test_groupe_etoile_herite_ne_prime_pas_sur_la_portee_structuree(): void
+    {
+        // Cas réel « Censeur STT » : une accréditation d'avant la refonte garde
+        // `groupe = '*'` en base, mais on lui a confié une spécialité. La portée
+        // structurée doit primer — sans quoi `estAccesTotal()` renvoie `true` et
+        // le censeur voit tout l'établissement.
+        $specA = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
+        $specB = Specialite::create(['code' => 'B', 'nom' => 'Spé B']);
+        $classeA = Classe::create(['nom' => '1A', 'code' => '1A', 'specialite_id' => $specA->id]);
+        $classeB = Classe::create(['nom' => '1B', 'code' => '1B', 'specialite_id' => $specB->id]);
+
+        $acc = Accreditation::create(['label' => 'Censeur STT', 'groupe' => '*']);
+        $acc->specialites()->attach($specA->id);
+        $user = User::factory()->create(['accreditation_id' => $acc->id]);
+
+        $this->assertFalse($acc->estAccesTotal());
+        $this->assertTrue(PerimetreEncadrement::aPorteeStructuree($acc));
+        $this->assertSame([$classeA->id], PerimetreEncadrement::classeIds($user));
+        $this->assertNotContains($classeB->id, PerimetreEncadrement::classeIds($user));
+    }
+
     public function test_acces_total_voit_tout(): void
     {
         $dir = Accreditation::create(['label' => 'Direction', 'acces_total' => true]);

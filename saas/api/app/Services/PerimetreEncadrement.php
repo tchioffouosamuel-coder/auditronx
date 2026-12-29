@@ -46,11 +46,7 @@ class PerimetreEncadrement
     /** L'accréditation décrit-elle sa portée par spécialités/classes (vs. texte) ? */
     public static function aPorteeStructuree(?Accreditation $accreditation): bool
     {
-        if (! $accreditation) {
-            return false;
-        }
-
-        return $accreditation->specialites()->exists() || $accreditation->classes()->exists();
+        return $accreditation !== null && $accreditation->aPorteeStructuree();
     }
 
     /**

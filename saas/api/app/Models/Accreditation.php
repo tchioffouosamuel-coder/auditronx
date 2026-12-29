@@ -57,8 +57,28 @@ class Accreditation extends Model
     /** Accréditation à périmètre total (direction/admin). */
     public function estAccesTotal(): bool
     {
-        // `groupe === '*'` reste reconnu tant que la phase 3 ne l'a pas retiré.
-        return (bool) $this->acces_total || $this->groupe === '*';
+        if ($this->acces_total) {
+            return true;
+        }
+
+        // `groupe === '*'` : accès total hérité, reconnu tant que la phase 3 ne
+        // l'a pas retiré — MAIS uniquement en l'absence de portée structurée.
+        // Dès qu'on confie des spécialités/classes à l'accréditation (ex.
+        // « Censeur STT »), cette portée prime sur le joker hérité. Sans cette
+        // nuance, un `groupe = '*'` resté en base annulait tout le filtrage par
+        // spécialité : `estAccesTotal()` renvoyait `true`, donc
+        // `PerimetreEncadrement::classeIds()` renvoyait `null` (toutes les
+        // classes) et le censeur voyait l'établissement entier.
+        return $this->groupe === '*' && ! $this->aPorteeStructuree();
+    }
+
+    /**
+     * L'accréditation décrit-elle sa portée par spécialités et/ou classes
+     * (rôle pédagogique/disciplinaire structuré) ? Voir PerimetreEncadrement.
+     */
+    public function aPorteeStructuree(): bool
+    {
+        return $this->specialites()->exists() || $this->classes()->exists();
     }
 
     /**

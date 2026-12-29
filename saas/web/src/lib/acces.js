@@ -9,5 +9,17 @@ export function aAccesTotal(user) {
 
   if (!accreditation) return true;
 
+  // Portée structurée (spécialités/classes) : elle prime sur le groupe hérité
+  // « * ». Un « Censeur STT » n'est PAS un accès total, même si son groupe vaut
+  // encore « * » en base — sinon il verrait les menus d'administration
+  // (Configuration, Classes, Disciplines…) et toutes les données, alors que
+  // l'API le restreint désormais à sa spécialité (voir Accreditation::estAccesTotal).
+  if (
+    (accreditation.specialites?.length ?? 0) > 0 ||
+    (accreditation.classes?.length ?? 0) > 0
+  ) {
+    return false;
+  }
+
   return accreditation.groupe === "*" && !accreditation.exclut_administration;
 }
