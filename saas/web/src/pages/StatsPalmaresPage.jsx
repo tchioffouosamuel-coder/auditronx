@@ -133,6 +133,7 @@ export default function StatsPalmaresPage() {
         </label>
         <div className="ml-auto flex items-end gap-2">
           <button type="button" disabled={busyExport} onClick={() => exporter('xlsx')} className="btn-secondary">Excel</button>
+          <button type="button" disabled={busyExport} onClick={() => exporter('docx')} className="btn-secondary">Word</button>
           <button type="button" disabled={busyExport} onClick={() => exporter('pdf')} className="btn-secondary">PDF</button>
         </div>
       </div>

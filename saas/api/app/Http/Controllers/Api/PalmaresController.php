@@ -9,8 +9,10 @@ use App\Models\Discipline;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
+use App\Services\EnteteEtablissement;
 use App\Services\MoyennesEleves;
 use App\Services\PerimetreEncadrement;
+use App\Services\WordWriter;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,10 +33,10 @@ class PalmaresController extends Controller
         return response()->json($this->palmares($request));
     }
 
-    /** GET /api/stats/palmares/export?format=xlsx|pdf&… */
+    /** GET /api/stats/palmares/export?format=xlsx|pdf|docx&… */
     public function export(Request $request)
     {
-        $request->validate(['format' => ['required', Rule::in(['xlsx', 'pdf'])]]);
+        $request->validate(['format' => ['required', Rule::in(['xlsx', 'pdf', 'docx'])]]);
         $data = $this->palmares($request);
         $nom = 'palmares-T'.$data['trimestre'];
 
@@ -51,7 +53,38 @@ class PalmaresController extends Controller
             return Excel::download(new ArrayExport(['Rang', 'Élève', 'Classe', 'Sexe', 'Moyenne /20', 'Moyenne /100'], $rows), "{$nom}.xlsx");
         }
 
+        if ($request->input('format') === 'docx') {
+            return $this->exportWord($data, $nom);
+        }
+
         return Pdf::loadView('pdf.palmares-stats', ['data' => $data])->download("{$nom}.pdf");
+    }
+
+    /**
+     * Palmarès en Word (.docx) : un document retouchable, comme les autres
+     * exports Word de l'application. Un intertitre puis un tableau bordé par
+     * groupe (système de notation / classe selon la présentation choisie).
+     */
+    private function exportWord(array $data, string $nom)
+    {
+        $document = WordWriter::paysage()
+            ->enteteEtablissement(app(EnteteEtablissement::class)->colonnes())
+            ->titre('Palmarès des élèves')
+            ->sousTitre($data['critere'].' — Trimestre '.$data['trimestre'].' — '.$data['annee_scolaire']);
+
+        $entetes = ['Rang', 'Élève', 'Classe', 'Sexe', 'Moyenne /20', 'Moyenne /100'];
+        $largeurs = [6, 34, 20, 8, 16, 16];
+
+        foreach ($data['groupes'] as $groupe) {
+            $lignes = array_map(
+                fn (array $e) => [$e['rang'], $e['eleve'], $e['classe'], $e['sexe'], $e['moyenne'], $e['moyenne_sur_100']],
+                $groupe['eleves'],
+            );
+
+            $document->intertitre($groupe['titre'])->tableau($entetes, $lignes, $largeurs);
+        }
+
+        return $document->telecharger("{$nom}.docx");
     }
 
     private function palmares(Request $request): array
