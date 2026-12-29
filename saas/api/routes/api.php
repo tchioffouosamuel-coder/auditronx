@@ -49,6 +49,7 @@ use App\Http\Controllers\Api\OtpController;
 use App\Http\Controllers\Api\ParametreController;
 use App\Http\Controllers\Api\PalmaresController;
 use App\Http\Controllers\Api\PedagogieStatsController;
+use App\Http\Controllers\Api\PyramideAgesController;
 use App\Http\Controllers\Api\ResultatsStatsController;
 use App\Http\Controllers\Api\PeriodeCoursController;
 use App\Http\Controllers\Api\PresenceValidationController;
@@ -229,6 +230,7 @@ Route::middleware('auth:sanctum')->group(function () {
      */
     Route::get('/classes/{classe}/eleves', [EleveController::class, 'parClasse']);
     Route::get('/eleves/annees', [EleveController::class, 'annees']);
+    Route::get('/eleves/pyramide-ages', PyramideAgesController::class);
     // Avant l'apiResource, sinon le segment « bulk-… » / « transferer » serait
     // pris pour un {eleve}.
     Route::post('/eleves/bulk-delete', [EleveController::class, 'bulkDelete'])->middleware('backoffice');

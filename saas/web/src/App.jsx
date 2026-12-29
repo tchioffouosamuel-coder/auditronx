@@ -25,6 +25,7 @@ import StatsResultatsPage from "./pages/StatsResultatsPage";
 import StatsPalmaresPage from "./pages/StatsPalmaresPage";
 import ElevesPage from "./pages/ElevesPage";
 import EffectifsPage from "./pages/EffectifsPage";
+import PyramideAgesPage from "./pages/PyramideAgesPage";
 import CertificatsScolaritePage from "./pages/CertificatsScolaritePage";
 import EnseignantNotesPage from "./pages/EnseignantNotesPage";
 import EmploisPage from "./pages/EmploisPage";
@@ -120,6 +121,7 @@ export default function App() {
             <Route path="/eleves" element={<ElevesPage />} />
             <Route path="/eleves/classe/:classeId" element={<ElevesPage />} />
             <Route path="/effectifs" element={<EffectifsPage />} />
+            <Route path="/pyramide-ages" element={<PyramideAgesPage />} />
             <Route path="/certificats-scolarite" element={<CertificatsScolaritePage />} />
             <Route path="/attributions" element={<AttributionsPage />} />
             <Route path="/notes" element={<SaisieNotesPage />} />

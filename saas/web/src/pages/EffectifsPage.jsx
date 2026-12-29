@@ -1,31 +1,17 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
+import BoutonsFormats, { FORMATS } from '../components/exports/BoutonsFormats'
 import LoadingState from '../components/LoadingState'
 import SelectField from '../components/SelectField'
 import TableScroll from '../components/TableScroll'
+import TuileChiffre from '../components/TuileChiffre'
 import { useTaches } from '../context/TachesContext'
 import { useTenant } from '../context/TenantContext'
 import api from '../lib/api'
-import { TIME_ZONE } from '../lib/datetime'
 import { AXES, BLOCS, CLES, construireTableau } from '../lib/effectifs'
 import { chargerEntete } from '../lib/exports/entete'
 import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
 
 const COULEURS_BLOC = ['bg-red-50 text-red-800', 'bg-brand-50 text-brand-800', 'bg-ink-100 text-ink-800']
-
-const FORMATS = {
-  excel: { label: 'Excel', ext: 'xlsx', icon: 'grid_on', bouton: 'inline-flex items-center gap-1.5 rounded-xl bg-green-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 disabled:opacity-50' },
-  pdf: { label: 'PDF', ext: 'pdf', icon: 'picture_as_pdf', bouton: 'inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50' },
-  word: { label: 'Word', ext: 'docx', icon: 'description', bouton: 'inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50' },
-}
-
-function Tuile({ label, valeur, bordure }) {
-  return (
-    <div className={`card flex items-center justify-between gap-3 border-l-4 px-4 py-3 ${bordure}`}>
-      <span className="text-xs font-semibold tracking-wide text-ink-500 uppercase">{label}</span>
-      <span className="text-2xl font-bold tabular-nums text-ink-900">{valeur}</span>
-    </div>
-  )
-}
 
 function Chiffres({ valeurs }) {
   return CLES.map((cle, i) => (
@@ -95,10 +81,8 @@ export default function EffectifsPage() {
         if (format === 'excel') {
           blob = g.genererEffectifsExcel({ ...commun, etablissement: branding?.nom || branding?.nom_court || '' })
         } else {
-          const { codeBarres } = await import('../lib/exports/codebarres')
-          const horodatage = new Date().toLocaleString('sv-SE', { timeZone: TIME_ZONE }).replace(/\D/g, '').slice(0, 12)
-          const reference = [code || 'DOC', 'EFFECTIFS', nomFichierSafe(donnees.annee), horodatage].join('-').toUpperCase()
-          const officiel = { ...commun, entete: await chargerEntete(), codeBarres: codeBarres(reference) }
+          const { codeBarres, referenceDocument } = await import('../lib/exports/codebarres')
+          const officiel = { ...commun, entete: await chargerEntete(), codeBarres: codeBarres(referenceDocument(code, 'EFFECTIFS', donnees.annee)) }
           blob = format === 'pdf' ? g.genererEffectifsPdf(officiel) : await g.genererEffectifsWord(officiel)
         }
         telechargerBlob(blob, `effectifs-${nomFichierSafe(donnees.annee)}.${ext}`)
@@ -116,14 +100,7 @@ export default function EffectifsPage() {
             Élèves inscrits{donnees ? ` en ${donnees.annee}` : ''} : redoublants, nouveaux et total, par sexe.
           </p>
         </div>
-        <div className="flex gap-2">
-          {Object.entries(FORMATS).map(([cle, f]) => (
-            <button key={cle} type="button" onClick={() => exporter(cle)} disabled={vide} className={f.bouton}>
-              <span className="material-symbols-rounded text-[18px]" aria-hidden="true">{f.icon}</span>
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <BoutonsFormats onExport={exporter} disabled={vide} />
       </div>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
@@ -180,11 +157,11 @@ export default function EffectifsPage() {
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-            <Tuile label="Effectif total" valeur={total.t} bordure="border-l-brand-700" />
-            <Tuile label="Garçons" valeur={total.g} bordure="border-l-blue-600" />
-            <Tuile label="Filles" valeur={total.f} bordure="border-l-pink-600" />
-            <Tuile label="Nouveaux" valeur={total.nt} bordure="border-l-brand-400" />
-            <Tuile label="Redoublants" valeur={total.rt} bordure="border-l-red-600" />
+            <TuileChiffre label="Effectif total" valeur={total.t} bordure="border-l-brand-700" />
+            <TuileChiffre label="Garçons" valeur={total.g} bordure="border-l-blue-600" />
+            <TuileChiffre label="Filles" valeur={total.f} bordure="border-l-pink-600" />
+            <TuileChiffre label="Nouveaux" valeur={total.nt} bordure="border-l-brand-400" />
+            <TuileChiffre label="Redoublants" valeur={total.rt} bordure="border-l-red-600" />
           </div>
 
           {sansSexe > 0 && (

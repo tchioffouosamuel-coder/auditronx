@@ -37,6 +37,74 @@ function lignesAPlat({ groupes, total }) {
   return lignes
 }
 
+/* ------------------------------------------------- Charpente des documents */
+
+/** Titre bilingue et sous-titre ; renvoie l'ordonnée sous le bloc. */
+export function titresPdf(doc, y, { titre, titreEn, sousTitre }) {
+  const w = doc.internal.pageSize.getWidth()
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(12)
+  doc.setTextColor(20)
+  doc.text(titre, w / 2, y, { align: 'center' })
+  doc.setFont('helvetica', 'bolditalic')
+  doc.setFontSize(10.5)
+  doc.setTextColor(60)
+  doc.text(titreEn, w / 2, y + 15, { align: 'center' })
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9)
+  doc.text(sousTitre, w / 2, y + 29, { align: 'center', maxWidth: w - 64 })
+  return y + 42
+}
+
+/** Signature sous le contenu et code PDF417 en bas ; page suivante s'ils n'y tiennent pas. */
+export function cloturePdf(doc, entete, finContenu, codeBarres) {
+  const w = doc.internal.pageSize.getWidth()
+  const h = doc.internal.pageSize.getHeight()
+  const m = 32
+  let fin = finContenu
+  const largeurCode = 190
+  const hauteurCode = codeBarres ? Math.min((codeBarres.height / codeBarres.width) * largeurCode || 50, 64) : 0
+  if (fin + 30 + 24 + 14 + hauteurCode > h - 34) {
+    doc.addPage()
+    fin = m
+  }
+  signature(doc, entete, w - m, fin + 30, null)
+  if (codeBarres) {
+    doc.addImage(codeBarres.dataUrl, 'PNG', w / 2 - largeurCode / 2, h - 34 - hauteurCode, largeurCode, hauteurCode)
+  }
+}
+
+/** Document Word A4 officiel autour de `corps` (paragraphes et tableaux). */
+export function composerWord({ entete, titre, titreEn, sousTitre, corps, codeBarres }) {
+  const droite = (texte, options, espacement) =>
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: espacement,
+      keepNext: true,
+      children: [new TextRun({ text: texte, size: 20, ...options })],
+    })
+
+  const doc = new Document({
+    sections: [
+      {
+        properties: { page: { margin: { top: 720, bottom: 720, left: 720, right: 720 } } },
+        children: [
+          enTeteWord(entete),
+          paraCentre([new TextRun({ text: entete.contact || '', size: 15, color: '777777' })], { apres: 120 }),
+          paraCentre([new TextRun({ text: titre, bold: true, size: 24 })], { apres: 20 }),
+          paraCentre([new TextRun({ text: titreEn, bold: true, italics: true, size: 21, color: '333333' })], { apres: 20 }),
+          paraCentre([new TextRun({ text: sousTitre, size: 18, color: '555555' })], { apres: 140 }),
+          ...corps,
+          droite(`Fait à ${entete.ville || '…………………'}, le ……………………`, {}, { before: 300 }),
+          droite(entete.signataire || 'Le Proviseur', { bold: true }, { before: 60, after: 160 }),
+          paraCentre(codeBarres ? [imageWord(codeBarres, 200)] : [], { apres: 0 }),
+        ],
+      },
+    ],
+  })
+  return Packer.toBlob(doc)
+}
+
 /* -------------------------------------------------- Tableau des effectifs */
 
 export function genererEffectifsPdf({ entete, tableau, affichage, annee, perimetre, codeBarres }) {
@@ -46,18 +114,11 @@ export function genererEffectifsPdf({ entete, tableau, affichage, annee, perimet
   const m = 32
   let y = enTetePdf(doc, entete, w, m)
 
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.setTextColor(20)
-  doc.text(`TABLEAU DES EFFECTIFS — ${annee}`, w / 2, y, { align: 'center' })
-  doc.setFont('helvetica', 'bolditalic')
-  doc.setFontSize(10.5)
-  doc.setTextColor(60)
-  doc.text('ENROLMENT TABLE', w / 2, y + 15, { align: 'center' })
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9)
-  doc.text(`${AXES[affichage].titre} · ${perimetre}`, w / 2, y + 29, { align: 'center', maxWidth: w - 2 * m })
-  y += 42
+  y = titresPdf(doc, y, {
+    titre: `TABLEAU DES EFFECTIFS — ${annee}`,
+    titreEn: 'ENROLMENT TABLE',
+    sousTitre: `${AXES[affichage].titre} · ${perimetre}`,
+  })
 
   const corps = lignesAPlat(tableau).map((l) => {
     if (l.type === 'groupe') {
@@ -90,18 +151,7 @@ export function genererEffectifsPdf({ entete, tableau, affichage, annee, perimet
     columnStyles: { 0: { cellWidth: 180 } },
   })
 
-  let fin = doc.lastAutoTable.finalY
-  // Signature et code PDF417 tiennent sous le tableau, sinon page suivante.
-  const largeurCode = 190
-  const hauteurCode = codeBarres ? Math.min((codeBarres.height / codeBarres.width) * largeurCode || 50, 64) : 0
-  if (fin + 30 + 24 + 14 + hauteurCode > h - 34) {
-    doc.addPage()
-    fin = m
-  }
-  signature(doc, entete, w - m, fin + 30, null)
-  if (codeBarres) {
-    doc.addImage(codeBarres.dataUrl, 'PNG', w / 2 - largeurCode / 2, h - 34 - hauteurCode, largeurCode, hauteurCode)
-  }
+  cloturePdf(doc, entete, doc.lastAutoTable.finalY, codeBarres)
 
   const pages = doc.getNumberOfPages()
   for (let p = 1; p <= pages; p++) {
@@ -130,7 +180,7 @@ function celluleEffectif(texte, { gras, fond, couleur = '232323', align = Alignm
   })
 }
 
-export async function genererEffectifsWord({ entete, tableau, affichage, annee, perimetre, codeBarres }) {
+export function genererEffectifsWord({ entete, tableau, affichage, annee, perimetre, codeBarres }) {
   const tete = { gras: true, fond: VERT_HEX, couleur: 'FFFFFF' }
   const styles = {
     ligne: {},
@@ -176,33 +226,14 @@ export async function genererEffectifsWord({ entete, tableau, affichage, annee, 
     ],
   })
 
-  const droite = (texte, options, espacement) =>
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: espacement,
-      keepNext: true,
-      children: [new TextRun({ text: texte, size: 20, ...options })],
-    })
-
-  const doc = new Document({
-    sections: [
-      {
-        properties: { page: { margin: { top: 720, bottom: 720, left: 720, right: 720 } } },
-        children: [
-          enTeteWord(entete),
-          paraCentre([new TextRun({ text: entete.contact || '', size: 15, color: '777777' })], { apres: 120 }),
-          paraCentre([new TextRun({ text: `TABLEAU DES EFFECTIFS — ${annee}`, bold: true, size: 24 })], { apres: 20 }),
-          paraCentre([new TextRun({ text: 'ENROLMENT TABLE', bold: true, italics: true, size: 21, color: '333333' })], { apres: 20 }),
-          paraCentre([new TextRun({ text: `${AXES[affichage].titre} · ${perimetre}`, size: 18, color: '555555' })], { apres: 140 }),
-          table,
-          droite(`Fait à ${entete.ville || '…………………'}, le ……………………`, {}, { before: 300 }),
-          droite(entete.signataire || 'Le Proviseur', { bold: true }, { before: 60, after: 160 }),
-          paraCentre(codeBarres ? [imageWord(codeBarres, 200)] : [], { apres: 0 }),
-        ],
-      },
-    ],
+  return composerWord({
+    entete,
+    titre: `TABLEAU DES EFFECTIFS — ${annee}`,
+    titreEn: 'ENROLMENT TABLE',
+    sousTitre: `${AXES[affichage].titre} · ${perimetre}`,
+    corps: [table],
+    codeBarres,
   })
-  return Packer.toBlob(doc)
 }
 
 export function genererEffectifsExcel({ etablissement, tableau, affichage, annee, perimetre }) {

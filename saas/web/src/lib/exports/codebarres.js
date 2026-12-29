@@ -1,5 +1,7 @@
 import bwipjs from 'bwip-js'
 import { dataUrlVersBytes } from './image'
+import { nomFichierSafe } from './telecharger'
+import { TIME_ZONE } from '../datetime'
 
 /**
  * Code PDF417 (code-barres 2D empilé) de la référence d'un document, rendu sur
@@ -22,4 +24,10 @@ export function codeBarres(texte) {
   } catch {
     return null
   }
+}
+
+/** Référence d'un document : ÉTABLISSEMENT-TYPE-ANNÉE-AAAAMMJJHHMM. */
+export function referenceDocument(code, type, annee) {
+  const horodatage = new Date().toLocaleString('sv-SE', { timeZone: TIME_ZONE }).replace(/\D/g, '').slice(0, 12)
+  return [code || 'DOC', type, nomFichierSafe(annee), horodatage].join('-').toUpperCase()
 }

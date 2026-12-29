@@ -73,6 +73,7 @@ const NAV_SECTIONS = [
     links: [
       { to: "/eleves", label: "Élèves", icon: "groups" },
       { to: "/effectifs", label: "Tableau des effectifs", icon: "table_chart" },
+      { to: "/pyramide-ages", label: "Pyramide des âges", icon: "bar_chart" },
       { to: "/certificats-scolarite", label: "Certificat de scolarité", icon: "workspace_premium" },
     ],
   },
