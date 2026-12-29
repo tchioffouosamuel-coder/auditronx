@@ -18,28 +18,36 @@ const minutes = (heure) => {
  * restent distincts en base ; `membres` les porte pour la bascule groupée.
  */
 function fusionner(cours) {
-  const tri = [...cours].sort((a, b) => `${a.heure_debut ?? ''}`.localeCompare(`${b.heure_debut ?? ''}`))
-  const groupes = []
-  for (const c of tri) {
-    const dernier = groupes.at(-1)
-    const memeCours =
-      dernier &&
-      dernier.enseignant === c.enseignant &&
-      dernier.classe === c.classe &&
-      dernier.discipline === c.discipline
-    const finPrec = dernier ? minutes(dernier.heure_fin) : null
-    const debut = minutes(c.heure_debut)
-    const ecart = finPrec !== null && debut !== null ? debut - finPrec : Infinity
-    if (memeCours && ecart >= 0 && ecart <= dureePeriodeMinutes()) {
-      dernier.heure_fin = c.heure_fin
-      dernier.membres.push(c)
-      // Le bloc n'est « fait » que si chacun de ses créneaux l'est.
-      if (c.status !== 'fait') dernier.status = 'non_fait'
-    } else {
-      groupes.push({ ...c, membres: [c] })
+  // On regroupe d'abord par cours (enseignant + classe + discipline) : sinon, en
+  // triant toute la liste par heure, les créneaux d'un même prof ne sont plus
+  // adjacents (d'autres profs s'intercalent) et la fusion ne se déclenche jamais.
+  const parCours = new Map()
+  for (const c of cours) {
+    const cle = `${c.enseignant}|${c.classe}|${c.discipline}`
+    if (!parCours.has(cle)) parCours.set(cle, [])
+    parCours.get(cle).push(c)
+  }
+
+  const lignes = []
+  for (const groupe of parCours.values()) {
+    groupe.sort((a, b) => `${a.heure_debut ?? ''}`.localeCompare(`${b.heure_debut ?? ''}`))
+    let bloc = null
+    for (const c of groupe) {
+      const finPrec = bloc ? minutes(bloc.heure_fin) : null
+      const debut = minutes(c.heure_debut)
+      const ecart = finPrec !== null && debut !== null ? debut - finPrec : Infinity
+      if (bloc && ecart >= 0 && ecart <= dureePeriodeMinutes()) {
+        bloc.heure_fin = c.heure_fin
+        bloc.membres.push(c)
+        // Le bloc n'est « fait » que si chacun de ses créneaux l'est.
+        if (c.status !== 'fait') bloc.status = 'non_fait'
+      } else {
+        bloc = { ...c, membres: [c] }
+        lignes.push(bloc)
+      }
     }
   }
-  return groupes
+  return lignes
 }
 
 export default function ValidationPage() {
