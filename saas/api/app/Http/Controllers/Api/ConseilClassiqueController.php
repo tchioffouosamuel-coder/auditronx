@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\BulletinClassique;
 use App\Models\Classe;
 use App\Models\User;
@@ -22,6 +23,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ConseilClassiqueController extends Controller
 {
+    use AccessiblesClasses;
+
     /** GET /api/conseil-classique?classe_id=&periode=&annee= */
     public function index(Request $request)
     {
@@ -91,8 +94,10 @@ class ConseilClassiqueController extends Controller
     }
 
     /** GET /api/bulletins-classiques/{bulletin} */
-    public function show(BulletinClassique $bulletin)
+    public function show(Request $request, BulletinClassique $bulletin)
     {
+        $this->assertPeutAccederClasse($request->user(), (int) $bulletin->classe_id);
+
         $bulletin->load('lignes');
 
         return response()->json([
@@ -104,6 +109,8 @@ class ConseilClassiqueController extends Controller
     /** PUT /api/bulletins-classiques/{bulletin} — décision / observation / conduite. */
     public function update(Request $request, BulletinClassique $bulletin)
     {
+        $this->assertPeutAccederClasse($request->user(), (int) $bulletin->classe_id);
+
         $data = $request->validate([
             'decision' => ['sometimes', 'nullable', 'string', 'max:50'],
             'observation' => ['sometimes', 'nullable', 'string', 'max:2000'],
@@ -134,6 +141,11 @@ class ConseilClassiqueController extends Controller
         ]);
 
         $classe = Classe::findOrFail($request->integer('classe_id'));
+
+        // Périmètre d'accréditation : un rôle restreint ne conduit le conseil
+        // que des classes de son périmètre (voir NoteModuleController).
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         abort_unless(
             $classe->systeme_notation === Classe::SYSTEME_CLASSIQUE,
             422,

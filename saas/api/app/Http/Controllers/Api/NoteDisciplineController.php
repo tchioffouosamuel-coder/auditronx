@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Classe;
 use App\Models\ClasseDiscipline;
 use App\Models\Enseignant;
@@ -31,6 +32,8 @@ use Illuminate\Validation\ValidationException;
  */
 class NoteDisciplineController extends Controller
 {
+    use AccessiblesClasses;
+
     /**
      * GET /api/notes-classiques?classe_id=&trimestre=&sequence=&classe_discipline_id=&annee=
      *
@@ -218,8 +221,14 @@ class NoteDisciplineController extends Controller
             'annee' => ['nullable', 'string', 'max:'.AnneeScolaire::LONGUEUR_MAX],
         ]);
 
+        $classe = Classe::findOrFail($request->integer('classe_id'));
+
+        // Périmètre d'accréditation : un rôle restreint ne lit ni ne saisit les
+        // notes d'une classe hors de son périmètre (voir NoteModuleController).
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         return [
-            Classe::findOrFail($request->integer('classe_id')),
+            $classe,
             $request->integer('trimestre'),
             AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante(),
         ];

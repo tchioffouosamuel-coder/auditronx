@@ -93,13 +93,17 @@ class ClasseController extends Controller
         );
     }
 
-    public function show(Classe $classe)
+    public function show(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         return response()->json($classe->load('specialiteApc:id,code,nom'));
     }
 
     public function update(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         $classe->update($this->valide($request, modification: true));
 
         // Une spécialité ou un niveau qui arrive sur une classe sans maquette
@@ -113,8 +117,10 @@ class ClasseController extends Controller
         );
     }
 
-    public function destroy(Classe $classe)
+    public function destroy(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         $classe->delete();
 
         return response()->json(status: 204);
@@ -133,6 +139,12 @@ class ClasseController extends Controller
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', 'exists:classes,id'],
         ]);
+
+        // Périmètre d'accréditation : on ne supprime que des classes du
+        // périmètre (voir AccessiblesClasses).
+        foreach ($data['ids'] as $id) {
+            $this->assertPeutAccederClasse($request->user(), (int) $id);
+        }
 
         $supprimes = Classe::whereIn('id', $data['ids'])->delete();
 
@@ -162,6 +174,11 @@ class ClasseController extends Controller
             'champ' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($champs))],
             'valeur' => array_merge(['present'], $champs[$request->input('champ')] ?? []),
         ]);
+
+        // Périmètre d'accréditation : on ne modifie que des classes du périmètre.
+        foreach ($data['ids'] as $id) {
+            $this->assertPeutAccederClasse($request->user(), (int) $id);
+        }
 
         $valeur = $data['valeur'] === '' ? null : $data['valeur'];
         $modifies = Classe::whereIn('id', $data['ids'])->update([$data['champ'] => $valeur]);
@@ -207,9 +224,10 @@ class ClasseController extends Controller
      * GET /api/classes/systemes-notation — le système de notation de chaque
      * classe (apc / classique), pour l'écran de configuration.
      */
-    public function systemesNotation()
+    public function systemesNotation(Request $request)
     {
-        $classes = Classe::orderBy('niveau')->orderBy('nom')
+        $classes = $this->classesAccessibles($request->user())
+            ->orderBy('niveau')->orderBy('nom')
             ->get(['id', 'nom', 'code', 'niveau', 'systeme_notation']);
 
         return response()->json($classes);
@@ -228,6 +246,7 @@ class ClasseController extends Controller
         ]);
 
         foreach ($data['classes'] as $ligne) {
+            $this->assertPeutAccederClasse($request->user(), (int) $ligne['id']);
             Classe::whereKey($ligne['id'])->update(['systeme_notation' => $ligne['systeme_notation']]);
         }
 

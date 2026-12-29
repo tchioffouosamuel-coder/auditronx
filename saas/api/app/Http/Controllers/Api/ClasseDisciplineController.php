@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Classe;
 use App\Models\ClasseDiscipline;
 use App\Models\Discipline;
@@ -16,9 +17,13 @@ use Illuminate\Support\Facades\DB;
  */
 class ClasseDisciplineController extends Controller
 {
+    use AccessiblesClasses;
+
     /** GET /api/classes/{classe}/matieres */
-    public function show(Classe $classe)
+    public function show(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         return response()->json($this->charge($classe));
     }
 
@@ -29,8 +34,10 @@ class ClasseDisciplineController extends Controller
      * défaut = celui de la discipline). Rejouable : n'ajoute que ce qui manque,
      * ne touche pas aux coefficients/enseignants déjà saisis.
      */
-    public function initialiser(Classe $classe)
+    public function initialiser(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         $classe->load('specialiteApc');
         $disciplines = $classe->specialiteApc
             ? $classe->specialiteApc->disciplines()->get()
@@ -64,6 +71,8 @@ class ClasseDisciplineController extends Controller
      */
     public function update(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         $data = $request->validate([
             'lignes' => ['present', 'array'],
             'lignes.*.discipline_id' => ['required', 'integer', 'distinct', 'exists:disciplines,id'],

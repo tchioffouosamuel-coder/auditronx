@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
+use App\Services\PerimetreEncadrement;
 use App\Support\Classeur;
 use App\Support\ListeEleves;
 use Illuminate\Http\JsonResponse;
@@ -26,6 +28,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class ListeElevesController extends Controller
 {
+    use AccessiblesClasses;
+
     /** Statut imprimé => statut d'inscription. « N » : nouveau, soit régulier. */
     private const STATUTS = [
         'N' => Inscription::STATUT_REGULIER,
@@ -68,8 +72,13 @@ class ListeElevesController extends Controller
         $annee = AnneeScolaire::normalise($request->query('annee')) ?? AnneeScolaire::courante();
         $affichage = AnneeScolaire::affichage($annee);
 
+        // Périmètre d'accréditation : un rôle restreint n'exporte que les élèves
+        // de ses classes. `null` = accès total (toutes).
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+
         $inscriptions = Inscription::with(['eleve', 'classe:id,code,nom'])
             ->where('annee_scolaire', $annee)
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
             ->get()
             ->filter(fn (Inscription $inscription) => $inscription->eleve && $inscription->classe);
 
@@ -85,7 +94,11 @@ class ListeElevesController extends Controller
             ->values()
             ->all();
 
-        $sansClasse = Eleve::whereNotIn('id', $inscriptions->pluck('eleve_id'))->get();
+        // Les élèves sans classe ne relèvent d'aucun périmètre : réservés à
+        // l'accès total, jamais exportés pour un rôle restreint.
+        $sansClasse = $classeIds !== null
+            ? collect()
+            : Eleve::whereNotIn('id', $inscriptions->pluck('eleve_id'))->get();
         if ($sansClasse->isNotEmpty()) {
             $feuilles[] = [
                 'onglet' => ListeEleves::SANS_CLASSE,
@@ -165,6 +178,20 @@ class ListeElevesController extends Controller
 
                     continue;
                 }
+            }
+
+            // Périmètre d'accréditation : un rôle restreint n'importe que dans
+            // ses classes. L'onglet d'une classe hors périmètre est refusé
+            // (plutôt qu'interrompre tout l'import), comme une classe inconnue.
+            if ($classe !== null
+                && ! PerimetreEncadrement::peutAccederClasse($request->user(), $classe->id)) {
+                $erreurs[] = [
+                    ...$situer($feuille['ligne_titre']),
+                    'erreur' => "classe « {$classe->code} » hors de votre périmètre : vous ne pouvez pas y importer d'élèves",
+                    'valeurs' => [],
+                ];
+
+                continue;
             }
 
             $annee = AnneeScolaire::normalise($feuille['annee']) ?? AnneeScolaire::courante();

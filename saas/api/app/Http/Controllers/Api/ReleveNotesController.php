@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Classe;
 use App\Models\ClasseModule;
 use App\Services\AnneeScolaire;
@@ -23,6 +24,8 @@ use Illuminate\Http\Request;
  */
 class ReleveNotesController extends Controller
 {
+    use AccessiblesClasses;
+
     public function __invoke(Request $request)
     {
         $request->validate([
@@ -34,6 +37,11 @@ class ReleveNotesController extends Controller
         ]);
 
         $classe = Classe::findOrFail($request->integer('classe_id'));
+
+        // Périmètre d'accréditation : un rôle restreint n'édite les relevés que
+        // des classes de son périmètre (voir NoteModuleController).
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
         $vierge = $request->boolean('vierge');
         $principal = $request->user();

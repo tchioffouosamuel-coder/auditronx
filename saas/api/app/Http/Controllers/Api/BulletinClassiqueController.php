@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Classe;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
@@ -23,6 +24,8 @@ use Illuminate\Validation\ValidationException;
  */
 class BulletinClassiqueController extends Controller
 {
+    use AccessiblesClasses;
+
     /** GET /api/bulletins-classiques/classe/{classe}/apercu?periode=&annee= */
     public function apercu(Request $request, Classe $classe)
     {
@@ -76,6 +79,10 @@ class BulletinClassiqueController extends Controller
      */
     private function contexte(Request $request, Classe $classe): array
     {
+        // Périmètre d'accréditation : un rôle restreint n'imprime les bulletins
+        // que des classes de son périmètre (voir NoteModuleController).
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         abort_unless(
             $classe->systeme_notation === Classe::SYSTEME_CLASSIQUE,
             422,

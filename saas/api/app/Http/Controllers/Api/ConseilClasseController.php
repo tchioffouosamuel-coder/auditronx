@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Concerns\LitPeriodeConseil;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Bulletin;
 use App\Models\Classe;
 use App\Models\User;
@@ -20,7 +21,7 @@ use Illuminate\Http\Request;
  */
 class ConseilClasseController extends Controller
 {
-    use LitPeriodeConseil;
+    use AccessiblesClasses, LitPeriodeConseil;
 
     /** GET /api/conseil?classe_id=&periode=&annee= */
     public function index(Request $request)
@@ -73,8 +74,10 @@ class ConseilClasseController extends Controller
     }
 
     /** GET /api/bulletins/{bulletin} — le bulletin complet, lignes comprises. */
-    public function show(Bulletin $bulletin)
+    public function show(Request $request, Bulletin $bulletin)
     {
+        $this->assertPeutAccederClasse($request->user(), (int) $bulletin->classe_id);
+
         $bulletin->load(['lignes', 'inscription.eleve', 'validePar:id,name', 'decisionConseilPar:id,name']);
 
         return response()->json([
@@ -104,6 +107,8 @@ class ConseilClasseController extends Controller
     /** PUT /api/bulletins/{bulletin} — décision et observation du conseil. */
     public function update(Request $request, Bulletin $bulletin)
     {
+        $this->assertPeutAccederClasse($request->user(), (int) $bulletin->classe_id);
+
         $data = $request->validate([
             'decision' => ['sometimes', 'nullable', 'string', 'max:30'],
             'observation' => ['sometimes', 'nullable', 'string', 'max:2000'],
@@ -128,7 +133,13 @@ class ConseilClasseController extends Controller
         $request->validate(['classe_id' => ['required', 'integer', 'exists:classes,id']]);
         [$annee, $periode] = $this->periodeEtAnnee($request);
 
-        return [Classe::findOrFail($request->integer('classe_id')), $annee, $periode];
+        $classe = Classe::findOrFail($request->integer('classe_id'));
+
+        // Périmètre d'accréditation : un rôle restreint ne conduit le conseil
+        // que des classes de son périmètre (voir NoteModuleController).
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
+        return [$classe, $annee, $periode];
     }
 
     private function auteur(Request $request): ?int

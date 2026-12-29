@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Classe;
 use App\Models\ClasseModule;
 use App\Models\Enseignant;
@@ -11,6 +12,7 @@ use App\Models\NoteModule;
 use App\Models\User;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
+use App\Services\PerimetreEncadrement;
 use App\Services\SaisieNotes;
 use App\Services\TrimestresOuverts;
 use App\Support\PerimetreNotes;
@@ -35,6 +37,8 @@ use Illuminate\Validation\ValidationException;
  */
 class NoteModuleController extends Controller
 {
+    use AccessiblesClasses;
+
     /**
      * GET /api/notes?classe_id=&trimestre=&classe_module_id=&annee=
      *
@@ -199,8 +203,13 @@ class NoteModuleController extends Controller
         $trimestre = $request->integer('trimestre');
         $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
 
+        // Balaye les classes du périmètre de l'utilisateur : `null` (accès
+        // total, ancien périmètre texte) = toutes les classes.
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+
         $lignes = [];
-        foreach (Classe::orderBy('code')->get() as $classe) {
+        foreach (Classe::when($classeIds !== null, fn ($q) => $q->whereIn('id', $classeIds))
+            ->orderBy('code')->get() as $classe) {
             $avancement = SaisieNotes::avancement($classe, $trimestre, $annee, $request->user());
             foreach ($avancement['modules'] as $module) {
                 if ($module['complet']) {
@@ -268,8 +277,17 @@ class NoteModuleController extends Controller
             'annee' => ['nullable', 'string', 'max:'.AnneeScolaire::LONGUEUR_MAX],
         ]);
 
+        $classe = Classe::findOrFail($request->integer('classe_id'));
+
+        // Périmètre d'accréditation : un rôle restreint (censeur/animateur par
+        // spécialité, surveillant général par classes) ne lit ni ne saisit les
+        // notes d'une classe hors de son périmètre. Sans ce contrôle, le
+        // `backoffice` seul laissait n'importe quel compte atteindre n'importe
+        // quelle classe par son `classe_id`.
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         return [
-            Classe::findOrFail($request->integer('classe_id')),
+            $classe,
             $request->integer('trimestre'),
             AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante(),
         ];

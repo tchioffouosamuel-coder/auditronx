@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Classe;
 use App\Models\ClasseModule;
 use App\Models\Module;
@@ -18,9 +19,13 @@ use Illuminate\Support\Facades\DB;
  */
 class MaquetteClasseController extends Controller
 {
+    use AccessiblesClasses;
+
     /** GET /api/classes/{classe}/maquette */
-    public function show(Classe $classe)
+    public function show(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         return response()->json($this->charge($classe));
     }
 
@@ -34,6 +39,8 @@ class MaquetteClasseController extends Controller
      */
     public function initialiser(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         $request->validate(['rafraichir' => ['nullable', 'boolean']]);
 
         $obstacle = MaquetteClasse::obstacle($classe);
@@ -63,6 +70,8 @@ class MaquetteClasseController extends Controller
      */
     public function update(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         $maxTrimestre = BaremeApc::nombreTrimestres();
 
         $data = $request->validate([
@@ -124,8 +133,10 @@ class MaquetteClasseController extends Controller
      * programmé » : un module retiré disparaît du bulletin, alors qu'un module
      * sans trimestre coché y reste, avec son crédit entre parenthèses.
      */
-    public function destroy(Classe $classe, Module $module)
+    public function destroy(Request $request, Classe $classe, Module $module)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         $classe->maquette()->where('module_id', $module->id)->delete();
 
         return response()->json(status: 204);

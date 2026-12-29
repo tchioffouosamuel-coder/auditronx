@@ -67,6 +67,16 @@ class EmploiDuTempsController extends Controller
      */
     public function classePdf(Request $request, \App\Models\Classe $classe)
     {
+        // Périmètre d'accréditation : un rôle restreint n'exporte que l'emploi
+        // du temps des classes de son périmètre.
+        if ($request->user() instanceof User) {
+            abort_unless(
+                \App\Services\PerimetreEncadrement::peutAccederClasse($request->user(), $classe->id),
+                403,
+                'Cette classe est hors de votre périmètre.',
+            );
+        }
+
         $cours = EmploiDuTemps::with(['enseignant:id,nom', 'discipline:id,code,nom'])
             ->where('classe_id', $classe->id)
             ->orderBy('jour')->orderBy('heure_debut')->get();

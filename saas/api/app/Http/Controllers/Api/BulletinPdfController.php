@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Concerns\LitPeriodeConseil;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Bulletin;
 use App\Models\Classe;
 use App\Services\CalculBulletin;
 use App\Services\ImpressionBulletin;
+use App\Services\PerimetreEncadrement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -23,11 +25,13 @@ use ZipArchive;
  */
 class BulletinPdfController extends Controller
 {
-    use LitPeriodeConseil;
+    use AccessiblesClasses, LitPeriodeConseil;
 
     /** GET /api/bulletins/{bulletin}/pdf — un élève. */
-    public function bulletin(Bulletin $bulletin)
+    public function bulletin(Request $request, Bulletin $bulletin)
     {
+        $this->assertPeutAccederClasse($request->user(), (int) $bulletin->classe_id);
+
         $bulletin->loadMissing('inscription.eleve');
         $matricule = $bulletin->inscription?->eleve?->matricule ?? (string) $bulletin->inscription_id;
 
@@ -38,6 +42,8 @@ class BulletinPdfController extends Controller
     /** GET /api/bulletins/classe/{classe}/pdf?periode=&annee= — toute la classe, une page par élève. */
     public function classe(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         [$annee, $periode] = $this->periodeEtAnnee($request);
         $bulletins = $this->courants($classe, $annee, $periode);
 
@@ -52,6 +58,8 @@ class BulletinPdfController extends Controller
     /** GET /api/bulletins/classe/{classe}/pv?periode=&annee= — procès-verbal du conseil. */
     public function pv(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         [$annee, $periode] = $this->periodeEtAnnee($request);
         // Recalcul à chaque demande de PV : on part toujours de notes à jour,
         // sans quoi le PV reflèterait un calcul figé plus ancien. Sauté quand
@@ -75,6 +83,8 @@ class BulletinPdfController extends Controller
      */
     public function pvWord(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         [$annee, $periode] = $this->periodeEtAnnee($request);
         $this->recalculerSiPossible($classe, $annee, $periode);
         $bulletins = $this->courants($classe, $annee, $periode);
@@ -120,6 +130,8 @@ class BulletinPdfController extends Controller
     /** GET /api/bulletins/classe/{classe}/tableau-honneur?periode=&annee= — le tableau d'honneur. */
     public function tableauHonneur(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         [$annee, $periode] = $this->periodeEtAnnee($request);
         $bulletins = $this->courants($classe, $annee, $periode);
 
@@ -134,6 +146,8 @@ class BulletinPdfController extends Controller
     /** GET /api/bulletins/classe/{classe}/certificats?periode=&annee= — un diplôme par élève distingué. */
     public function certificats(Request $request, Classe $classe)
     {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         [$annee, $periode] = $this->periodeEtAnnee($request);
         $bulletins = $this->courants($classe, $annee, $periode);
 
@@ -149,7 +163,7 @@ class BulletinPdfController extends Controller
     public function tableauxHonneur(Request $request)
     {
         [$annee, $periode] = $this->periodeEtAnnee($request);
-        $bulletins = $this->tousCourants($annee, $periode);
+        $bulletins = $this->tousCourants($annee, $periode, PerimetreEncadrement::classeIds($request->user()));
 
         if ($bulletins->isEmpty()) {
             return response()->json(['message' => 'Aucun bulletin calculé pour cette période.'], 404);
@@ -163,7 +177,7 @@ class BulletinPdfController extends Controller
     public function palmares(Request $request)
     {
         [$annee, $periode] = $this->periodeEtAnnee($request);
-        $bulletins = $this->tousCourants($annee, $periode);
+        $bulletins = $this->tousCourants($annee, $periode, PerimetreEncadrement::classeIds($request->user()));
 
         if ($bulletins->isEmpty()) {
             return response()->json(['message' => 'Aucun bulletin calculé pour cette période.'], 404);
@@ -187,9 +201,14 @@ class BulletinPdfController extends Controller
     {
         [$annee, $periode] = $this->periodeEtAnnee($request);
 
+        // Périmètre d'accréditation : l'archive ne contient que les classes du
+        // périmètre. `null` = accès total (toutes).
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+
         $parClasse = Bulletin::query()
             ->where('annee_scolaire', $annee)
             ->where('periode', $periode)
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
             ->courants()
             ->where('statut', '!=', Bulletin::STATUT_BROUILLON)
             ->with(['lignes', 'inscription.eleve', 'classe.specialiteApc'])
@@ -237,12 +256,19 @@ class BulletinPdfController extends Controller
         return Bulletin::duConseil($classe->id, $annee, $periode)->courants()->get();
     }
 
-    /** Tous les bulletins courants d'une période, toutes classes confondues. */
-    private function tousCourants(string $annee, string $periode): Collection
+    /**
+     * Tous les bulletins courants d'une période. Restreint aux classes du
+     * périmètre quand `$classeIds` est fourni ; `null` = toutes les classes.
+     *
+     * @param  array<int, int>|null  $classeIds
+     * @return Collection<int, Bulletin>
+     */
+    private function tousCourants(string $annee, string $periode, ?array $classeIds = null): Collection
     {
         return Bulletin::query()
             ->where('annee_scolaire', $annee)
             ->where('periode', $periode)
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
             ->courants()
             ->with(['inscription.eleve', 'classe'])
             ->get();

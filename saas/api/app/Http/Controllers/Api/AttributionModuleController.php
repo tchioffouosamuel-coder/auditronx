@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Classe;
 use App\Models\ClasseDiscipline;
 use App\Models\ClasseModule;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Services\AnneeScolaire;
 use App\Services\BaremeApc;
 use App\Services\MaquetteClasse;
+use App\Services\PerimetreEncadrement;
 use App\Services\SaisieNotes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +35,8 @@ use Illuminate\Validation\ValidationException;
  */
 class AttributionModuleController extends Controller
 {
+    use AccessiblesClasses;
+
     /**
      * GET /api/attributions?classe_id=
      *
@@ -45,10 +49,18 @@ class AttributionModuleController extends Controller
         $request->validate(['classe_id' => ['nullable', 'integer', 'exists:classes,id']]);
 
         if ($request->filled('classe_id')) {
-            return response()->json($this->classe(Classe::findOrFail($request->integer('classe_id'))));
+            $classe = Classe::findOrFail($request->integer('classe_id'));
+            $this->assertPeutAccederClasse($request->user(), $classe->id);
+
+            return response()->json($this->classe($classe));
         }
 
+        // Périmètre d'accréditation : un rôle restreint ne voit l'état des
+        // attributions que de ses classes. `null` = accès total (toutes).
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+
         $comptes = ClasseModule::query()
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
             ->selectRaw('classe_id, count(*) as modules, count(enseignant_id) as attribues')
             ->groupBy('classe_id')
             ->get()
@@ -57,12 +69,15 @@ class AttributionModuleController extends Controller
         // Les classes classiques n'ont pas de modules : leur unité d'attribution
         // est la matière (pivot classe_discipline).
         $comptesMatieres = ClasseDiscipline::query()
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
             ->selectRaw('classe_id, count(*) as matieres, count(enseignant_id) as attribues')
             ->groupBy('classe_id')
             ->get()
             ->keyBy('classe_id');
 
-        $classes = Classe::with('specialiteApc:id,code,nom')->orderBy('nom')->get()
+        $classes = Classe::with('specialiteApc:id,code,nom')
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('id', $classeIds))
+            ->orderBy('nom')->get()
             ->map(function (Classe $classe) use ($comptes, $comptesMatieres) {
                 $classique = $classe->systeme_notation === Classe::SYSTEME_CLASSIQUE;
                 $total = $classique
@@ -89,16 +104,22 @@ class AttributionModuleController extends Controller
      * Les mêmes attributions, lues par enseignant : la charge de chacun, et
      * de quoi répondre à « qui enseigne quoi, où ».
      */
-    public function enseignants()
+    public function enseignants(Request $request)
     {
+        // Périmètre d'accréditation : un rôle restreint ne voit les charges que
+        // sur ses classes. `null` = accès total (toutes).
+        $classeIds = PerimetreEncadrement::classeIds($request->user());
+
         $lignes = ClasseModule::with(['module:id,code,intitule', 'classe:id,code,nom'])
             ->whereNotNull('enseignant_id')
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
             ->get()
             ->groupBy('enseignant_id');
 
         // Les matières des classes classiques, lues par enseignant comme les modules.
         $matieres = ClasseDiscipline::with(['discipline:id,code,nom', 'classe:id,code,nom'])
             ->whereNotNull('enseignant_id')
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
             ->get()
             ->groupBy('enseignant_id');
 
@@ -155,6 +176,14 @@ class AttributionModuleController extends Controller
             'attributions.*.classe_module_id' => ['required', 'integer', 'distinct', 'exists:classe_module,id'],
             'attributions.*.enseignant_id' => ['nullable', 'integer', 'exists:enseignants,id'],
         ]);
+
+        // Périmètre d'accréditation : on ne réattribue que des modules de
+        // classes du périmètre. Vérifié avant toute écriture.
+        $classesTouchees = ClasseModule::whereIn('id', array_column($data['attributions'], 'classe_module_id'))
+            ->distinct()->pluck('classe_id');
+        foreach ($classesTouchees as $classeId) {
+            $this->assertPeutAccederClasse($request->user(), (int) $classeId);
+        }
 
         $modifiees = DB::transaction(function () use ($data): int {
             $modifiees = 0;

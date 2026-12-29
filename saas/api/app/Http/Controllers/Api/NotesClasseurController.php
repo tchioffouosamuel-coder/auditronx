@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exports\NotesWorkbookExport;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Imports\FeuillesBrutesImport;
 use App\Models\Classe;
 use App\Models\ClasseModule;
@@ -33,6 +34,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class NotesClasseurController extends Controller
 {
+    use AccessiblesClasses;
+
     /**
      * GET /api/notes/classeur/export?classe_id=&trimestre=&annee=
      *
@@ -317,8 +320,14 @@ class NotesClasseurController extends Controller
             'annee' => ['nullable', 'string', 'max:'.AnneeScolaire::LONGUEUR_MAX],
         ]);
 
+        $classe = Classe::findOrFail($request->integer('classe_id'));
+
+        // Périmètre d'accréditation : un rôle restreint n'exporte ni ne réimporte
+        // le classeur que des classes de son périmètre (voir NoteModuleController).
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
         return [
-            Classe::findOrFail($request->integer('classe_id')),
+            $classe,
             $request->integer('trimestre'),
             AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante(),
         ];
