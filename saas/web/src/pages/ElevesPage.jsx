@@ -134,6 +134,19 @@ function TransfertModal({ classes, count, busy, onConfirm, onCancel }) {
   )
 }
 
+const FILTRES_CLASSES_VIDES = { section: '', specialite: '', cycle: '', niveau: '' }
+
+/** Rang des niveaux du second cycle, que l'ordre alphabétique mélangerait. */
+function rangNiveau(niveau) {
+  const n = String(niveau).trim()
+  // « 1ère année » du technique n'est pas la Première.
+  if (/ann[eé]e/i.test(n)) return 0
+  if (/^(2 ?(nde|nd|de)\b|seconde)/i.test(n)) return 1
+  if (/^(1 ?([eè]re|i[eè]re|re)\b|premi[eè]re|probatoire)/i.test(n)) return 2
+  if (/^(tle|terminale)/i.test(n)) return 3
+  return 0
+}
+
 /**
  * Vue d'entrée de la section Élèves : une tuile par classe avec son effectif
  * (filles, garçons, total). On clique une classe pour voir ses élèves ; la
@@ -218,8 +231,8 @@ export default function ElevesPage() {
   const [transfertBusy, setTransfertBusy] = useState(false)
   // Recherche de classe, remontée dans la barre d'import (même ligne).
   const [rechercheClasse, setRechercheClasse] = useState('')
-  // Filtres des tuiles de classes : par section, spécialité et cycle.
-  const [filtresClasses, setFiltresClasses] = useState({ section: '', specialite: '', cycle: '' })
+  // Filtres des tuiles de classes : par section, spécialité, cycle et niveau.
+  const [filtresClasses, setFiltresClasses] = useState(FILTRES_CLASSES_VIDES)
 
   useEffect(() => {
     fetchAllPages('/classes').then(setClasses)
@@ -263,16 +276,28 @@ export default function ElevesPage() {
   // Valeurs distinctes pour les listes déroulantes des filtres de classes.
   const optionsFiltres = useMemo(() => {
     const classes = effectifs?.classes ?? []
-    const uniques = (cle) => [...new Set(classes.map((c) => c[cle]).filter((v) => v != null && v !== ''))]
+    const uniques = (cle, source = classes) => [...new Set(source.map((c) => c[cle]).filter((v) => v != null && v !== ''))]
+    // Une section choisie ne laisse que ses propres spécialités.
+    const deLaSection = filtresClasses.section
+      ? classes.filter((c) => c.section === filtresClasses.section)
+      : classes
+    // Niveaux dans l'ordre de la scolarité : premier cycle, puis second.
+    const cycleDuNiveau = new Map(classes.map((c) => [c.niveau, c.cycle ?? 3]))
     return {
       sections: uniques('section').sort((a, b) => String(a).localeCompare(String(b))),
-      specialites: uniques('specialite').sort((a, b) => String(a).localeCompare(String(b))),
+      specialites: uniques('specialite', deLaSection).sort((a, b) => String(a).localeCompare(String(b))),
       cycles: uniques('cycle').sort((a, b) => a - b),
+      niveaux: uniques('niveau').sort(
+        (a, b) =>
+          cycleDuNiveau.get(a) - cycleDuNiveau.get(b) ||
+          rangNiveau(a) - rangNiveau(b) ||
+          String(a).localeCompare(String(b), 'fr', { numeric: true })
+      ),
     }
-  }, [effectifs])
+  }, [effectifs, filtresClasses.section])
 
   // Classes affichées : effectifs filtrés par recherche texte + section +
-  // spécialité + cycle. Sert aussi de source aux exports « classes » et
+  // spécialité + cycle + niveau. Sert aussi de source aux exports « classes » et
   // « par classe » (mêmes filtres à l'écran et à l'export).
   const classesFiltrees = useMemo(() => {
     const classes = effectifs?.classes ?? null
@@ -283,6 +308,7 @@ export default function ElevesPage() {
       if (filtresClasses.section && c.section !== filtresClasses.section) return false
       if (filtresClasses.specialite && c.specialite !== filtresClasses.specialite) return false
       if (filtresClasses.cycle && String(c.cycle) !== String(filtresClasses.cycle)) return false
+      if (filtresClasses.niveau && c.niveau !== filtresClasses.niveau) return false
       return true
     })
   }, [effectifs, rechercheClasse, filtresClasses])
@@ -480,12 +506,14 @@ export default function ElevesPage() {
             </p>
           )}
 
-          {/* Filtres des classes par section, spécialité et cycle. Visibles en
-              vue « toutes les classes » et seulement si des valeurs existent. */}
+          {/* Filtres des classes par section, spécialité, cycle et niveau. Visibles
+              en vue « toutes les classes » et seulement si des valeurs existent.
+              Largeurs fixes : la valeur choisie ne déplace pas les voisins. */}
           {!filtres.classe_id &&
             (optionsFiltres.sections.length > 0 ||
               optionsFiltres.specialites.length > 0 ||
-              optionsFiltres.cycles.length > 0) && (
+              optionsFiltres.cycles.length > 0 ||
+              optionsFiltres.niveaux.length > 0) && (
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <span className="material-symbols-rounded text-[18px] text-ink-400" aria-hidden="true">
                   filter_alt
@@ -494,8 +522,9 @@ export default function ElevesPage() {
                   <SelectField
                     value={filtresClasses.section}
                     onChange={(e) => setFiltresClasses((f) => ({ ...f, section: e.target.value }))}
+                    disabled={Boolean(filtresClasses.specialite)}
                     aria-label="Filtrer par section"
-                    className="field w-auto py-1.5 text-sm"
+                    className="w-60 max-w-full"
                   >
                     <option value="">Toutes les sections</option>
                     {optionsFiltres.sections.map((s) => (
@@ -508,7 +537,7 @@ export default function ElevesPage() {
                     value={filtresClasses.specialite}
                     onChange={(e) => setFiltresClasses((f) => ({ ...f, specialite: e.target.value }))}
                     aria-label="Filtrer par spécialité"
-                    className="field w-auto py-1.5 text-sm"
+                    className="w-72 max-w-full"
                   >
                     <option value="">Toutes les spécialités</option>
                     {optionsFiltres.specialites.map((s) => (
@@ -521,7 +550,7 @@ export default function ElevesPage() {
                     value={filtresClasses.cycle}
                     onChange={(e) => setFiltresClasses((f) => ({ ...f, cycle: e.target.value }))}
                     aria-label="Filtrer par cycle"
-                    className="field w-auto py-1.5 text-sm"
+                    className="w-48 max-w-full"
                   >
                     <option value="">Tous les cycles</option>
                     {optionsFiltres.cycles.map((c) => (
@@ -529,10 +558,23 @@ export default function ElevesPage() {
                     ))}
                   </SelectField>
                 )}
-                {(filtresClasses.section || filtresClasses.specialite || filtresClasses.cycle) && (
+                {optionsFiltres.niveaux.length > 0 && (
+                  <SelectField
+                    value={filtresClasses.niveau}
+                    onChange={(e) => setFiltresClasses((f) => ({ ...f, niveau: e.target.value }))}
+                    aria-label="Filtrer par niveau"
+                    className="w-52 max-w-full"
+                  >
+                    <option value="">Tous les niveaux</option>
+                    {optionsFiltres.niveaux.map((n) => (
+                      <option key={n} value={n}>{n}</option>
+                    ))}
+                  </SelectField>
+                )}
+                {Object.values(filtresClasses).some(Boolean) && (
                   <button
                     type="button"
-                    onClick={() => setFiltresClasses({ section: '', specialite: '', cycle: '' })}
+                    onClick={() => setFiltresClasses(FILTRES_CLASSES_VIDES)}
                     className="btn-ghost text-sm text-ink-500"
                   >
                     Réinitialiser
