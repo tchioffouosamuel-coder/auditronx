@@ -260,11 +260,11 @@ export function genererPdf({ entete, colonnes, documents, orientation }) {
 
 const SANS_BORDURE = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
 
-function bordure(couleur = BORDURE_HEX) {
+export function bordure(couleur = BORDURE_HEX) {
   return { style: BorderStyle.SINGLE, size: 4, color: couleur }
 }
 
-function imageWord(img, largeur) {
+export function imageWord(img, largeur) {
   const ratio = img.height && img.width ? img.height / img.width : 1
   return new ImageRun({
     data: img.bytes,
@@ -273,7 +273,7 @@ function imageWord(img, largeur) {
   })
 }
 
-function paraCentre(runs, { apres = 40, avant = 0 } = {}) {
+export function paraCentre(runs, { apres = 40, avant = 0 } = {}) {
   return new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: apres, before: avant }, children: runs })
 }
 
@@ -291,7 +291,7 @@ function celluleWord(texte, { entete = false, zebre = false, align } = {}) {
 }
 
 /** En-tête officiel : tableau 3 colonnes sans bordure (gauche · logo · droite). */
-function enTeteWord(entete) {
+export function enTeteWord(entete) {
   const bordures = {
     top: SANS_BORDURE, bottom: SANS_BORDURE, left: SANS_BORDURE, right: SANS_BORDURE,
     insideHorizontal: SANS_BORDURE, insideVertical: SANS_BORDURE,

@@ -1,7 +1,20 @@
 import * as XLSX from 'xlsx'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { enTetePdf } from './generateurs'
+import {
+  AlignmentType,
+  Document,
+  Packer,
+  Paragraph,
+  Table,
+  TableCell,
+  TableLayoutType,
+  TableRow,
+  TextRun,
+  VerticalAlign,
+  WidthType,
+} from 'docx'
+import { bordure, enTetePdf, enTeteWord, imageWord, paraCentre } from './generateurs'
 import { AXES, BLOCS, CLES } from '../effectifs'
 import { formatDate } from '../datetime'
 
@@ -9,6 +22,8 @@ import { formatDate } from '../datetime'
 
 const VERT = [9, 117, 81]
 const SOUS_TOTAL = [230, 244, 238]
+const VERT_HEX = '097551'
+const SOUS_TOTAL_HEX = 'E6F4EE'
 
 /** Lignes du tableau à plat : données, sous-totaux puis total général. */
 function lignesAPlat({ groupes, total }) {
@@ -24,7 +39,7 @@ function lignesAPlat({ groupes, total }) {
 
 /* -------------------------------------------------- Tableau des effectifs */
 
-export function genererEffectifsPdf({ entete, tableau, affichage, annee, perimetre }) {
+export function genererEffectifsPdf({ entete, tableau, affichage, annee, perimetre, codeBarres }) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' })
   const w = doc.internal.pageSize.getWidth()
   const h = doc.internal.pageSize.getHeight()
@@ -46,7 +61,7 @@ export function genererEffectifsPdf({ entete, tableau, affichage, annee, perimet
 
   const corps = lignesAPlat(tableau).map((l) => {
     if (l.type === 'groupe') {
-      return [{ content: l.libelle, colSpan: 10, styles: { fontStyle: 'bold', halign: 'left', textColor: VERT } }]
+      return [{ content: l.libelle, colSpan: 10, styles: { fontStyle: 'bold', halign: 'center', textColor: VERT } }]
     }
     const styles =
       l.type === 'total'
@@ -76,11 +91,17 @@ export function genererEffectifsPdf({ entete, tableau, affichage, annee, perimet
   })
 
   let fin = doc.lastAutoTable.finalY
-  if (fin + 90 > h - m) {
+  // Signature et code PDF417 tiennent sous le tableau, sinon page suivante.
+  const largeurCode = 190
+  const hauteurCode = codeBarres ? Math.min((codeBarres.height / codeBarres.width) * largeurCode || 50, 64) : 0
+  if (fin + 30 + 24 + 14 + hauteurCode > h - 34) {
     doc.addPage()
     fin = m
   }
   signature(doc, entete, w - m, fin + 30, null)
+  if (codeBarres) {
+    doc.addImage(codeBarres.dataUrl, 'PNG', w / 2 - largeurCode / 2, h - 34 - hauteurCode, largeurCode, hauteurCode)
+  }
 
   const pages = doc.getNumberOfPages()
   for (let p = 1; p <= pages; p++) {
@@ -91,6 +112,97 @@ export function genererEffectifsPdf({ entete, tableau, affichage, annee, perimet
     doc.text(`${p} / ${pages}`, w / 2, h - 18, { align: 'center' })
   }
   return doc.output('blob')
+}
+
+/** Largeurs en twips : A4 portrait moins deux marges de 720. */
+const LARGEUR_LIBELLE = 3500
+const LARGEUR_CHIFFRE = 774
+
+function celluleEffectif(texte, { gras, fond, couleur = '232323', align = AlignmentType.CENTER, largeur, colonnes, lignes } = {}) {
+  return new TableCell({
+    width: largeur ? { size: largeur, type: WidthType.DXA } : undefined,
+    columnSpan: colonnes,
+    rowSpan: lignes,
+    verticalAlign: VerticalAlign.CENTER,
+    shading: fond ? { fill: fond } : undefined,
+    margins: { top: 30, bottom: 30, left: 70, right: 70 },
+    children: [new Paragraph({ alignment: align, children: [new TextRun({ text: String(texte), bold: gras, color: couleur, size: 17 })] })],
+  })
+}
+
+export async function genererEffectifsWord({ entete, tableau, affichage, annee, perimetre, codeBarres }) {
+  const tete = { gras: true, fond: VERT_HEX, couleur: 'FFFFFF' }
+  const styles = {
+    ligne: {},
+    'sous-total': { gras: true, fond: SOUS_TOTAL_HEX },
+    total: tete,
+  }
+
+  const lignes = lignesAPlat(tableau).map((l) => {
+    if (l.type === 'groupe') {
+      return new TableRow({ cantSplit: true, children: [celluleEffectif(l.libelle, { gras: true, couleur: VERT_HEX, colonnes: 10 })] })
+    }
+    const style = styles[l.type]
+    return new TableRow({
+      cantSplit: true,
+      children: [
+        celluleEffectif(l.libelle, { ...style, align: AlignmentType.LEFT, largeur: LARGEUR_LIBELLE }),
+        ...l.valeurs.map((v, i) => celluleEffectif(v, { ...style, gras: style.gras || i % 3 === 2, largeur: LARGEUR_CHIFFRE })),
+      ],
+    })
+  })
+
+  const table = new Table({
+    layout: TableLayoutType.FIXED,
+    width: { size: LARGEUR_LIBELLE + 9 * LARGEUR_CHIFFRE, type: WidthType.DXA },
+    columnWidths: [LARGEUR_LIBELLE, ...CLES.map(() => LARGEUR_CHIFFRE)],
+    borders: {
+      top: bordure(), bottom: bordure(), left: bordure(), right: bordure(),
+      insideHorizontal: bordure(), insideVertical: bordure(),
+    },
+    rows: [
+      new TableRow({
+        tableHeader: true,
+        children: [
+          celluleEffectif(AXES[affichage].colonne, { ...tete, lignes: 2, largeur: LARGEUR_LIBELLE }),
+          ...BLOCS.map((b) => celluleEffectif(b.titre, { ...tete, colonnes: 3, largeur: 3 * LARGEUR_CHIFFRE })),
+        ],
+      }),
+      new TableRow({
+        tableHeader: true,
+        children: BLOCS.flatMap(() => ['G', 'F', 'T'].map((t) => celluleEffectif(t, { ...tete, largeur: LARGEUR_CHIFFRE }))),
+      }),
+      ...lignes,
+    ],
+  })
+
+  const droite = (texte, options, espacement) =>
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: espacement,
+      keepNext: true,
+      children: [new TextRun({ text: texte, size: 20, ...options })],
+    })
+
+  const doc = new Document({
+    sections: [
+      {
+        properties: { page: { margin: { top: 720, bottom: 720, left: 720, right: 720 } } },
+        children: [
+          enTeteWord(entete),
+          paraCentre([new TextRun({ text: entete.contact || '', size: 15, color: '777777' })], { apres: 120 }),
+          paraCentre([new TextRun({ text: `TABLEAU DES EFFECTIFS — ${annee}`, bold: true, size: 24 })], { apres: 20 }),
+          paraCentre([new TextRun({ text: 'ENROLMENT TABLE', bold: true, italics: true, size: 21, color: '333333' })], { apres: 20 }),
+          paraCentre([new TextRun({ text: `${AXES[affichage].titre} · ${perimetre}`, size: 18, color: '555555' })], { apres: 140 }),
+          table,
+          droite(`Fait à ${entete.ville || '…………………'}, le ……………………`, {}, { before: 300 }),
+          droite(entete.signataire || 'Le Proviseur', { bold: true }, { before: 60, after: 160 }),
+          paraCentre(codeBarres ? [imageWord(codeBarres, 200)] : [], { apres: 0 }),
+        ],
+      },
+    ],
+  })
+  return Packer.toBlob(doc)
 }
 
 export function genererEffectifsExcel({ etablissement, tableau, affichage, annee, perimetre }) {

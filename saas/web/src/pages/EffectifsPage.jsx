@@ -5,11 +5,18 @@ import TableScroll from '../components/TableScroll'
 import { useTaches } from '../context/TachesContext'
 import { useTenant } from '../context/TenantContext'
 import api from '../lib/api'
+import { TIME_ZONE } from '../lib/datetime'
 import { AXES, BLOCS, CLES, construireTableau } from '../lib/effectifs'
 import { chargerEntete } from '../lib/exports/entete'
 import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
 
 const COULEURS_BLOC = ['bg-red-50 text-red-800', 'bg-brand-50 text-brand-800', 'bg-ink-100 text-ink-800']
+
+const FORMATS = {
+  excel: { label: 'Excel', ext: 'xlsx', icon: 'grid_on', bouton: 'inline-flex items-center gap-1.5 rounded-xl bg-green-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 disabled:opacity-50' },
+  pdf: { label: 'PDF', ext: 'pdf', icon: 'picture_as_pdf', bouton: 'inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50' },
+  word: { label: 'Word', ext: 'docx', icon: 'description', bouton: 'inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50' },
+}
 
 function Tuile({ label, valeur, bordure }) {
   return (
@@ -35,7 +42,7 @@ function Chiffres({ valeurs }) {
  */
 export default function EffectifsPage() {
   const { lancerTache } = useTaches()
-  const { branding } = useTenant()
+  const { code, branding } = useTenant()
   const [annees, setAnnees] = useState([])
   const [annee, setAnnee] = useState('')
   const [systeme, setSysteme] = useState('')
@@ -76,18 +83,24 @@ export default function EffectifsPage() {
   const vide = !donnees || tableau.nbLignes === 0
 
   function exporter(format) {
-    const ext = format === 'pdf' ? 'pdf' : 'xlsx'
+    const { label, ext } = FORMATS[format]
     lancerTache({
-      titre: `${format === 'pdf' ? 'PDF' : 'Excel'} — Tableau des effectifs`,
+      titre: `${label} — Tableau des effectifs`,
       sousTitre: `${AXES[affichage].titre} · ${perimetre}`,
       executer: async (maj) => {
         maj(0.2, 'Préparation…')
         const g = await import('../lib/exports/scolarite')
         const commun = { tableau, affichage, annee: donnees.annee, perimetre }
-        const blob =
-          format === 'pdf'
-            ? g.genererEffectifsPdf({ ...commun, entete: await chargerEntete() })
-            : g.genererEffectifsExcel({ ...commun, etablissement: branding?.nom || branding?.nom_court || '' })
+        let blob
+        if (format === 'excel') {
+          blob = g.genererEffectifsExcel({ ...commun, etablissement: branding?.nom || branding?.nom_court || '' })
+        } else {
+          const { codeBarres } = await import('../lib/exports/codebarres')
+          const horodatage = new Date().toLocaleString('sv-SE', { timeZone: TIME_ZONE }).replace(/\D/g, '').slice(0, 12)
+          const reference = [code || 'DOC', 'EFFECTIFS', nomFichierSafe(donnees.annee), horodatage].join('-').toUpperCase()
+          const officiel = { ...commun, entete: await chargerEntete(), codeBarres: codeBarres(reference) }
+          blob = format === 'pdf' ? g.genererEffectifsPdf(officiel) : await g.genererEffectifsWord(officiel)
+        }
         telechargerBlob(blob, `effectifs-${nomFichierSafe(donnees.annee)}.${ext}`)
         maj(1, 'Terminé')
       },
@@ -104,24 +117,12 @@ export default function EffectifsPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => exporter('pdf')}
-            disabled={vide}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50"
-          >
-            <span className="material-symbols-rounded text-[18px]" aria-hidden="true">picture_as_pdf</span>
-            PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => exporter('excel')}
-            disabled={vide}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-green-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 disabled:opacity-50"
-          >
-            <span className="material-symbols-rounded text-[18px]" aria-hidden="true">grid_on</span>
-            Excel
-          </button>
+          {Object.entries(FORMATS).map(([cle, f]) => (
+            <button key={cle} type="button" onClick={() => exporter(cle)} disabled={vide} className={f.bouton}>
+              <span className="material-symbols-rounded text-[18px]" aria-hidden="true">{f.icon}</span>
+              {f.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -229,7 +230,7 @@ export default function EffectifsPage() {
                     <Fragment key={g.cle}>
                       {g.titre && (
                         <tr>
-                          <th scope="rowgroup" colSpan={10} className="px-4 pt-4 pb-2 text-left font-semibold text-brand-800">
+                          <th scope="rowgroup" colSpan={10} className="px-4 pt-4 pb-2 text-center font-semibold text-brand-800">
                             {g.titre}
                           </th>
                         </tr>
