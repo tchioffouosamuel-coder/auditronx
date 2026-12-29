@@ -1,0 +1,16 @@
+# Modèle de configuration pour le tunnel Cloudflare NOMMÉ du relais cartescolaire.
+#
+# Copie ce fichier en  %USERPROFILE%\.cloudflared\config.yml  puis remplace :
+#   - <TUNNEL-ID>      par l'identifiant renvoyé par `cloudflared tunnel create`
+#   - <UTILISATEUR>    par ton nom d'utilisateur Windows (chemin du .json)
+#
+# Le port 8787 doit correspondre à celui du relais (PORT dans demarrer-relais.cmd).
+
+tunnel: <TUNNEL-ID>
+credentials-file: C:\Users\<UTILISATEUR>\.cloudflared\<TUNNEL-ID>.json
+
+ingress:
+  - hostname: relai.auditronx.com
+    service: http://localhost:8787
+  # Tout le reste est refusé (le relais ne sert que ce hostname).
+  - service: http_status:404
