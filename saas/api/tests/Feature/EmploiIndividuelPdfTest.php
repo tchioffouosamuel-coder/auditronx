@@ -88,6 +88,27 @@ class EmploiIndividuelPdfTest extends TestCase
         $this->assertStringContainsString('application/pdf', $reponse->headers->get('content-type'));
     }
 
+    public function test_des_cours_en_parallele_figurent_tous_dans_la_case(): void
+    {
+        $this->accesTotal();
+        $classe = Classe::create(['nom' => '2nde A4', 'code' => '2A4', 'niveau' => 'Seconde']);
+        foreach (['Allemand', 'Chinois'] as $langue) {
+            EmploiDuTemps::create([
+                'enseignant_id' => Enseignant::factory()->create()->id, 'classe_id' => $classe->id,
+                'discipline_id' => Discipline::create(['nom' => $langue, 'code' => $langue])->id,
+                'jour' => 3, 'heure_debut' => '08:00', 'heure_fin' => '09:40',
+            ]);
+        }
+
+        $grille = null;
+        \Illuminate\Support\Facades\View::composer('pdf.emploi-du-temps', function ($vue) use (&$grille) {
+            $grille ??= $vue->getData()['grille'];
+        });
+        $this->get("/api/emplois/classe/{$classe->id}/pdf")->assertOk();
+
+        $this->assertSame(['Allemand', 'Chinois'], array_column(array_values($grille[3])[0], 'ligne1'));
+    }
+
     public function test_un_censeur_nexporte_pas_hors_de_son_perimetre(): void
     {
         $accreditation = Accreditation::create(['label' => 'Censeur Industrielle', 'groupe' => 'Industrielle']);

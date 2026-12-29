@@ -46,9 +46,8 @@
                     <tr>
                         <td class="creneau">{{ $creneau['debut'] }}<br>{{ $creneau['fin'] }}</td>
                         @foreach ($jours as $jour)
-                            @php($case = $grille[$jour['num']][$creneau['debut'].'-'.$creneau['fin']] ?? null)
-                            <td class="cours">
-                                @if ($case)
+                                                        <td class="cours">
+                                @forelse ($grille[$jour['num']][$creneau['debut'].'-'.$creneau['fin']] ?? [] as $case)
                                     <div class="l1">{{ $case['ligne1'] }}</div>
                                     @if ($case['ligne2'])
                                         <div class="l2">{{ $case['ligne2'] }}</div>
@@ -56,9 +55,9 @@
                                     @if ($case['salle'])
                                         <div class="salle">{{ $case['salle'] }}</div>
                                     @endif
-                                @else
+                                @empty
                                     <span class="vide">—</span>
-                                @endif
+                                @endforelse
                             </td>
                         @endforeach
                     </tr>

@@ -13,7 +13,13 @@ import {
   toHeureMinute,
   usePauses,
 } from '../lib/grilleHoraire'
+import { cleCours, couleursCours } from '../lib/couleursCours'
+import { todayIso } from '../lib/datetime'
 import { downloadFile } from '../lib/download'
+import { chargerEntete } from '../lib/exports/entete'
+import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
+import { useTaches } from '../context/TachesContext'
+import { useTenant } from '../context/TenantContext'
 import fetchAllPages from '../lib/fetchAllPages'
 import { confirmAction, notify } from '../lib/swal'
 
@@ -254,17 +260,40 @@ const minutesDe = (valeur) => {
   return (h || 0) * 60 + (m || 0)
 }
 
-/**
- * Couleur de fond stable par matière, pour distinguer les cours d'un coup d'œil.
- * La teinte est dérivée d'un hachage de la discipline (fond pâle + accent à
- * gauche plus soutenu).
- */
-const couleurCours = (creneau) => {
-  const cle = String(creneau.discipline_id ?? creneau.discipline?.nom ?? creneau.id ?? '')
-  let hash = 0
-  for (let i = 0; i < cle.length; i++) hash = (hash * 31 + cle.charCodeAt(i)) >>> 0
-  const teinte = hash % 360
-  return { backgroundColor: `hsl(${teinte} 72% 94%)`, borderLeft: `4px solid hsl(${teinte} 55% 62%)` }
+/** Une séance dans sa case ; `style` porte sa couleur quand la case est partagée. */
+function Seance({ creneau: c, style, detail, tc, onEdit, onDelete }) {
+  return (
+    <div style={style} className="group relative px-1.5 py-1 leading-tight break-words">
+      <div className="font-bold text-ink-900">{nomDiscipline(c)}</div>
+      <div className="mt-0.5 flex flex-wrap gap-x-1.5 text-[11px]">
+        <span className="text-ink-500">{plageAffichee(c.heure_debut, c.heure_fin)}</span>
+        <span className="font-medium text-brand-700">{detail}</span>
+      </div>
+      {(c.salle || c.type_cours) && (
+        <div className="mt-0.5 text-[11px] text-ink-400">{[c.salle, c.type_cours].filter(Boolean).join(' · ')}</div>
+      )}
+      {tc && (
+        <div className="mt-1">
+          <span className="inline-block rounded bg-gold-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-gold-700 uppercase">
+            Tronc commun · {tc.effectif}
+          </span>
+          {!tc.porteur && <div className="mt-0.5 text-[11px] text-ink-400 italic">Porté par {tc.porteuseClasse}</div>}
+        </div>
+      )}
+      <div className="absolute top-0.5 right-0.5 flex gap-1 rounded bg-white/90 px-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+        <button type="button" onClick={() => onEdit(c)} title="Éditer" className="text-ink-400 hover:text-brand-700">
+          <span aria-hidden="true" className="material-symbols-rounded text-[16px]">
+            edit
+          </span>
+        </button>
+        <button type="button" onClick={() => onDelete(c)} title="Supprimer" className="text-red-400 hover:text-red-600">
+          <span aria-hidden="true" className="material-symbols-rounded text-[16px]">
+            delete
+          </span>
+        </button>
+      </div>
+    </div>
+  )
 }
 
 /**
@@ -279,6 +308,8 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
     () => [...periodes].sort((a, b) => minutesDe(a.heure_debut) - minutesDe(b.heure_debut)),
     [periodes],
   )
+
+  const couleurs = useMemo(() => couleursCours(creneaux, minutesDe), [creneaux])
 
   const parJour = useMemo(() => {
     const indicesCouverts = (c) => {
@@ -309,18 +340,22 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
       const cs = creneaux
         .filter((c) => Number(c.jour) === j.value)
         .sort((a, b) => minutesDe(a.heure_debut) - minutesDe(b.heure_debut))
-      const debut = {}
-      const occupe = {}
+      // Des séances qui se croisent (options en parallèle, demi-classes, erreur
+      // de saisie) partagent une même case : deux cases superposées
+      // décaleraient le reste de la ligne d'un jour.
+      const cases = []
       for (const c of cs) {
         const idx = indicesCouverts(c)
-        const s = idx[0]
-        if (debut[s]) continue // déjà une séance qui démarre ici (chevauchement) : on garde la première
-        debut[s] = { creneau: c, span: idx.length }
-        idx.forEach((i) => {
-          occupe[i] = true
-        })
+        const [premiere, derniere] = [idx[0], idx[idx.length - 1]]
+        const precedente = cases[cases.length - 1]
+        if (precedente && premiere <= precedente.fin) {
+          precedente.creneaux.push(c)
+          precedente.fin = Math.max(precedente.fin, derniere)
+        } else {
+          cases.push({ debut: premiere, fin: derniere, creneaux: [c] })
+        }
       }
-      resultat[j.value] = { debut, occupe }
+      resultat[j.value] = cases
     }
     return resultat
   }, [creneaux, lignes, jours])
@@ -354,9 +389,8 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
                   {toHeureAffichee(p.heure_debut)}–{toHeureAffichee(p.heure_fin)}
                 </th>
                 {jours.map((j) => {
-                  const { debut, occupe } = parJour[j.value]
-                  if (occupe[pi] && !debut[pi]) return null // couvert par un rowspan au-dessus
-                  const cell = debut[pi]
+                  const cell = parJour[j.value].find((x) => x.debut <= pi && pi <= x.fin)
+                  if (cell && cell.debut < pi) return null // couvert par un rowspan au-dessus
                   if (!cell) {
                     return (
                       <td
@@ -367,45 +401,25 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
                       </td>
                     )
                   }
-                  const c = cell.creneau
-                  const tc = troncCommun[c.id]
+                  const seule = cell.creneaux.length === 1
                   return (
                     <td
                       key={j.value}
-                      rowSpan={cell.span}
-                      style={couleurCours(c)}
-                      className="group relative border border-ink-100 px-1.5 py-1 align-top leading-tight break-words"
+                      rowSpan={cell.fin - cell.debut + 1}
+                      style={seule ? couleurs.get(cleCours(cell.creneaux[0])) : undefined}
+                      className="border border-ink-100 p-0 align-top"
                     >
-                      <div className="font-bold text-ink-900">{nomDiscipline(c)}</div>
-                      <div className="mt-0.5 flex flex-wrap gap-x-1.5 text-[11px]">
-                        <span className="text-ink-500">{plageAffichee(c.heure_debut, c.heure_fin)}</span>
-                        <span className="font-medium text-brand-700">{detailSeance(c)}</span>
-                      </div>
-                      {(c.salle || c.type_cours) && (
-                        <div className="mt-0.5 text-[11px] text-ink-400">{[c.salle, c.type_cours].filter(Boolean).join(' · ')}</div>
-                      )}
-                      {tc && (
-                        <div className="mt-1">
-                          <span className="inline-block rounded bg-gold-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-gold-700 uppercase">
-                            Tronc commun · {tc.effectif}
-                          </span>
-                          {!tc.porteur && (
-                            <div className="mt-0.5 text-[11px] text-ink-400 italic">Porté par {tc.porteuseClasse}</div>
-                          )}
-                        </div>
-                      )}
-                      <div className="absolute top-0.5 right-0.5 flex gap-1 rounded bg-white/90 px-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-                        <button type="button" onClick={() => onEdit(c)} title="Éditer" className="text-ink-400 hover:text-brand-700">
-                          <span aria-hidden="true" className="material-symbols-rounded text-[16px]">
-                            edit
-                          </span>
-                        </button>
-                        <button type="button" onClick={() => onDelete(c)} title="Supprimer" className="text-red-400 hover:text-red-600">
-                          <span aria-hidden="true" className="material-symbols-rounded text-[16px]">
-                            delete
-                          </span>
-                        </button>
-                      </div>
+                      {cell.creneaux.map((c) => (
+                        <Seance
+                          key={c.id}
+                          creneau={c}
+                          style={seule ? undefined : couleurs.get(cleCours(c))}
+                          detail={detailSeance(c)}
+                          tc={troncCommun[c.id]}
+                          onEdit={onEdit}
+                          onDelete={onDelete}
+                        />
+                      ))}
                     </td>
                   )
                 })}
@@ -689,6 +703,8 @@ function ConflitsTab({ conflits, chargement, onEdit, onDelete }) {
 /* -------------------------------------------------------------------------- */
 
 export default function EmploisPage() {
+  const { lancerTache } = useTaches()
+  const { code } = useTenant()
   const [tab, setTab] = useState('classes')
   const [creneaux, setCreneaux] = useState([])
   const [conflits, setConflits] = useState([])
@@ -775,6 +791,41 @@ export default function EmploisPage() {
   useEffect(() => {
     if (edition) chargerOptions()
   }, [edition, chargerOptions])
+
+  /** Emploi de temps individuel officiel : fiche de l'enseignant, grille, visa et code PDF417. */
+  function exporterIndividuel(enseignantId, nom) {
+    lancerTache({
+      titre: 'Emploi de temps individuel',
+      sousTitre: nom,
+      executer: async (maj) => {
+        maj(0.1, 'Lecture de l’emploi du temps…')
+        // La fiche porte tous les cours de l'enseignant, y compris ceux des
+        // matières hors du périmètre de la personne qui exporte.
+        const [entete, fiche, grille, { genererEmploiIndividuelPdf }, { codeBarres, referenceDocument }] =
+          await Promise.all([
+            chargerEntete(),
+            api.get(`/personnel/${enseignantId}`),
+            api.get('/periodes-cours', { params: { type: 'tout' } }),
+            import('../lib/exports/emploi'),
+            import('../lib/exports/codebarres'),
+          ])
+        maj(0.7, 'Mise en page…')
+        // L'emploi du temps est toujours celui de l'année en cours, qui commence en septembre.
+        const [an, mois] = todayIso().split('-').map(Number)
+        const annee = mois >= 9 ? `${an}/${an + 1}` : `${an - 1}/${an}`
+        const blob = genererEmploiIndividuelPdf({
+          entete,
+          enseignant: fiche.data,
+          creneaux: fiche.data.emploi_du_temps ?? [],
+          periodes: grille.data.data ?? [],
+          annee,
+          codeBarres: codeBarres(referenceDocument(code, `EMPLOI-${enseignantId}`, annee)),
+        })
+        telechargerBlob(blob, `emploi-du-temps-${nomFichierSafe(nom)}.pdf`)
+        maj(1, 'Terminé')
+      },
+    })
+  }
 
   const supprimer = useCallback(
     async (creneau) => {
@@ -880,13 +931,7 @@ export default function EmploisPage() {
           entiteLabel="Enseignant"
           onEdit={setEdition}
           onDelete={supprimer}
-          onExport={async (enseignantId, nom) => {
-            try {
-              await downloadFile(`/emplois/enseignant/${enseignantId}/pdf`, `emploi-du-temps-${nom}.pdf`)
-            } catch {
-              notify("L'export de l'emploi du temps a échoué.", { icon: 'error' })
-            }
-          }}
+          onExport={exporterIndividuel}
         />
       ) : (
         <ConflitsTab

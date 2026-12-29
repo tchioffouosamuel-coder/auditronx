@@ -113,11 +113,12 @@ class EmploiDuTempsController extends Controller
             ->unique(fn (array $c) => $c['debut'].'-'.$c['fin'])
             ->sortBy('debut')->values();
 
-        // Grille indexée [jour][debut-fin] = contenu de case.
+        // Grille indexée [jour][debut-fin] = séances de la case : plusieurs
+        // quand elles se tiennent en parallèle (options, demi-classes).
         $grille = [];
         foreach ($cours as $c) {
             [$ligne1, $ligne2] = $cellule($c);
-            $grille[$c->jour][$c->heure_debut.'-'.$c->heure_fin] = [
+            $grille[$c->jour][$c->heure_debut.'-'.$c->heure_fin][] = [
                 'ligne1' => $ligne1,
                 'ligne2' => $ligne2,
                 'salle' => $c->salle,
