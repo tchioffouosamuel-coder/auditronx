@@ -10,6 +10,11 @@ export default function AccreditationsPage() {
       title="Accréditations"
       subtitle="La portée se décrit par accès total, par spécialités (animateur / censeur) et/ou par classes (surveillant général)."
       resource="/accreditations"
+      bulkConfig={{
+        deleteEndpoint: '/accreditations/bulk-delete',
+        updateEndpoint: '/accreditations/bulk-update',
+        champs: ['specialites', 'classes', 'acces_total', 'exclut_administration', 'acces_technique'],
+      }}
       // Les accréditations système (ex. « Conception ») s'assignent mais ne se
       // gèrent pas comme les autres : masquées de la liste.
       filterRows={(a) => !a.systeme}

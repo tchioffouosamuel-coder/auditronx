@@ -19,7 +19,7 @@ class EnsureAccreditationAdministrator
         // éditer les accréditations lui permettrait de lever sa propre
         // restriction en deux clics. L'accès total ne suffit donc pas.
         $autorise = $user instanceof User
-            && (! $accreditation || ($accreditation->estAccesTotal() && ! $accreditation->exclutAdministration()));
+            && (! $accreditation || $accreditation->administreLesAcces());
 
         abort_unless(
             $autorise,

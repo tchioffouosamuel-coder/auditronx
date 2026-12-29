@@ -483,6 +483,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/feries/bulk-delete', [FerieController::class, 'bulkDelete'])->middleware('backoffice');
     Route::apiResource('feries', FerieController::class)
         ->parameters(['feries' => 'ferie']);
+    Route::middleware(['backoffice', 'accreditation-admin'])->group(function () {
+        Route::post('/accreditations/bulk-delete', [AccreditationController::class, 'bulkDelete']);
+        Route::post('/accreditations/bulk-update', [AccreditationController::class, 'bulkUpdate']);
+    });
     Route::apiResource('accreditations', AccreditationController::class)
         ->middleware(['backoffice', 'accreditation-admin']);
 

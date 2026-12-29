@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Accreditation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /**
  * Contrôle d'accès par rôle (§4.2) : gestion des accréditations.
@@ -50,10 +53,98 @@ class AccreditationController extends Controller
     public function destroy(Accreditation $accreditation)
     {
         abort_if($accreditation->systeme, 403, 'Accréditation système : non supprimable.');
+        $this->refuserSiUtilisees(collect([$accreditation]));
 
         $accreditation->delete();
 
         return response()->json(status: 204);
+    }
+
+    /** POST /api/accreditations/bulk-delete — tout ou rien. */
+    public function bulkDelete(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:accreditations,id'],
+        ]);
+
+        $accreditations = $this->selection($data['ids']);
+        $this->refuserSiUtilisees($accreditations);
+
+        $supprimes = Accreditation::whereIn('id', $accreditations->pluck('id'))->delete();
+
+        return response()->json(['supprimes' => $supprimes]);
+    }
+
+    /**
+     * POST /api/accreditations/bulk-update — pose la même valeur sur plusieurs
+     * accréditations. Pour `specialites` et `classes`, la liste envoyée
+     * remplace celle de chaque accréditation (liste vide : tout retirer).
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $booleens = ['acces_total', 'exclut_administration', 'acces_technique'];
+        $listes = ['specialites', 'classes'];
+        $champ = $request->input('champ');
+
+        $regles = [
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:accreditations,id'],
+            'champ' => ['required', 'string', Rule::in([...$booleens, ...$listes])],
+        ];
+        if (in_array($champ, $listes, true)) {
+            $regles['valeur'] = ['present', 'nullable', 'array'];
+            $regles['valeur.*'] = ['integer', "exists:{$champ},id"];
+        } else {
+            $regles['valeur'] = ['required', 'boolean'];
+        }
+        $data = $request->validate($regles, ['valeur.required' => 'Choisissez Oui ou Non.']);
+
+        $accreditations = $this->selection($data['ids']);
+
+        DB::transaction(function () use ($accreditations, $data, $champ, $listes, $request) {
+            foreach ($accreditations as $accreditation) {
+                in_array($champ, $listes, true)
+                    ? $accreditation->{$champ}()->sync($data['valeur'] ?? [])
+                    : $accreditation->update([$champ => $data['valeur']]);
+            }
+
+            // Une case cochée de trop ne doit pas fermer cet écran à la
+            // personne qui l'utilise : elle ne pourrait plus revenir en arrière.
+            $sienne = $request->user()->accreditation()->first();
+            abort_if(
+                $sienne && ! $sienne->administreLesAcces(),
+                422,
+                "Cette modification vous retirerait la gestion des accès : décochez votre propre accréditation (« {$sienne?->label} »).",
+            );
+        });
+
+        return response()->json(['modifies' => $accreditations->count()]);
+    }
+
+    /** @return Collection<int, Accreditation> */
+    private function selection(array $ids): Collection
+    {
+        $accreditations = Accreditation::whereIn('id', $ids)->orderBy('label')->get();
+        abort_if($accreditations->contains('systeme', true), 403, 'Accréditation système : non modifiable.');
+
+        return $accreditations;
+    }
+
+    /**
+     * Un compte dont l'accréditation disparaît se retrouve sans accréditation,
+     * ce qui vaut accès total : on refuse tant que des comptes l'utilisent.
+     */
+    private function refuserSiUtilisees(Collection $accreditations): void
+    {
+        $utilisees = $accreditations->filter(fn (Accreditation $a) => $a->users()->exists());
+
+        abort_if(
+            $utilisees->isNotEmpty(),
+            422,
+            'Suppression refusée : des comptes utilisent encore '.$utilisees->pluck('label')->map(fn ($l) => "« {$l} »")->implode(', ')
+                .'. Donnez-leur d’abord une autre accréditation.',
+        );
     }
 
     /** @return array<string, mixed> */

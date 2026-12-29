@@ -54,6 +54,12 @@ class Accreditation extends Model
         return $this->belongsToMany(Classe::class, 'accreditation_classe')->withTimestamps();
     }
 
+    /** Ouvre-t-elle la gestion des accréditations et des comptes ? Voir EnsureAccreditationAdministrator. */
+    public function administreLesAcces(): bool
+    {
+        return $this->estAccesTotal() && ! $this->exclutAdministration();
+    }
+
     /** Accréditation à périmètre total (direction/admin). */
     public function estAccesTotal(): bool
     {

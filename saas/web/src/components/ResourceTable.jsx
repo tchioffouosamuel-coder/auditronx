@@ -643,7 +643,25 @@ export default function ResourceTable({
 
                 <label className="mb-3 block text-sm">
                   <span className="field-label">Nouvelle valeur</span>
-                  {champ?.type === 'select' ? (
+                  {champ?.renderInput ? (
+                    champ.renderInput({
+                      value: bulkEdition.valeur,
+                      setValue: setValeur,
+                      values: {},
+                      erreur: false,
+                    })
+                  ) : champ?.type === 'checkbox' ? (
+                    <SelectField
+                      required
+                      value={bulkEdition.valeur}
+                      onChange={(e) => setValeur(e.target.value)}
+                      className="field w-full"
+                    >
+                      <option value="">Choisir…</option>
+                      <option value="1">Oui</option>
+                      <option value="0">Non</option>
+                    </SelectField>
+                  ) : champ?.type === 'select' ? (
                     <Select
                       inputId="bulk-valeur"
                       styles={SELECT_STYLES}
@@ -666,7 +684,8 @@ export default function ResourceTable({
                     />
                   )}
                   <span className="mt-1 block text-xs text-ink-400">
-                    Appliquée telle quelle aux {selectedIds.size} ligne(s) sélectionnée(s).
+                    Appliquée telle quelle aux {selectedIds.size} ligne(s) sélectionnée(s)
+                    {champ?.renderInput ? ' : elle remplace la liste actuelle, une liste vide retire tout.' : '.'}
                   </span>
                 </label>
 
