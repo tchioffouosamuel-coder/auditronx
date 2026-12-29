@@ -48,6 +48,7 @@ class EnseignantController extends Controller
             'grade' => ['nullable', 'string', 'max:255'],
             'tel' => ['nullable', 'string', 'max:50', 'unique:enseignants,tel'],
             'poste' => ['nullable', 'string', 'max:255'],
+            ...Enseignant::REGLES_SERVICE,
             // Identifiants de connexion à l'app mobile (§4.1 revu).
             'password' => ['nullable', 'string', 'min:6'],
             'est_admin' => ['sometimes', 'boolean'],
@@ -96,6 +97,7 @@ class EnseignantController extends Controller
             'grade' => ['nullable', 'string', 'max:255'],
             'tel' => ['nullable', 'string', 'max:50', 'unique:enseignants,tel,' . $enseignant->id],
             'poste' => ['nullable', 'string', 'max:255'],
+            ...Enseignant::REGLES_SERVICE,
             'password' => ['nullable', 'string', 'min:6'],
             'est_admin' => ['sometimes', 'boolean'],
         ]);
@@ -267,6 +269,7 @@ class EnseignantController extends Controller
             'specialite_id' => ['nullable', 'integer', 'exists:specialites,id'],
             'grade' => ['nullable', 'string', 'max:255'],
             'poste' => ['nullable', 'string', 'max:255'],
+            ...Enseignant::REGLES_SERVICE,
         ];
 
         $data = $request->validate([
@@ -322,6 +325,9 @@ class EnseignantController extends Controller
             'enseignants.*.grade' => ['nullable', 'string', 'max:255'],
             'enseignants.*.tel' => ['nullable', 'string', 'max:50'],
             'enseignants.*.poste' => ['nullable', 'string', 'max:255'],
+            'enseignants.*.heures_dues' => Enseignant::REGLES_SERVICE['heures_dues'],
+            'enseignants.*.abattement' => Enseignant::REGLES_SERVICE['abattement'],
+            'enseignants.*.date_prise_service' => Enseignant::REGLES_SERVICE['date_prise_service'],
         ]);
 
         $crees = [];

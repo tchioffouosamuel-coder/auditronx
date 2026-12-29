@@ -52,6 +52,21 @@ class AdminPersonnelScreen extends StatelessWidget {
     const AdminFieldSpec(key: 'tel', label: 'Téléphone'),
     const AdminFieldSpec(key: 'poste', label: 'Poste'),
     const AdminFieldSpec(
+      key: 'heures_dues',
+      label: 'Heures dues par semaine',
+      type: AdminFieldType.number,
+    ),
+    const AdminFieldSpec(
+      key: 'abattement',
+      label: 'Abattement (heures par semaine)',
+      type: AdminFieldType.number,
+    ),
+    const AdminFieldSpec(
+      key: 'date_prise_service',
+      label: 'Date de prise de service',
+      type: AdminFieldType.date,
+    ),
+    const AdminFieldSpec(
       key: 'password',
       label: 'Mot de passe',
       type: AdminFieldType.password,
@@ -364,6 +379,9 @@ class _PersonnelDetailsSheet extends StatelessWidget {
               ('Grade', item['grade']),
               ('Téléphone', item['tel']),
               ('Poste', item['poste']),
+              ('Heures dues', item['heures_dues']),
+              ('Abattement (heures)', item['abattement']),
+              ('Prise de service', item['date_prise_service']),
             ]
             .where(
               (entry) => entry.$2 != null && entry.$2.toString().isNotEmpty,

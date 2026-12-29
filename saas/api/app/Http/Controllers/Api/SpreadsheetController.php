@@ -17,7 +17,9 @@ use App\Support\Classeur;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -36,7 +38,7 @@ class SpreadsheetController extends Controller
 
         return match ($entity) {
             'personnel' => [
-                'headings' => ['nom', 'matricule', 'email', 'fonction', 'section', 'grade', 'Numéro de téléphone', 'poste'],
+                'headings' => ['nom', 'matricule', 'email', 'fonction', 'section', 'grade', 'Numéro de téléphone', 'poste', 'heures dues', 'abattement', 'date de prise de service'],
                 'export' => fn() => Enseignant::orderBy('nom')->get()->map(fn(Enseignant $e) => [
                     $e->nom,
                     $e->matricule,
@@ -46,12 +48,21 @@ class SpreadsheetController extends Controller
                     $e->grade,
                     $e->tel,
                     $e->poste,
+                    $e->heures_dues,
+                    $e->abattement,
+                    $e->date_prise_service?->format('d/m/Y'),
                 ])->all(),
                 'import' => function (array $row) {
                     $nom = trim((string) ($row['nom'] ?? ''));
                     $matricule = trim((string) ($row['matricule'] ?? ''));
                     if ($nom === '' || $matricule === '') {
                         return 'nom et matricule requis';
+                    }
+
+                    $service = $this->champsService($row);
+                    $controle = Validator::make($service, Enseignant::REGLES_SERVICE);
+                    if ($controle->fails()) {
+                        return 'heures dues, abattement ou date de prise de service invalides (date attendue : JJ/MM/AAAA)';
                     }
 
                     $enseignant = Enseignant::firstOrNew([
@@ -67,6 +78,7 @@ class SpreadsheetController extends Controller
                         'grade' => $this->blankToNull($row['grade'] ?? null),
                         'tel' => $this->blankToNull($row['tel'] ?? $row['numero_de_telephone'] ?? $row['telephone'] ?? null),
                         'poste' => $this->blankToNull($row['poste'] ?? null),
+                        ...$service,
                     ]);
 
                     // Le fichier d'import ne porte pas de mot de passe : sans
@@ -313,6 +325,38 @@ class SpreadsheetController extends Controller
             ],
             default => abort(404, "Entité inconnue : {$entity}"),
         };
+    }
+
+    /**
+     * Colonnes de service présentes dans le classeur. Un fichier d'avant ces
+     * colonnes ne les porte pas : il ne doit pas effacer ce qui est enregistré.
+     */
+    private function champsService(array $row): array
+    {
+        $champs = [];
+
+        foreach (['heures_dues' => 'heures_dues', 'abattement' => 'abattement', 'date_de_prise_de_service' => 'date_prise_service'] as $colonne => $champ) {
+            if (array_key_exists($colonne, $row)) {
+                $valeur = $this->blankToNull($row[$colonne]);
+                $champs[$champ] = $champ === 'date_prise_service' ? $this->normalizeDate($valeur) : $valeur;
+            }
+        }
+
+        return $champs;
+    }
+
+    /** « 05/09/2021 », « 2021-09-05 » ou date Excel -> « 2021-09-05 » ; toute autre saisie est rendue telle quelle, à refuser. */
+    private function normalizeDate(?string $valeur): ?string
+    {
+        if ($valeur !== null && is_numeric($valeur) && (float) $valeur > 10000) {
+            return ExcelDate::excelToDateTimeObject((float) $valeur)->format('Y-m-d');
+        }
+
+        if ($valeur !== null && preg_match('#^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$#', $valeur, $m) === 1) {
+            return sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);
+        }
+
+        return $valeur;
     }
 
     private function blankToNull(mixed $value): ?string

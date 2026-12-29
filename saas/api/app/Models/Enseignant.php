@@ -34,6 +34,16 @@ class Enseignant extends Model implements AuthenticatableContract
      */
     public const MOT_DE_PASSE_PAR_DEFAUT = 'ChangeMe123!';
 
+    /**
+     * Règles du service hebdomadaire (heures dues, abattement en heures, prise
+     * de service), communes à la fiche, aux actions groupées et aux imports.
+     */
+    public const REGLES_SERVICE = [
+        'heures_dues' => ['nullable', 'integer', 'min:0', 'max:60'],
+        'abattement' => ['nullable', 'integer', 'min:0', 'max:60'],
+        'date_prise_service' => ['nullable', 'date_format:Y-m-d', 'after:1950-01-01', 'before_or_equal:today'],
+    ];
+
     protected $fillable = [
         'nom',
         'matricule',
@@ -44,6 +54,9 @@ class Enseignant extends Model implements AuthenticatableContract
         'grade',
         'tel',
         'poste',
+        'heures_dues',
+        'abattement',
+        'date_prise_service',
         'rfid_uid',
         'password',
         'est_admin',
@@ -54,6 +67,9 @@ class Enseignant extends Model implements AuthenticatableContract
     protected $casts = [
         'password' => 'hashed',
         'est_admin' => 'boolean',
+        'heures_dues' => 'integer',
+        'abattement' => 'integer',
+        'date_prise_service' => 'date:Y-m-d',
     ];
 
     /** Spécialité « de base » (affectation MINESEC) ; les matières réellement

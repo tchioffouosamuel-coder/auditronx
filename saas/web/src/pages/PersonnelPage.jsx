@@ -19,7 +19,7 @@ export default function PersonnelPage() {
           updateEndpoint: '/personnel/bulk-update',
           // Pas l'identité ni les identifiants (nom, matricule, email, mot de
           // passe, accès admin) : seulement ce qu'une sélection peut partager.
-          champs: ['fonction', 'section', 'grade', 'poste'],
+          champs: ['fonction', 'section', 'grade', 'poste', 'heures_dues', 'abattement', 'date_prise_service'],
         }}
         fields={[
           { key: 'nom', label: 'Nom', required: true },
@@ -37,6 +37,9 @@ export default function PersonnelPage() {
           { key: 'grade', label: 'Grade' },
           { key: 'tel', label: 'Téléphone' },
           { key: 'poste', label: 'Poste' },
+          { key: 'heures_dues', label: 'Heures dues par semaine', type: 'number' },
+          { key: 'abattement', label: 'Abattement (heures par semaine)', type: 'number' },
+          { key: 'date_prise_service', label: 'Date de prise de service (donne l’ancienneté)', type: 'date' },
           {
             key: 'password',
             label:
@@ -62,6 +65,8 @@ export default function PersonnelPage() {
           { key: 'grade', label: 'Grade' },
           { key: 'tel', label: 'Téléphone' },
           { key: 'poste', label: 'Poste' },
+          { key: 'heures_dues', label: 'Heures dues' },
+          { key: 'date_prise_service', label: 'Prise de service' },
         ]}
       />
     </div>

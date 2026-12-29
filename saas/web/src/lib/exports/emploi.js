@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf'
+import { todayIso } from '../datetime'
 import { dureePeriodeMinutes, toHeureAffichee, toHeureMinute } from '../grilleHoraire'
 import { enTetePdf } from './generateurs'
 
@@ -171,6 +172,24 @@ function ligneRubriques(doc, rubriques, y, largeur) {
   })
 }
 
+/** Années révolues depuis la prise de service : « 05 an(s) ». */
+export function anciennete(datePriseService, aujourdhui) {
+  if (!datePriseService) return '........ an(s)'
+  const [a, m, j] = datePriseService.slice(0, 10).split('-').map(Number)
+  const [an, mois, jour] = aujourdhui.split('-').map(Number)
+  const annees = an - a - (mois < m || (mois === m && jour < j) ? 1 : 0)
+  return `${String(Math.max(0, annees)).padStart(2, '0')} an(s)`
+}
+
+/**
+ * « 2H / 3H » : les heures supplémentaires sont celles faites au-delà des
+ * heures dues, abattement déduit. Rien n'est affirmé sans les heures dues.
+ */
+export function abattementEtHeuresSup({ heures_dues: dues, abattement }, faites) {
+  if (dues == null) return `${abattement == null ? '.....' : `${abattement}H`} / .....`
+  return `${abattement ?? 0}H / ${Math.max(0, faites - Math.max(0, dues - (abattement ?? 0)))}H`
+}
+
 export function genererEmploiIndividuelPdf({ entete, enseignant, creneaux, periodes, annee, codeBarres }) {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' })
   const w = doc.internal.pageSize.getWidth()
@@ -220,17 +239,17 @@ export function genererEmploiIndividuelPdf({ entete, enseignant, creneaux, perio
     largeur,
   )
   y += 16
-  // Heures dues, ancienneté et abattement ne sont pas enregistrés dans
-  // l'application : ils restent à compléter à la main.
+  // Ce que la fiche du personnel ne renseigne pas reste en pointillés, à
+  // compléter à la main.
   ligneRubriques(
     doc,
     [
       ['Grade', valeur(enseignant.grade)],
-      ['Heures dues', '........'],
+      ['Heures dues', enseignant.heures_dues == null ? '........' : `${enseignant.heures_dues}H`],
       ['Matricule', valeur(enseignant.matricule)],
       ['Heures faites', `${heuresFaites}H`],
-      ['Ancienneté', '........ an(s)'],
-      ['Abattement / Heures sup.', '..........'],
+      ['Ancienneté', anciennete(enseignant.date_prise_service, todayIso())],
+      ['Abattement / Heures sup.', abattementEtHeuresSup(enseignant, heuresFaites)],
     ],
     y,
     largeur,
