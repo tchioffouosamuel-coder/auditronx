@@ -3,6 +3,7 @@ import SelectField from '../components/SelectField'
 import { useCallback, useEffect, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
+import MenusExportAbsences from '../components/exports/MenusExportAbsences'
 import { messageErreur } from '../lib/notes'
 import api from '../lib/api'
 import fetchAllPages from '../lib/fetchAllPages'
@@ -39,6 +40,34 @@ export default function AbsencesPage() {
           Les heures d’absences (et la sanction) de chaque élève, par trimestre. Elles s’impriment dans le bloc CONDUITE du
           bulletin.
         </p>
+
+        <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-ink-100 bg-white p-3">
+          <label className="text-sm">
+            <span className="mb-1 block text-ink-700">Trimestre</span>
+            <SelectField value={trimestre} onChange={(e) => setTrimestre(Number(e.target.value))} className="field w-32 py-2">
+              {[1, 2, 3].map((t) => (
+                <option key={t} value={t}>
+                  Trimestre {t}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block text-ink-700">Année</span>
+            <SelectField value={annee} onChange={(e) => setAnnee(e.target.value)} className="field w-40 py-2">
+              <option value="">En cours</option>
+              {annees.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+          <div className="ml-auto flex items-end gap-2">
+            <span className="mb-2 hidden text-sm text-ink-500 sm:block">Télécharger les absences :</span>
+            <MenusExportAbsences classes={classes} trimestre={trimestre} annee={annee} />
+          </div>
+        </div>
 
         <ClassesTable classes={classes} recherche={q} onRecherche={setQ} onPick={setClasseId} loading={chargementClasses} />
       </div>
