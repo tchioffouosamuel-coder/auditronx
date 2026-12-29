@@ -1,4 +1,4 @@
-import 'package:file_picker/file_picker.dart';
+import 'package:auditron_x_app/utils/photo_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
@@ -122,20 +122,17 @@ class AdminPersonnelScreen extends StatelessWidget {
   Future<void> _changePhoto(
     BuildContext context,
     Map<String, dynamic> item,
+    SourcePhoto source,
   ) async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      withData: true,
-    );
-    final picked = result?.files.single;
-    if (picked?.bytes == null) return;
+    final photo = await recupererPhoto(source);
+    if (photo == null) return;
 
     try {
       await AdminApiClient.instance.sendMultipart(
         '/personnel/${item['id']}/photo',
         fileField: 'photo',
-        fileBytes: picked!.bytes!,
-        filename: picked.name,
+        fileBytes: photo.bytes,
+        filename: photo.name,
       );
       await _key.currentState?.refresh();
     } on ApiException catch (e) {
@@ -205,8 +202,13 @@ class AdminPersonnelScreen extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Symbols.photo_camera_rounded),
-              title: const Text('Changer la photo'),
-              onTap: () => Navigator.pop(context, 'change'),
+              title: const Text('Prendre une photo'),
+              onTap: () => Navigator.pop(context, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Symbols.image_rounded),
+              title: const Text('Choisir un fichier'),
+              onTap: () => Navigator.pop(context, 'fichier'),
             ),
             if (hasPhoto)
               ListTile(
@@ -218,8 +220,10 @@ class AdminPersonnelScreen extends StatelessWidget {
         ),
       ),
     );
-    if (choice == 'change' && context.mounted) {
-      await _changePhoto(context, item);
+    if (choice == 'camera' && context.mounted) {
+      await _changePhoto(context, item, SourcePhoto.camera);
+    } else if (choice == 'fichier' && context.mounted) {
+      await _changePhoto(context, item, SourcePhoto.fichier);
     } else if (choice == 'delete' && context.mounted) {
       await _deletePhoto(context, item);
     }

@@ -1,4 +1,4 @@
-import 'package:file_picker/file_picker.dart';
+import 'package:auditron_x_app/utils/photo_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:auditron_x_app/widgets/auditron_loader.dart';
 import 'package:flutter/material.dart';
@@ -260,19 +260,15 @@ class _FichesTabState extends State<_FichesTab> {
     }
   }
 
-  Future<void> _changerPhoto(Map<String, dynamic> item) async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      withData: true,
-    );
-    final picked = result?.files.single;
-    if (picked?.bytes == null) return;
+  Future<void> _changerPhoto(Map<String, dynamic> item, SourcePhoto source) async {
+    final photo = await recupererPhoto(source);
+    if (photo == null) return;
     try {
       await AdminApiClient.instance.sendMultipart(
         '/eleves/${item['id']}/photo',
         fileField: 'photo',
-        fileBytes: picked!.bytes!,
-        filename: picked.name,
+        fileBytes: photo.bytes,
+        filename: photo.name,
       );
       await _crudKey.currentState?.refresh();
     } on ApiException catch (e) {
@@ -298,8 +294,13 @@ class _FichesTabState extends State<_FichesTab> {
           children: [
             ListTile(
               leading: const Icon(Symbols.photo_camera_rounded),
-              title: const Text('Changer la photo'),
-              onTap: () => Navigator.pop(context, 'change'),
+              title: const Text('Prendre une photo'),
+              onTap: () => Navigator.pop(context, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Symbols.image_rounded),
+              title: const Text('Choisir un fichier'),
+              onTap: () => Navigator.pop(context, 'fichier'),
             ),
             if (item['photo_url'] != null)
               ListTile(
@@ -311,8 +312,10 @@ class _FichesTabState extends State<_FichesTab> {
         ),
       ),
     );
-    if (choix == 'change') {
-      await _changerPhoto(item);
+    if (choix == 'camera') {
+      await _changerPhoto(item, SourcePhoto.camera);
+    } else if (choix == 'fichier') {
+      await _changerPhoto(item, SourcePhoto.fichier);
     } else if (choix == 'delete') {
       await _supprimerPhoto(item);
     }
@@ -487,7 +490,6 @@ class _FichesTabState extends State<_FichesTab> {
             cacheKey: 'admin_eleves_${c['id']}',
             icon: Symbols.person_rounded,
             searchFields: const [
-              'matricule',
               'matricule_national',
               'nom',
               'prenoms',
@@ -502,7 +504,7 @@ class _FichesTabState extends State<_FichesTab> {
                   item['prenoms'],
                 ].where((v) => v != null).join(' '),
             itemSubtitle: (item) => [
-              item['matricule_national'] ?? item['matricule'],
+              item['matricule_national'],
               if (item['sexe'] != null) item['sexe'],
             ].where((v) => v != null && '$v'.isNotEmpty).join(' · '),
             customListBuilder: (context, items, onEdit, onDelete) =>
@@ -524,7 +526,7 @@ class _FichesTabState extends State<_FichesTab> {
                         ),
                         subtitle: Text(
                           [
-                            item['matricule_national'] ?? item['matricule'],
+                            item['matricule_national'],
                             if (item['sexe'] != null) item['sexe'],
                           ].where((v) => v != null && '$v'.isNotEmpty).join(' · '),
                           overflow: TextOverflow.ellipsis,
@@ -580,7 +582,6 @@ class _EleveDetailsSheet extends StatelessWidget {
         : null;
     final details =
         <(String, Object?)>[
-          ('Matricule', item['matricule']),
           ('Matricule national', item['matricule_national']),
           (
             'Sexe',

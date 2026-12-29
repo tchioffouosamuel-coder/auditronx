@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import api from "../lib/api";
+import CameraCaptureModal from "./CameraCaptureModal";
 
 /**
  * Aperçu + upload de la photo de référence d'un enseignant (§5 — enrôlement
@@ -11,11 +12,10 @@ export default function TeacherPhotoCell({ enseignant, onUploaded }) {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [cameraOuverte, setCameraOuverte] = useState(false);
 
-  async function handleChange(e) {
-    const file = e.target.files?.[0];
+  async function envoyer(file) {
     if (!file) return;
-
     setBusy(true);
     setError(null);
     try {
@@ -28,6 +28,7 @@ export default function TeacherPhotoCell({ enseignant, onUploaded }) {
           headers: { "Content-Type": "multipart/form-data" },
         },
       );
+      setCameraOuverte(false);
       onUploaded?.(data);
     } catch {
       setError("Échec du téléversement.");
@@ -35,6 +36,11 @@ export default function TeacherPhotoCell({ enseignant, onUploaded }) {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
     }
+  }
+
+  function handleChange(e) {
+    const file = e.target.files?.[0];
+    envoyer(file);
   }
 
   async function handleDelete() {
@@ -67,11 +73,20 @@ export default function TeacherPhotoCell({ enseignant, onUploaded }) {
       )}
       <button
         type="button"
+        onClick={() => setCameraOuverte(true)}
+        disabled={busy}
+        className="inline-flex items-center gap-1 text-xs text-brand-700 hover:text-brand-800 disabled:opacity-40"
+      >
+        <span aria-hidden="true" className="material-symbols-rounded text-[16px]">photo_camera</span>
+        Caméra
+      </button>
+      <button
+        type="button"
         onClick={() => inputRef.current?.click()}
         disabled={busy}
         className="text-xs text-brand-700 hover:text-brand-800 disabled:opacity-40"
       >
-        {busy ? "Envoi…" : enseignant.photo_url ? "Changer" : "Ajouter"}
+        {busy ? "Envoi…" : enseignant.photo_url ? "Changer" : "Fichier"}
       </button>
       {enseignant.photo_url && (
         <button
@@ -91,6 +106,15 @@ export default function TeacherPhotoCell({ enseignant, onUploaded }) {
         className="hidden"
       />
       {error && <span className="text-xs text-red-600">{error}</span>}
+
+      {cameraOuverte && (
+        <CameraCaptureModal
+          titre={`Photo de ${enseignant.nom || "l'enseignant"}`}
+          busy={busy}
+          onCapture={envoyer}
+          onClose={() => setCameraOuverte(false)}
+        />
+      )}
     </div>
   );
 }
