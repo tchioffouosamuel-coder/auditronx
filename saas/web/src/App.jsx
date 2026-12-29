@@ -26,6 +26,9 @@ import StatsPalmaresPage from "./pages/StatsPalmaresPage";
 import ElevesPage from "./pages/ElevesPage";
 import EffectifsPage from "./pages/EffectifsPage";
 import PyramideAgesPage from "./pages/PyramideAgesPage";
+import TransfertsPage from "./pages/TransfertsPage";
+import ProfilsElevesPage from "./pages/ProfilsElevesPage";
+import MatriculesNationauxPage from "./pages/MatriculesNationauxPage";
 import CertificatsScolaritePage from "./pages/CertificatsScolaritePage";
 import EnseignantNotesPage from "./pages/EnseignantNotesPage";
 import EmploisPage from "./pages/EmploisPage";
@@ -122,6 +125,9 @@ export default function App() {
             <Route path="/eleves/classe/:classeId" element={<ElevesPage />} />
             <Route path="/effectifs" element={<EffectifsPage />} />
             <Route path="/pyramide-ages" element={<PyramideAgesPage />} />
+            <Route path="/transferts" element={<TransfertsPage />} />
+            <Route path="/profils-eleves" element={<ProfilsElevesPage />} />
+            <Route path="/matricules-nationaux" element={<MatriculesNationauxPage />} />
             <Route path="/certificats-scolarite" element={<CertificatsScolaritePage />} />
             <Route path="/attributions" element={<AttributionsPage />} />
             <Route path="/notes" element={<SaisieNotesPage />} />

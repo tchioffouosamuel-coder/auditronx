@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import ChoixAnnee from '../components/ChoixAnnee'
 import BoutonsFormats, { FORMATS } from '../components/exports/BoutonsFormats'
+import FiltresClasses, { useFiltresClasses } from '../components/FiltresClasses'
 import LoadingState from '../components/LoadingState'
 import PyramideAges from '../components/PyramideAges'
-import SelectField from '../components/SelectField'
 import TuileChiffre from '../components/TuileChiffre'
 import { useTaches } from '../context/TachesContext'
 import { useTenant } from '../context/TenantContext'
@@ -10,32 +11,16 @@ import api from '../lib/api'
 import { formatDate } from '../lib/datetime'
 import { chargerEntete } from '../lib/exports/entete'
 import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
-import { comparerNiveaux } from '../lib/niveaux'
 import { construirePyramide, formaterAge } from '../lib/pyramide'
-
-/** Filtres en cascade : chacun ne propose que ce que les précédents laissent. */
-const FILTRES = [
-  { cle: 'systeme', label: 'Système éducatif', tous: 'Tous les systèmes', largeur: 'w-80' },
-  { cle: 'niveau', label: 'Niveau', tous: 'Tous les niveaux', largeur: 'w-52' },
-  { cle: 'specialite', label: 'Spécialité', tous: 'Toutes les spécialités', largeur: 'w-72' },
-  { cle: 'classe', label: 'Classe', tous: 'Toutes les classes', largeur: 'w-56' },
-]
-const FILTRES_VIDES = { systeme: '', niveau: '', specialite: '', classe: '' }
-
-const valeurDe = (classe, cle) => (cle === 'classe' ? String(classe.id) : (classe[cle] ?? ''))
 
 export default function PyramideAgesPage() {
   const { lancerTache } = useTaches()
   const { code, branding } = useTenant()
-  const [annees, setAnnees] = useState([])
   const [annee, setAnnee] = useState('')
-  const [filtres, setFiltres] = useState(FILTRES_VIDES)
   const [donnees, setDonnees] = useState(null)
   const [erreur, setErreur] = useState(false)
 
-  useEffect(() => {
-    api.get('/eleves/annees').then(({ data }) => setAnnees(data)).catch(() => {})
-  }, [])
+  const { ids, perimetre, reinitialiser, props } = useFiltresClasses(donnees?.classes)
 
   useEffect(() => {
     let actif = true
@@ -50,41 +35,9 @@ export default function PyramideAgesPage() {
     }
   }, [annee])
 
-  const { classes, options } = useMemo(() => {
-    let restantes = donnees?.classes ?? []
-    const parNiveau = comparerNiveaux(new Map(restantes.map((c) => [c.niveau, c.cycle])))
-    const options = {}
-    for (const { cle } of FILTRES) {
-      options[cle] =
-        cle === 'classe'
-          ? restantes.map((c) => ({ valeur: String(c.id), libelle: c.nom }))
-          : [...new Set(restantes.map((c) => c[cle]).filter(Boolean))]
-              .sort(cle === 'niveau' ? parNiveau : (a, b) => a.localeCompare(b, 'fr'))
-              .map((v) => ({ valeur: v, libelle: v }))
-      if (filtres[cle]) restantes = restantes.filter((c) => valeurDe(c, cle) === filtres[cle])
-    }
-    return { classes: restantes, options }
-  }, [donnees, filtres])
-
-  const ids = useMemo(() => new Set(classes.map((c) => c.id)), [classes])
   const pyramide = useMemo(() => construirePyramide(donnees?.comptes ?? [], ids), [donnees, ids])
   const aVerifier = (donnees?.a_verifier ?? []).filter((e) => ids.has(e.classe_id))
   const nomsClasses = new Map((donnees?.classes ?? []).map((c) => [c.id, c.nom]))
-
-  const perimetre =
-    FILTRES.map(({ cle }) => options[cle].find((o) => o.valeur === filtres[cle])?.libelle)
-      .filter(Boolean)
-      .join(' · ') || 'Tout l’établissement'
-
-  /** Changer un filtre efface ceux qui en dépendent. */
-  function filtrer(cle, valeur) {
-    const rang = FILTRES.findIndex((f) => f.cle === cle)
-    setFiltres((f) => ({
-      ...f,
-      ...Object.fromEntries(FILTRES.slice(rang + 1).map((suivant) => [suivant.cle, ''])),
-      [cle]: valeur,
-    }))
-  }
 
   function exporter(format) {
     const { label, ext } = FORMATS[format]
@@ -126,35 +79,15 @@ export default function PyramideAgesPage() {
         <BoutonsFormats onExport={exporter} disabled={pyramide.total === 0} />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="text-sm">
-          <span className="mb-1 block text-ink-700">Année scolaire</span>
-          <SelectField
-            value={annee}
-            onChange={(e) => {
-              setAnnee(e.target.value)
-              setFiltres(FILTRES_VIDES)
-            }}
-            className="w-40 max-w-full"
-          >
-            <option value="">En cours</option>
-            {annees.map((a) => (
-              <option key={a} value={a}>{a}</option>
-            ))}
-          </SelectField>
-        </label>
-        {FILTRES.map(({ cle, label, tous, largeur }) => (
-          <label key={cle} className="text-sm">
-            <span className="mb-1 block text-ink-700">{label}</span>
-            <SelectField value={filtres[cle]} onChange={(e) => filtrer(cle, e.target.value)} className={`${largeur} max-w-full`}>
-              <option value="">{tous}</option>
-              {options[cle].map((o) => (
-                <option key={o.valeur} value={o.valeur}>{o.libelle}</option>
-              ))}
-            </SelectField>
-          </label>
-        ))}
-      </div>
+      <FiltresClasses {...props}>
+        <ChoixAnnee
+          value={annee}
+          onChange={(a) => {
+            setAnnee(a)
+            reinitialiser()
+          }}
+        />
+      </FiltresClasses>
 
       {erreur ? (
         <p className="card p-6 text-center text-sm text-red-700">La pyramide n’a pas pu être chargée. Rechargez la page.</p>

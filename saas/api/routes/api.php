@@ -49,7 +49,10 @@ use App\Http\Controllers\Api\OtpController;
 use App\Http\Controllers\Api\ParametreController;
 use App\Http\Controllers\Api\PalmaresController;
 use App\Http\Controllers\Api\PedagogieStatsController;
+use App\Http\Controllers\Api\EleveInscritController;
+use App\Http\Controllers\Api\ProfilEleveController;
 use App\Http\Controllers\Api\PyramideAgesController;
+use App\Http\Controllers\Api\TransfertController;
 use App\Http\Controllers\Api\ResultatsStatsController;
 use App\Http\Controllers\Api\PeriodeCoursController;
 use App\Http\Controllers\Api\PresenceValidationController;
@@ -231,6 +234,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/classes/{classe}/eleves', [EleveController::class, 'parClasse']);
     Route::get('/eleves/annees', [EleveController::class, 'annees']);
     Route::get('/eleves/pyramide-ages', PyramideAgesController::class);
+    Route::get('/eleves/inscrits', EleveInscritController::class)->middleware('backoffice');
     // Avant l'apiResource, sinon le segment « bulk-… » / « transferer » serait
     // pris pour un {eleve}.
     Route::post('/eleves/bulk-delete', [EleveController::class, 'bulkDelete'])->middleware('backoffice');
@@ -258,6 +262,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('backoffice')->group(function () {
         Route::get('/certificats-scolarite', [CertificatScolariteController::class, 'index']);
         Route::post('/certificats-scolarite', [CertificatScolariteController::class, 'store']);
+
+        Route::get('/transferts', [TransfertController::class, 'index']);
+        Route::post('/transferts', [TransfertController::class, 'store']);
+        Route::delete('/transferts/{transfert}', [TransfertController::class, 'destroy']);
+
+        // Données sensibles : jamais ouvertes aux enseignants.
+        Route::get('/profils-eleves', [ProfilEleveController::class, 'index']);
+        Route::post('/profils-eleves', [ProfilEleveController::class, 'store']);
+        Route::delete('/profils-eleves/{profil}', [ProfilEleveController::class, 'destroy']);
     });
 
     // Avant l'apiResource, sinon « bulk-… » serait pris pour un {inscription}.
@@ -612,6 +625,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/matricule-national/parametres', [MatriculeNationalController::class, 'parametres']);
     Route::put('/matricule-national/parametres', [MatriculeNationalController::class, 'definirParametres'])->middleware(['backoffice', 'accreditation-admin']);
     Route::get('/matricule-national/recherche', [MatriculeNationalController::class, 'rechercher'])->middleware('backoffice');
+    Route::post('/matricule-national/import', [MatriculeNationalController::class, 'importer'])->middleware('backoffice');
 
     // En-tête officiel imprimé en haut des documents (§4.2).
     Route::get('/parametres/entete-etablissement', [ParametreController::class, 'enteteEtablissement']);

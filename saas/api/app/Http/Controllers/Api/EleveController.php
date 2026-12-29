@@ -32,6 +32,9 @@ class EleveController extends Controller
 
         $eleves = Eleve::query()
             ->with(['inscriptions' => fn ($q) => $q->where('annee_scolaire', $annee)->with('classe:id,code,nom')])
+            // Un élève parti (inscription désactivée) sort des listes de l'année ;
+            // on le retrouve par ses inscriptions ou par les transferts.
+            ->whereDoesntHave('inscriptions', fn ($i) => $i->where('annee_scolaire', $annee)->where('actif', false))
             ->when($classeIds !== null, fn ($q) => $q->whereHas(
                 'inscriptions',
                 fn ($i) => $i->whereIn('classe_id', $classeIds)->where('annee_scolaire', $annee)

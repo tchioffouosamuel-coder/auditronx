@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\Models\Classe;
 use App\Services\PerimetreEncadrement;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Périmètre d'accès aux **classes** (rôle disciplinaire : surveillant général,
@@ -32,6 +33,29 @@ trait AccessiblesClasses
     protected function classesAccessibles(mixed $user): Builder
     {
         return $this->scopeClassesAccessibles(Classe::query(), $user);
+    }
+
+    /**
+     * Classes du périmètre avec ce qu'il faut pour les filtrer à l'écran :
+     * système éducatif, niveau, spécialité.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    protected function classesPourFiltres(mixed $user): Collection
+    {
+        return $this->classesAccessibles($user)
+            ->with('specialiteApc.section:id,nom,systeme_id', 'specialiteApc.section.systeme:id,nom')
+            ->orderBy('nom')
+            ->get(['id', 'code', 'nom', 'niveau', 'specialite', 'specialite_id'])
+            ->map(fn (Classe $classe) => [
+                'id' => $classe->id,
+                'nom' => $classe->nom ?: $classe->code,
+                'niveau' => $classe->niveau,
+                'cycle' => $classe->cycle,
+                'specialite' => $classe->specialiteApc?->nom ?? ($classe->specialite ?: null),
+                'systeme' => $classe->specialiteApc?->section?->systeme?->nom,
+            ])
+            ->toBase();
     }
 
     /** Interrompt la requête (403) si la classe est hors du périmètre de $user. */

@@ -291,7 +291,11 @@ function paragraphe(doc, fr, en, x, y, largeur) {
   return bas
 }
 
-function rendreCertificat(doc, { entete, eleve, annee, reference, date, codeBarres }) {
+/**
+ * Certificat A4 bilingue. `textes(accord)` fournit ce qui distingue les modèles :
+ * titre, attestation (français, anglais) et champs ajoutés sous l'identité.
+ */
+function rendreCertificat(doc, { entete, eleve, reference, date, codeBarres, textes }) {
   const w = doc.internal.pageSize.getWidth()
   const h = doc.internal.pageSize.getHeight()
   const m = 56
@@ -299,6 +303,7 @@ function rendreCertificat(doc, { entete, eleve, annee, reference, date, codeBarr
 
   const accord = eleve.sexe === 'F' ? 'e' : eleve.sexe === 'M' ? '' : '(e)'
   const fonction = (entete.signataire || 'Proviseur').replace(/^(le|la)\s+|^l['’]\s*/i, '')
+  const { titre, titreEn, attestation, attestationEn, champs: ajouts = [] } = textes(accord)
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
@@ -309,11 +314,11 @@ function rendreCertificat(doc, { entete, eleve, annee, reference, date, codeBarr
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(21)
   doc.setTextColor(VERT[0], VERT[1], VERT[2])
-  doc.text('CERTIFICAT DE SCOLARITÉ', w / 2, y, { align: 'center' })
+  doc.text(titre, w / 2, y, { align: 'center' })
   doc.setFont('helvetica', 'bolditalic')
   doc.setFontSize(12)
   doc.setTextColor(90)
-  doc.text('SCHOOL ATTENDANCE CERTIFICATE', w / 2, y + 19, { align: 'center' })
+  doc.text(titreEn, w / 2, y + 19, { align: 'center' })
   y += 62
 
   y = paragraphe(
@@ -331,6 +336,7 @@ function rendreCertificat(doc, { entete, eleve, annee, reference, date, codeBarr
     ['À', 'Place of birth', eleve.lieu_naissance],
     ['Matricule', 'Registration No.', eleve.matricule],
     ['Classe', 'Class', eleve.classe],
+    ...ajouts,
   ]
   autoTable(doc, {
     body: champs.map(([fr, en, valeur]) => [`${fr} / ${en}`, valeur || POINTS]),
@@ -344,8 +350,8 @@ function rendreCertificat(doc, { entete, eleve, annee, reference, date, codeBarr
 
   y = paragraphe(
     doc,
-    `est régulièrement inscrit${accord} dans l’établissement au titre de l’année scolaire ${annee}.`,
-    `is duly enrolled in the school for the ${annee} academic year.`,
+    attestation,
+    attestationEn,
     m,
     y,
     w - 2 * m,
@@ -372,7 +378,41 @@ export function genererCertificatsPdf({ entete, certificats, date }) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' })
   certificats.forEach((certificat, i) => {
     if (i > 0) doc.addPage()
-    rendreCertificat(doc, { entete, date, ...certificat })
+    rendreCertificat(doc, {
+      entete,
+      date,
+      ...certificat,
+      textes: (accord) => ({
+        titre: 'CERTIFICAT DE SCOLARITÉ',
+        titreEn: 'SCHOOL ATTENDANCE CERTIFICATE',
+        attestation: `est régulièrement inscrit${accord} dans l’établissement au titre de l’année scolaire ${certificat.annee}.`,
+        attestationEn: `is duly enrolled in the school for the ${certificat.annee} academic year.`,
+      }),
+    })
+  })
+  return doc.output('blob')
+}
+
+/** Certificat de transfert d'un élève parti vers un autre établissement. */
+export function genererCertificatTransfertPdf({ entete, transfert, date, codeBarres }) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' })
+  const depart = formatDate(transfert.date_depart)
+  rendreCertificat(doc, {
+    entete,
+    eleve: transfert.eleve,
+    reference: transfert.reference,
+    date,
+    codeBarres,
+    textes: (accord) => ({
+      titre: 'CERTIFICAT DE TRANSFERT',
+      titreEn: 'TRANSFER CERTIFICATE',
+      champs: [
+        ['Destination', 'Receiving school', transfert.etablissement_destination],
+        ...(transfert.motif ? [['Motif', 'Reason', transfert.motif]] : []),
+      ],
+      attestation: `a été inscrit${accord} dans l’établissement au titre de l’année scolaire ${transfert.annee} et l’a quitté le ${depart} pour l’établissement de destination indiqué ci-dessus.`,
+      attestationEn: `was enrolled in the school for the ${transfert.annee} academic year and left on ${depart} for the receiving school named above.`,
+    }),
   })
   return doc.output('blob')
 }

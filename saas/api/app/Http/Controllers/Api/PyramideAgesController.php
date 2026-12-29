@@ -30,11 +30,7 @@ class PyramideAgesController extends Controller
         $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
         $rentree = (int) $annee;
 
-        $classes = $this->classesAccessibles($request->user())
-            ->with('specialiteApc.section:id,nom,systeme_id', 'specialiteApc.section.systeme:id,nom')
-            ->orderBy('nom')
-            ->get(['id', 'code', 'nom', 'niveau', 'specialite', 'specialite_id'])
-            ->keyBy('id');
+        $classes = $this->classesPourFiltres($request->user());
 
         $comptes = [];
         $aVerifier = [];
@@ -42,7 +38,7 @@ class PyramideAgesController extends Controller
         $inscriptions = Inscription::query()
             ->where('annee_scolaire', $annee)
             ->where('actif', true)
-            ->whereIn('classe_id', $classes->keys())
+            ->whereIn('classe_id', $classes->pluck('id'))
             ->with('eleve:id,nom,prenoms,sexe,date_naissance')
             ->get(['id', 'eleve_id', 'classe_id']);
 
@@ -76,14 +72,7 @@ class PyramideAgesController extends Controller
 
         return response()->json([
             'annee' => $annee,
-            'classes' => $classes->map(fn ($classe) => [
-                'id' => $classe->id,
-                'nom' => $classe->nom ?: $classe->code,
-                'niveau' => $classe->niveau,
-                'cycle' => $classe->cycle,
-                'specialite' => $classe->specialiteApc?->nom ?? ($classe->specialite ?: null),
-                'systeme' => $classe->specialiteApc?->section?->systeme?->nom,
-            ])->values(),
+            'classes' => $classes,
             'comptes' => array_values($comptes),
             'a_verifier' => $aVerifier,
         ]);

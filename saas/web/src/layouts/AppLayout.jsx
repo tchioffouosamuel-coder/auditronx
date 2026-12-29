@@ -75,6 +75,9 @@ const NAV_SECTIONS = [
       { to: "/effectifs", label: "Tableau des effectifs", icon: "table_chart" },
       { to: "/pyramide-ages", label: "Pyramide des âges", icon: "bar_chart" },
       { to: "/certificats-scolarite", label: "Certificat de scolarité", icon: "workspace_premium" },
+      { to: "/transferts", label: "Transferts", icon: "move_up" },
+      { to: "/profils-eleves", label: "Inclusion et profils", icon: "accessible" },
+      { to: "/matricules-nationaux", label: "Matricules nationaux", icon: "badge" },
     ],
   },
   {
