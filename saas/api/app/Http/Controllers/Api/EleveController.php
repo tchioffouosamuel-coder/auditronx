@@ -89,6 +89,7 @@ class EleveController extends Controller
                 'inscription_id' => $inscription->id,
                 'eleve_id' => $inscription->eleve_id,
                 'matricule' => $inscription->eleve?->matricule,
+                'matricule_national' => $inscription->eleve?->matricule_national,
                 'nom_complet' => $inscription->eleve?->nom_complet,
                 'sexe' => $inscription->eleve?->sexe,
                 'date_naissance' => $inscription->eleve?->date_naissance?->toDateString(),

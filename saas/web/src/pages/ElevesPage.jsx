@@ -16,6 +16,7 @@ import {
 import api from '../lib/api'
 import fetchAllPages from '../lib/fetchAllPages'
 import { formatDate } from '../lib/datetime'
+import { comparerNiveaux } from '../lib/niveaux'
 import { confirmAction, notify } from '../lib/swal'
 
 /**
@@ -135,17 +136,6 @@ function TransfertModal({ classes, count, busy, onConfirm, onCancel }) {
 }
 
 const FILTRES_CLASSES_VIDES = { section: '', specialite: '', cycle: '', niveau: '' }
-
-/** Rang des niveaux du second cycle, que l'ordre alphabétique mélangerait. */
-function rangNiveau(niveau) {
-  const n = String(niveau).trim()
-  // « 1ère année » du technique n'est pas la Première.
-  if (/ann[eé]e/i.test(n)) return 0
-  if (/^(2 ?(nde|nd|de)\b|seconde)/i.test(n)) return 1
-  if (/^(1 ?([eè]re|i[eè]re|re)\b|premi[eè]re|probatoire)/i.test(n)) return 2
-  if (/^(tle|terminale)/i.test(n)) return 3
-  return 0
-}
 
 /**
  * Vue d'entrée de la section Élèves : une tuile par classe avec son effectif
@@ -282,17 +272,12 @@ export default function ElevesPage() {
       ? classes.filter((c) => c.section === filtresClasses.section)
       : classes
     // Niveaux dans l'ordre de la scolarité : premier cycle, puis second.
-    const cycleDuNiveau = new Map(classes.map((c) => [c.niveau, c.cycle ?? 3]))
+    const cycleDuNiveau = new Map(classes.map((c) => [c.niveau, c.cycle]))
     return {
       sections: uniques('section').sort((a, b) => String(a).localeCompare(String(b))),
       specialites: uniques('specialite', deLaSection).sort((a, b) => String(a).localeCompare(String(b))),
       cycles: uniques('cycle').sort((a, b) => a - b),
-      niveaux: uniques('niveau').sort(
-        (a, b) =>
-          cycleDuNiveau.get(a) - cycleDuNiveau.get(b) ||
-          rangNiveau(a) - rangNiveau(b) ||
-          String(a).localeCompare(String(b), 'fr', { numeric: true })
-      ),
+      niveaux: uniques('niveau').sort(comparerNiveaux(cycleDuNiveau)),
     }
   }, [effectifs, filtresClasses.section])
 

@@ -122,7 +122,7 @@ export function genererExcel({ etablissement, titre, sousTitre, groupes, colonne
 /* -------------------------------------------------------------------- PDF */
 
 /** En-tête officiel bilingue (sans bordure) ; renvoie l'ordonnée sous le trait. */
-function enTetePdf(doc, entete, w, m) {
+export function enTetePdf(doc, entete, w, m) {
   const colW = w - 2 * m
   const gaucheC = m + colW * 0.2
   const droiteC = w - m - colW * 0.2
@@ -131,8 +131,13 @@ function enTetePdf(doc, entete, w, m) {
   doc.setFontSize(8.5)
   doc.setTextColor(25)
   const hauteurLigne = 10
-  entete.gauche.forEach((t, i) => doc.text(t, gaucheC, 34 + i * hauteurLigne, { align: 'center', maxWidth: maxLargeur }))
-  entete.droite.forEach((t, i) => doc.text(t, droiteC, 34 + i * hauteurLigne, { align: 'center', maxWidth: maxLargeur }))
+  // Une ligne trop longue est repliée avant l'impression : elle décale les
+  // suivantes au lieu de les chevaucher.
+  const replier = (textes) => textes.flatMap((t) => doc.splitTextToSize(t, maxLargeur))
+  const gauche = replier(entete.gauche)
+  const droite = replier(entete.droite)
+  gauche.forEach((t, i) => doc.text(t, gaucheC, 34 + i * hauteurLigne, { align: 'center' }))
+  droite.forEach((t, i) => doc.text(t, droiteC, 34 + i * hauteurLigne, { align: 'center' }))
 
   let logoBas = 34
   if (entete.logo) {
@@ -142,7 +147,7 @@ function enTetePdf(doc, entete, w, m) {
     logoBas = 28 + lh
   }
 
-  const lignes = Math.max(entete.gauche.length, entete.droite.length)
+  const lignes = Math.max(gauche.length, droite.length)
   let bas = Math.max(30 + lignes * hauteurLigne, logoBas)
   if (entete.contact) {
     doc.setFontSize(8)

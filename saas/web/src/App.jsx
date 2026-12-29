@@ -24,6 +24,8 @@ import StatsPedagogiePage from "./pages/StatsPedagogiePage";
 import StatsResultatsPage from "./pages/StatsResultatsPage";
 import StatsPalmaresPage from "./pages/StatsPalmaresPage";
 import ElevesPage from "./pages/ElevesPage";
+import EffectifsPage from "./pages/EffectifsPage";
+import CertificatsScolaritePage from "./pages/CertificatsScolaritePage";
 import EnseignantNotesPage from "./pages/EnseignantNotesPage";
 import EmploisPage from "./pages/EmploisPage";
 import FicheProgressionPage from "./pages/FicheProgressionPage";
@@ -117,6 +119,8 @@ export default function App() {
             <Route path="/classes/:id/matieres" element={<MatieresClassePage />} />
             <Route path="/eleves" element={<ElevesPage />} />
             <Route path="/eleves/classe/:classeId" element={<ElevesPage />} />
+            <Route path="/effectifs" element={<EffectifsPage />} />
+            <Route path="/certificats-scolarite" element={<CertificatsScolaritePage />} />
             <Route path="/attributions" element={<AttributionsPage />} />
             <Route path="/notes" element={<SaisieNotesPage />} />
             <Route path="/absences" element={<AbsencesPage />} />

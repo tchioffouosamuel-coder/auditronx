@@ -72,6 +72,8 @@ const NAV_SECTIONS = [
     title: "Scolarité",
     links: [
       { to: "/eleves", label: "Élèves", icon: "groups" },
+      { to: "/effectifs", label: "Tableau des effectifs", icon: "table_chart" },
+      { to: "/certificats-scolarite", label: "Certificat de scolarité", icon: "workspace_premium" },
     ],
   },
   {

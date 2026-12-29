@@ -33,21 +33,23 @@ class ClasseController extends Controller
      * GET /api/classes/effectifs?annee=
      *
      * Les effectifs par classe pour une année (la courante par défaut) :
-     * filles, garçons et total, comptés sur les inscriptions actives. Alimente
-     * les tuiles de classes de la page Élèves.
+     * filles, garçons et total, comptés sur les inscriptions actives, dont les
+     * redoublants. Alimente les tuiles de classes de la page Élèves et le
+     * tableau des effectifs. Un élève sans sexe renseigné ne compte que dans
+     * les totaux.
      */
     public function effectifs(Request $request)
     {
         $annee = AnneeScolaire::normalise($request->query('annee')) ?? AnneeScolaire::courante();
 
-        // Comptes par classe et par sexe, en une requête : une boucle de N
+        // Comptes par classe, sexe et statut, en une requête : une boucle de N
         // requêtes sur un établissement à cinquante classes se verrait.
         $comptes = Inscription::query()
             ->where('inscriptions.annee_scolaire', $annee)
             ->where('inscriptions.actif', true)
             ->join('eleves', 'eleves.id', '=', 'inscriptions.eleve_id')
-            ->selectRaw('inscriptions.classe_id, eleves.sexe, count(*) as n')
-            ->groupBy('inscriptions.classe_id', 'eleves.sexe')
+            ->selectRaw('inscriptions.classe_id, inscriptions.statut, eleves.sexe, count(*) as n')
+            ->groupBy('inscriptions.classe_id', 'inscriptions.statut', 'eleves.sexe')
             ->get();
 
         // La spécialité (et sa section) permettent de filtrer les tuiles par
@@ -55,7 +57,7 @@ class ClasseController extends Controller
         // rattachement structuré ; `specialite` (texte) sert de repli pour les
         // classes antérieures au référentiel APC.
         $classes = $this->classesAccessibles($request->user())
-            ->with('specialiteApc.section:id,nom')
+            ->with('specialiteApc.section:id,nom,systeme_id', 'specialiteApc.section.systeme:id,nom')
             ->orderBy('nom')
             ->get(['id', 'code', 'nom', 'niveau', 'specialite', 'specialite_id']);
 
@@ -63,6 +65,7 @@ class ClasseController extends Controller
             'annee' => $annee,
             'classes' => $classes->map(function (Classe $classe) use ($comptes) {
                 $parClasse = $comptes->where('classe_id', $classe->id);
+                $redoublants = $parClasse->where('statut', Inscription::STATUT_REDOUBLANT);
 
                 return [
                     'id' => $classe->id,
@@ -73,9 +76,13 @@ class ClasseController extends Controller
                     'specialite' => $classe->specialiteApc?->nom ?? ($classe->specialite ?: null),
                     'specialite_code' => $classe->specialiteApc?->code,
                     'section' => $classe->specialiteApc?->section?->nom,
-                    'filles' => (int) ($parClasse->firstWhere('sexe', Eleve::SEXE_FEMININ)->n ?? 0),
-                    'garcons' => (int) ($parClasse->firstWhere('sexe', Eleve::SEXE_MASCULIN)->n ?? 0),
+                    'systeme' => $classe->specialiteApc?->section?->systeme?->nom,
+                    'filles' => (int) $parClasse->where('sexe', Eleve::SEXE_FEMININ)->sum('n'),
+                    'garcons' => (int) $parClasse->where('sexe', Eleve::SEXE_MASCULIN)->sum('n'),
                     'total' => (int) $parClasse->sum('n'),
+                    'redoublants_filles' => (int) $redoublants->where('sexe', Eleve::SEXE_FEMININ)->sum('n'),
+                    'redoublants_garcons' => (int) $redoublants->where('sexe', Eleve::SEXE_MASCULIN)->sum('n'),
+                    'redoublants' => (int) $redoublants->sum('n'),
                 ];
             })->all(),
         ]);

@@ -240,6 +240,35 @@ class ElevesInscriptionsBulkTest extends TestCase
         $this->assertSame(2, $ligne['filles']);
         $this->assertSame(1, $ligne['garcons']);
         $this->assertSame(3, $ligne['total']);
+        $this->assertSame(0, $ligne['redoublants']);
+    }
+
+    public function test_effectifs_detaille_les_redoublants_par_sexe(): void
+    {
+        $this->actingAsBackoffice();
+        $annee = AnneeScolaire::courante();
+        $cas = [
+            ['F1', Eleve::SEXE_FEMININ, Inscription::STATUT_REDOUBLANT],
+            ['F2', Eleve::SEXE_FEMININ, Inscription::STATUT_REGULIER],
+            ['G1', Eleve::SEXE_MASCULIN, Inscription::STATUT_REDOUBLANT],
+            ['G2', Eleve::SEXE_MASCULIN, Inscription::STATUT_REDOUBLANT],
+            ['X1', null, Inscription::STATUT_REGULIER],
+        ];
+        foreach ($cas as [$matricule, $sexe, $statut]) {
+            $eleve = Eleve::create(['matricule' => $matricule, 'nom' => $matricule, 'sexe' => $sexe]);
+            Inscription::create(['eleve_id' => $eleve->id, 'classe_id' => $this->classe->id, 'annee_scolaire' => $annee, 'statut' => $statut]);
+        }
+
+        $ligne = collect($this->getJson('/api/classes/effectifs')->assertOk()->json('classes'))
+            ->firstWhere('id', $this->classe->id);
+
+        $this->assertSame(1, $ligne['redoublants_filles']);
+        $this->assertSame(2, $ligne['redoublants_garcons']);
+        $this->assertSame(3, $ligne['redoublants']);
+        $this->assertSame(2, $ligne['filles']);
+        $this->assertSame(2, $ligne['garcons']);
+        // L'élève sans sexe renseigné n'entre que dans le total.
+        $this->assertSame(5, $ligne['total']);
     }
 
     public function test_un_enseignant_ne_peut_pas_agir_en_lot(): void
