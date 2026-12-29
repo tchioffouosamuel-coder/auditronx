@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTenant } from "../context/TenantContext";
 import { aAccesTotal } from "../lib/acces";
@@ -384,6 +384,104 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
   );
 }
 
+/**
+ * Recherche d'écrans dans la topbar : même filtrage que la sidebar (libellés
+ * des liens visibles pour ce rôle), avec un menu déroulant de résultats et la
+ * navigation au clavier (↑/↓/Entrée/Échap). Un raccourci vers n'importe quel
+ * écran sans ouvrir le menu latéral.
+ */
+function RechercheEcrans({ user }) {
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  const [ouvert, setOuvert] = useState(false);
+  const [surbrillance, setSurbrillance] = useState(0);
+  const conteneurRef = useRef(null);
+
+  const liens = useMemo(
+    () => NAV_SECTIONS.flatMap((section) => section.links).filter((link) => !link.visible || link.visible(user)),
+    [user],
+  );
+  const terme = q.trim().toLowerCase();
+  const resultats = terme ? liens.filter((link) => link.label.toLowerCase().includes(terme)).slice(0, 8) : [];
+
+  useEffect(() => {
+    function auClic(event) {
+      if (conteneurRef.current && !conteneurRef.current.contains(event.target)) setOuvert(false);
+    }
+    document.addEventListener("mousedown", auClic);
+    return () => document.removeEventListener("mousedown", auClic);
+  }, []);
+
+  function aller(link) {
+    if (!link) return;
+    navigate(link.to);
+    setQ("");
+    setOuvert(false);
+  }
+
+  function auClavier(event) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setSurbrillance((i) => Math.min(i + 1, resultats.length - 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setSurbrillance((i) => Math.max(i - 1, 0));
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      aller(resultats[surbrillance]);
+    } else if (event.key === "Escape") {
+      setQ("");
+      setOuvert(false);
+    }
+  }
+
+  return (
+    <div ref={conteneurRef} className="relative min-w-0 flex-1 max-w-sm">
+      <Icone
+        nom="search"
+        className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[18px] text-ink-300"
+      />
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setOuvert(true);
+          setSurbrillance(0);
+        }}
+        onFocus={() => setOuvert(true)}
+        onKeyDown={auClavier}
+        placeholder="Rechercher un écran…"
+        aria-label="Rechercher un écran"
+        className="w-full rounded-lg border border-ink-100 bg-ink-50 py-2 pr-2.5 pl-8 text-sm text-ink-900 placeholder:text-ink-300 focus:border-brand-300 focus:bg-white focus:outline-none"
+      />
+      {ouvert && terme && (
+        <ul className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-xl border border-ink-100 bg-white py-1 shadow-lg">
+          {resultats.length === 0 ? (
+            <li className="px-3 py-2 text-sm text-ink-400">Aucun écran pour « {q.trim()} ».</li>
+          ) : (
+            resultats.map((link, i) => (
+              <li key={link.to}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setSurbrillance(i)}
+                  onClick={() => aller(link)}
+                  className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm ${
+                    i === surbrillance ? "bg-brand-50 text-brand-800" : "text-ink-700 hover:bg-ink-50"
+                  }`}
+                >
+                  <Icone nom={link.icon} className="text-[18px] text-ink-400" />
+                  <span className="truncate">{link.label}</span>
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   // Sidebar réduite (desktop) : mémorisée d'une session à l'autre.
@@ -538,11 +636,12 @@ export default function AppLayout() {
             au profil et aux paramètres à droite. Masquée sur mobile, où le
             header dédié porte déjà ces accès. Collante car posée hors du
             `main` (qui est `overflow-hidden` et briserait le `sticky`). */}
-        <div className="sticky top-0 z-20 hidden items-center justify-between gap-3 border-b border-ink-100 bg-white/85 px-6 py-3 backdrop-blur-md md:flex lg:px-8">
-          <h1 className="truncate text-base font-bold text-ink-900">
+        <div className="sticky top-0 z-20 hidden items-center gap-3 border-b border-ink-100 bg-white/85 px-6 py-3 backdrop-blur-md md:flex lg:px-8">
+          <h1 className="hidden shrink-0 max-w-[14rem] truncate text-base font-bold text-ink-900 lg:block">
             {titreCourant ?? "Auditron"}
           </h1>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <RechercheEcrans user={user} />
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <CentreTaches />
             <NavLink
               to="/configuration"
