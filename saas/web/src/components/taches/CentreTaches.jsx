@@ -89,11 +89,14 @@ export default function CentreTaches() {
           panneauOuvert ? 'bg-brand-50 text-brand-700' : 'text-ink-500'
         }`}
       >
-        <span aria-hidden="true" className={`material-symbols-rounded text-[22px] ${enCours > 0 ? 'animate-spin text-brand-600' : ''}`}>
+        <span
+          aria-hidden="true"
+          className={`material-symbols-rounded block text-[22px] ${enCours > 0 ? 'animate-spin text-brand-600' : ''}`}
+        >
           {enCours > 0 ? 'progress_activity' : 'download_for_offline'}
         </span>
         {pastille && (
-          <span className="absolute right-1 top-1 flex min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
             {enCours > 0 ? enCours : nonVues}
           </span>
         )}
