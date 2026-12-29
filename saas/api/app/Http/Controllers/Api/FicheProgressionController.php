@@ -30,6 +30,14 @@ class FicheProgressionController extends Controller
             ->when($filters['classe_id'] ?? null, fn($q, $v) => $q->where('classe_id', $v))
             ->when($filters['discipline_id'] ?? null, fn($q, $v) => $q->where('discipline_id', $v))
             ->when($filters['annee_scolaire'] ?? null, fn($q, $v) => $q->where('annee_scolaire', $v))
+            // Périmètre d'accréditation : un rôle restreint (censeur/animateur) ne
+            // suit que les classes de son périmètre. `classeIds` à null = accès
+            // total (ou ancien périmètre texte, sans portée par classe).
+            ->when(
+                ($user = $request->user()) instanceof \App\Models\User
+                    && ($classeIds = \App\Services\PerimetreEncadrement::classeIds($user)) !== null,
+                fn ($q) => $q->whereIn('classe_id', $classeIds),
+            )
             ->get();
 
         $fiche = $programmes->map(function (Programme $programme) {
@@ -82,6 +90,16 @@ class FicheProgressionController extends Controller
             'annee_scolaire' => ['nullable', 'string'],
         ]);
         $annee = AnneeScolaire::normalise($data['annee_scolaire'] ?? null) ?? AnneeScolaire::courante();
+
+        // Le détail d'une classe est aussi tenu au périmètre : l'id de classe
+        // vient du client et pourrait viser une classe hors accréditation.
+        if (($user = $request->user()) instanceof \App\Models\User) {
+            abort_unless(
+                \App\Services\PerimetreEncadrement::peutAccederClasse($user, (int) $data['classe_id']),
+                403,
+                "Cette classe n'est pas dans votre périmètre.",
+            );
+        }
 
         $programmeIds = Programme::where('classe_id', $data['classe_id'])
             ->where('discipline_id', $data['discipline_id'])

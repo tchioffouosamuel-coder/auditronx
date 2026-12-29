@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\AccessibleEnseignants;
 use App\Models\CahierTexteEntree;
 use App\Models\EmploiDuTemps;
 use App\Models\Enseignant;
@@ -11,15 +12,27 @@ use Illuminate\Http\Request;
 
 class CahierTexteController extends Controller
 {
+    use AccessibleEnseignants;
+
     /**
      * GET /api/cahier-texte/{enseignant} — historique du cahier de texte d'un enseignant.
-     * Un enseignant ne peut consulter que son propre historique ; l'admin (User) a un accès
-     * complet en lecture (l'admin n'a plus qu'un rôle de visualisation sur ce module).
+     * Un enseignant ne peut consulter que son propre historique ; un compte backoffice a
+     * un accès en lecture, mais tenu à son périmètre d'accréditation (un censeur ne lit que
+     * le cahier des enseignants de son périmètre) — sans quoi l'id d'enseignant de l'URL
+     * permettait d'atteindre n'importe quelle fiche hors périmètre.
      */
     public function index(Request $request, Enseignant $enseignant)
     {
         $user = $request->user();
         abort_if($user instanceof Enseignant && $user->id !== $enseignant->id, 403);
+
+        if ($user instanceof User) {
+            abort_unless(
+                $this->enseignantsAccessibles($user)->whereKey($enseignant->id)->exists(),
+                403,
+                'Cet enseignant est hors de votre périmètre.',
+            );
+        }
 
         return response()->json(
             $enseignant->cahierTexteEntrees()

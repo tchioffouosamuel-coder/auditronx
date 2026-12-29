@@ -148,8 +148,7 @@ class EmploiDuTempsController extends Controller
         $auteur = $request->user();
 
         if ($auteur instanceof User) {
-            $query->whereIn('enseignant_id', $this->enseignantsAccessibles($auteur)->select('id'))
-                ->whereIn('discipline_id', $this->disciplinesAccessibles($auteur)->select('id'));
+            $this->restreindreAuPerimetre($query, $auteur);
         }
 
         $perPage = min(max((int) $request->query('per_page', 50), 1), 500);
@@ -175,8 +174,7 @@ class EmploiDuTempsController extends Controller
         $auteur = $request->user();
 
         if ($auteur instanceof User) {
-            $query->whereIn('enseignant_id', $this->enseignantsAccessibles($auteur)->select('id'))
-                ->whereIn('discipline_id', $this->disciplinesAccessibles($auteur)->select('id'));
+            $this->restreindreAuPerimetre($query, $auteur);
         }
 
         $creneaux = $query->orderBy('jour')->orderBy('heure_debut')->get();
@@ -232,6 +230,33 @@ class EmploiDuTempsController extends Controller
         }
 
         return response()->json(['data' => $conflits]);
+    }
+
+    /**
+     * Restreint une requête de séances au périmètre d'un compte backoffice.
+     *
+     * Le périmètre d'une accréditation structurée est défini par ses
+     * **classes/spécialités** : c'est donc `classe_id` qui tranche. Sans ce
+     * filtre, la vue « Par classe » laissait fuiter des classes hors périmètre,
+     * car le seul filtre enseignant/discipline laisse passer les matières
+     * transversales (visibles par tous) et toutes les séances d'un enseignant
+     * dès qu'il touche une seule classe du périmètre.
+     *
+     * On conserve le filtre enseignant/discipline : en mode texte (historique),
+     * les classes n'ont pas de section — `classeIds` vaut alors `null` et seul
+     * ce filtre porte le périmètre. En mode structuré il ne sur-restreint pas :
+     * tout enseignant/matière d'une classe accessible est déjà « accessible ».
+     */
+    private function restreindreAuPerimetre($query, User $auteur): void
+    {
+        $classeIds = \App\Services\PerimetreEncadrement::classeIds($auteur);
+
+        if ($classeIds !== null) {
+            $query->whereIn('classe_id', $classeIds);
+        }
+
+        $query->whereIn('enseignant_id', $this->enseignantsAccessibles($auteur)->select('id'))
+            ->whereIn('discipline_id', $this->disciplinesAccessibles($auteur)->select('id'));
     }
 
     public function store(Request $request)

@@ -163,6 +163,79 @@ class RefonteSpecialitesPerimetreTest extends TestCase
         $this->getJson("/api/absences-eleves?classe_id={$c2->id}&trimestre=1")->assertForbidden();
     }
 
+    /**
+     * L'emploi du temps (vue « Par classe ») laissait fuiter des classes hors
+     * périmètre : un enseignant qui touche une classe du périmètre devenait
+     * « accessible », et toutes ses séances — y compris dans d'autres classes,
+     * sur une matière transversale visible par tous — remontaient alors.
+     */
+    public function test_emplois_du_temps_restreints_au_perimetre_classe(): void
+    {
+        $specA = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
+        $specB = Specialite::create(['code' => 'B', 'nom' => 'Spé B']);
+        $classeA = Classe::create(['nom' => '1A', 'code' => 'C_A', 'specialite_id' => $specA->id]);
+        $classeB = Classe::create(['nom' => '1B', 'code' => 'C_B', 'specialite_id' => $specB->id]);
+
+        // Un enseignant qui donne de l'EPS (matière transversale) dans les deux
+        // classes : c'est le vecteur exact de la fuite.
+        $eps = Discipline::create(['nom' => 'EPS', 'code' => 'EPS']);
+        $prof = Enseignant::factory()->create();
+
+        foreach ([$classeA, $classeB] as $i => $classe) {
+            EmploiDuTemps::create([
+                'enseignant_id' => $prof->id,
+                'classe_id' => $classe->id,
+                'discipline_id' => $eps->id,
+                'jour' => 1,
+                'heure_debut' => sprintf('%02d:00', 8 + $i),
+                'heure_fin' => sprintf('%02d:00', 9 + $i),
+            ]);
+        }
+
+        $acc = Accreditation::create(['label' => 'Censeur A']);
+        $acc->specialites()->attach($specA->id);
+        $user = User::factory()->create(['accreditation_id' => $acc->id]);
+        $this->withToken($user->createToken('backoffice')->plainTextToken);
+
+        $classesVues = collect($this->getJson('/api/emplois?per_page=500')->assertOk()->json('data'))
+            ->pluck('classe_id')->unique()->all();
+
+        $this->assertContains($classeA->id, $classesVues);
+        $this->assertNotContains($classeB->id, $classesVues);
+    }
+
+    public function test_fiche_progression_restreinte_au_perimetre_classe(): void
+    {
+        $annee = \App\Services\AnneeScolaire::courante();
+        $specA = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
+        $specB = Specialite::create(['code' => 'B', 'nom' => 'Spé B']);
+        $classeA = Classe::create(['nom' => '1A', 'code' => 'C_A', 'specialite_id' => $specA->id]);
+        $classeB = Classe::create(['nom' => '1B', 'code' => 'C_B', 'specialite_id' => $specB->id]);
+        $maths = Discipline::create(['nom' => 'Maths', 'code' => 'MA']);
+
+        foreach ([$classeA, $classeB] as $classe) {
+            \App\Models\Programme::create([
+                'discipline_id' => $maths->id,
+                'classe_id' => $classe->id,
+                'annee_scolaire' => $annee,
+                'nb_seances_prevues' => 10,
+            ]);
+        }
+
+        $acc = Accreditation::create(['label' => 'Censeur A']);
+        $acc->specialites()->attach($specA->id);
+        $user = User::factory()->create(['accreditation_id' => $acc->id]);
+        $this->withToken($user->createToken('backoffice')->plainTextToken);
+
+        $classesVues = collect($this->getJson('/api/fiche-progression')->assertOk()->json())
+            ->pluck('classe_id')->unique()->all();
+        $this->assertEqualsCanonicalizing([$classeA->id], $classesVues);
+
+        // Le détail d'une classe hors périmètre est refusé.
+        $this->getJson("/api/fiche-progression/lecons?classe_id={$classeB->id}&discipline_id={$maths->id}")
+            ->assertForbidden();
+    }
+
     public function test_editeur_accreditation_rattache_specialites_et_classes(): void
     {
         $spec = Specialite::create(['code' => 'A', 'nom' => 'Spé A']);

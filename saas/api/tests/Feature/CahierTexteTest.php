@@ -99,4 +99,20 @@ class CahierTexteTest extends TestCase
 
         $this->getJson("/api/cahier-texte/{$autre->id}")->assertForbidden();
     }
+
+    public function test_un_compte_restreint_ne_lit_que_le_cahier_de_son_perimetre(): void
+    {
+        $specA = \App\Models\Specialite::create(['code' => 'A', 'nom' => 'Spé A']);
+        $specB = \App\Models\Specialite::create(['code' => 'B', 'nom' => 'Spé B']);
+        $profA = Enseignant::factory()->create(['specialite_id' => $specA->id]);
+        $profB = Enseignant::factory()->create(['specialite_id' => $specB->id]);
+
+        $acc = \App\Models\Accreditation::create(['label' => 'Censeur A']);
+        $acc->specialites()->attach($specA->id);
+        $censeur = User::factory()->create(['accreditation_id' => $acc->id]);
+        $this->withToken($censeur->createToken('backoffice')->plainTextToken);
+
+        $this->getJson("/api/cahier-texte/{$profA->id}")->assertOk();
+        $this->getJson("/api/cahier-texte/{$profB->id}")->assertForbidden();
+    }
 }
