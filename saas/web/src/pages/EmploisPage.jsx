@@ -336,7 +336,7 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
   return (
     <div className="card overflow-hidden p-0">
       <TableScroll>
-        <table className="w-full min-w-[56rem] border-collapse text-sm">
+        <table className="w-full min-w-[56rem] table-fixed border-collapse text-sm">
           <thead>
             <tr>
               <th className="w-20 border border-ink-100 bg-ink-50 px-2 py-2" />
@@ -376,7 +376,7 @@ function GrilleEmploi({ creneaux, periodes, detailSeance, troncCommun = {}, onEd
                       key={j.value}
                       rowSpan={cell.span}
                       style={couleurCours(c)}
-                      className="group border border-ink-100 p-2 align-top"
+                      className="group border border-ink-100 p-2 align-top break-words"
                     >
                       <div className="font-bold text-ink-900">{nomDiscipline(c)}</div>
                       <div className="text-xs text-ink-500">{plageAffichee(c.heure_debut, c.heure_fin)}</div>
