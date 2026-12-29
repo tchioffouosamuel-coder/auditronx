@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import DataTable from "../components/DataTable";
 import ResourceTable from "../components/ResourceTable";
 import SpreadsheetActions from "../components/SpreadsheetActions";
@@ -12,8 +13,9 @@ const dateFr = (iso) => {
 };
 
 /** Détail des leçons d'une classe/matière : statut et date (la date d'achèvement fait foi). */
-function DetailLecons({ fiche, onClose }) {
+function DetailLecons({ fiche }) {
   const [detail, setDetail] = useState(null);
+  const [erreur, setErreur] = useState(false);
 
   useEffect(() => {
     api
@@ -25,7 +27,7 @@ function DetailLecons({ fiche, onClose }) {
         },
       })
       .then(({ data }) => setDetail(data))
-      .catch(() => setDetail({ lecons: [], manuelles: [] }));
+      .catch(() => setErreur(true));
   }, [fiche]);
 
   const statut = (l) => {
@@ -39,8 +41,10 @@ function DetailLecons({ fiche, onClose }) {
   const trimestres = [...new Set((detail?.lecons ?? []).map((l) => l.trimestre))].sort((a, b) => a - b);
 
   return (
-    <Modal size="3xl" title={`${fiche.classe} · ${fiche.discipline}`} onClose={onClose}>
-      {!detail ? (
+    <div className="card p-4 sm:p-6">
+      {erreur ? (
+        <p className="text-sm text-red-600">Impossible de charger les leçons.</p>
+      ) : !detail ? (
         <p className="text-sm text-ink-500">Chargement…</p>
       ) : (
         <div className="space-y-4">
@@ -85,51 +89,157 @@ function DetailLecons({ fiche, onClose }) {
           )}
         </div>
       )}
-    </Modal>
+    </div>
   );
 }
 
+const COLONNES_AVANCEMENT = [
+  { key: "nb_seances_prevues", label: "Séances prévues" },
+  { key: "nb_seances_realisees", label: "Réalisées" },
+  {
+    key: "taux_avancement",
+    label: "Taux",
+    render: (f) => (
+      <span className={f.en_retard ? "text-red-600" : "text-green-600"}>{f.taux_avancement}%</span>
+    ),
+    sortValue: (f) => f.taux_avancement,
+  },
+];
+
+const cleClasse = (f) => `${f.classe_id}|${f.annee_scolaire}`;
+const parNom = (champ) => (a, b) => a[champ].localeCompare(b[champ], "fr", { numeric: true });
+
+/** Une ligne par classe et par année : le cumul de ses matières. */
+function regrouperParClasse(fiche) {
+  const classes = new Map();
+  for (const f of fiche) {
+    const cle = cleClasse(f);
+    if (!classes.has(cle)) {
+      classes.set(cle, {
+        cle,
+        classe_id: f.classe_id,
+        classe: f.classe,
+        annee_scolaire: f.annee_scolaire,
+        nb_matieres: 0,
+        nb_seances_prevues: 0,
+        nb_seances_realisees: 0,
+      });
+    }
+    const c = classes.get(cle);
+    c.nb_matieres += 1;
+    c.nb_seances_prevues += f.nb_seances_prevues;
+    c.nb_seances_realisees += f.nb_seances_realisees;
+  }
+  return [...classes.values()]
+    .map((c) => {
+      const taux = c.nb_seances_prevues > 0 ? (c.nb_seances_realisees / c.nb_seances_prevues) * 100 : 0;
+      return { ...c, taux_avancement: Math.round(taux * 10) / 10, en_retard: taux < 50 };
+    })
+    .sort(parNom("classe"));
+}
+
+/**
+ * Classes → matières de la classe → leçons de la matière. Le niveau ouvert est
+ * porté par l'adresse : le bouton « précédent » du navigateur remonte d'un cran.
+ */
 function FicheTab() {
   const [fiche, setFiche] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState(null);
+  const [erreur, setErreur] = useState(false);
+  const [params, setParams] = useSearchParams();
 
   useEffect(() => {
     api
       .get("/fiche-progression")
       .then(({ data }) => setFiche(data))
+      .catch(() => setErreur(true))
       .finally(() => setLoading(false));
   }, []);
 
+  const classes = useMemo(() => regrouperParClasse(fiche), [fiche]);
+  const classe = classes.find(
+    (c) => String(c.classe_id) === params.get("classe") && c.annee_scolaire === params.get("annee"),
+  );
+  const matieres = useMemo(
+    () => (classe ? fiche.filter((f) => cleClasse(f) === classe.cle).sort(parNom("discipline")) : []),
+    [fiche, classe],
+  );
+  const matiere = matieres.find((f) => String(f.discipline_id) === params.get("matiere"));
+
+  const ouvrirClasse = (c) => setParams({ classe: String(c.classe_id), annee: c.annee_scolaire });
+  const ouvrirMatiere = (f) =>
+    setParams({ classe: String(f.classe_id), annee: f.annee_scolaire, matiere: String(f.discipline_id) });
+
+  if (erreur) return <p className="text-sm text-red-600">Impossible de charger la fiche de progression.</p>;
+
   return (
     <>
-      <p className="mb-2 text-sm text-ink-500">
-        Cliquez une ligne pour voir le détail des leçons et leur date d'achèvement.
-      </p>
-      <DataTable
-        loading={loading}
-        rows={fiche}
-        getRowKey={(f, i) => i}
-        onRowClick={(f) => setSelected(f)}
-        columns={[
-          { key: "classe", label: "Classe" },
-          { key: "discipline", label: "Discipline" },
-          { key: "annee_scolaire", label: "Année" },
-          { key: "nb_seances_prevues", label: "Séances prévues" },
-          { key: "nb_seances_realisees", label: "Réalisées" },
-          {
-            key: "taux_avancement",
-            label: "Taux",
-            render: (f) => (
-              <span className={f.en_retard ? "text-red-600" : "text-green-600"}>
-                {f.taux_avancement}%
-              </span>
-            ),
-            sortValue: (f) => f.taux_avancement,
-          },
-        ]}
-      />
-      {selected && <DetailLecons fiche={selected} onClose={() => setSelected(null)} />}
+      {classe && (
+        <nav aria-label="Fil d'Ariane" className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <button type="button" onClick={() => setParams({})} className="font-semibold text-brand-700 hover:underline">
+            Classes
+          </button>
+          <span className="text-ink-300">›</span>
+          {matiere ? (
+            <>
+              <button
+                type="button"
+                onClick={() => ouvrirClasse(classe)}
+                className="font-semibold text-brand-700 hover:underline"
+              >
+                {classe.classe}
+              </button>
+              <span className="text-ink-300">›</span>
+              <span className="font-semibold text-ink-900">{matiere.discipline}</span>
+            </>
+          ) : (
+            <span className="font-semibold text-ink-900">{classe.classe}</span>
+          )}
+          <span className="text-ink-400">
+            · {classe.annee_scolaire} · {(matiere ?? classe).nb_seances_realisees} /{" "}
+            {(matiere ?? classe).nb_seances_prevues} séances ({(matiere ?? classe).taux_avancement}%)
+          </span>
+        </nav>
+      )}
+
+      {/* La liste des classes reste montée : au retour, la recherche, le tri et
+          la page où l'on était sont conservés. */}
+      <div className={classe ? "hidden" : undefined}>
+        <p className="mb-2 text-sm text-ink-500">Cliquez une classe pour voir ses matières.</p>
+        <DataTable
+          loading={loading}
+          rows={classes}
+          idKey="cle"
+          searchPlaceholder="Rechercher une classe…"
+          emptyMessage="Aucun programme enregistré."
+          onRowClick={ouvrirClasse}
+          columns={[
+            { key: "classe", label: "Classe" },
+            { key: "annee_scolaire", label: "Année" },
+            { key: "nb_matieres", label: "Matières" },
+            ...COLONNES_AVANCEMENT,
+          ]}
+        />
+      </div>
+
+      {classe && !matiere && (
+        <>
+          <p className="mb-2 text-sm text-ink-500">
+            Cliquez une matière pour voir ses leçons et leur date d'achèvement.
+          </p>
+          <DataTable
+            key={classe.cle}
+            rows={matieres}
+            idKey="discipline_id"
+            pageSize={25}
+            searchPlaceholder="Rechercher une matière…"
+            onRowClick={ouvrirMatiere}
+            columns={[{ key: "discipline", label: "Matière" }, ...COLONNES_AVANCEMENT]}
+          />
+        </>
+      )}
+
+      {matiere && <DetailLecons key={`${classe.cle}|${matiere.discipline_id}`} fiche={matiere} />}
     </>
   );
 }
