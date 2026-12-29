@@ -4,6 +4,7 @@ import RoutePlateforme from "./components/RoutePlateforme";
 import { AuthProvider } from "./context/AuthContext";
 import { PlatformAuthProvider } from "./context/PlatformAuthContext";
 import { TenantProvider } from "./context/TenantContext";
+import { TachesProvider } from "./context/TachesContext";
 import AppLayout from "./layouts/AppLayout";
 import PlateformeLayout from "./layouts/PlateformeLayout";
 import AlertesPage from "./pages/AlertesPage";
@@ -65,6 +66,7 @@ export default function App() {
       <TenantProvider>
       <PlatformAuthProvider>
       <AuthProvider>
+      <TachesProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
 
@@ -157,6 +159,7 @@ export default function App() {
             <Route path="/profil" element={<ProfilPage />} />
           </Route>
         </Routes>
+      </TachesProvider>
       </AuthProvider>
       </PlatformAuthProvider>
       </TenantProvider>

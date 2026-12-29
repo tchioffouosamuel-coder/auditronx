@@ -7,6 +7,12 @@ import MatriculeNationalField from '../components/MatriculeNationalField'
 import Modal from '../components/Modal'
 import ResourceTable from '../components/ResourceTable'
 import SpreadsheetActions from '../components/SpreadsheetActions'
+import MenusExport from '../components/exports/MenusExport'
+import {
+  collecterClasses,
+  collecterElevesParClasse,
+  collecterTousEleves,
+} from '../lib/exports/collecte'
 import api from '../lib/api'
 import fetchAllPages from '../lib/fetchAllPages'
 import { formatDate } from '../lib/datetime'
@@ -134,20 +140,12 @@ function TransfertModal({ classes, count, busy, onConfirm, onCancel }) {
  * liste complète ne s'affiche plus d'emblée — elle n'aide personne à 1 800
  * lignes.
  */
-function ClassesTiles({ effectifs, loading, onPick, recherche = '' }) {
-  if (loading && !effectifs) {
+function ClassesTiles({ classes, loading, onPick }) {
+  if (loading && classes === null) {
     return <p className="py-10 text-center text-sm text-ink-400">Chargement des classes…</p>
   }
 
-  const toutes = effectifs?.classes ?? []
-  if (toutes.length === 0) {
-    return <p className="py-10 text-center text-sm text-ink-500">Aucune classe.</p>
-  }
-
-  const q = recherche.trim().toLowerCase()
-  const classes = q
-    ? toutes.filter((c) => `${c.code} ${c.nom} ${c.niveau ?? ''}`.toLowerCase().includes(q))
-    : toutes
+  classes = classes ?? []
 
   const totaux = classes.reduce(
     (acc, c) => ({ filles: acc.filles + c.filles, garcons: acc.garcons + c.garcons, total: acc.total + c.total }),
@@ -161,7 +159,7 @@ function ClassesTiles({ effectifs, loading, onPick, recherche = '' }) {
         {' '}({totaux.filles} F / {totaux.garcons} G)
       </p>
       {classes.length === 0 ? (
-        <p className="py-8 text-center text-sm text-ink-500">Aucune classe pour cette recherche.</p>
+        <p className="py-8 text-center text-sm text-ink-500">Aucune classe ne correspond aux filtres.</p>
       ) : (
         <TableScroll className="card">
           <table className="w-full text-sm">
@@ -220,6 +218,8 @@ export default function ElevesPage() {
   const [transfertBusy, setTransfertBusy] = useState(false)
   // Recherche de classe, remontée dans la barre d'import (même ligne).
   const [rechercheClasse, setRechercheClasse] = useState('')
+  // Filtres des tuiles de classes : par section, spécialité et cycle.
+  const [filtresClasses, setFiltresClasses] = useState({ section: '', specialite: '', cycle: '' })
 
   useEffect(() => {
     fetchAllPages('/classes').then(setClasses)
@@ -259,6 +259,92 @@ export default function ElevesPage() {
   function definir(champ, valeur) {
     setFiltres((actuels) => ({ ...actuels, [champ]: valeur }))
   }
+
+  // Valeurs distinctes pour les listes déroulantes des filtres de classes.
+  const optionsFiltres = useMemo(() => {
+    const classes = effectifs?.classes ?? []
+    const uniques = (cle) => [...new Set(classes.map((c) => c[cle]).filter((v) => v != null && v !== ''))]
+    return {
+      sections: uniques('section').sort((a, b) => String(a).localeCompare(String(b))),
+      specialites: uniques('specialite').sort((a, b) => String(a).localeCompare(String(b))),
+      cycles: uniques('cycle').sort((a, b) => a - b),
+    }
+  }, [effectifs])
+
+  // Classes affichées : effectifs filtrés par recherche texte + section +
+  // spécialité + cycle. Sert aussi de source aux exports « classes » et
+  // « par classe » (mêmes filtres à l'écran et à l'export).
+  const classesFiltrees = useMemo(() => {
+    const classes = effectifs?.classes ?? null
+    if (classes === null) return null
+    const q = rechercheClasse.trim().toLowerCase()
+    return classes.filter((c) => {
+      if (q && !`${c.code} ${c.nom} ${c.niveau ?? ''}`.toLowerCase().includes(q)) return false
+      if (filtresClasses.section && c.section !== filtresClasses.section) return false
+      if (filtresClasses.specialite && c.specialite !== filtresClasses.specialite) return false
+      if (filtresClasses.cycle && String(c.cycle) !== String(filtresClasses.cycle)) return false
+      return true
+    })
+  }, [effectifs, rechercheClasse, filtresClasses])
+
+  const classeOuverteRef = classes.find((c) => String(c.id) === String(filtres.classe_id))
+  const suffixeAnnee = filtres.annee ? `-${filtres.annee}` : ''
+
+  // Portées d'export proposées par chaque bouton de format. En vue « toutes les
+  // classes » : la liste des classes, les élèves par classe, ou tous les élèves.
+  // Sur une classe ouverte : cette classe, ou tous les élèves.
+  const scopesExport = useMemo(() => {
+    const annee = filtres.annee || undefined
+    const tous = {
+      key: 'tous',
+      label: 'Liste de tous les élèves',
+      icon: 'groups',
+      contexte: 'eleves',
+      titreDoc: 'Liste de tous les élèves',
+      titreFichier: `tous-les-eleves${suffixeAnnee}`,
+      collecter: (maj) => collecterTousEleves({ annee, maj }),
+    }
+
+    if (filtres.classe_id) {
+      const row = classeOuverteRef
+        ? [{ id: classeOuverteRef.id, code: classeOuverteRef.code, nom: classeOuverteRef.nom }]
+        : []
+      return [
+        {
+          key: 'cette-classe',
+          label: 'Cette classe',
+          icon: 'list_alt',
+          contexte: 'eleves',
+          titreDoc: `Liste des élèves — ${classeOuverteRef?.nom || classeOuverteRef?.code || ''}`,
+          titreFichier: `eleves-${classeOuverteRef?.code || 'classe'}${suffixeAnnee}`,
+          collecter: (maj) => collecterElevesParClasse({ classes: row, annee, maj }),
+        },
+        tous,
+      ]
+    }
+
+    return [
+      {
+        key: 'classes',
+        label: 'Liste des classes',
+        icon: 'meeting_room',
+        contexte: 'classes',
+        titreDoc: 'Liste des classes',
+        titreFichier: `classes${suffixeAnnee}`,
+        collecter: (maj) => collecterClasses({ classes: classesFiltrees ?? [], maj }),
+      },
+      {
+        key: 'par-classe',
+        label: 'Liste des élèves par classe',
+        icon: 'view_list',
+        contexte: 'eleves',
+        titreDoc: 'Liste des élèves par classe',
+        titreFichier: `eleves-par-classe${suffixeAnnee}`,
+        collecter: (maj) => collecterElevesParClasse({ classes: classesFiltrees ?? [], annee, maj }),
+      },
+      tous,
+    ]
+  }, [filtres.classe_id, filtres.annee, suffixeAnnee, classeOuverteRef, classesFiltrees])
 
   async function enregistrerMatriculeNational(row, matriculeNational) {
     await api.put(`/eleves/${row.id}`, {
@@ -319,7 +405,7 @@ export default function ElevesPage() {
     ['inscriptions', 'Inscriptions'],
   ]
 
-  const classeOuverte = classes.find((c) => String(c.id) === String(filtres.classe_id))
+  const classeOuverte = classeOuverteRef
 
   return (
     <div>
@@ -360,6 +446,7 @@ export default function ElevesPage() {
             renderImportModal={(props) => (
               <ImportElevesModal {...props} classes={classes} />
             )}
+            renderExport={<MenusExport scopes={scopesExport} />}
             trailing={
               !filtres.classe_id ? (
                 <div className="relative w-full sm:w-72">
@@ -388,11 +475,71 @@ export default function ElevesPage() {
             </p>
           )}
 
+          {/* Filtres des classes par section, spécialité et cycle. Visibles en
+              vue « toutes les classes » et seulement si des valeurs existent. */}
+          {!filtres.classe_id &&
+            (optionsFiltres.sections.length > 0 ||
+              optionsFiltres.specialites.length > 0 ||
+              optionsFiltres.cycles.length > 0) && (
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <span className="material-symbols-rounded text-[18px] text-ink-400" aria-hidden="true">
+                  filter_alt
+                </span>
+                {optionsFiltres.sections.length > 0 && (
+                  <SelectField
+                    value={filtresClasses.section}
+                    onChange={(e) => setFiltresClasses((f) => ({ ...f, section: e.target.value }))}
+                    aria-label="Filtrer par section"
+                    className="field w-auto py-1.5 text-sm"
+                  >
+                    <option value="">Toutes les sections</option>
+                    {optionsFiltres.sections.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </SelectField>
+                )}
+                {optionsFiltres.specialites.length > 0 && (
+                  <SelectField
+                    value={filtresClasses.specialite}
+                    onChange={(e) => setFiltresClasses((f) => ({ ...f, specialite: e.target.value }))}
+                    aria-label="Filtrer par spécialité"
+                    className="field w-auto py-1.5 text-sm"
+                  >
+                    <option value="">Toutes les spécialités</option>
+                    {optionsFiltres.specialites.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </SelectField>
+                )}
+                {optionsFiltres.cycles.length > 0 && (
+                  <SelectField
+                    value={filtresClasses.cycle}
+                    onChange={(e) => setFiltresClasses((f) => ({ ...f, cycle: e.target.value }))}
+                    aria-label="Filtrer par cycle"
+                    className="field w-auto py-1.5 text-sm"
+                  >
+                    <option value="">Tous les cycles</option>
+                    {optionsFiltres.cycles.map((c) => (
+                      <option key={c} value={c}>Cycle {c}</option>
+                    ))}
+                  </SelectField>
+                )}
+                {(filtresClasses.section || filtresClasses.specialite || filtresClasses.cycle) && (
+                  <button
+                    type="button"
+                    onClick={() => setFiltresClasses({ section: '', specialite: '', cycle: '' })}
+                    className="btn-ghost text-sm text-ink-500"
+                  >
+                    Réinitialiser
+                  </button>
+                )}
+              </div>
+            )}
+
           {!filtres.classe_id ? (
             <ClassesTiles
-              effectifs={effectifs}
+              classes={classesFiltrees}
               loading={effectifsLoading}
-              recherche={rechercheClasse}
               onPick={(id) => navigate(`/eleves/classe/${id}`)}
             />
           ) : (

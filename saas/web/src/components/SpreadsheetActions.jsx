@@ -19,7 +19,7 @@ function sortErreurs(erreurs) {
  * comme pour les autres entités. Il reçoit `{ onConfirm, onCancel, busy }` ;
  * `onConfirm(champs)` fusionne `champs` dans le FormData et lance l'envoi.
  */
-export default function SpreadsheetActions({ entity, label, hint, onImported, renderImportModal, trailing }) {
+export default function SpreadsheetActions({ entity, label, hint, onImported, renderImportModal, trailing, renderExport }) {
   const fileInputRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
@@ -90,25 +90,32 @@ export default function SpreadsheetActions({ entity, label, hint, onImported, re
         type="button"
         disabled={busy}
         onClick={() => downloadFile(`/spreadsheet/${entity}/template`, `${entity}-modele.xlsx`)}
-        className="btn-secondary"
+        className="btn-secondary inline-flex items-center gap-1.5"
       >
+        <span aria-hidden="true" className="material-symbols-rounded text-[18px]">download</span>
         Télécharger le modèle
       </button>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => downloadFile(`/spreadsheet/${entity}/export`, `${entity}-export.xlsx`)}
-        className="btn-secondary"
-      >
-        Exporter en XLSX
-      </button>
+      {/* Export : soit le menu multi-format fourni par la page (renderExport),
+          soit le bouton Excel générique par défaut. */}
+      {renderExport ?? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => downloadFile(`/spreadsheet/${entity}/export`, `${entity}-export.xlsx`)}
+          className="btn-secondary inline-flex items-center gap-1.5"
+        >
+          <span aria-hidden="true" className="material-symbols-rounded text-[18px] text-green-700">grid_on</span>
+          Exporter en Excel
+        </button>
+      )}
       <button
         type="button"
         disabled={busy}
         onClick={() => fileInputRef.current?.click()}
-        className="btn-primary"
+        className="btn-primary inline-flex items-center gap-1.5"
       >
-        Importer un fichier {label ?? entity} (XLSX)
+        <span aria-hidden="true" className="material-symbols-rounded text-[18px]">upload</span>
+        Importer un fichier {label ?? entity} (Excel)
       </button>
       {/* Contenu optionnel poussé à droite de la barre (ex. recherche). */}
       {trailing && <div className="ml-auto w-full sm:w-auto">{trailing}</div>}

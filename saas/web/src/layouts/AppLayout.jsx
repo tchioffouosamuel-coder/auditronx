@@ -3,6 +3,8 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTenant } from "../context/TenantContext";
 import { aAccesTotal } from "../lib/acces";
+import CentreTaches from "../components/taches/CentreTaches";
+import ProgressModale from "../components/taches/ProgressModale";
 
 /**
  * Détails techniques (appareils, bornes, points QR, firmwares, WiFi des
@@ -461,6 +463,7 @@ export default function AppLayout() {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
+          <CentreTaches />
           <NavLink
             to="/configuration"
             title="Paramètres"
@@ -534,6 +537,7 @@ export default function AppLayout() {
             {titreCourant ?? "Auditron"}
           </h1>
           <div className="flex shrink-0 items-center gap-1.5">
+            <CentreTaches />
             <NavLink
               to="/configuration"
               title="Paramètres"
@@ -574,6 +578,9 @@ export default function AppLayout() {
           </div>
         </main>
       </div>
+
+      {/* Modale de progression de la tâche active (exports…), au-dessus de tout. */}
+      <ProgressModale />
     </div>
   );
 }

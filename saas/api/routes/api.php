@@ -62,6 +62,7 @@ use App\Http\Controllers\Api\RetardsController;
 use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SignalementController;
 use App\Http\Controllers\Api\SpecialiteController;
+use App\Http\Controllers\Api\ExportDispositionController;
 use App\Http\Controllers\Api\SpreadsheetController;
 use App\Http\Controllers\Api\StatistiquesController;
 use App\Http\Controllers\Api\SurveillanceController;
@@ -501,6 +502,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/spreadsheet/eleves/export', [ListeElevesController::class, 'export']);
     Route::post('/spreadsheet/eleves/import', [ListeElevesController::class, 'import'])
         ->middleware('backoffice');
+
+    /*
+     * Dispositions d'export réutilisables (sélection ordonnée de colonnes),
+     * partagées entre les postes de l'établissement. La génération des
+     * fichiers reste côté client : le serveur ne garde que la disposition.
+     */
+    Route::get('/export-dispositions', [ExportDispositionController::class, 'index']);
+    Route::post('/export-dispositions', [ExportDispositionController::class, 'store']);
+    Route::put('/export-dispositions/{disposition}', [ExportDispositionController::class, 'update']);
+    Route::delete('/export-dispositions/{disposition}', [ExportDispositionController::class, 'destroy']);
 
     Route::pattern('spreadsheetEntity', 'personnel|classes|disciplines|emplois|progressions');
     Route::get('/spreadsheet/personnel/export-pdf', [SpreadsheetController::class, 'exportPersonnelPdf'])->middleware('backoffice');

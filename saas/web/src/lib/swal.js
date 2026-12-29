@@ -29,4 +29,21 @@ export function notify(message, { title = '', icon = 'info' } = {}) {
   return swal.fire({ title, text: message, icon, confirmButtonText: 'OK' })
 }
 
+/**
+ * Notification brève, non bloquante (coin haut-droit) : pour signaler la fin
+ * d'une action sans interrompre ce que fait l'utilisateur (ex. un export
+ * terminé pendant qu'il travaille ailleurs).
+ */
+export function toast(message, { icon = 'success', timer = 4000 } = {}) {
+  return swal.fire({
+    toast: true,
+    position: 'top-end',
+    icon,
+    title: message,
+    showConfirmButton: false,
+    timer,
+    timerProgressBar: true,
+  })
+}
+
 export default swal

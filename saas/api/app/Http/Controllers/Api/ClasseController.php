@@ -50,7 +50,14 @@ class ClasseController extends Controller
             ->groupBy('inscriptions.classe_id', 'eleves.sexe')
             ->get();
 
-        $classes = $this->classesAccessibles($request->user())->orderBy('nom')->get(['id', 'code', 'nom', 'niveau']);
+        // La spécialité (et sa section) permettent de filtrer les tuiles par
+        // section / spécialité / cycle côté web. `specialiteApc` porte le
+        // rattachement structuré ; `specialite` (texte) sert de repli pour les
+        // classes antérieures au référentiel APC.
+        $classes = $this->classesAccessibles($request->user())
+            ->with('specialiteApc.section:id,nom')
+            ->orderBy('nom')
+            ->get(['id', 'code', 'nom', 'niveau', 'specialite', 'specialite_id']);
 
         return response()->json([
             'annee' => $annee,
@@ -62,6 +69,10 @@ class ClasseController extends Controller
                     'code' => $classe->code,
                     'nom' => $classe->nom,
                     'niveau' => $classe->niveau,
+                    'cycle' => $classe->cycle,
+                    'specialite' => $classe->specialiteApc?->nom ?? ($classe->specialite ?: null),
+                    'specialite_code' => $classe->specialiteApc?->code,
+                    'section' => $classe->specialiteApc?->section?->nom,
                     'filles' => (int) ($parClasse->firstWhere('sexe', Eleve::SEXE_FEMININ)->n ?? 0),
                     'garcons' => (int) ($parClasse->firstWhere('sexe', Eleve::SEXE_MASCULIN)->n ?? 0),
                     'total' => (int) $parClasse->sum('n'),
