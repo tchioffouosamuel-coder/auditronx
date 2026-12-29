@@ -5,7 +5,7 @@ import { useTaches } from '../../context/TachesContext'
 import { useTenant } from '../../context/TenantContext'
 import { resoudreColonnes } from '../../lib/exports/catalogues'
 import { chargerEntete } from '../../lib/exports/entete'
-import { telechargerBlob } from '../../lib/exports/telecharger'
+import { nomFichierSafe, telechargerBlob } from '../../lib/exports/telecharger'
 
 /**
  * Trois boutons déroulants d'export — Excel (vert), PDF (rouge), Word (bleu) —
