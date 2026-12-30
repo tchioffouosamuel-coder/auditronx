@@ -798,7 +798,7 @@ class _PersonnelInactifTabState extends State<_PersonnelInactifTab> {
                 ),
               ),
               const Text(
-                'jours',
+                'jours ouvrés',
                 style: TextStyle(color: AuditronColors.ink700),
               ),
               FilledButton(onPressed: _refresh, child: const Text('Appliquer')),

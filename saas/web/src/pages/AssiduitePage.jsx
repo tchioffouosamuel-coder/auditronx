@@ -4,7 +4,7 @@ import BoutonsFormats, { FORMATS } from "../components/exports/BoutonsFormats";
 import JournalHebdomadaire from "../components/JournalHebdomadaire";
 import Modal from "../components/Modal";
 import api from "../lib/api";
-import { formatTime, todayIso } from "../lib/datetime";
+import { formatDate, formatTime, todayIso } from "../lib/datetime";
 import { downloadFile } from "../lib/download";
 
 /**
@@ -420,9 +420,14 @@ function PersonnelInactifTab() {
           type="number"
           value={jours}
           onChange={(e) => setJours(e.target.value)}
-          className="field w-16 px-2 py-1.5"
+          min="0"
+          className="field mx-1 w-20 px-2 py-1.5"
         />{" "}
-        jours
+        jours ouvrés
+        <span className="mt-1 block text-xs text-ink-400">
+          Les week-ends, les jours fériés et les vacances déclarés dans
+          Configuration → Jours fériés ne comptent pas.
+        </span>
       </label>
       <DataTable
         loading={loading}
@@ -434,7 +439,13 @@ function PersonnelInactifTab() {
           {
             key: "derniere_presence",
             label: "Dernière présence",
-            render: (i) => i.derniere_presence ?? "Jamais",
+            render: (i) =>
+              i.derniere_presence ? formatDate(i.derniere_presence) : "Jamais",
+          },
+          {
+            key: "jours_ouvres",
+            label: "Jours ouvrés sans pointage",
+            render: (i) => i.jours_ouvres ?? "—",
           },
         ]}
       />

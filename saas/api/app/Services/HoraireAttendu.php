@@ -189,6 +189,24 @@ class HoraireAttendu
         return $this->ferie($date) !== null;
     }
 
+    /**
+     * Jours ouvrés écoulés entre une date et hier, bornes exclue et incluse :
+     * les jours de travail de l'établissement, hors jours fériés. Aujourd'hui
+     * n'est pas terminé, il ne compte pas encore.
+     */
+    public function joursOuvresDepuis(Carbon $date): int
+    {
+        $travailles = $this->parametresAdministratifs()['jours'];
+        $total = 0;
+        for ($jour = $date->copy()->startOfDay()->addDay(); $jour->lt(today()); $jour->addDay()) {
+            if (in_array($jour->isoWeekday(), $travailles, true) && ! $this->estFerie($jour)) {
+                $total++;
+            }
+        }
+
+        return $total;
+    }
+
     /** @return array{jours: int[], heure_debut: string, heure_fin: string} */
     public function parametresAdministratifs(): array
     {

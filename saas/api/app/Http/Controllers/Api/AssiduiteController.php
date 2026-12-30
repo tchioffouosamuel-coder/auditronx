@@ -627,11 +627,14 @@ class AssiduiteController extends Controller
         ])['categorie'];
     }
 
-    /** GET /api/assiduite/personnel-inactif?jours=N — enseignants sans pointage depuis N jours. */
-    public function personnelInactif(Request $request)
+    /**
+     * GET /api/assiduite/personnel-inactif?jours=N — personnel sans pointage
+     * depuis plus de N jours ouvrés : ni les fériés, ni les vacances déclarées,
+     * ni les week-ends ne sont de l'inactivité.
+     */
+    public function personnelInactif(Request $request, HoraireAttendu $horaires)
     {
         $jours = (int) $request->query('jours', 7);
-        $seuil = now()->subDays($jours)->toDateString();
 
         $enseignants = $this->enseignantsAccessibles($request->user())->get();
 
@@ -640,10 +643,14 @@ class AssiduiteController extends Controller
             ->groupBy('enseignant_id')
             ->pluck('derniere_date', 'enseignant_id');
 
-        $inactifs = $enseignants->filter(function (Enseignant $enseignant) use ($dernieresPresences, $seuil) {
+        // Beaucoup partagent la même dernière date : un seul calcul par date.
+        $ouvres = $dernieresPresences->unique()
+            ->mapWithKeys(fn ($date) => [$date => $horaires->joursOuvresDepuis(Carbon::parse($date))]);
+
+        $inactifs = $enseignants->filter(function (Enseignant $enseignant) use ($dernieresPresences, $ouvres, $jours) {
             $derniere = $dernieresPresences->get($enseignant->id);
 
-            return ! $derniere || $derniere < $seuil;
+            return ! $derniere || $ouvres[$derniere] > $jours;
         })->values();
 
         return response()->json($inactifs->map(fn(Enseignant $e) => [
@@ -651,6 +658,7 @@ class AssiduiteController extends Controller
             'nom' => $e->nom,
             'section' => $e->section,
             'derniere_presence' => $dernieresPresences->get($e->id),
+            'jours_ouvres' => $ouvres[$dernieresPresences->get($e->id)] ?? null,
         ]));
     }
 

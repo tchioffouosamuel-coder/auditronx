@@ -207,4 +207,27 @@ class JoursFeriesTest extends TestCase
         $this->assertDatabaseCount('absence_checkpoints', 0);
         $this->assertDatabaseCount('absence_alert_logs', 0);
     }
+
+    public function test_les_feries_et_week_ends_ne_font_pas_de_l_inactivite(): void
+    {
+        $this->actingAsBackoffice();
+        $this->travelTo(Carbon::parse('2026-12-30 10:00'));
+        $presents = [];
+        foreach (['2026-12-08', '2026-12-17'] as $date) {
+            $presents[$date] = Enseignant::factory()->create();
+            Presence::create(['enseignant_id' => $presents[$date]->id, 'date' => $date, 'heure_arrivee' => "{$date} 08:00:00", 'source' => 'app_mobile']);
+        }
+        $jamais = Enseignant::factory()->create();
+        foreach (['21', '22', '23', '24', '25', '29', '30'] as $jour) {
+            $this->ferier(Carbon::parse("2026-12-{$jour}"), 'Vacances de Noël');
+        }
+
+        // Depuis le 17 : seuls le vendredi 18 et le lundi 28 étaient travaillés.
+        $lignes = collect($this->getJson('/api/assiduite/personnel-inactif?jours=7')->assertOk()->json())->keyBy('enseignant_id');
+        $this->assertEqualsCanonicalizing([$presents['2026-12-08']->id, $jamais->id], $lignes->keys()->all());
+        $this->assertSame(9, $lignes[$presents['2026-12-08']->id]['jours_ouvres']);
+
+        $this->assertCount(2, $this->getJson('/api/assiduite/personnel-inactif?jours=2')->json());
+        $this->assertCount(3, $this->getJson('/api/assiduite/personnel-inactif?jours=1')->json());
+    }
 }
