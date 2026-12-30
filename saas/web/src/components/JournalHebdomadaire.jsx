@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import api from '../lib/api'
 import { downloadFile } from '../lib/download'
 import { todayIso } from '../lib/datetime'
+import BoutonsFormats, { FORMATS } from './exports/BoutonsFormats'
 import LoadingState from './LoadingState'
 
 /** Lundi de la semaine contenant `iso`, au format `YYYY-MM-DD`. */
@@ -120,33 +121,21 @@ export default function JournalHebdomadaire({ categorie = 'enseignant' }) {
           Cette semaine
         </button>
 
-        <button
-          type="button"
-          onClick={() =>
-            downloadFile(
-              `/assiduite/journal-hebdomadaire/pdf?semaine=${semaine}&categorie=${categorie}`,
-              `journal-hebdomadaire-${categorie}-${semaine}.pdf`,
-            )
-          }
-          className="btn-secondary ml-auto"
-        >
-          Semaine en PDF
-        </button>
         {/* Le Word sert aux journaux qui repartent retouchés (visa, mentions
             manuscrites saisies, en-tête de l'établissement) — impossible sur
             un PDF. */}
-        <button
-          type="button"
-          onClick={() =>
-            downloadFile(
-              `/assiduite/journal-hebdomadaire/word?semaine=${semaine}&categorie=${categorie}`,
-              `journal-hebdomadaire-${categorie}-${semaine}.docx`,
-            )
-          }
-          className="btn-primary"
-        >
-          Semaine en Word
-        </button>
+        <div className="ml-auto">
+          <BoutonsFormats
+            formats={['word', 'pdf']}
+            document="Semaine"
+            onExport={(format) =>
+              downloadFile(
+                `/assiduite/journal-hebdomadaire/${format}?semaine=${semaine}&categorie=${categorie}`,
+                `journal-hebdomadaire-${categorie}-${semaine}.${FORMATS[format].ext}`,
+              )
+            }
+          />
+        </div>
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-3">

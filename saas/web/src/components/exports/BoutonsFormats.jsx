@@ -7,16 +7,30 @@ export const FORMATS = {
   word: { label: 'Word', ext: 'docx', icon: 'description', couleur: 'bg-blue-600 hover:bg-blue-700' },
 }
 
-/** Les trois boutons d'export d'un document unique ; `onExport(format)`. */
-export default function BoutonsFormats({ onExport, disabled }) {
+/**
+ * Boutons d'export d'un document ; `onExport(format)`. `formats` restreint la
+ * liste à ceux qui existent ; `document` précise de quel document il s'agit
+ * quand la page en propose plusieurs côte à côte.
+ */
+export default function BoutonsFormats({ onExport, disabled, formats = Object.keys(FORMATS), document }) {
   return (
     <div className="flex gap-2">
-      {Object.entries(FORMATS).map(([cle, f]) => (
-        <button key={cle} type="button" onClick={() => onExport(cle)} disabled={disabled} className={`${BASE} ${f.couleur}`}>
-          <span className="material-symbols-rounded text-[18px]" aria-hidden="true">{f.icon}</span>
-          {f.label}
-        </button>
-      ))}
+      {formats.map((cle) => {
+        const f = FORMATS[cle]
+        return (
+          <button
+            key={cle}
+            type="button"
+            onClick={() => onExport(cle)}
+            disabled={disabled}
+            aria-label={document && `${document} en ${f.label}`}
+            className={`${BASE} ${f.couleur}`}
+          >
+            <span className="material-symbols-rounded text-[18px]" aria-hidden="true">{f.icon}</span>
+            {f.label}
+          </button>
+        )
+      })}
     </div>
   )
 }

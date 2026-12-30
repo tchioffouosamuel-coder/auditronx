@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import DataTable from "../components/DataTable";
+import BoutonsFormats, { FORMATS } from "../components/exports/BoutonsFormats";
 import JournalHebdomadaire from "../components/JournalHebdomadaire";
 import Modal from "../components/Modal";
 import api from "../lib/api";
@@ -137,37 +138,23 @@ function JournalDuJour({ categorie }) {
 
   return (
     <div>
-      <div className="mb-3 flex items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
         <input
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
           className="field py-2"
         />
-        <button
-          type="button"
-          onClick={() =>
+        <BoutonsFormats
+          formats={["word", "pdf"]}
+          document="Journal"
+          onExport={(format) =>
             downloadFile(
-              `/assiduite/journal/pdf?date=${date}&categorie=${categorie}`,
-              `journal-${categorie}-${date}.pdf`,
+              `/assiduite/journal/${format}?date=${date}&categorie=${categorie}`,
+              `journal-${categorie}-${date}.${FORMATS[format].ext}`,
             )
           }
-          className="btn-secondary"
-        >
-          Journal en PDF
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            downloadFile(
-              `/assiduite/journal/word?date=${date}&categorie=${categorie}`,
-              `journal-${categorie}-${date}.docx`,
-            )
-          }
-          className="btn-primary"
-        >
-          Journal en Word
-        </button>
+        />
       </div>
       <DataTable
         loading={loading}
@@ -322,25 +309,20 @@ function BilanMensuelTab() {
 
       {/* Trois bilans distincts : le global pour le conseil, les deux volets
           séparés pour les réunions où l'autre n'a pas à circuler. */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         {VOLETS_BILAN.map(([volet, libelle]) => (
-          <div key={volet} className="flex items-center gap-1 rounded-2xl border border-ink-100 px-2 py-1">
-            <span className="px-1 text-sm text-ink-700">{libelle}</span>
-            {["word", "pdf"].map((format) => (
-              <button
-                key={format}
-                type="button"
-                onClick={() =>
-                  downloadFile(
-                    `/assiduite/bilan-mensuel/${format}?mois=${mois}&categorie=${categorie}&volet=${volet}`,
-                    `bilan-mensuel-${volet}-${categorie}-${mois}.${format === "word" ? "docx" : "pdf"}`,
-                  )
-                }
-                className="btn-secondary px-2 py-1 text-xs"
-              >
-                {format === "word" ? "Word" : "PDF"}
-              </button>
-            ))}
+          <div key={volet} className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink-100 bg-white px-4 py-2.5">
+            <span className="text-sm font-semibold text-ink-800">{libelle}</span>
+            <BoutonsFormats
+              formats={["word", "pdf"]}
+              document={libelle}
+              onExport={(format) =>
+                downloadFile(
+                  `/assiduite/bilan-mensuel/${format}?mois=${mois}&categorie=${categorie}&volet=${volet}`,
+                  `bilan-mensuel-${volet}-${categorie}-${mois}.${FORMATS[format].ext}`,
+                )
+              }
+            />
           </div>
         ))}
       </div>
