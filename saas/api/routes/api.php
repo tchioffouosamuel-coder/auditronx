@@ -425,6 +425,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Fonctions du personnel (Configuration). Lecture ouverte, écriture backoffice.
     Route::patch('/fonctions/{fonction}/chef', [FonctionController::class, 'designerChef'])->middleware('backoffice');
+    // Qui porte cette fonction (clic sur une ligne) — lecture ouverte.
+    Route::get('/fonctions/{fonction}/personnel', [FonctionController::class, 'personnel']);
+    // Actions groupées / fusion : segments fixes AVANT l'apiResource, sinon
+    // « bulk-… » / « fusionner » seraient pris pour un {fonction}.
+    Route::post('/fonctions/bulk-delete', [FonctionController::class, 'bulkDelete'])->middleware('backoffice');
+    Route::post('/fonctions/bulk-update', [FonctionController::class, 'bulkUpdate'])->middleware('backoffice');
+    Route::post('/fonctions/fusionner', [FonctionController::class, 'fusionner'])->middleware('backoffice');
     Route::apiResource('fonctions', FonctionController::class)->only(['index']);
     Route::apiResource('fonctions', FonctionController::class)
         ->only(['store', 'update', 'destroy'])

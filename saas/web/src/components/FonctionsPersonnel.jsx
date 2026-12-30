@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import api from '../lib/api'
 import { notify } from '../lib/swal'
+import LoadingState from './LoadingState'
+import Modal from './Modal'
 import ResourceTable from './ResourceTable'
 import SelectField from './SelectField'
 
@@ -31,11 +33,115 @@ const FIELDS = [
   { key: 'administrative', label: 'Catégorie administrative (classement uniquement)', type: 'checkbox' },
 ]
 
+/** Détail d'une fonction : la liste du personnel qui la porte (clic sur une ligne). */
+function DetailFonctionModal({ fonctionId, onClose }) {
+  const [data, setData] = useState(null)
+  const [erreur, setErreur] = useState(false)
+
+  useEffect(() => {
+    api
+      .get(`/fonctions/${fonctionId}/personnel`)
+      .then(({ data }) => setData(data))
+      .catch(() => setErreur(true))
+  }, [fonctionId])
+
+  const titre = data ? `${data.fonction.code} · ${data.fonction.nom}` : 'Personnel de la fonction'
+
+  return (
+    <Modal title={titre} onClose={onClose}>
+      {erreur ? (
+        <p className="text-sm text-red-600">Chargement impossible.</p>
+      ) : !data ? (
+        <LoadingState />
+      ) : data.personnel.length === 0 ? (
+        <p className="text-sm text-ink-500">Aucun membre du personnel n’occupe cette fonction.</p>
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-ink-500">
+            {data.personnel.length} membre{data.personnel.length > 1 ? 's' : ''} du personnel
+          </p>
+          <ul className="max-h-96 divide-y divide-ink-100 overflow-y-auto">
+            {data.personnel.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="min-w-0">
+                  <span className="font-medium text-ink-900">{p.nom}</span>
+                  {p.matricule && <span className="ml-2 text-xs text-ink-400">{p.matricule}</span>}
+                </span>
+                <span className="shrink-0 text-xs text-ink-500">
+                  {[p.specialite?.code, p.section].filter(Boolean).join(' · ') || '—'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Modal>
+  )
+}
+
+/** Fusionne plusieurs fonctions dans l'une d'elles (choisie comme cible). */
+function FusionFonctionsModal({ candidates, onClose, onFusionnee }) {
+  const [cibleId, setCibleId] = useState(() => String(candidates[0]?.id ?? ''))
+  const [busy, setBusy] = useState(false)
+  const cible = candidates.find((f) => String(f.id) === String(cibleId))
+  const sources = candidates.filter((f) => String(f.id) !== String(cibleId))
+
+  async function fusionner() {
+    setBusy(true)
+    try {
+      const { data } = await api.post('/fonctions/fusionner', {
+        cible_id: Number(cibleId),
+        source_ids: sources.map((f) => f.id),
+      })
+      notify(`${data.fusionnees} fonction(s) fusionnée(s) dans « ${data.cible} », ${data.personnel_deplace} personnel déplacé.`, {
+        icon: 'success',
+      })
+      onFusionnee()
+    } catch (err) {
+      notify(err.response?.data?.message ?? 'La fusion a échoué.', { title: 'Échec', icon: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title={`Fusionner ${candidates.length} fonctions`} onClose={onClose}>
+      <p className="mb-3 text-sm text-ink-600">
+        Tout le personnel sera reporté sur la fonction <strong>cible</strong> ; les autres seront supprimées.
+      </p>
+      <label className="mb-3 block text-sm">
+        <span className="mb-1 block text-ink-700">Fonction cible (celle qui est conservée)</span>
+        <SelectField value={cibleId} onChange={(e) => setCibleId(e.target.value)} className="w-full">
+          {candidates.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.nom}
+              {f.est_chef ? ' (chef d’établissement)' : ''}
+            </option>
+          ))}
+        </SelectField>
+      </label>
+      <p className="mb-4 rounded-lg border border-ink-100 bg-ink-50 px-3 py-2 text-sm text-ink-700">
+        Supprimées : <strong>{sources.map((f) => f.nom).join(', ') || '—'}</strong>
+      </p>
+      <div className="flex gap-2">
+        <button type="button" onClick={onClose} className="btn-secondary flex-1">
+          Annuler
+        </button>
+        <button type="button" onClick={fusionner} disabled={busy || !cible || sources.length === 0} className="btn-primary flex-1">
+          {busy ? 'Fusion…' : `Fusionner dans « ${cible?.nom ?? '—'} »`}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
 /** Référentiel des fonctions du personnel : titres de l'établissement et titre de son chef. */
 export default function FonctionsPersonnel() {
   const [fonctions, setFonctions] = useState([])
   const [version, setVersion] = useState(0)
   const [choixOuvert, setChoixOuvert] = useState(false)
+  const [detail, setDetail] = useState(null) // id de la fonction ouverte
+  const [fusion, setFusion] = useState(null) // { candidates, clearSelection, reload }
   const chef = fonctions.find((f) => f.est_chef)
 
   async function designer(id) {
@@ -108,6 +214,21 @@ export default function FonctionsPersonnel() {
         filtres={FILTRES}
         createDefaults={{ niveau: 5 }}
         canDelete={(f) => !f.est_chef && f.enseignants_count === 0}
+        onRowClick={(f) => setDetail(f.id)}
+        bulkConfig={{
+          deleteEndpoint: '/fonctions/bulk-delete',
+          updateEndpoint: '/fonctions/bulk-update',
+          champs: ['famille', 'niveau', 'administrative'],
+          customActions: [
+            {
+              label: 'Fusionner…',
+              onClick: (ids, outils) =>
+                ids.length >= 2
+                  ? setFusion({ candidates: fonctions.filter((f) => ids.includes(f.id)), ...outils })
+                  : notify('Cochez au moins deux fonctions à fusionner.', { icon: 'info' }),
+            },
+          ],
+        }}
         fields={FIELDS}
         columns={[
           { key: 'code', label: 'Code', sortValue: (f) => Number(String(f.code).replace(/\D/g, '')) },
@@ -132,6 +253,21 @@ export default function FonctionsPersonnel() {
           { key: 'enseignants_count', label: 'Personnel' },
         ]}
       />
+
+      {detail && <DetailFonctionModal fonctionId={detail} onClose={() => setDetail(null)} />}
+
+      {fusion && (
+        <FusionFonctionsModal
+          candidates={fusion.candidates}
+          onClose={() => setFusion(null)}
+          onFusionnee={() => {
+            setFusion(null)
+            fusion.clearSelection()
+            fusion.reload()
+            setVersion((v) => v + 1)
+          }}
+        />
+      )}
     </div>
   )
 }
