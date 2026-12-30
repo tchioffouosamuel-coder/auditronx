@@ -151,6 +151,24 @@ class StructureTest extends TestCase
         $this->assertDatabaseHas('sections', ['systeme_id' => $systeme->id, 'code' => 'IND']);
     }
 
+    public function test_le_nom_suffit_a_creer_une_section(): void
+    {
+        $this->actingAsBackoffice();
+        $systeme = $this->systeme(actif: true);
+        $creer = fn (string $nom) => $this->postJson('/api/sections', ['systeme_id' => $systeme->id, 'nom' => $nom]);
+
+        $id = $creer('Économie sociale')->assertCreated()
+            ->assertJsonPath('code', 'ECONOMIE-SOCIALE')->assertJsonPath('ordre', 1)->json('id');
+        // Deux noms distincts peuvent donner le même code.
+        $creer('Economie-sociale')->assertCreated()
+            ->assertJsonPath('code', 'ECONOMIE-SOCIALE-2')->assertJsonPath('ordre', 2);
+        $creer('Économie sociale')->assertStatus(422)->assertJsonValidationErrors('nom');
+
+        // Renommer garde le code et le rang.
+        $this->putJson("/api/sections/{$id}", ['systeme_id' => $systeme->id, 'nom' => 'ESF'])
+            ->assertOk()->assertJsonPath('code', 'ECONOMIE-SOCIALE')->assertJsonPath('ordre', 1);
+    }
+
     public function test_rattacher_une_specialite_a_une_section_et_filtrer(): void
     {
         $this->actingAsBackoffice();

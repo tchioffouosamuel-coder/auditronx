@@ -177,16 +177,11 @@ function SectionsManager({ systeme }) {
       subtitle="Les sections regroupent les séries / spécialités d'un système."
       resource={`/sections?systeme_id=${systeme.id}`}
       createDefaults={{ systeme_id: systeme.id }}
-      fields={[
-        { key: 'code', label: 'Code', required: true },
-        { key: 'nom', label: 'Nom', required: true },
-        { key: 'ordre', label: 'Ordre', type: 'number' },
-      ]}
+      // Le nom suffit : l'API en déduit le code et range la section à la suite.
+      fields={[{ key: 'nom', label: 'Nom', required: true }]}
       columns={[
-        { key: 'code', label: 'Code' },
         { key: 'nom', label: 'Nom' },
         { key: 'specialites_count', label: 'Spécialités' },
-        { key: 'ordre', label: 'Ordre' },
       ]}
     />
   )
