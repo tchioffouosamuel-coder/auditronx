@@ -50,6 +50,9 @@ class AuditLogTest extends TestCase
     public function test_une_modification_conserve_la_valeur_avant_et_apres(): void
     {
         $this->actingAsBackoffice();
+        foreach (['Industrielle', 'STT'] as $nom) {
+            \App\Models\Section::create(['code' => $nom, 'nom' => $nom]);
+        }
         $enseignant = Enseignant::factory()->create(['section' => 'Industrielle']);
 
         $this->putJson("/api/personnel/{$enseignant->id}", ['section' => 'STT'])->assertOk();

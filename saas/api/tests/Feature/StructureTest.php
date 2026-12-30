@@ -134,7 +134,7 @@ class StructureTest extends TestCase
             'nom' => 'Industrielle',
         ])->assertStatus(422);
 
-        $this->assertDatabaseCount('sections', 0);
+        $this->assertDatabaseMissing('sections', ['systeme_id' => $systeme->id]);
     }
 
     public function test_creer_une_section_sous_un_systeme_actif(): void

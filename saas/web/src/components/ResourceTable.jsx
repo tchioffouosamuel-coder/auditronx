@@ -148,6 +148,8 @@ export default function ResourceTable({
   // rattachement imposé par le contexte, qui n'a pas de champ dans le
   // formulaire. En édition, la valeur de la ligne prime.
   createDefaults,
+  // Appelé avec les lignes à chaque chargement (ex. un résumé au-dessus du tableau).
+  onLoaded,
 }) {
   const [rows, setRows] = useState([])
   const [choix, setChoix] = useState({}) // filtre → valeur retenue
@@ -197,7 +199,9 @@ export default function ResourceTable({
     if (!silent) setLoading(true)
     setError(null)
     try {
-      setRows(await fetchAllPages(resource))
+      const lignes = await fetchAllPages(resource)
+      setRows(lignes)
+      onLoaded?.(lignes)
     } catch {
       setError("Impossible de charger les données.")
     } finally {

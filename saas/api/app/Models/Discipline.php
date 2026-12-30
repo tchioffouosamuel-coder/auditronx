@@ -23,6 +23,15 @@ class Discipline extends Model
         return $this->belongsToMany(Specialite::class, 'discipline_specialite')->withTimestamps();
     }
 
+    /**
+     * Départements (groupes transversaux) auxquels cette matière appartient.
+     * Indépendant des spécialités : une matière peut relever des deux.
+     */
+    public function departements(): BelongsToMany
+    {
+        return $this->belongsToMany(Departement::class, 'departement_discipline')->withTimestamps();
+    }
+
     public function emploiDuTemps(): HasMany
     {
         return $this->hasMany(EmploiDuTemps::class);

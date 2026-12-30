@@ -40,6 +40,13 @@ const FILTRES = [
     valeurs: (d) => (d.specialites ?? []).map((s) => ({ valeur: s.id, libelle: `${s.code} · ${s.nom}` })),
   },
   {
+    cle: 'departement',
+    label: 'Département',
+    tous: 'Tous les départements',
+    aucun: 'Aucun département',
+    valeurs: (d) => (d.departements ?? []).map((x) => ({ valeur: x.id, libelle: `${x.code} · ${x.nom}` })),
+  },
+  {
     cle: 'classe',
     label: 'Enseignée dans',
     tous: 'Toutes les classes',
@@ -84,16 +91,25 @@ export default function DisciplinesPage() {
           { key: 'code', label: 'Code', required: true },
           {
             key: 'specialites',
-            label: 'Spécialités qui enseignent cette matière (vide = transversale)',
+            label: 'Spécialités qui enseignent cette matière (vide des deux = transversale)',
             toForm: (v) => (v ?? []).map((s) => s.id),
             renderInput: (props) => (
               <MultiSelectField {...props} optionsUrl="/specialites" placeholder="Spécialités…" />
+            ),
+          },
+          {
+            key: 'departements',
+            label: 'Départements (groupes de matières transversales)',
+            toForm: (v) => (v ?? []).map((d) => d.id),
+            renderInput: (props) => (
+              <MultiSelectField {...props} optionsUrl="/departements" placeholder="Départements…" />
             ),
           },
         ]}
         columns={[
           { key: 'nom', label: 'Nom' },
           { key: 'specialites', label: 'Spécialités', render: (d) => codes(d.specialites) },
+          { key: 'departements', label: 'Départements', render: (d) => codes(d.departements) },
           {
             key: 'classes',
             label: 'Enseignée dans',

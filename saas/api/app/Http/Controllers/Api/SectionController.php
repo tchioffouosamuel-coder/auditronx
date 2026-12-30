@@ -22,12 +22,33 @@ class SectionController extends Controller
     public function index(Request $request)
     {
         $sections = Section::withCount('specialites')
+            ->whereNotNull('systeme_id') // « Administration » n'appartient à aucun système
             ->when($request->filled('systeme_id'), fn ($q) => $q->where('systeme_id', $request->query('systeme_id')))
             ->orderBy('ordre')
             ->orderBy('code')
             ->paginate(50);
 
         return response()->json($sections);
+    }
+
+    /**
+     * GET /api/personnel/sections — les sections où ranger le personnel :
+     * Administration, celles des systèmes activés et celles déjà employées
+     * (toutes, tant qu'aucun système n'est activé).
+     */
+    public function pourPersonnel()
+    {
+        $aucunActif = ! Systeme::where('actif', true)->exists();
+
+        return response()->json(
+            Section::query()
+                ->when(! $aucunActif, fn ($q) => $q->where(fn ($q) => $q
+                    ->whereNull('systeme_id')
+                    ->orWhereHas('systeme', fn ($q) => $q->where('actif', true))
+                    ->orWhereHas('enseignants')))
+                ->orderBy('systeme_id')->orderBy('ordre')->orderBy('nom')
+                ->get(['id', 'code', 'nom', 'systeme_id'])
+        );
     }
 
     public function store(Request $request)
@@ -45,6 +66,7 @@ class SectionController extends Controller
 
     public function update(Request $request, Section $section)
     {
+        $this->protegeAdministration($section);
         $data = $this->valide($request, $section);
         $this->exigeSystemeActif($data['systeme_id']);
 
@@ -59,9 +81,19 @@ class SectionController extends Controller
      */
     public function destroy(Section $section)
     {
+        $this->protegeAdministration($section);
+        $personnel = $section->enseignants()->count();
+        abort_if($personnel > 0, 422, "{$personnel} membre(s) du personnel appartiennent à cette section : changez-la d’abord sur leurs fiches.");
+
         $section->delete();
 
         return response()->json(status: 204);
+    }
+
+    /** Horaires administratifs et périmètres d'accès reposent sur cette section. */
+    private function protegeAdministration(Section $section): void
+    {
+        abort_if($section->systeme_id === null, 422, 'La section Administration ne peut être ni modifiée ni supprimée.');
     }
 
     /** @return array<string, mixed> */

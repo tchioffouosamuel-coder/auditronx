@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\AccessibleEnseignants;
 use App\Services\BilanIndividuel;
+use App\Services\ReferentielPersonnel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class StatistiquesController extends Controller
         $fin = Carbon::parse($request->query('fin', now()->endOfMonth()));
 
         $enseignants = $this->enseignantsAccessibles($request->user())
-            ->when($request->query('section'), fn($q, $v) => $q->whereRaw('LOWER(section) = LOWER(?)', [$v]))
+            ->when($request->query('section'), fn($q, $v) => ReferentielPersonnel::filtrerSection($q, $v))
             ->get();
 
         $zipRelativePath = 'exports/bilans-' . now()->timestamp . '.zip';

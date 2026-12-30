@@ -16,7 +16,7 @@ export default function AccreditationsPage() {
       bulkConfig={{
         deleteEndpoint: '/accreditations/bulk-delete',
         updateEndpoint: '/accreditations/bulk-update',
-        champs: ['specialites', 'classes', 'acces_total', 'exclut_administration', 'acces_technique', 'gere_scolarite'],
+        champs: ['specialites', 'classes', 'departements', 'acces_total', 'exclut_administration', 'acces_technique', 'gere_scolarite'],
       }}
       // Les accréditations système (ex. « Conception ») s'assignent mais ne se
       // gèrent pas comme les autres : masquées de la liste.
@@ -42,6 +42,14 @@ export default function AccreditationsPage() {
           toForm: (v) => (v ?? []).map((c) => c.id),
           renderInput: (props) => (
             <MultiSelectField {...props} optionsUrl="/classes" optionLabel={(c) => c.nom || c.code} placeholder="Classes…" />
+          ),
+        },
+        {
+          key: 'departements',
+          label: 'Départements gérés (pédagogie des matières transversales, sans classe ni élève)',
+          toForm: (v) => (v ?? []).map((d) => d.id),
+          renderInput: (props) => (
+            <MultiSelectField {...props} optionsUrl="/departements" placeholder="Départements…" />
           ),
         },
         {
@@ -72,6 +80,7 @@ export default function AccreditationsPage() {
         },
         { key: 'specialites', label: 'Spécialités', render: (a) => codes(a.specialites), sortable: false },
         { key: 'classes', label: 'Classes', render: (a) => codes(a.classes), sortable: false },
+        { key: 'departements', label: 'Départements', render: (a) => codes(a.departements), sortable: false },
         {
           key: 'exclut_administration',
           label: 'Administration',

@@ -55,6 +55,17 @@ class Accreditation extends Model
         return $this->belongsToMany(Classe::class, 'accreditation_classe')->withTimestamps();
     }
 
+    /**
+     * Portée pédagogique transversale : groupe de départements confié. Un
+     * département n'a pas de classe — le responsable n'anime que la pédagogie
+     * des matières du département (et leurs enseignants). Voir
+     * PerimetreEncadrement.
+     */
+    public function departements(): BelongsToMany
+    {
+        return $this->belongsToMany(Departement::class, 'accreditation_departement')->withTimestamps();
+    }
+
     /** Ouvre-t-elle la gestion des accréditations et des comptes ? Voir EnsureAccreditationAdministrator. */
     public function administreLesAcces(): bool
     {
@@ -100,7 +111,7 @@ class Accreditation extends Model
      */
     public function aPorteeStructuree(): bool
     {
-        return $this->specialites()->exists() || $this->classes()->exists();
+        return $this->specialites()->exists() || $this->classes()->exists() || $this->departements()->exists();
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Models\EmploiDuTemps;
 use App\Models\Enseignant;
 use App\Models\User;
 use App\Services\PerimetreEncadrement;
+use App\Services\ReferentielPersonnel;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -61,7 +62,7 @@ trait AccessibleEnseignants
             } else {
                 // Ancien périmètre texte (section ↔ groupe), le temps de la transition.
                 $query->where(function (Builder $q) use ($accreditation, $user) {
-                    $q->whereRaw('LOWER(section) = LOWER(?)', [$accreditation->groupe]);
+                    ReferentielPersonnel::filtrerSection($q, (string) $accreditation->groupe);
                     $this->ouSaPropreFiche($q, $user);
                 });
             }
@@ -121,7 +122,7 @@ trait AccessibleEnseignants
                 ->exists();
         }
 
-        return mb_strtolower((string) $enseignant->section) === mb_strtolower((string) $accreditation->groupe);
+        return ReferentielPersonnel::estDeLaSection($enseignant, $accreditation->groupe);
     }
 
     /** Query des enseignants accessibles par $user (base pour listes, exports, etc.). */

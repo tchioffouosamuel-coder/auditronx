@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Enseignant;
+use App\Models\Fonction;
 use App\Models\Ferie;
 use App\Models\Parametre;
 use App\Models\Presence;
@@ -80,6 +81,8 @@ class HoraireAttendu
     /** @var string[]|null */
     private ?array $fonctionsDirection = null;
 
+    private ?int $fonctionChefId = null;
+
     /** Libellés des jours fériés indexés par date `Y-m-d`, chargés une seule fois. */
     private ?Collection $feries = null;
 
@@ -129,6 +132,12 @@ class HoraireAttendu
      */
     public function estChefEtablissement(Enseignant $enseignant): bool
     {
+        // Titre désigné dans Configuration → Fonctions, en plus de la liste.
+        $this->fonctionChefId ??= (int) Fonction::where('est_chef', true)->value('id');
+        if ($enseignant->fonction_id !== null && $enseignant->fonction_id === $this->fonctionChefId) {
+            return true;
+        }
+
         $this->fonctionsDirection ??= array_values(array_filter(array_map(
             fn (string $fonction) => $this->normaliser($fonction),
             explode(',', Parametre::get(

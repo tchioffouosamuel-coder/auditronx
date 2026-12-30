@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\ConseilClassiqueController;
 use App\Http\Controllers\Api\CopieModulesController;
 use App\Http\Controllers\Api\CoursEnseignantController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DepartementController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DeviceLogController;
 use App\Http\Controllers\Api\DisciplineController;
@@ -64,6 +65,7 @@ use App\Http\Controllers\Api\RelayImportController;
 use App\Http\Controllers\Api\ReleveNotesController;
 use App\Http\Controllers\Api\RelaySyncController;
 use App\Http\Controllers\Api\RetardsController;
+use App\Http\Controllers\Api\FonctionController;
 use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SignalementController;
 use App\Http\Controllers\Api\SpecialiteController;
@@ -178,6 +180,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // fiche dans le contrôleur, comme en suppression/édition unitaire).
     Route::post('/personnel/bulk-delete', [EnseignantController::class, 'bulkDelete'])->middleware('backoffice');
     Route::post('/personnel/bulk-update', [EnseignantController::class, 'bulkUpdate'])->middleware('backoffice');
+    // Sections proposées sur la fiche ; avant l'apiResource, comme ci-dessus.
+    Route::get('/personnel/sections', [SectionController::class, 'pourPersonnel']);
     Route::apiResource('personnel', EnseignantController::class)
         ->parameters(['personnel' => 'enseignant']);
     /*
@@ -419,6 +423,13 @@ Route::middleware('auth:sanctum')->group(function () {
         ->only(['update'])
         ->middleware('backoffice');
 
+    // Fonctions du personnel (Configuration). Lecture ouverte, écriture backoffice.
+    Route::patch('/fonctions/{fonction}/chef', [FonctionController::class, 'designerChef'])->middleware('backoffice');
+    Route::apiResource('fonctions', FonctionController::class)->only(['index']);
+    Route::apiResource('fonctions', FonctionController::class)
+        ->only(['store', 'update', 'destroy'])
+        ->middleware('backoffice');
+
     // Sections d'un système. Lecture ouverte, écriture réservée au backoffice ;
     // le contrôleur refuse l'écriture sous un système inactif.
     Route::apiResource('sections', SectionController::class)
@@ -436,9 +447,23 @@ Route::middleware('auth:sanctum')->group(function () {
     // un {specialite}), écriture réservée au backoffice comme le reste.
     Route::post('/specialites/bulk-delete', [SpecialiteController::class, 'bulkDelete'])->middleware('backoffice');
     Route::post('/specialites/bulk-update', [SpecialiteController::class, 'bulkUpdate'])->middleware('backoffice');
+    // Transformer une spécialité entière en département (et réciproquement) :
+    // avant l'apiResource, sinon le segment serait pris pour un {specialite}.
+    Route::post('/specialites/{specialite}/transformer-en-departement', [SpecialiteController::class, 'transformerEnDepartement'])->middleware('backoffice');
     Route::apiResource('specialites', SpecialiteController::class)
         ->only(['index', 'show']);
     Route::apiResource('specialites', SpecialiteController::class)
+        ->except(['index', 'show'])
+        ->middleware('backoffice');
+
+    // Départements : groupes de matières transversales rattachés à une section.
+    // Même schéma que les spécialités (lecture ouverte, écriture backoffice).
+    Route::post('/departements/bulk-delete', [DepartementController::class, 'bulkDelete'])->middleware('backoffice');
+    Route::post('/departements/bulk-update', [DepartementController::class, 'bulkUpdate'])->middleware('backoffice');
+    Route::post('/departements/{departement}/transformer-en-specialite', [DepartementController::class, 'transformerEnSpecialite'])->middleware('backoffice');
+    Route::apiResource('departements', DepartementController::class)
+        ->only(['index', 'show']);
+    Route::apiResource('departements', DepartementController::class)
         ->except(['index', 'show'])
         ->middleware('backoffice');
 

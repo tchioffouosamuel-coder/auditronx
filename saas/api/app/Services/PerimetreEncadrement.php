@@ -91,6 +91,43 @@ class PerimetreEncadrement
     }
 
     /**
+     * Ids des départements (groupes de matières transversales) confiés à $user.
+     * `null` = accès total ou non structuré.
+     *
+     * @return array<int, int>|null
+     */
+    public static function departementIds(mixed $user): ?array
+    {
+        $accreditation = self::accreditation($user);
+
+        if (! $accreditation || $accreditation->estAccesTotal() || ! self::aPorteeStructuree($accreditation)) {
+            return null;
+        }
+
+        return $accreditation->departements()->pluck('departements.id')->all();
+    }
+
+    /**
+     * Ids des disciplines rattachées aux départements confiés à $user. `null` =
+     * accès total ou non structuré.
+     *
+     * @return array<int, int>|null
+     */
+    public static function departementDisciplineIds(mixed $user): ?array
+    {
+        $departementIds = self::departementIds($user);
+
+        if ($departementIds === null) {
+            return null;
+        }
+
+        return \App\Models\Discipline::query()
+            ->whereHas('departements', fn ($q) => $q->whereIn('departements.id', $departementIds))
+            ->pluck('id')
+            ->all();
+    }
+
+    /**
      * Ids des enseignants dans le périmètre de $user : ceux dont la spécialité
      * de base est suivie, plus ceux qui enseignent dans une classe accessible.
      * `null` = accès total.
@@ -101,8 +138,9 @@ class PerimetreEncadrement
     {
         $specialiteIds = self::specialiteIds($user);
         $classeIds = self::classeIds($user);
+        $departementDisciplineIds = self::departementDisciplineIds($user);
 
-        if ($specialiteIds === null && $classeIds === null) {
+        if ($specialiteIds === null && $classeIds === null && $departementDisciplineIds === null) {
             return null;
         }
 
@@ -115,6 +153,13 @@ class PerimetreEncadrement
             ->distinct()
             ->pluck('enseignant_id');
 
-        return $parSpecialite->merge($parCours)->filter()->unique()->values()->all();
+        // Les enseignants qui assurent une matière d'un département confié : le
+        // responsable pédagogique du département suit aussi ses enseignants.
+        $parDepartement = EmploiDuTemps::query()
+            ->whereIn('discipline_id', $departementDisciplineIds ?? [])
+            ->distinct()
+            ->pluck('enseignant_id');
+
+        return $parSpecialite->merge($parCours)->merge($parDepartement)->filter()->unique()->values()->all();
     }
 }

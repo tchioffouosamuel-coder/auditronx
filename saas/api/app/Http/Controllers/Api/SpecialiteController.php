@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Departement;
 use App\Models\Specialite;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Spécialités de formation (§bulletins APC). Une spécialité naît le plus
@@ -109,6 +112,55 @@ class SpecialiteController extends Controller
         $modifies = Specialite::whereIn('id', $data['ids'])->update([$data['champ'] => $valeur]);
 
         return response()->json(['modifies' => $modifies]);
+    }
+
+    /**
+     * POST /api/specialites/{specialite}/transformer-en-departement
+     *
+     * Convertit l'entité entière en département (groupe de matières
+     * transversales) : crée le département de mêmes code/nom/section, lui
+     * transfère les matières de la spécialité, puis supprime la spécialité.
+     *
+     * Refusé si la spécialité porte des classes ou un référentiel (modules) :
+     * un département n'en a pas, la conversion serait destructrice. Détachez
+     * d'abord les classes et videz le référentiel.
+     */
+    public function transformerEnDepartement(Specialite $specialite)
+    {
+        $classes = $specialite->classes()->count();
+        $modules = $specialite->modules()->count();
+
+        if ($classes > 0 || $modules > 0) {
+            $blocages = [];
+            if ($classes > 0) {
+                $blocages[] = "{$classes} classe(s)";
+            }
+            if ($modules > 0) {
+                $blocages[] = "{$modules} module(s) de référentiel";
+            }
+
+            throw ValidationException::withMessages([
+                'specialite' => 'Impossible : un département n\'a ni classe ni référentiel. Cette spécialité porte '
+                    .implode(' et ', $blocages).'. Détachez-les avant de convertir.',
+            ]);
+        }
+
+        $departement = DB::transaction(function () use ($specialite) {
+            $departement = Departement::create([
+                'code' => $specialite->code,
+                'nom' => $specialite->nom,
+                'section_id' => $specialite->section_id,
+                'actif' => $specialite->actif,
+                'ordre' => $specialite->ordre,
+            ]);
+
+            $departement->disciplines()->sync($specialite->disciplines()->pluck('disciplines.id'));
+            $specialite->delete();
+
+            return $departement;
+        });
+
+        return response()->json($departement->load('section:id,code,nom'), 201);
     }
 
     /** @return array<string, mixed> */

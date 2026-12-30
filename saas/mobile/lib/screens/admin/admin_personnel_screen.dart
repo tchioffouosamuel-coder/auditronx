@@ -21,25 +21,21 @@ class AdminPersonnelScreen extends StatelessWidget {
 
   final _key = GlobalKey<AdminCrudScreenState>();
 
-  static const List<AdminFieldOption> _sections = [
-    AdminFieldOption('Industrielle', 'Industrielle'),
-    AdminFieldOption('STT', 'STT'),
-    AdminFieldOption('Générale', 'Générale'),
-    AdminFieldOption('Administration', 'Administration'),
-    AdminFieldOption('Anglophone', 'Anglophone'),
-    AdminFieldOption('Francophone', 'Francophone'),
-  ];
-
   static final List<AdminFieldSpec> _fields = [
     const AdminFieldSpec(key: 'nom', label: 'Nom', required: true),
     const AdminFieldSpec(key: 'matricule', label: 'Matricule', required: true),
     const AdminFieldSpec(key: 'email', label: 'Email'),
-    const AdminFieldSpec(key: 'fonction', label: 'Fonction'),
     const AdminFieldSpec(
-      key: 'section',
+      key: 'fonction_id',
+      label: 'Fonction',
+      type: AdminFieldType.select,
+      optionsEndpoint: '/fonctions',
+    ),
+    const AdminFieldSpec(
+      key: 'section_id',
       label: 'Section',
       type: AdminFieldType.select,
-      options: _sections,
+      optionsEndpoint: '/personnel/sections',
     ),
     AdminFieldSpec(
       key: 'specialite_id',
@@ -50,7 +46,6 @@ class AdminPersonnelScreen extends StatelessWidget {
     ),
     const AdminFieldSpec(key: 'grade', label: 'Grade'),
     const AdminFieldSpec(key: 'tel', label: 'Téléphone'),
-    const AdminFieldSpec(key: 'poste', label: 'Poste'),
     const AdminFieldSpec(
       key: 'heures_dues',
       label: 'Heures dues par semaine',
@@ -268,7 +263,6 @@ class AdminPersonnelScreen extends StatelessWidget {
         'section',
         'grade',
         'tel',
-        'poste',
       ],
       searchHint: 'Rechercher un nom, matricule, email…',
       headerActions: (context, refresh) => [
@@ -378,7 +372,6 @@ class _PersonnelDetailsSheet extends StatelessWidget {
               ('Section', item['section']),
               ('Grade', item['grade']),
               ('Téléphone', item['tel']),
-              ('Poste', item['poste']),
               ('Heures dues', item['heures_dues']),
               ('Abattement (heures)', item['abattement']),
               ('Prise de service', item['date_prise_service']),

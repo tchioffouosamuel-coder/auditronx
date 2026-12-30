@@ -36,13 +36,19 @@ trait AccessiblesDisciplines
         if (PerimetreEncadrement::aPorteeStructuree($accreditation)) {
             $specialiteIds = PerimetreEncadrement::specialiteIds($user) ?? [];
             $classeIds = PerimetreEncadrement::classeIds($user) ?? [];
+            $departementIds = PerimetreEncadrement::departementIds($user) ?? [];
 
-            return $query->where(function (Builder $q) use ($specialiteIds, $classeIds) {
-                // Liée (pivot) à une spécialité suivie, OU enseignée dans une
-                // classe accessible, OU transversale (aucune spécialité liée).
+            return $query->where(function (Builder $q) use ($specialiteIds, $classeIds, $departementIds) {
+                // Liée (pivot) à une spécialité suivie, OU à un département
+                // confié, OU enseignée dans une classe accessible, OU vraiment
+                // transversale — ni spécialité, ni département (matière commune
+                // ouverte à tous). Une matière rattachée à un département n'est
+                // donc plus « transversale au sens large » : elle relève des
+                // responsables de ce département.
                 $q->whereHas('specialites', fn (Builder $s) => $s->whereIn('specialites.id', $specialiteIds))
+                    ->orWhereHas('departements', fn (Builder $d) => $d->whereIn('departements.id', $departementIds))
                     ->orWhereIn('id', EmploiDuTemps::whereIn('classe_id', $classeIds)->select('discipline_id'))
-                    ->orWhereDoesntHave('specialites');
+                    ->orWhere(fn (Builder $t) => $t->whereDoesntHave('specialites')->whereDoesntHave('departements'));
             });
         }
 
@@ -71,11 +77,15 @@ trait AccessiblesDisciplines
 
         if (PerimetreEncadrement::aPorteeStructuree($accreditation)) {
             $specialiteIds = PerimetreEncadrement::specialiteIds($user) ?? [];
-            // Transversale (aucune spécialité) : utilisable par tous.
-            if (! $discipline->specialites()->exists()) {
+            $departementIds = PerimetreEncadrement::departementIds($user) ?? [];
+            // Vraiment transversale (ni spécialité, ni département) : à tous.
+            if (! $discipline->specialites()->exists() && ! $discipline->departements()->exists()) {
                 return true;
             }
             if ($discipline->specialites()->whereIn('specialites.id', $specialiteIds)->exists()) {
+                return true;
+            }
+            if ($discipline->departements()->whereIn('departements.id', $departementIds)->exists()) {
                 return true;
             }
             $classeIds = PerimetreEncadrement::classeIds($user) ?? [];

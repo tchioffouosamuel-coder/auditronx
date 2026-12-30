@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ReferentielPersonnel;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -49,11 +50,12 @@ class Enseignant extends Model implements AuthenticatableContract
         'matricule',
         'email',
         'fonction',
+        'fonction_id',
         'section',
+        'section_id',
         'specialite_id',
         'grade',
         'tel',
-        'poste',
         'heures_dues',
         'abattement',
         'date_prise_service',
@@ -65,12 +67,20 @@ class Enseignant extends Model implements AuthenticatableContract
     protected $hidden = ['password'];
 
     protected $casts = [
+        'section_id' => 'integer',
+        'fonction_id' => 'integer',
         'password' => 'hashed',
         'est_admin' => 'boolean',
         'heures_dues' => 'integer',
         'abattement' => 'integer',
         'date_prise_service' => 'date:Y-m-d',
     ];
+
+    /** `section` et `fonction` (texte) sont la copie du nom de l'enregistrement lié. */
+    protected static function booted(): void
+    {
+        static::saving(fn (Enseignant $enseignant) => ReferentielPersonnel::synchroniser($enseignant));
+    }
 
     /** Spécialité « de base » (affectation MINESEC) ; les matières réellement
      *  enseignées peuvent déborder de cette spécialité (attribution locale). */

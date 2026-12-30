@@ -11,6 +11,7 @@ use App\Services\GrilleHoraire;
 use App\Services\HoraireAttendu;
 use App\Services\PonctualiteCalculator;
 use App\Services\RetardCalculator;
+use App\Services\ReferentielPersonnel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -155,17 +156,7 @@ class RetardsController extends Controller
         $fin = Carbon::parse($request->query('fin', now()->endOfMonth()));
 
         $enseignants = $this->enseignantsAccessibles($request->user())
-            ->when($request->query('section'), function ($q, $section) {
-                $normalized = mb_strtolower(trim((string) $section));
-                $sections = $normalized === 'générale'
-                    ? ['générale', 'enseignement générale', 'enseignement général']
-                    : [$normalized];
-
-                return $q->whereRaw(
-                    'LOWER(TRIM(section)) IN (' . implode(',', array_fill(0, count($sections), '?')) . ')',
-                    $sections,
-                );
-            })
+            ->when($request->query('section'), fn ($q, $section) => ReferentielPersonnel::filtrerSection($q, $section))
             ->get();
 
         return [$debut, $fin, $enseignants];

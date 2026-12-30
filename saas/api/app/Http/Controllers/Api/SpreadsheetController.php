@@ -14,6 +14,7 @@ use App\Models\PeriodeCours;
 use App\Models\Programme;
 use App\Models\ProgressionLecon;
 use App\Support\Classeur;
+use App\Services\ReferentielPersonnel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class SpreadsheetController extends Controller
 
         return match ($entity) {
             'personnel' => [
-                'headings' => ['nom', 'matricule', 'email', 'fonction', 'section', 'grade', 'Numéro de téléphone', 'poste', 'heures dues', 'abattement', 'date de prise de service'],
+                'headings' => ['nom', 'matricule', 'email', 'fonction', 'section', 'grade', 'Numéro de téléphone', 'heures dues', 'abattement', 'date de prise de service'],
                 'export' => fn() => Enseignant::orderBy('nom')->get()->map(fn(Enseignant $e) => [
                     $e->nom,
                     $e->matricule,
@@ -47,7 +48,6 @@ class SpreadsheetController extends Controller
                     $e->section,
                     $e->grade,
                     $e->tel,
-                    $e->poste,
                     $e->heures_dues,
                     $e->abattement,
                     $e->date_prise_service?->format('d/m/Y'),
@@ -70,14 +70,18 @@ class SpreadsheetController extends Controller
                         'nom' => $nom,
                     ]);
 
+                    $section = $this->blankToNull($row['section'] ?? null);
+                    if ($section !== null && $section !== $enseignant->section && ! ReferentielPersonnel::section($section)) {
+                        return "section « {$section} » inconnue : utilisez une section de l’établissement";
+                    }
+
                     $enseignant->fill([
                         'nom' => $nom,
                         'email' => $this->blankToNull($row['email'] ?? null),
                         'fonction' => $this->blankToNull($row['fonction'] ?? null),
-                        'section' => $this->blankToNull($row['section'] ?? null),
+                        'section' => $section,
                         'grade' => $this->blankToNull($row['grade'] ?? null),
                         'tel' => $this->blankToNull($row['tel'] ?? $row['numero_de_telephone'] ?? $row['telephone'] ?? null),
-                        'poste' => $this->blankToNull($row['poste'] ?? null),
                         ...$service,
                     ]);
 

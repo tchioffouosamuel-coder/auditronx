@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import LoadingState from '../components/LoadingState'
+import FonctionsPersonnel from '../components/FonctionsPersonnel'
 import SearchSelect from '../components/SearchSelect'
 import { aAccesTotal } from '../lib/acces'
 import api from '../lib/api'
@@ -1982,6 +1983,7 @@ export default function ConfigurationPage() {
     ['pauses', 'Pauses'],
     ['speciaux', 'Emplois du temps spéciaux'],
     ['administratif', 'Horaires administratifs'],
+    ['fonctions', 'Fonctions du personnel'],
     ['pointage', 'Pointage'],
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
@@ -2042,6 +2044,7 @@ export default function ConfigurationPage() {
       {tab === 'pauses' && <Pauses />}
       {tab === 'speciaux' && <EmploisSpeciaux />}
       {tab === 'administratif' && <HorairesAdministratifs />}
+      {tab === 'fonctions' && <FonctionsPersonnel />}
       {tab === 'pointage' && <ReglagePointage />}
       {tab === 'entete' && <EnteteEtablissement />}
       {tab === 'bareme-apc' && <BaremeApc />}

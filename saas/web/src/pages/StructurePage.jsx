@@ -155,6 +155,9 @@ function SystemeCard({ systeme, onToggle, onGerer }) {
           <button type="button" onClick={() => onGerer(systeme, 'specialites')} className="btn-secondary">
             <Icone nom="sell" /> Séries / Spécialités
           </button>
+          <button type="button" onClick={() => onGerer(systeme, 'departements')} className="btn-secondary">
+            <Icone nom="account_tree" /> Départements
+          </button>
           <button type="button" onClick={() => onGerer(systeme, 'classes')} className="btn-secondary">
             <Icone nom="home" /> Classes
           </button>
@@ -200,9 +203,31 @@ function SpecialitesManager({ systeme }) {
   const [sectionId, setSectionId] = useState(null)
   const [nbSansSection, setNbSansSection] = useState(0)
   const [copie, setCopie] = useState(null)
+  const [rafraichir, setRafraichir] = useState(0)
   const { code } = useTenant()
   const { user } = useAuth()
   const peutCopier = code === 'LTM' && Number(user?.accreditation?.id) === 1
+
+  // Convertir une spécialité entière en département (matières transversales).
+  // L'API refuse (422) si la spécialité porte des classes ou un référentiel.
+  async function transformerEnDepartement(specialite) {
+    if (
+      !(await confirmAction(
+        `Transformer la spécialité « ${specialite.nom} » en département ? Ses matières y seront déplacées. ` +
+          'Un département n’a ni classe ni référentiel.',
+        { confirmText: 'Transformer' },
+      ))
+    ) {
+      return
+    }
+    try {
+      await api.post(`/specialites/${specialite.id}/transformer-en-departement`)
+      notify('Spécialité transformée en département.', { icon: 'success' })
+      setRafraichir((n) => n + 1)
+    } catch (error) {
+      notify(error.response?.data?.message ?? 'Transformation impossible.', { icon: 'error' })
+    }
+  }
 
   useEffect(() => {
     Promise.all([
@@ -262,7 +287,7 @@ function SpecialitesManager({ systeme }) {
 
       {sectionId && (
         <ResourceTable
-          key={sectionId}
+          key={`${sectionId}-${rafraichir}`}
           title={`Séries / Spécialités — ${sections.find((s) => s.id === sectionId)?.nom ?? 'Sans section'}`}
           resource={`/specialites?section_id=${sectionId}`}
           createDefaults={sectionId === SANS_SECTION ? {} : { section_id: sectionId }}
@@ -287,24 +312,156 @@ function SpecialitesManager({ systeme }) {
             { key: 'nom', label: 'Nom' },
             { key: 'modules_count', label: 'Modules' },
           ]}
-          extraRowActions={
-            peutCopier
-              ? (row) => (
-                  <button
-                    type="button"
-                    onClick={() => setCopie(row)}
-                    className="btn-ghost"
-                    title="Copier les modules vers d'autres établissements"
-                  >
-                    Copier
-                  </button>
-                )
-              : undefined
-          }
+          extraRowActions={(row) => (
+            <>
+              <button
+                type="button"
+                onClick={() => transformerEnDepartement(row)}
+                className="btn-ghost"
+                title="Transformer cette spécialité en département"
+              >
+                → Département
+              </button>
+              {peutCopier && (
+                <button
+                  type="button"
+                  onClick={() => setCopie(row)}
+                  className="btn-ghost"
+                  title="Copier les modules vers d'autres établissements"
+                >
+                  Copier
+                </button>
+              )}
+            </>
+          )}
         />
       )}
 
       {copie && <CopierModulesModal specialite={copie} onClose={() => setCopie(null)} />}
+    </div>
+  )
+}
+
+/**
+ * Gestion des départements d'un système, section par section. Un département est
+ * un groupe de matières transversales (parallèle à la spécialité) : il n'a ni
+ * classe ni référentiel. Les matières se rattachent depuis l'écran « Matières ».
+ */
+function DepartementsManager({ systeme }) {
+  const [sections, setSections] = useState([])
+  const [sectionId, setSectionId] = useState(null)
+  const [nbSansSection, setNbSansSection] = useState(0)
+  const [rafraichir, setRafraichir] = useState(0)
+
+  useEffect(() => {
+    Promise.all([
+      api.get(`/sections?systeme_id=${systeme.id}`),
+      api.get(`/departements?section_id=${SANS_SECTION}`),
+    ])
+      .then(([{ data }, { data: orphelins }]) => {
+        const liste = Array.isArray(data) ? data : (data.data ?? [])
+        const nb = orphelins.total ?? 0
+        setSections(liste)
+        setNbSansSection(nb)
+        if (liste.length > 0) setSectionId((actuel) => actuel ?? (nb > 0 ? SANS_SECTION : liste[0].id))
+      })
+      .catch(() => notify('Chargement des sections impossible.', { icon: 'error' }))
+  }, [systeme.id])
+
+  // Convertir un département entier en spécialité (sans perte : un département
+  // n'a ni classe ni référentiel).
+  async function transformerEnSpecialite(departement) {
+    if (
+      !(await confirmAction(
+        `Transformer le département « ${departement.nom} » en spécialité ? Ses matières y seront déplacées.`,
+        { confirmText: 'Transformer' },
+      ))
+    ) {
+      return
+    }
+    try {
+      await api.post(`/departements/${departement.id}/transformer-en-specialite`)
+      notify('Département transformé en spécialité.', { icon: 'success' })
+      setRafraichir((n) => n + 1)
+    } catch (error) {
+      notify(error.response?.data?.message ?? 'Transformation impossible.', { icon: 'error' })
+    }
+  }
+
+  if (sections.length === 0) {
+    return (
+      <p className="rounded-xl border border-ink-100 bg-ink-50 px-4 py-6 text-center text-sm text-ink-500">
+        Aucune section pour ce système. Créez d'abord une section (bouton « Sections ») avant d'y
+        rattacher des départements.
+      </p>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium text-ink-600">Section :</span>
+        {sections.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setSectionId(s.id)}
+            className={sectionId === s.id ? 'btn-primary' : 'btn-secondary'}
+          >
+            {s.nom}
+          </button>
+        ))}
+        {nbSansSection > 0 && (
+          <button
+            type="button"
+            onClick={() => setSectionId(SANS_SECTION)}
+            className={sectionId === SANS_SECTION ? 'btn-primary' : 'btn-secondary'}
+          >
+            Sans section
+          </button>
+        )}
+      </div>
+
+      {sectionId && (
+        <ResourceTable
+          key={`${sectionId}-${rafraichir}`}
+          title={`Départements — ${sections.find((s) => s.id === sectionId)?.nom ?? 'Sans section'}`}
+          subtitle="Un département regroupe des matières transversales. Il n'a ni classe ni référentiel ; rattachez ses matières depuis l'écran « Matières »."
+          resource={`/departements?section_id=${sectionId}`}
+          createDefaults={sectionId === SANS_SECTION ? {} : { section_id: sectionId }}
+          bulkConfig={{
+            deleteEndpoint: '/departements/bulk-delete',
+            updateEndpoint: '/departements/bulk-update',
+            champs: ['section_id'],
+          }}
+          fields={[
+            { key: 'code', label: 'Code', required: true },
+            { key: 'nom', label: 'Nom', required: true },
+            {
+              key: 'section_id',
+              label: 'Section',
+              type: 'select',
+              optionsUrl: `/sections?systeme_id=${systeme.id}`,
+              optionLabel: 'nom',
+            },
+          ]}
+          columns={[
+            { key: 'code', label: 'Code' },
+            { key: 'nom', label: 'Nom' },
+            { key: 'disciplines_count', label: 'Matières' },
+          ]}
+          extraRowActions={(row) => (
+            <button
+              type="button"
+              onClick={() => transformerEnSpecialite(row)}
+              className="btn-ghost"
+              title="Transformer ce département en spécialité"
+            >
+              → Spécialité
+            </button>
+          )}
+        />
+      )}
     </div>
   )
 }
@@ -383,6 +540,8 @@ export default function StructurePage() {
         </div>
         {type === 'sections' ? (
           <SectionsManager systeme={systeme} />
+        ) : type === 'departements' ? (
+          <DepartementsManager systeme={systeme} />
         ) : (
           <SpecialitesManager systeme={systeme} />
         )}

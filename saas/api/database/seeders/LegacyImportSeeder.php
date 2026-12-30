@@ -270,7 +270,6 @@ class LegacyImportSeeder extends Seeder
                     'section' => $row->section,
                     'grade' => $row->grade,
                     'tel' => $tel,
-                    'poste' => (string) $row->poste,
                     // Ancien système : authentification par carte RFID, pas de mot de
                     // passe. Le mobile Auditron X exige tel+password : mot de passe
                     // par défaut à faire changer par l'enseignant à sa première connexion.

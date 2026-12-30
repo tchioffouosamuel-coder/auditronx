@@ -29,6 +29,7 @@ const DIMENSIONS = [
   ['section', 'Par section'],
   ['cycle', 'Par cycle'],
   ['specialite', 'Par spécialité'],
+  ['departement', 'Par département'],
   ['classe', 'Par classe'],
   ['nom', 'Par matière'],
 ]
@@ -45,6 +46,7 @@ const SYNTHESES = {
   section: { titre: 'Section', recherche: 'Rechercher une section…' },
   cycle: { titre: 'Cycle', recherche: 'Rechercher un cycle…' },
   specialite: { titre: 'Spécialité', recherche: 'Rechercher une spécialité…', avecSection: true },
+  departement: { titre: 'Département', recherche: 'Rechercher un département…' },
 }
 
 /**

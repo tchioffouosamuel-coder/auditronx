@@ -70,6 +70,7 @@ def connecter(port, mode, premiere):
         print(">>> Connecté : RELACHEZ BOOT <<<\n", flush=True)
     try:
         cause = esp.read_reg(REG_RESET) & 0x3F
+        dire("Carte " + ":".join(f"{o:02x}" for o in esp.read_mac()))
         dire(f"Connexion ({MODES[mode]}). Dernier redémarrage : {CAUSES.get(cause, '?')} [{cause:#x}]")
         desactiver_watchdogs(esp)
         if mode < 2 and not esp.IS_STUB:

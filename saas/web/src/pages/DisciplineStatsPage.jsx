@@ -134,6 +134,9 @@ export default function DisciplineStatsPage() {
         {data && data.discipline.specialites.length > 0 && (
           <span> · {data.discipline.specialites.map((s) => s.code).join(', ')}</span>
         )}
+        {data && data.discipline.departements?.length > 0 && (
+          <span> · Dépt. {data.discipline.departements.map((d) => d.code).join(', ')}</span>
+        )}
       </p>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">

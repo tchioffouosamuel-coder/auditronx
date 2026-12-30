@@ -22,7 +22,7 @@ class AccreditationController extends Controller
     public function index()
     {
         return response()->json(
-            Accreditation::with(['specialites:id,code,nom', 'classes:id,code,nom'])->orderBy('label')->get()
+            Accreditation::with(['specialites:id,code,nom', 'classes:id,code,nom', 'departements:id,code,nom'])->orderBy('label')->get()
         );
     }
 
@@ -32,12 +32,12 @@ class AccreditationController extends Controller
         $accreditation = Accreditation::create($data);
         $this->synchroniserPortee($request, $accreditation);
 
-        return response()->json($accreditation->load(['specialites:id,code,nom', 'classes:id,code,nom']), 201);
+        return response()->json($accreditation->load(['specialites:id,code,nom', 'classes:id,code,nom', 'departements:id,code,nom']), 201);
     }
 
     public function show(Accreditation $accreditation)
     {
-        return response()->json($accreditation->load(['specialites:id,code,nom', 'classes:id,code,nom']));
+        return response()->json($accreditation->load(['specialites:id,code,nom', 'classes:id,code,nom', 'departements:id,code,nom']));
     }
 
     public function update(Request $request, Accreditation $accreditation)
@@ -47,7 +47,7 @@ class AccreditationController extends Controller
         $accreditation->update($this->valide($request, modification: true));
         $this->synchroniserPortee($request, $accreditation);
 
-        return response()->json($accreditation->load(['specialites:id,code,nom', 'classes:id,code,nom']));
+        return response()->json($accreditation->load(['specialites:id,code,nom', 'classes:id,code,nom', 'departements:id,code,nom']));
     }
 
     public function destroy(Accreditation $accreditation)
@@ -84,7 +84,7 @@ class AccreditationController extends Controller
     public function bulkUpdate(Request $request)
     {
         $booleens = ['acces_total', 'exclut_administration', 'acces_technique', 'gere_scolarite'];
-        $listes = ['specialites', 'classes'];
+        $listes = ['specialites', 'classes', 'departements'];
         $champ = $request->input('champ');
 
         $regles = [
@@ -166,7 +166,7 @@ class AccreditationController extends Controller
         ]);
     }
 
-    /** Synchronise les pivots spécialités / classes quand ils sont fournis. */
+    /** Synchronise les pivots spécialités / classes / départements quand ils sont fournis. */
     private function synchroniserPortee(Request $request, Accreditation $accreditation): void
     {
         $request->validate([
@@ -174,6 +174,8 @@ class AccreditationController extends Controller
             'specialites.*' => ['integer', 'exists:specialites,id'],
             'classes' => ['sometimes', 'array'],
             'classes.*' => ['integer', 'exists:classes,id'],
+            'departements' => ['sometimes', 'array'],
+            'departements.*' => ['integer', 'exists:departements,id'],
         ]);
 
         if ($request->has('specialites')) {
@@ -182,6 +184,10 @@ class AccreditationController extends Controller
 
         if ($request->has('classes')) {
             $accreditation->classes()->sync($request->input('classes', []));
+        }
+
+        if ($request->has('departements')) {
+            $accreditation->departements()->sync($request->input('departements', []));
         }
     }
 }

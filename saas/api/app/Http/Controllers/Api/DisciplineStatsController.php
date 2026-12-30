@@ -50,6 +50,7 @@ class DisciplineStatsController extends Controller
                 'code' => $discipline->code,
                 'nom' => $discipline->nom,
                 'specialites' => $discipline->specialites()->get(['code', 'nom']),
+                'departements' => $discipline->departements()->get(['code', 'nom']),
             ],
             'annee_scolaire' => $annee,
             'trimestre' => $trimestre,

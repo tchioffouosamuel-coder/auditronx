@@ -11,6 +11,7 @@ use App\Services\BilanCumule;
 use App\Services\EnteteEtablissement;
 use App\Services\HoraireAttendu;
 use App\Services\WordWriter;
+use App\Services\ReferentielPersonnel;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class AssiduiteController extends Controller
         $debut = Carbon::parse($request->query('debut', now()->startOfMonth()));
         $fin = Carbon::parse($request->query('fin', now()->endOfMonth()));
         $enseignants = $this->enseignantsAccessibles($request->user())
-            ->when($request->query('section'), fn($q, $v) => $q->whereRaw('LOWER(section) = LOWER(?)', [$v]))
+            ->when($request->query('section'), fn($q, $v) => ReferentielPersonnel::filtrerSection($q, $v))
             ->with([
                 'emploiDuTemps',
                 'presences' => fn ($query) => $query->whereBetween('date', [$debut->toDateString(), $fin->toDateString()]),
@@ -374,7 +375,7 @@ class AssiduiteController extends Controller
         $fin = $mois->copy()->endOfMonth();
 
         $enseignants = $this->enseignantsAccessibles($request->user())
-            ->when($request->query('section'), fn ($q, $v) => $q->whereRaw('LOWER(section) = LOWER(?)', [$v]))
+            ->when($request->query('section'), fn ($q, $v) => ReferentielPersonnel::filtrerSection($q, $v))
             ->with([
                 'emploiDuTemps',
                 'presences' => fn ($query) => $query->whereBetween('date', [$debut->toDateString(), $fin->toDateString()]),
@@ -481,7 +482,7 @@ class AssiduiteController extends Controller
         }
 
         $enseignants = $this->enseignantsAccessibles($request->user())
-            ->when($request->query('section'), fn ($q, $v) => $q->whereRaw('LOWER(section) = LOWER(?)', [$v]))
+            ->when($request->query('section'), fn ($q, $v) => ReferentielPersonnel::filtrerSection($q, $v))
             ->with([
                 'emploiDuTemps',
                 'signalements' => fn ($query) => $query->whereDate('date', '<=', $fin->toDateString()),
@@ -573,7 +574,7 @@ class AssiduiteController extends Controller
     private function presencesDuJour(Request $request, Carbon $date, HoraireAttendu $horaires)
     {
         $enseignants = $this->enseignantsAccessibles($request->user())
-            ->when($request->query('section'), fn($q, $v) => $q->whereRaw('LOWER(section) = LOWER(?)', [$v]))
+            ->when($request->query('section'), fn($q, $v) => ReferentielPersonnel::filtrerSection($q, $v))
             ->get();
         $enseignants = $this->filtrerParCategorie($enseignants, $request, $horaires);
 

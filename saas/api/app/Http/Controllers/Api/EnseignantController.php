@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\AccessibleEnseignants;
 use App\Models\Accreditation;
 use App\Models\Enseignant;
+use App\Models\Section;
 use App\Models\User;
 use App\Services\AssiduiteCalculator;
+use App\Services\ReferentielPersonnel;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +23,7 @@ class EnseignantController extends Controller
     public function index(Request $request)
     {
         $query = $this->enseignantsAccessibles($request->user())
-            ->when($request->query('section'), fn($q, $v) => $q->where('section', $v))
+            ->when($request->query('section'), fn($q, $v) => ReferentielPersonnel::filtrerSection($q, $v))
             ->when($request->query('q'), fn($q, $v) => $q->where(function ($q) use ($v) {
                 $q->where('nom', 'like', "%{$v}%")->orWhere('matricule', 'like', "%{$v}%");
             }));
@@ -33,7 +35,7 @@ class EnseignantController extends Controller
         // 25 premiers noms sans la moindre erreur visible.
         $perPage = min(max((int) $request->query('per_page', 25), 1), 500);
 
-        return response()->json($query->orderBy('nom')->paginate($perPage));
+        return response()->json($query->with('specialite:id,code,nom')->orderBy('nom')->paginate($perPage));
     }
 
     public function store(Request $request)
@@ -43,11 +45,12 @@ class EnseignantController extends Controller
             'matricule' => ['required', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'unique:enseignants,email'],
             'fonction' => ['nullable', 'string', 'max:255'],
-            'section' => ['nullable', 'string', 'max:255'],
+            'fonction_id' => ['nullable', 'integer', 'exists:fonctions,id'],
+            'section' => ['nullable', 'string', 'max:255', $this->sectionConnue()],
+            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
             'specialite_id' => ['nullable', 'integer', 'exists:specialites,id'],
             'grade' => ['nullable', 'string', 'max:255'],
             'tel' => ['nullable', 'string', 'max:50', 'unique:enseignants,tel'],
-            'poste' => ['nullable', 'string', 'max:255'],
             ...Enseignant::REGLES_SERVICE,
             // Identifiants de connexion à l'app mobile (§4.1 revu).
             'password' => ['nullable', 'string', 'min:6'],
@@ -56,7 +59,7 @@ class EnseignantController extends Controller
 
         $data = $this->avecMotDePasse($data);
 
-        $this->refuserSectionInterdite($request->user(), $data['section'] ?? null);
+        $this->refuserSectionInterdite($request->user(), $data['section'] ?? null, $data['section_id'] ?? null);
 
         $enseignant = DB::transaction(function () use ($data) {
             $enseignant = Enseignant::create($data);
@@ -92,11 +95,13 @@ class EnseignantController extends Controller
             'matricule' => ['sometimes', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'unique:enseignants,email,' . $enseignant->id],
             'fonction' => ['nullable', 'string', 'max:255'],
-            'section' => ['nullable', 'string', 'max:255'],
+            'fonction_id' => ['nullable', 'integer', 'exists:fonctions,id'],
+            // Un ancien texte non classé, renvoyé tel quel, ne bloque pas la fiche.
+            'section' => ['nullable', 'string', 'max:255', $this->sectionConnue($enseignant->section)],
+            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
             'specialite_id' => ['nullable', 'integer', 'exists:specialites,id'],
             'grade' => ['nullable', 'string', 'max:255'],
             'tel' => ['nullable', 'string', 'max:50', 'unique:enseignants,tel,' . $enseignant->id],
-            'poste' => ['nullable', 'string', 'max:255'],
             ...Enseignant::REGLES_SERVICE,
             'password' => ['nullable', 'string', 'min:6'],
             'est_admin' => ['sometimes', 'boolean'],
@@ -106,9 +111,7 @@ class EnseignantController extends Controller
             unset($data['password']);
         }
 
-        if (array_key_exists('section', $data)) {
-            $this->refuserSectionInterdite($request->user(), $data['section']);
-        }
+        $this->refuserSectionInterdite($request->user(), $data['section'] ?? null, $data['section_id'] ?? null);
 
         DB::transaction(function () use ($enseignant, $data) {
             $enseignant->update($data);
@@ -157,16 +160,27 @@ class EnseignantController extends Controller
      * définitivement — ou s'en servir pour la soustraire à son propre
      * périmètre.
      */
-    private function refuserSectionInterdite(User $auteur, ?string $section): void
+    private function refuserSectionInterdite(User $auteur, ?string $section, ?int $sectionId = null): void
     {
+        $noms = [$section, ReferentielPersonnel::section($section)?->nom, $sectionId ? Section::find($sectionId)?->nom : null];
         $accreditation = $auteur->accreditation;
 
         abort_if(
             $accreditation?->exclutAdministration()
-                && Accreditation::estSectionAdministrative($section),
+                && collect($noms)->contains(fn (?string $nom) => Accreditation::estSectionAdministrative($nom)),
             403,
             'Votre accréditation ne permet pas de gérer le personnel administratif.',
         );
+    }
+
+    /** Un texte de section doit désigner une section de l'établissement (ou rester celui de la fiche). */
+    private function sectionConnue(?string $actuelle = null): \Closure
+    {
+        return function (string $attribut, mixed $valeur, \Closure $echec) use ($actuelle) {
+            if (filled($valeur) && $valeur !== $actuelle && ! ReferentielPersonnel::section((string) $valeur)) {
+                $echec("La section « {$valeur} » n’existe pas : choisissez une section de l’établissement.");
+            }
+        };
     }
 
     /**
@@ -265,10 +279,11 @@ class EnseignantController extends Controller
 
         $champs = [
             'fonction' => ['nullable', 'string', 'max:255'],
-            'section' => ['nullable', 'string', 'max:255'],
+            'fonction_id' => ['nullable', 'integer', 'exists:fonctions,id'],
+            'section' => ['nullable', 'string', 'max:255', $this->sectionConnue()],
+            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
             'specialite_id' => ['nullable', 'integer', 'exists:specialites,id'],
             'grade' => ['nullable', 'string', 'max:255'],
-            'poste' => ['nullable', 'string', 'max:255'],
             ...Enseignant::REGLES_SERVICE,
         ];
 
@@ -288,10 +303,22 @@ class EnseignantController extends Controller
 
         if ($data['champ'] === 'section') {
             $this->refuserSectionInterdite($auteur, $valeur);
+        } elseif ($data['champ'] === 'section_id') {
+            $this->refuserSectionInterdite($auteur, null, $valeur === null ? null : (int) $valeur);
         }
 
-        $modifies = Enseignant::whereIn('id', $enseignants->pluck('id'))
-            ->update([$data['champ'] => $valeur]);
+        // La mise à jour en masse contourne les événements du modèle : une
+        // fiche témoin calcule le lien et sa copie texte.
+        $temoin = (new Enseignant)->forceFill([$data['champ'] => $valeur]);
+        ReferentielPersonnel::synchroniser($temoin);
+        $valeurs = [$data['champ'] => $valeur];
+        foreach (['section', 'fonction'] as $lien) {
+            if (in_array($data['champ'], [$lien, "{$lien}_id"], true)) {
+                $valeurs = [$lien => $temoin->{$lien}, "{$lien}_id" => $temoin->{"{$lien}_id"}];
+            }
+        }
+
+        $modifies = Enseignant::whereIn('id', $enseignants->pluck('id'))->update($valeurs);
 
         return response()->json(['modifies' => $modifies]);
     }
@@ -321,10 +348,9 @@ class EnseignantController extends Controller
             'enseignants.*.matricule' => ['required', 'string', 'max:50'],
             'enseignants.*.email' => ['nullable', 'email'],
             'enseignants.*.fonction' => ['nullable', 'string', 'max:255'],
-            'enseignants.*.section' => ['nullable', 'string', 'max:255'],
+            'enseignants.*.section' => ['nullable', 'string', 'max:255', $this->sectionConnue()],
             'enseignants.*.grade' => ['nullable', 'string', 'max:255'],
             'enseignants.*.tel' => ['nullable', 'string', 'max:50'],
-            'enseignants.*.poste' => ['nullable', 'string', 'max:255'],
             'enseignants.*.heures_dues' => Enseignant::REGLES_SERVICE['heures_dues'],
             'enseignants.*.abattement' => Enseignant::REGLES_SERVICE['abattement'],
             'enseignants.*.date_prise_service' => Enseignant::REGLES_SERVICE['date_prise_service'],

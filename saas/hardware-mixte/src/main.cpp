@@ -3057,16 +3057,10 @@ void essaiVisage(Print &out); // essai_visage.cpp
 
 void setup()
 {
-    // Détecteur de brownout matériel désactivé : diagnostic ci-dessus
-    // (delay(1000) + TX power N6) montre que le brownout persiste à
-    // l'identique malgré ces réglages, ce qui pointe vers une cause
-    // matérielle (alim/câble USB) plutôt que logicielle. Cette désactivation
-    // n'est qu'une mesure temporaire pour voir si le boot va au bout malgré
-    // la sous-tension — elle ne corrige pas la cause et devrait être retirée
-    // une fois l'alimentation fiabilisée (voir commentaires plus bas sur le
-    // delay et la TX power).
-    WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
-
+    // Ne pas écrire 0 dans RTC_CNTL_BROWN_OUT_REG comme le fait ../hardware :
+    // avec ESP-IDF 5, le détecteur de brownout passe par une interruption, que
+    // cette écriture laisse active en annulant son délai de filtrage. Suspecté
+    // d'être la cause de redémarrages en boucle toutes les 0,66 s sur S3.
     Serial.begin(115200);
     g_log.begin();
 

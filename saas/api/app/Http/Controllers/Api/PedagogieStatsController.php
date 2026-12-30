@@ -130,7 +130,10 @@ class PedagogieStatsController extends Controller
         }
 
         $disciplineIds = collect($paires)->flatMap(fn ($set) => array_keys($set))->unique()->values();
-        $disciplines = Discipline::whereIn('id', $disciplineIds)->get(['id', 'code', 'nom'])->keyBy('id');
+        $disciplines = Discipline::whereIn('id', $disciplineIds)
+            ->with('departements:id,code,nom')
+            ->get(['id', 'code', 'nom'])
+            ->keyBy('id');
 
         $lignes = [];
         foreach ($classes as $classe) {
@@ -152,6 +155,11 @@ class PedagogieStatsController extends Controller
                     'discipline_id' => $discipline->id,
                     'code' => $discipline->code,
                     'nom' => $discipline->nom,
+                    // Département(s) de la matière : clé de regroupement « par
+                    // département », distincte de la spécialité (portée par la classe).
+                    'departement' => $discipline->departements->isNotEmpty()
+                        ? $discipline->departements->pluck('nom')->join(', ')
+                        : 'Hors département',
                 ], $this->indicateurs($progression[$cle] ?? null, $evaluation[$cle] ?? null, $assiduite->get($cle)));
             }
         }
