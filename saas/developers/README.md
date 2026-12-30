@@ -10,7 +10,7 @@ simulateur de clé illustratif).
 ## Contenu
 
 ```
-saas/developper/
+saas/developers/
 ├── index.html    Page unique (accueil + sections ancrées)
 ├── styles.css    Thème clair/sombre, responsive
 ├── app.js        Bascule de thème, onglets de code, simulateur de clé
@@ -30,7 +30,7 @@ Pour un rendu via serveur local (par ex. pour servir aussi les `.md`) :
 
 ```bash
 # Python 3
-cd saas/developper
+cd saas/developers
 python -m http.server 5500
 # puis http://localhost:5500
 
