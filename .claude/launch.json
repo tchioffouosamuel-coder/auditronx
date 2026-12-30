@@ -18,6 +18,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "5180", "--directory", "saas/docs"],
       "port": 5180
+    },
+    {
+      "name": "developers",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5181", "--directory", "saas/developers"],
+      "port": 5181
     }
   ]
 }
