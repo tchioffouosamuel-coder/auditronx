@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\AccessiblesDisciplines;
 use App\Models\Discipline;
 use App\Models\User;
+use App\Services\FusionDisciplines;
 use Illuminate\Http\Request;
 
 class DisciplineController extends Controller
@@ -177,6 +178,38 @@ class DisciplineController extends Controller
             ->update([$data['champ'] => $valeur]);
 
         return response()->json(['modifies' => $modifies]);
+    }
+
+    /** GET /api/disciplines/fusion?conservee_id=&absorbee_id= — aperçu, sans rien écrire. */
+    public function analyserFusion(Request $request)
+    {
+        return response()->json(FusionDisciplines::analyser(...$this->disciplinesAFusionner($request)));
+    }
+
+    /** POST /api/disciplines/fusion — la matière absorbée disparaît au profit de l'autre. */
+    public function fusionner(Request $request)
+    {
+        [$conservee, $absorbee] = $this->disciplinesAFusionner($request);
+        FusionDisciplines::fusionner($conservee, $absorbee);
+
+        return response()->json($conservee->load('specialites:id,code,nom'));
+    }
+
+    /** @return array{0: Discipline, 1: Discipline} la matière conservée, puis l'absorbée */
+    private function disciplinesAFusionner(Request $request): array
+    {
+        $auteur = $this->auteurModification($request);
+        $data = $request->validate([
+            'conservee_id' => ['required', 'integer', 'exists:disciplines,id'],
+            'absorbee_id' => ['required', 'integer', 'different:conservee_id', 'exists:disciplines,id'],
+        ]);
+
+        $disciplines = [Discipline::findOrFail($data['conservee_id']), Discipline::findOrFail($data['absorbee_id'])];
+        foreach ($disciplines as $discipline) {
+            $this->assertPeutModifierDiscipline($auteur, $discipline->departement);
+        }
+
+        return $disciplines;
     }
 
     /**

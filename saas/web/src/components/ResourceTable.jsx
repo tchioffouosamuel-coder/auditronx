@@ -1,5 +1,5 @@
 import SelectField from './SelectField'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Select from 'react-select'
 import api from '../lib/api'
 import { formatDate } from '../lib/datetime'
@@ -85,6 +85,18 @@ function Icone({ nom, className = '' }) {
   )
 }
 
+/** Choix « aucune valeur » d'un filtre ; ne peut pas être un identifiant. */
+const AUCUN = '__aucun__'
+
+/** Valeurs distinctes d'un filtre parmi les lignes chargées, triées par libellé. */
+function optionsDeFiltre(filtre, rows) {
+  const libelles = new Map()
+  for (const row of rows) for (const v of filtre.valeurs(row)) libelles.set(String(v.valeur), v.libelle)
+  return [...libelles]
+    .map(([valeur, libelle]) => ({ valeur, libelle }))
+    .sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr', { numeric: true }))
+}
+
 /**
  * Table CRUD générique pilotée par un schéma de champs — évite de réécrire le
  * même boilerplate (liste, création, édition, suppression) pour chaque module
@@ -120,6 +132,12 @@ export default function ResourceTable({
   // Filtre d'affichage optionnel : masque certaines lignes chargées (ex. une
   // accréditation système qu'on ne gère pas comme les autres).
   filterRows,
+  /*
+    Listes déroulantes de filtrage au-dessus du tableau, cumulables. Leurs
+    choix viennent des lignes chargées ; `aucun` nomme celles sans valeur.
+    [{ cle, label, tous, aucun, valeurs(row) → [{ valeur, libelle }] }]
+  */
+  filtres = [],
   // Clic sur une ligne (hors actions) : à la charge de l'appelant (ex. ouvrir
   // la liste des élèves d'une classe).
   onRowClick,
@@ -132,6 +150,7 @@ export default function ResourceTable({
   createDefaults,
 }) {
   const [rows, setRows] = useState([])
+  const [choix, setChoix] = useState({}) // filtre → valeur retenue
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [editing, setEditing] = useState(null) // null = fermé, {} = création, {...} = édition
@@ -143,6 +162,22 @@ export default function ResourceTable({
   const [selectedIds, setSelectedIds] = useState(() => new Set())
   const [bulkEdition, setBulkEdition] = useState(null) // null = fermé, { champ, valeur }
   const [bulkBusy, setBulkBusy] = useState(false)
+
+  const optionsFiltres = useMemo(
+    () => Object.fromEntries(filtres.map((f) => [f.cle, optionsDeFiltre(f, rows)])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows],
+  )
+  const lignesAffichees = rows.filter(
+    (row) =>
+      (!filterRows || filterRows(row)) &&
+      filtres.every((f) => {
+        const voulu = choix[f.cle]
+        if (!voulu) return true
+        const valeurs = f.valeurs(row)
+        return voulu === AUCUN ? valeurs.length === 0 : valeurs.some((v) => String(v.valeur) === voulu)
+      }),
+  )
 
   // Les colonnes d'un champ `type: 'date'` s'affichent en JJ-MM-AAAA (sauf si
   // la page fournit déjà son propre `render`).
@@ -372,6 +407,43 @@ export default function ResourceTable({
         </div>
       )}
 
+      {filtres.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-end gap-3">
+          {filtres.map((f) => (
+            <label key={f.cle} className="text-sm">
+              <span className="mb-1 block text-ink-700">{f.label}</span>
+              <SelectField
+                value={choix[f.cle] ?? ''}
+                onChange={(e) => {
+                  setChoix((c) => ({ ...c, [f.cle]: e.target.value }))
+                  // Une ligne cochée puis masquée subirait l'action groupée à l'insu de tous.
+                  clearSelection()
+                }}
+                className="w-72 max-w-full"
+              >
+                <option value="">{f.tous}</option>
+                <option value={AUCUN}>{f.aucun}</option>
+                {optionsFiltres[f.cle].map((o) => (
+                  <option key={o.valeur} value={o.valeur}>{o.libelle}</option>
+                ))}
+              </SelectField>
+            </label>
+          ))}
+          {filtres.some((f) => choix[f.cle]) && (
+            <button
+              type="button"
+              onClick={() => {
+                setChoix({})
+                clearSelection()
+              }}
+              className="btn-ghost"
+            >
+              Effacer les filtres
+            </button>
+          )}
+        </div>
+      )}
+
       {bulkConfig && selectedIds.size > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm">
           <span className="font-semibold text-brand-900">
@@ -428,7 +500,7 @@ export default function ResourceTable({
 
       <DataTable
         columns={displayColumns}
-        rows={filterRows ? rows.filter(filterRows) : rows}
+        rows={lignesAffichees}
         onRowClick={onRowClick}
         idKey={idKey}
         loading={loading}

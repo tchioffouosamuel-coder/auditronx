@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import FusionDisciplinesModal from '../components/FusionDisciplinesModal'
 import MultiSelectField from '../components/MultiSelectField'
 import ResourceTable from '../components/ResourceTable'
 import SpreadsheetActions from '../components/SpreadsheetActions'
+import { notify } from '../lib/swal'
 
 const codes = (liste) => (liste ?? []).map((s) => s.code).join(', ') || '—'
 
@@ -28,8 +30,27 @@ function ClassesEnseignees({ classes }) {
   )
 }
 
+/** Une matière sans spécialité est transversale ; sans classe, elle n'est enseignée nulle part. */
+const FILTRES = [
+  {
+    cle: 'specialite',
+    label: 'Spécialité',
+    tous: 'Toutes les spécialités',
+    aucun: 'Aucune spécialité',
+    valeurs: (d) => (d.specialites ?? []).map((s) => ({ valeur: s.id, libelle: `${s.code} · ${s.nom}` })),
+  },
+  {
+    cle: 'classe',
+    label: 'Enseignée dans',
+    tous: 'Toutes les classes',
+    aucun: 'Enseignée nulle part',
+    valeurs: (d) => (d.classes ?? []).map((c) => ({ valeur: c.classe_id, libelle: c.classe_nom || c.classe_code || '' })),
+  },
+]
+
 export default function DisciplinesPage() {
   const [refreshKey, setRefreshKey] = useState(0)
+  const [fusion, setFusion] = useState(null) // { ids, reload, clearSelection }
   const navigate = useNavigate()
 
   return (
@@ -40,6 +61,7 @@ export default function DisciplinesPage() {
         title="Disciplines"
         subtitle="Rattachez chaque matière à la ou les spécialités qui l’enseignent. Cliquez une matière pour ses statistiques."
         resource="/disciplines"
+        filtres={FILTRES}
         onRowClick={(row) => navigate(`/disciplines/${row.id}`)}
         bulkConfig={{
           deleteEndpoint: '/disciplines/bulk-delete',
@@ -47,6 +69,15 @@ export default function DisciplinesPage() {
           // Le nom et le code identifient la matière ; seul le département se
           // pose en commun (les spécialités, propres à chaque matière, non).
           champs: ['departement'],
+          customActions: [
+            {
+              label: 'Fusionner…',
+              onClick: (ids, outils) =>
+                ids.length === 2
+                  ? setFusion({ ids, ...outils })
+                  : notify('Cochez exactement deux matières à fusionner.', { icon: 'info' }),
+            },
+          ],
         }}
         fields={[
           { key: 'nom', label: 'Nom', required: true },
@@ -62,15 +93,27 @@ export default function DisciplinesPage() {
         ]}
         columns={[
           { key: 'nom', label: 'Nom' },
-          { key: 'specialites', label: 'Spécialités', render: (d) => codes(d.specialites), sortable: false },
+          { key: 'specialites', label: 'Spécialités', render: (d) => codes(d.specialites) },
           {
             key: 'classes',
             label: 'Enseignée dans',
-            sortable: false,
+            // Par nombre de classes : celles enseignées nulle part se regroupent en tête.
+            sortValue: (d) => (d.classes ?? []).length,
             render: (d) => <ClassesEnseignees classes={d.classes} />,
           },
         ]}
       />
+      {fusion && (
+        <FusionDisciplinesModal
+          ids={fusion.ids}
+          onClose={() => setFusion(null)}
+          onFusionnee={() => {
+            setFusion(null)
+            fusion.clearSelection()
+            fusion.reload()
+          }}
+        />
+      )}
     </div>
   )
 }

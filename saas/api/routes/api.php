@@ -224,6 +224,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // `backoffice` (comme les routes unitaires de la ressource) — le contrôleur
     // réserve l'écriture aux comptes d'administration et vérifie le périmètre
     // par département, matière par matière.
+    Route::get('/disciplines/fusion', [DisciplineController::class, 'analyserFusion']);
+    Route::post('/disciplines/fusion', [DisciplineController::class, 'fusionner']);
     Route::post('/disciplines/bulk-delete', [DisciplineController::class, 'bulkDelete']);
     Route::post('/disciplines/bulk-update', [DisciplineController::class, 'bulkUpdate']);
     Route::get('/disciplines/{discipline}/stats', [DisciplineStatsController::class, 'show']);
