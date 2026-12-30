@@ -59,7 +59,7 @@ class FonctionController extends Controller
             'fonction' => $fonction->only(['id', 'code', 'nom', 'nom_en', 'famille', 'niveau', 'est_chef']),
             'personnel' => $fonction->enseignants()
                 ->orderBy('nom')
-                ->get(['id', 'nom', 'matricule', 'section', 'specialite_id'])
+                ->get(['id', 'nom', 'matricule', 'fonction_id', 'section_id', 'section', 'specialite_id'])
                 ->load('specialite:id,code,nom'),
         ]);
     }

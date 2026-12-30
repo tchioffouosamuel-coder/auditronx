@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
+import fetchAllPages from '../lib/fetchAllPages'
 import { notify } from '../lib/swal'
 import LoadingState from './LoadingState'
 import Modal from './Modal'
 import ResourceTable from './ResourceTable'
+import SearchSelect from './SearchSelect'
 import SelectField from './SelectField'
 
 // Mêmes valeurs que Fonction::FAMILLES côté API.
@@ -33,8 +35,67 @@ const FIELDS = [
   { key: 'administrative', label: 'Catégorie administrative (classement uniquement)', type: 'checkbox' },
 ]
 
-/** Détail d'une fonction : la liste du personnel qui la porte (clic sur une ligne). */
-function DetailFonctionModal({ fonctionId, onClose }) {
+const RATTACHEMENTS = [
+  { cle: 'fonction_id', label: 'Fonction' },
+  { cle: 'section_id', label: 'Section' },
+  { cle: 'specialite_id', label: 'Spécialité de base' },
+]
+
+/** Change la fonction, la section et la spécialité d'une personne sans quitter la liste. */
+function ModifierRattachement({ personne, options, onAnnuler, onEnregistre }) {
+  const [valeurs, setValeurs] = useState(() =>
+    Object.fromEntries(RATTACHEMENTS.map(({ cle }) => [cle, personne[cle] ?? ''])),
+  )
+  const [busy, setBusy] = useState(false)
+
+  async function enregistrer(e) {
+    e.preventDefault()
+    // Seulement ce qui change : un ancien texte de section non classé reste en place.
+    const modifies = Object.fromEntries(
+      Object.entries(valeurs).filter(([cle, v]) => String(v ?? '') !== String(personne[cle] ?? '')),
+    )
+    if (Object.keys(modifies).length === 0) return onAnnuler()
+
+    setBusy(true)
+    try {
+      await api.put(`/personnel/${personne.id}`, modifies)
+      notify(`${personne.nom} : fiche mise à jour.`, { icon: 'success' })
+      onEnregistre()
+    } catch (err) {
+      notify(err.response?.data?.message ?? 'La modification a échoué.', { title: 'Échec', icon: 'error' })
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={enregistrer} className="mt-3 space-y-3">
+      {RATTACHEMENTS.map(({ cle, label }) => (
+        <label key={cle} className="block text-sm">
+          <span className="field-label">{label}</span>
+          <SearchSelect
+            options={options[cle]}
+            value={valeurs[cle]}
+            onChange={(v) => setValeurs((avant) => ({ ...avant, [cle]: v ?? '' }))}
+          />
+        </label>
+      ))}
+      <div className="flex gap-2">
+        <button type="button" onClick={onAnnuler} className="btn-secondary flex-1">
+          Annuler
+        </button>
+        <button type="submit" disabled={busy} className="btn-primary flex-1">
+          {busy ? 'Enregistrement…' : 'Enregistrer'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/** Détail d'une fonction : le personnel qui la porte, modifiable sur place (clic sur une ligne). */
+function DetailFonctionModal({ fonctionId, onClose, onModifie }) {
+  const [options, setOptions] = useState(null)
+  const [enEdition, setEnEdition] = useState(null) // id de la personne
+  const [version, setVersion] = useState(0)
   const [data, setData] = useState(null)
   const [erreur, setErreur] = useState(false)
 
@@ -43,7 +104,20 @@ function DetailFonctionModal({ fonctionId, onClose }) {
       .get(`/fonctions/${fonctionId}/personnel`)
       .then(({ data }) => setData(data))
       .catch(() => setErreur(true))
-  }, [fonctionId])
+  }, [fonctionId, version])
+
+  useEffect(() => {
+    Promise.all([fetchAllPages('/fonctions'), fetchAllPages('/personnel/sections'), fetchAllPages('/specialites')])
+      .then(([fonctions, sections, specialites]) => {
+        const nommes = (liste) => liste.map((o) => ({ value: o.id, label: o.nom }))
+        setOptions({
+          fonction_id: nommes(fonctions),
+          section_id: nommes(sections),
+          specialite_id: specialites.map((s) => ({ value: s.id, label: `${s.code} · ${s.nom}` })),
+        })
+      })
+      .catch(() => setErreur(true))
+  }, [])
 
   const titre = data ? `${data.fonction.code} · ${data.fonction.nom}` : 'Personnel de la fonction'
 
@@ -62,14 +136,40 @@ function DetailFonctionModal({ fonctionId, onClose }) {
           </p>
           <ul className="max-h-96 divide-y divide-ink-100 overflow-y-auto">
             {data.personnel.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <span className="min-w-0">
-                  <span className="font-medium text-ink-900">{p.nom}</span>
-                  {p.matricule && <span className="ml-2 text-xs text-ink-400">{p.matricule}</span>}
-                </span>
-                <span className="shrink-0 text-xs text-ink-500">
-                  {[p.specialite?.code, p.section].filter(Boolean).join(' · ') || '—'}
-                </span>
+              <li key={p.id} className="py-2 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="font-medium text-ink-900">{p.nom}</span>
+                    {p.matricule && <span className="ml-2 text-xs text-ink-400">{p.matricule}</span>}
+                    <span className="block text-xs text-ink-500">
+                      {[p.specialite?.code, p.section].filter(Boolean).join(' · ') || '—'}
+                    </span>
+                  </span>
+                  {enEdition !== p.id && (
+                    <button
+                      type="button"
+                      disabled={!options}
+                      onClick={() => setEnEdition(p.id)}
+                      aria-label={`Modifier ${p.nom}`}
+                      className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
+                    >
+                      <span aria-hidden="true" className="material-symbols-rounded text-[16px]">edit</span>
+                      Modifier
+                    </button>
+                  )}
+                </div>
+                {enEdition === p.id && (
+                  <ModifierRattachement
+                    personne={p}
+                    options={options}
+                    onAnnuler={() => setEnEdition(null)}
+                    onEnregistre={() => {
+                      setEnEdition(null)
+                      setVersion((v) => v + 1)
+                      onModifie()
+                    }}
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -141,6 +241,7 @@ export default function FonctionsPersonnel() {
   const [version, setVersion] = useState(0)
   const [choixOuvert, setChoixOuvert] = useState(false)
   const [detail, setDetail] = useState(null) // id de la fonction ouverte
+  const [aRecharger, setARecharger] = useState(false) // une fiche a changé dans le détail
   const [fusion, setFusion] = useState(null) // { candidates, clearSelection, reload }
   const chef = fonctions.find((f) => f.est_chef)
 
@@ -254,7 +355,20 @@ export default function FonctionsPersonnel() {
         ]}
       />
 
-      {detail && <DetailFonctionModal fonctionId={detail} onClose={() => setDetail(null)} />}
+      {detail && (
+        <DetailFonctionModal
+          fonctionId={detail}
+          onModifie={() => setARecharger(true)}
+          onClose={() => {
+            setDetail(null)
+            // Les effectifs du tableau ont pu bouger ; attendre la fermeture le garde stable dessous.
+            if (aRecharger) {
+              setARecharger(false)
+              setVersion((v) => v + 1)
+            }
+          }}
+        />
+      )}
 
       {fusion && (
         <FusionFonctionsModal
