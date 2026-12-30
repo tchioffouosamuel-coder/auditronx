@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTenant } from "../context/TenantContext";
@@ -147,15 +147,31 @@ const TOUS_LES_LIENS = NAV_SECTIONS.flatMap((section) => section.links);
  * correspondance la plus longue : sans ça « / » gagnerait sur « /personnel »,
  * et la barre afficherait « Tableau de bord » partout.
  */
-function libelleCourant(pathname) {
+function lienCourant(pathname) {
   const correspondances = TOUS_LES_LIENS.filter((lien) =>
     lien.end ? pathname === lien.to : pathname.startsWith(lien.to),
   );
 
   if (correspondances.length === 0) return null;
 
-  return correspondances.reduce((a, b) => (b.to.length > a.to.length ? b : a))
-    .label;
+  return correspondances.reduce((a, b) => (b.to.length > a.to.length ? b : a));
+}
+
+const libelleCourant = (pathname) => lienCourant(pathname)?.label ?? null;
+
+/**
+ * Rubriques repliées du menu, mémorisées d'une session à l'autre. On retient
+ * les repliées, pas les ouvertes : une rubrique ajoutée plus tard s'affiche.
+ */
+const CLE_REPLIEES = "nav:rubriques-repliees";
+
+function lireRepliees() {
+  try {
+    const titres = JSON.parse(localStorage.getItem(CLE_REPLIEES) ?? "[]");
+    return new Set(Array.isArray(titres) ? titres : []);
+  } catch {
+    return new Set();
+  }
 }
 
 function Icone({ nom, className = "" }) {
@@ -174,6 +190,38 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
   const { code, branding, changerEtablissement } = useTenant();
   const [recherche, setRecherche] = useState("");
   const [copie, setCopie] = useState(false);
+  const [repliees, setRepliees] = useState(lireRepliees);
+  const idMenu = useId();
+  const { pathname } = useLocation();
+  const courant = lienCourant(pathname);
+  const rubriqueCourante = NAV_SECTIONS.find((section) => section.links.includes(courant))?.title;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLE_REPLIEES, JSON.stringify([...repliees]));
+    } catch {
+      // stockage indisponible : le pli reste le temps de la session
+    }
+  }, [repliees]);
+
+  // Arriver sur un écran (recherche, lien d'une page) déplie sa rubrique, pour
+  // qu'on voie où l'on est ; on peut ensuite la replier.
+  useEffect(() => {
+    setRepliees((avant) => {
+      if (!avant.has(rubriqueCourante)) return avant;
+      const suivant = new Set(avant);
+      suivant.delete(rubriqueCourante);
+      return suivant;
+    });
+  }, [pathname, rubriqueCourante]);
+
+  function basculerRubrique(titre) {
+    setRepliees((avant) => {
+      const suivant = new Set(avant);
+      if (!suivant.delete(titre)) suivant.add(titre);
+      return suivant;
+    });
+  }
 
   // Sections visibles pour ce rôle (une section dont tous les liens sont
   // masqués disparaît, titre compris).
@@ -328,15 +376,32 @@ function SidebarContent({ onNavigate, reduit = false, onToggleReduit }) {
             <ul className="space-y-0.5">{resultats.map((link) => rendreLien(link))}</ul>
           )
         ) : (
-          // Sections à plat (toujours déployées), façon tableau de bord moderne.
-          sections.map((section) => (
-            <div key={section.title} className="mb-4">
-              <p className="px-2.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-ink-400">
-                {section.title}
-              </p>
-              <ul className="space-y-0.5">{section.liens.map((link) => rendreLien(link))}</ul>
-            </div>
-          ))
+          sections.map((section, i) => {
+            const ouverte = !repliees.has(section.title);
+            const idListe = `${idMenu}-${i}`;
+            return (
+              <div key={section.title} className={ouverte ? "mb-3" : "mb-1"}>
+                <button
+                  type="button"
+                  onClick={() => basculerRubrique(section.title)}
+                  aria-expanded={ouverte}
+                  aria-controls={idListe}
+                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-bold uppercase tracking-wider transition hover:bg-ink-50 hover:text-ink-700 ${
+                    !ouverte && section.title === rubriqueCourante ? "text-brand-700" : "text-ink-400"
+                  }`}
+                >
+                  <span className="min-w-0 flex-1">{section.title}</span>
+                  <Icone
+                    nom="expand_more"
+                    className={`shrink-0 text-[18px] transition-transform ${ouverte ? "" : "-rotate-90"}`}
+                  />
+                </button>
+                <ul id={idListe} hidden={!ouverte} className="space-y-0.5">
+                  {section.liens.map((link) => rendreLien(link))}
+                </ul>
+              </div>
+            );
+          })
         )}
       </nav>
 
