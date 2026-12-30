@@ -30,6 +30,9 @@ import TransfertsPage from "./pages/TransfertsPage";
 import ProfilsElevesPage from "./pages/ProfilsElevesPage";
 import MatriculesNationauxPage from "./pages/MatriculesNationauxPage";
 import CertificatsScolaritePage from "./pages/CertificatsScolaritePage";
+import PhotosPage from "./pages/PhotosPage";
+import CartesScolairesPage from "./pages/CartesScolairesPage";
+import CandidatsLibresPage from "./pages/CandidatsLibresPage";
 import EnseignantNotesPage from "./pages/EnseignantNotesPage";
 import EmploisPage from "./pages/EmploisPage";
 import FicheProgressionPage from "./pages/FicheProgressionPage";
@@ -129,6 +132,10 @@ export default function App() {
             <Route path="/profils-eleves" element={<ProfilsElevesPage />} />
             <Route path="/matricules-nationaux" element={<MatriculesNationauxPage />} />
             <Route path="/certificats-scolarite" element={<CertificatsScolaritePage />} />
+            <Route path="/photos" element={<PhotosPage />} />
+            <Route path="/photos/classe/:classeId" element={<PhotosPage />} />
+            <Route path="/cartes-scolaires" element={<CartesScolairesPage />} />
+            <Route path="/candidats-libres" element={<CandidatsLibresPage />} />
             <Route path="/attributions" element={<AttributionsPage />} />
             <Route path="/notes" element={<SaisieNotesPage />} />
             <Route path="/absences" element={<AbsencesPage />} />

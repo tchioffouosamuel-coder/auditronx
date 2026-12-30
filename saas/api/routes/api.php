@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BulletinClassiqueController;
 use App\Http\Controllers\Api\BulletinPdfController;
 use App\Http\Controllers\Api\CahierTexteController;
+use App\Http\Controllers\Api\CandidatLibreController;
+use App\Http\Controllers\Api\CandidatLibrePhotoController;
 use App\Http\Controllers\Api\CertificatScolariteController;
 use App\Http\Controllers\Api\ClasseController;
 use App\Http\Controllers\Api\ClasseDisciplineController;
@@ -284,6 +286,23 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('eleves', EleveController::class)
         ->except(['index', 'show'])
         ->parameters(['eleves' => 'eleve'])
+        ->middleware(['backoffice', 'scolarite']);
+
+    /*
+     * Candidats libres (§photos & carte scolaire) : fiches autonomes, sans
+     * classe. Lecture ouverte à tout compte authentifié (comme les élèves),
+     * écriture réservée au backoffice de scolarité. Les routes à chemin fixe
+     * (photo) passent avant l'apiResource pour ne pas être prises pour une
+     * action REST sur un {candidatLibre}.
+     */
+    Route::post('/candidats-libres/{candidatLibre}/photo', [CandidatLibrePhotoController::class, 'store'])->middleware(['backoffice', 'scolarite']);
+    Route::delete('/candidats-libres/{candidatLibre}/photo', [CandidatLibrePhotoController::class, 'destroy'])->middleware(['backoffice', 'scolarite']);
+    Route::apiResource('candidats-libres', CandidatLibreController::class)
+        ->only(['index', 'show'])
+        ->parameters(['candidats-libres' => 'candidatLibre']);
+    Route::apiResource('candidats-libres', CandidatLibreController::class)
+        ->except(['index', 'show'])
+        ->parameters(['candidats-libres' => 'candidatLibre'])
         ->middleware(['backoffice', 'scolarite']);
 
     // Certificats de scolarité : numérotation et registre. Scolarité : hors de

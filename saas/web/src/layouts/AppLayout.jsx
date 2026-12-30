@@ -81,6 +81,17 @@ const NAV_SECTIONS = [
     ],
   },
   {
+    // Photos des élèves et production des cartes d'identité scolaire. Même
+    // convention de visibilité que la Scolarité : l'API garde l'écriture
+    // (backoffice + scolarité).
+    title: "Photos & carte scolaire",
+    links: [
+      { to: "/photos", label: "Photos des élèves", icon: "photo_camera" },
+      { to: "/cartes-scolaires", label: "Cartes scolaires", icon: "badge" },
+      { to: "/candidats-libres", label: "Candidats libres", icon: "person_add" },
+    ],
+  },
+  {
     // Censorat (Art. 36) : règlements pédagogiques, emplois du temps, contrôle
     // des connaissances. On y rattache le personnel enseignant, que le censeur
     // encadre.

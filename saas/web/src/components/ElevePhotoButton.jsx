@@ -13,7 +13,11 @@ import CameraCaptureModal from './CameraCaptureModal'
  * L'URL servie par l'API porte déjà un suffixe de version (`?v=timestamp`,
  * voir l'accesseur `photo_url` d'[Eleve]) : pas de cache-busting à refaire ici.
  */
-export default function ElevePhotoButton({ eleve }) {
+export default function ElevePhotoButton({ eleve, uploadUrl, deleteUrl }) {
+  // Par défaut la photo cible la fiche élève ; les candidats libres passent
+  // leurs propres URL (même contrat d'API : POST multipart `photo`, DELETE).
+  const urlEnvoi = uploadUrl ?? `/eleves/${eleve.id}/photo`
+  const urlRetrait = deleteUrl ?? `/eleves/${eleve.id}/photo`
   const [photoUrl, setPhotoUrl] = useState(eleve.photo_url ?? null)
   const [busy, setBusy] = useState(false)
   const [menuOuvert, setMenuOuvert] = useState(false)
@@ -44,7 +48,7 @@ export default function ElevePhotoButton({ eleve }) {
 
     setBusy(true)
     try {
-      const { data } = await api.post(`/eleves/${eleve.id}/photo`, donnees)
+      const { data } = await api.post(urlEnvoi, donnees)
       setPhotoUrl(data.photo_url)
       setCameraOuverte(false)
       notify('Photo enregistrée.', { icon: 'success' })
@@ -69,7 +73,7 @@ export default function ElevePhotoButton({ eleve }) {
     }
     setBusy(true)
     try {
-      await api.delete(`/eleves/${eleve.id}/photo`)
+      await api.delete(urlRetrait)
       setPhotoUrl(null)
       notify('Photo retirée.', { icon: 'success' })
     } catch (error) {
