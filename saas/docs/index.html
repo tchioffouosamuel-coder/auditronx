@@ -23,13 +23,22 @@
       --sidebar-bg:var(--encre); --code-bg:#0A120D; --code-text:var(--brume);
     }
     *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--text);
+    html{background:var(--bg)}
+    body{margin:0;background:transparent;color:var(--text);
       font-family:Lato,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5}
+    /* Filigrane de pictogrammes de la charte, discret, derrière le contenu. */
+    body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+      background:url(motif-vert.svg) repeat;background-size:520px;opacity:.05}
+    :root[data-theme="dark"] body::before{background-image:url(motif-blanc.svg);opacity:.06}
     a{color:var(--lien);text-decoration:none;font-weight:700}
     a:hover{text-decoration:underline}
     .wrap{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
     /* Barre latérale verte : traitement « logo inversé sur fond vert » de la charte. */
     aside{background:var(--sidebar-bg);color:#fff;padding:26px 18px;position:sticky;top:0;height:100vh;overflow:auto}
+    /* Filigrane blanc sur la barre latérale verte (traitement « motif blanc sur vert »). */
+    aside::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+      background:url(motif-blanc.svg) repeat;background-size:360px;opacity:.08}
+    aside>*{position:relative;z-index:1}
     .brand{display:block;margin-bottom:6px}
     .brand img{width:200px;max-width:100%;height:auto;display:block}
     .brand .tag{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--or)}

@@ -42,15 +42,23 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; background: var(--bg); }
 
 body {
   margin: 0;
   font-family: Lato, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   line-height: 1.6;
 }
+
+/* Filigrane de pictogrammes de la charte : discret, derrière tout le contenu.
+   Vert sur fond clair, blanc en thème sombre, toujours sous 10 %. */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url(motif-vert.svg) repeat; background-size: 520px; opacity: .05;
+}
+[data-theme="dark"] body::before { background-image: url(motif-blanc.svg); opacity: .06; }
 
 a { color: var(--primary-2); font-weight: 700; }
 
@@ -91,8 +99,9 @@ code, pre, kbd {
 
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 
-/* ---- Héros : fond vert, l'or souligne (traitement « logo inversé sur vert ») ---- */
+/* ---- Héros : fond vert, filigrane blanc, l'or souligne ---- */
 .hero {
+  position: relative; overflow: hidden;
   padding: 72px 20px 52px;
   color: #fff;
   background:
@@ -100,6 +109,11 @@ code, pre, kbd {
     linear-gradient(135deg, var(--vert-fonce), var(--vert));
   border-bottom: 3px solid var(--or);
 }
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: url(motif-blanc.svg) repeat; background-size: 480px; opacity: .12;
+}
+.hero .wrap { position: relative; z-index: 1; }
 .hero h1 {
   font-weight: 900; font-size: clamp(30px, 5vw, 46px); line-height: 1.08;
   margin: 0 0 14px; letter-spacing: -.01em;
