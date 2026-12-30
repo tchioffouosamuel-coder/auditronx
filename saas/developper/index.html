@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Développeurs Auditron X — API</title>
+  <meta name="description" content="Portail développeur de l'API Auditron X : prise en main, authentification, multi-tenant, endpoints et clés API." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top"><span class="logo">A</span> Auditron X · Développeurs</a>
+    <nav class="topnav">
+      <a href="#prise-en-main">Prise en main</a>
+      <a href="#auth">Authentification</a>
+      <a href="#tenant">Multi-tenant</a>
+      <a href="#endpoints">Endpoints</a>
+      <a href="#cles">Clés API</a>
+      <a href="#doc">Documentation</a>
+    </nav>
+    <button class="theme-toggle" id="theme-toggle" aria-label="Basculer le thème">🌙 Sombre</button>
+  </header>
+
+  <a id="top"></a>
+  <div class="hero">
+    <div class="wrap">
+      <h1>L'API Auditron X pour vos intégrations</h1>
+      <p class="lead">
+        Une seule URL, un en-tête d'établissement, un token Bearer. Intégrez la gestion
+        scolaire multi-établissements d'Auditron X — élèves, classes, assiduité, notes et
+        bulletins — dans vos propres outils.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="#prise-en-main">Démarrer en 3 étapes</a>
+        <a class="btn ghost" href="#doc">Lire la documentation complète</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="wrap">
+
+    <!-- PRISE EN MAIN -->
+    <section id="prise-en-main">
+      <h2>Prise en main</h2>
+      <p class="sub">Base URL unique, format JSON, en-têtes requis.</p>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Base URL</h3>
+          <p>Production&nbsp;: <code>https://api.auditronx.com/api</code><br>
+             Local&nbsp;: <code>http://localhost:8000/api</code></p>
+        </div>
+        <div class="card">
+          <h3>Format</h3>
+          <p>JSON partout. Envoyez <code>Accept: application/json</code> et, si vous postez un corps, <code>Content-Type: application/json</code>.</p>
+        </div>
+        <div class="card">
+          <h3>Établissement</h3>
+          <p>Chaque requête <code>/api/*</code> cible un établissement via l'en-tête <code>X-Tenant</code>.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top:28px">En-têtes requis</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>En-tête</th><th>Obligatoire</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>X-Tenant</code></td><td>Oui</td><td>Code de l'établissement cible.</td></tr>
+            <tr><td><code>Authorization: Bearer &lt;token&gt;</code></td><td>Oui (sauf routes publiques)</td><td>Jeton personnel Sanctum.</td></tr>
+            <tr><td><code>Accept: application/json</code></td><td>Recommandé</td><td>Force les réponses JSON.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:28px">Premier appel (public)</h3>
+      <pre><code>curl -s https://api.auditronx.com/api/etablissement \
+  -H "X-Tenant: LTM" \
+  -H "Accept: application/json"</code></pre>
+    </section>
+
+    <!-- AUTH -->
+    <section id="auth">
+      <h2>Authentification</h2>
+      <p class="sub">Jetons personnels Laravel Sanctum. <span class="badge ok">implémenté</span></p>
+
+      <p>Obtenez un token via <code>POST /api/login</code>, puis envoyez-le en
+         <code>Authorization: Bearer &lt;token&gt;</code> avec l'en-tête <code>X-Tenant</code>.
+         <code>POST /api/logout</code> révoque le token courant.</p>
+
+      <div class="tabs" data-tabs="auth">
+        <button class="tab active" data-tab="auth-curl">curl</button>
+        <button class="tab" data-tab="auth-js">JavaScript</button>
+        <button class="tab" data-tab="auth-php">PHP</button>
+      </div>
+
+      <div class="tabpanel active" id="auth-curl">
+        <pre><code>curl -s -X POST https://api.auditronx.com/api/login \
+  -H "X-Tenant: LTM" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"identifier":"direction@ltm.cm","password":"secret"}'</code></pre>
+      </div>
+      <div class="tabpanel" id="auth-js">
+        <pre><code>const res = await fetch("https://api.auditronx.com/api/login", {
+  method: "POST",
+  headers: {
+    "X-Tenant": "LTM",
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+  },
+  body: JSON.stringify({ identifier: "direction@ltm.cm", password: "secret" }),
+});
+const { token, user } = await res.json();</code></pre>
+      </div>
+      <div class="tabpanel" id="auth-php">
+        <pre><code>$ch = curl_init("https://api.auditronx.com/api/login");
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_POST =&gt; true,
+  CURLOPT_HTTPHEADER =&gt; ["X-Tenant: LTM", "Content-Type: application/json", "Accept: application/json"],
+  CURLOPT_POSTFIELDS =&gt; json_encode(["identifier" =&gt; "direction@ltm.cm", "password" =&gt; "secret"]),
+]);
+$login = json_decode(curl_exec($ch), true);
+$token = $login["token"];</code></pre>
+      </div>
+
+      <h3 style="margin-top:24px">Réponse</h3>
+      <pre><code>{
+  "token": "12|Xy...plainTextToken...",
+  "user": { "id": 1, "email": "direction@ltm.cm" }
+}</code></pre>
+
+      <div class="notice">
+        <strong>Expiration&nbsp;:</strong> aucune expiration explicite n'est configurée dans le code lu.
+        La durée de vie des jetons dépend de la configuration Sanctum du déploiement — <em>à confirmer</em>.
+      </div>
+    </section>
+
+    <!-- TENANT -->
+    <section id="tenant">
+      <h2>Multi-tenant</h2>
+      <p class="sub">Une base de données par établissement, désigné par <code>X-Tenant</code>.</p>
+
+      <p>Le middleware <code>IdentifieEtablissement</code> résout l'établissement <strong>avant</strong>
+         l'authentification et bascule l'application sur sa base. La valeur de <code>X-Tenant</code> est le
+         <em>code établissement</em> (ex. <code>LTM</code>), insensible à la casse.</p>
+
+      <pre><code>GET /api/classes
+X-Tenant: LTM
+Authorization: Bearer 12|Xy...</code></pre>
+
+      <div class="notice">
+        Un token n'a de sens que pour l'établissement sur lequel il a été créé.
+        Pour intégrer plusieurs établissements, gérez une paire <code>(X-Tenant, token)</code> par établissement.
+      </div>
+
+      <h3>Erreurs de tenant</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>HTTP</th><th><code>erreur</code></th><th>Cause</th></tr></thead>
+          <tbody>
+            <tr><td>400</td><td><code>etablissement_absent</code></td><td>Aucun <code>X-Tenant</code> fourni.</td></tr>
+            <tr><td>404</td><td><code>etablissement_inconnu</code></td><td>Code inconnu / non provisionné.</td></tr>
+            <tr><td>402</td><td><code>abonnement_suspendu</code></td><td>Abonnement suspendu.</td></tr>
+            <tr><td>403</td><td><code>etablissement_inactif</code></td><td>Établissement non actif.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ENDPOINTS -->
+    <section id="endpoints">
+      <h2>Endpoints représentatifs</h2>
+      <p class="sub">Extrait utile à une intégration. Référence complète dans la <a href="#doc">documentation</a>.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Méthode</th><th>Chemin</th><th>Description</th><th>Accès</th></tr></thead>
+          <tbody>
+            <tr><td><span class="method get">GET</span></td><td><code>/etablissement</code></td><td>Branding de l'établissement</td><td>public</td></tr>
+            <tr><td><span class="method post">POST</span></td><td><code>/login</code></td><td>Connexion → token</td><td>public</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/me</code></td><td>Compte authentifié</td><td>auth</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/etablissement/abonnement</code></td><td>Plan & quotas</td><td>backoffice</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/classes</code></td><td>Liste des classes (paginée)</td><td>auth</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/classes/effectifs</code></td><td>Effectifs par classe</td><td>auth</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/classes/{id}/eleves</code></td><td>Liste de classe</td><td>auth</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/eleves</code></td><td>Élèves (recherche, paginé)</td><td>auth</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/mes-presences</code></td><td>Historique de pointage (enseignant)</td><td>enseignant</td></tr>
+            <tr><td><span class="method post">POST</span></td><td><code>/attendance/scan</code></td><td>Pointage QR + BSSID</td><td>device</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/dashboard</code></td><td>Tableau de bord du jour</td><td>auth</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/notes</code></td><td>Notes / avancement de saisie</td><td>auth</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:28px">Exemple de réponse — liste de classe</h3>
+      <pre><code>GET /api/classes/12/eleves?annee=2025-2026
+
+{
+  "classe": { "id": 12, "code": "1F1", "nom": "1ère F1", "niveau": "Première" },
+  "annee_scolaire": "2025-2026",
+  "effectif": 38,
+  "eleves": [
+    {
+      "inscription_id": 801, "eleve_id": 500,
+      "matricule_national": "CM-2019-00123",
+      "nom_complet": "NKEN Awa", "sexe": "F",
+      "date_naissance": "2008-05-14", "statut": "inscrit"
+    }
+  ]
+}</code></pre>
+    </section>
+
+    <!-- CLES API -->
+    <section id="cles">
+      <h2>Obtenir une clé API</h2>
+      <p class="sub">Intégration serveur-à-serveur. <span class="badge">lecture seule</span></p>
+
+      <div class="notice">
+        <strong>Les clés API sont disponibles (lecture seule).</strong>
+        Un administrateur à accès total les gère dans <strong>Configuration → Clés API</strong> :
+        création (le secret s'affiche <em>une seule fois</em>), scopes, rotation, révocation.
+        Détails&nbsp;: <a href="../docs/cles-api.md">cles-api.md</a>.
+      </div>
+
+      <h3>Utiliser une clé</h3>
+      <ol>
+        <li>Dans l'app, <strong>Configuration → Clés API → Nouvelle clé</strong> : nommez-la et cochez les scopes.</li>
+        <li>Copiez le secret affiché (il ne sera <strong>plus jamais</strong> montré).</li>
+        <li>Appelez <code>/api/v1/…</code> avec <code>X-Api-Key: &lt;clé&gt;</code> + <code>X-Tenant: &lt;code&gt;</code>.</li>
+        <li>En cas de fuite&nbsp;: <strong>régénérez</strong> ou <strong>révoquez</strong> la clé.</li>
+      </ol>
+
+      <pre><code>curl https://api.auditronx.com/api/v1/eleves \
+  -H "X-Api-Key: ak_LTM_42_9f3c…" \
+  -H "X-Tenant: LTM"</code></pre>
+
+      <h3 style="margin-top:24px">Format de clé</h3>
+      <div class="card">
+        <p><code>ak_&lt;TENANT&gt;_&lt;id&gt;_&lt;secret&gt;</code> — ex. <code>ak_LTM_42_9f3c…</code></p>
+        <p>Scopes de lecture&nbsp;: <code>etablissement:read</code>, <code>classes:read</code>, <code>eleves:read</code>.
+        Le secret n'est jamais restocké (seul son hash l'est).</p>
+      </div>
+    </section>
+
+    <!-- DOC -->
+    <section id="doc">
+      <h2>Documentation</h2>
+      <p class="sub">La référence complète vit dans <code>saas/docs/</code> (Markdown).</p>
+      <div class="grid">
+        <a class="card" href="../docs/README.md"><h3>Index de la doc →</h3><p>Point d'entrée et sommaire.</p></a>
+        <a class="card" href="../docs/prise-en-main.md"><h3>Prise en main →</h3><p>Base URL, format, en-têtes.</p></a>
+        <a class="card" href="../docs/authentification.md"><h3>Authentification →</h3><p>Login, token, révocation.</p></a>
+        <a class="card" href="../docs/multi-tenant.md"><h3>Multi-tenant →</h3><p>Cibler un établissement.</p></a>
+        <a class="card" href="../docs/endpoints.md"><h3>Endpoints →</h3><p>~12 endpoints détaillés.</p></a>
+        <a class="card" href="../docs/erreurs.md"><h3>Erreurs & quotas →</h3><p>Codes et limites.</p></a>
+        <a class="card" href="../docs/exemples-code.md"><h3>Exemples de code →</h3><p>curl, JS, PHP.</p></a>
+        <a class="card" href="../docs/cles-api.md"><h3>Clés API →</h3><p>Accès lecture seule, en-tête X-Api-Key.</p></a>
+      </div>
+    </section>
+
+    <footer>
+      <p>Auditron X — API Laravel (PHP) · portail web React + Vite + Tailwind.
+         Cette page est statique et autonome (aucun backend requis).
+         Les exemples utilisent l'établissement fictif <code>LTM</code>.</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AbsenceAlertController;
 use App\Http\Controllers\Api\AbsenceEleveController;
 use App\Http\Controllers\Api\AccessPointController;
 use App\Http\Controllers\Api\AccreditationController;
+use App\Http\Controllers\Api\ApiKeyController;
 use App\Http\Controllers\Api\AppelEleveController;
 use App\Http\Controllers\Api\AssiduiteController;
 use App\Http\Controllers\Api\AttendanceController;
@@ -89,6 +90,19 @@ Route::post('/login', [AuthController::class, 'login']);
 // Identification (tel + mot de passe) et activation d'un device — §4.1 revu,
 // accessibles sans authentification préalable.
 Route::post('/devices/request-activation', [DeviceController::class, 'requestActivation']);
+
+/*
+ * API d'intégration v1 — canal serveur-à-serveur authentifié par CLÉ API
+ * (en-tête `X-Api-Key`, scopes de lecture), distinct des sessions humaines
+ * (Sanctum). Le garde `api-key` s'exécute après `tenant` et traite la requête
+ * au nom du compte porteur de la clé (son périmètre s'applique). Lecture seule.
+ */
+Route::prefix('v1')->group(function () {
+    Route::get('/etablissement', [EtablissementCourantController::class, 'show'])->middleware('api-key:etablissement:read');
+    Route::get('/classes', [ClasseController::class, 'index'])->middleware('api-key:classes:read');
+    Route::get('/classes/{classe}/eleves', [EleveController::class, 'parClasse'])->middleware('api-key:eleves:read');
+    Route::get('/eleves', [EleveController::class, 'index'])->middleware('api-key:eleves:read');
+});
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', fn (Request $request) => $request->user());
@@ -531,6 +545,16 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::apiResource('accreditations', AccreditationController::class)
         ->middleware(['backoffice', 'accreditation-admin']);
+
+    // Clés API d'intégration : gestion réservée aux comptes à accès total,
+    // comme les accréditations (une clé ouvre un accès machine à la base).
+    Route::middleware(['backoffice', 'accreditation-admin'])->group(function () {
+        Route::get('/api-keys', [ApiKeyController::class, 'index']);
+        Route::post('/api-keys', [ApiKeyController::class, 'store']);
+        Route::put('/api-keys/{apiKey}', [ApiKeyController::class, 'update']);
+        Route::post('/api-keys/{apiKey}/rotate', [ApiKeyController::class, 'rotate']);
+        Route::delete('/api-keys/{apiKey}', [ApiKeyController::class, 'destroy']);
+    });
 
     // Comptes backoffice (dont l'équipe Conception) : même garde que les
     // accréditations — donner une accréditation réserve un périmètre.

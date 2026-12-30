@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import LoadingState from '../components/LoadingState'
+import ClesApiManager from '../components/ClesApiManager'
 import FonctionsPersonnel from '../components/FonctionsPersonnel'
 import SearchSelect from '../components/SearchSelect'
 import { aAccesTotal } from '../lib/acces'
@@ -1999,6 +2000,7 @@ export default function ConfigurationPage() {
   const administration = aAccesTotal(user)
     ? [
         ['accreditations', 'Accréditations'],
+        ['cles-api', 'Clés API'],
         ['utilisateurs', 'Utilisateurs'],
         ['sanctions', 'Sanctions par absences'],
         ['feries', 'Jours fériés'],
@@ -2055,6 +2057,7 @@ export default function ConfigurationPage() {
       {tab === 'matricule-national' && <MatriculeNationalParametres />}
       {tab === 'wifi-borne' && <ReseauxBorne />}
       {tab === 'accreditations' && <AccreditationsPage />}
+      {tab === 'cles-api' && <ClesApiManager />}
       {tab === 'utilisateurs' && <UtilisateursPage />}
       {tab === 'sanctions' && <SanctionsPage />}
       {tab === 'feries' && <FeriesPage />}

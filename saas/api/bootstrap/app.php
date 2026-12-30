@@ -43,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'scolarite' => \App\Http\Middleware\EnsureGereScolarite::class,
             'technique' => \App\Http\Middleware\EnsureTechniqueUser::class,
             'accreditation-admin' => \App\Http\Middleware\EnsureAccreditationAdministrator::class,
+            'api-key' => \App\Http\Middleware\EnsureApiKey::class,
         ]);
 
         /*
