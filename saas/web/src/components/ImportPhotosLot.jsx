@@ -12,9 +12,10 @@ import { notify } from '../lib/swal'
  *
  * `sujets` : fiches cibles déjà chargées {id, nom, prenoms, nom_complet,
  * matricule_national|numero_candidat, photo_url}. `onTermine()` est appelé après
- * l'import pour recharger la liste appelante.
+ * l'import pour recharger la liste appelante. `classe` {code, nom} : celle des
+ * sujets, présente dans les noms de fichiers de l'application de prise de vue.
  */
-export default function ImportPhotosLot({ sujets, uploadUrlFor, onTermine, disabled }) {
+export default function ImportPhotosLot({ sujets, uploadUrlFor, onTermine, disabled, classe }) {
   const { lancerTache } = useTaches()
   const inputRef = useRef(null)
   const [remplacer, setRemplacer] = useState(false)
@@ -34,7 +35,7 @@ export default function ImportPhotosLot({ sujets, uploadUrlFor, onTermine, disab
       const resultat = await lancerTache({
         titre: 'Import de photos',
         sousTitre: `${fichiers.length} fichier(s)`,
-        executer: (maj) => importerPhotos(fichiers, sujets, { uploadUrlFor, remplacer }, maj),
+        executer: (maj) => importerPhotos(fichiers, sujets, { uploadUrlFor, remplacer, classe }, maj),
       })
       setRapport(resultat)
       onTermine?.()
@@ -65,7 +66,7 @@ export default function ImportPhotosLot({ sujets, uploadUrlFor, onTermine, disab
       </div>
       <p className="mt-1 text-xs text-ink-400">
         Nommez chaque fichier d’après le matricule, le n° de candidat ou « Nom Prénoms ». Accents,
-        casse et séparateurs sont ignorés.
+        casse et séparateurs sont ignorés.{classe && ' Le format « im_NOM_PRENOMS_CLASSE_2026_2027_20261230 » est aussi reconnu.'}
       </p>
 
       {rapport && (

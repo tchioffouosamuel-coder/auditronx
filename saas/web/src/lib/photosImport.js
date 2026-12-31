@@ -65,6 +65,42 @@ function sansExtension(nom) {
   return String(nom).replace(/\.[^.]+$/, '')
 }
 
+/** « im_NOM_PRENOMS_CLASSE_2026_2027_20261230 » ; une copie peut finir par « (1) ». */
+const FORMAT_APPAREIL = /^im[_\s-]+(.+?)[_\s-]+\d{4}[_\s-]+\d{4}[_\s-]+\d{8}(?:[_\s-]*\(?\d{1,3}\)?)?$/i
+
+/**
+ * Sujets désignés par un nom de fichier : tel quel, sinon au format de
+ * l'application de prise de vue.
+ *
+ * Dans ce second cas, la classe est retirée puis le nom complet doit
+ * correspondre exactement. Se contenter du début du nom donnerait la photo de
+ * « FADIMATOU LAMI » à « FADIMATOU ».
+ *
+ * @param {{code?:string, nom?:string}} [classe]  classe ouverte à l'écran
+ * @returns {{trouves: Array, raison?: string}}
+ */
+export function rapprocher(nomFichier, index, classe) {
+  const base = sansExtension(nomFichier).trim()
+  const direct = index.get(matchKey(base))
+  if (direct) return { trouves: direct }
+
+  const raison = 'Aucun sujet ne correspond à ce nom de fichier'
+  const format = base.match(FORMAT_APPAREIL)
+  if (!format) return { trouves: [], raison }
+
+  const cle = matchKey(format[1])
+  if (!classe) return { trouves: index.get(cle) ?? [], raison }
+
+  const suffixe = [classe.code, classe.nom].map(matchKey).find((c) => c && cle.endsWith(c))
+  if (!suffixe) {
+    return { trouves: [], raison: `Ce fichier n’est pas de la classe ouverte (${classe.nom || classe.code})` }
+  }
+  return {
+    trouves: index.get(cle.slice(0, -suffixe.length)) ?? [],
+    raison: 'Aucun élève de cette classe ne porte ce nom',
+  }
+}
+
 /**
  * Rapproche et téléverse un lot de photos.
  *
@@ -72,11 +108,12 @@ function sansExtension(nom) {
  * @param {Array}  sujets          fiches cibles (cf. construireIndex)
  * @param {object} opts
  * @param {(sujet)=>string} opts.uploadUrlFor  URL d'envoi pour un sujet donné
+ * @param {{code?:string, nom?:string}} [opts.classe]  classe des sujets, si elle est connue
  * @param {boolean} [opts.remplacer=false]     écraser une photo déjà présente
  * @param {(fraction:number, etape?:string)=>void} [maj]
  * @returns {Promise<{attribues:[], ignores:[], inconnus:[], echecs:[]}>}
  */
-export async function importerPhotos(fichiers, sujets, { uploadUrlFor, remplacer = false }, maj) {
+export async function importerPhotos(fichiers, sujets, { uploadUrlFor, remplacer = false, classe }, maj) {
   const index = construireIndex(sujets)
   const attribues = []
   const ignores = []
@@ -90,10 +127,10 @@ export async function importerPhotos(fichiers, sujets, { uploadUrlFor, remplacer
     const nom = fichier.name
     maj?.(i / total, `${nom} (${i + 1}/${fichiers.length})`)
 
-    const trouves = index.get(matchKey(sansExtension(nom))) ?? []
+    const { trouves, raison } = rapprocher(nom, index, classe)
 
     if (trouves.length === 0) {
-      inconnus.push({ fichier: nom, raison: 'Aucun sujet ne correspond à ce nom de fichier' })
+      inconnus.push({ fichier: nom, raison })
       continue
     }
     if (trouves.length > 1) {

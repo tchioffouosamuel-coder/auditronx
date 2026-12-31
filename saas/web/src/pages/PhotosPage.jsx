@@ -120,9 +120,10 @@ export default function PhotosPage() {
       <div className="card mb-4 space-y-3 p-4">
         <ImportPhotosLot
           sujets={eleves ?? []}
+          classe={classe}
           uploadUrlFor={(s) => `/eleves/${s.id}/photo`}
           onTermine={() => setRefreshKey((k) => k + 1)}
-          disabled={chargement}
+          disabled={chargement || !classe}
         />
         <div>
           <button type="button" className="btn-primary" onClick={genererCartes} disabled={!eleves || eleves.length === 0}>
