@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Bulletin;
+use App\Models\BulletinClassique;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
 use Illuminate\Http\Request;
@@ -59,9 +61,25 @@ class InscriptionController extends Controller
 
     public function destroy(Inscription $inscription)
     {
+        $this->refuserSiBulletins([$inscription->id]);
         $inscription->delete();
 
         return response()->json(status: 204);
+    }
+
+    /**
+     * Un bulletin retient son inscription (`restrictOnDelete`) : le dire
+     * plutôt que laisser la base répondre par une erreur 500.
+     *
+     * @param  int[]  $ids
+     */
+    private function refuserSiBulletins(array $ids): void
+    {
+        $retenues = Bulletin::whereIn('inscription_id', $ids)->pluck('inscription_id')
+            ->merge(BulletinClassique::whereIn('inscription_id', $ids)->pluck('inscription_id'))
+            ->unique()->count();
+
+        abort_if($retenues > 0, 422, "{$retenues} inscription(s) ont déjà un bulletin et ne peuvent pas être supprimées.");
     }
 
     /** POST /api/inscriptions/bulk-delete — supprime plusieurs inscriptions. */
@@ -72,6 +90,7 @@ class InscriptionController extends Controller
             'ids.*' => ['integer', 'exists:inscriptions,id'],
         ]);
 
+        $this->refuserSiBulletins($data['ids']);
         $supprimes = Inscription::whereIn('id', $data['ids'])->delete();
 
         return response()->json(['supprimes' => $supprimes]);

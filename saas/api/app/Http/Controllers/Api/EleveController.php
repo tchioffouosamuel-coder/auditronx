@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Bulletin;
+use App\Models\BulletinClassique;
 use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Inscription;
@@ -154,16 +155,24 @@ class EleveController extends Controller
         // cascade), puis l'élève. Le tout en transaction : rien n'est supprimé
         // à moitié si une étape échoue.
         DB::transaction(function () use ($eleve) {
-            $inscriptionIds = Inscription::where('eleve_id', $eleve->id)->pluck('id');
-
-            if ($inscriptionIds->isNotEmpty()) {
-                Bulletin::whereIn('inscription_id', $inscriptionIds)->delete();
-            }
-
+            $this->retirerBulletins([$eleve->id]);
             $eleve->delete();
         });
 
         return response()->json(status: 204);
+    }
+
+    /**
+     * Bulletins des deux systèmes (APC et classique) des élèves visés.
+     *
+     * @param  int[]  $eleveIds
+     */
+    private function retirerBulletins(array $eleveIds): void
+    {
+        $inscriptionIds = Inscription::whereIn('eleve_id', $eleveIds)->pluck('id');
+
+        Bulletin::whereIn('inscription_id', $inscriptionIds)->delete();
+        BulletinClassique::whereIn('inscription_id', $inscriptionIds)->delete();
     }
 
     /**
@@ -216,7 +225,12 @@ class EleveController extends Controller
             'ids.*' => ['integer', 'exists:eleves,id'],
         ]);
 
-        $supprimes = Eleve::whereIn('id', $data['ids'])->delete();
+        // Même geste que la suppression d'une seule fiche : voir destroy.
+        $supprimes = DB::transaction(function () use ($data) {
+            $this->retirerBulletins($data['ids']);
+
+            return Eleve::whereIn('id', $data['ids'])->delete();
+        });
 
         return response()->json(['supprimes' => $supprimes]);
     }

@@ -577,6 +577,7 @@ export default function ElevesPage() {
           <ResourceTable
             key={`${resource}|${refreshKey}`}
             title="Fiches élèves"
+            avertissementSuppression="Les notes, absences et bulletins seront définitivement effacés."
             createLabel="Nouvel élève"
             resource={resource}
             bulkConfig={{

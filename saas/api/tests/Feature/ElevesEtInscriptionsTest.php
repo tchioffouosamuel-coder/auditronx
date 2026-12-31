@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\BulletinClassique;
 use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Enseignant;
@@ -360,5 +361,43 @@ class ElevesEtInscriptionsTest extends TestCase
 
         $this->assertSame(1, Eleve::count());
         $this->assertSame(1, Inscription::count());
+    }
+
+    private function bulletinClassique(Eleve $eleve): Inscription
+    {
+        $this->inscrit($eleve);
+        $inscription = $eleve->inscriptions()->first();
+        BulletinClassique::create([
+            'inscription_id' => $inscription->id, 'classe_id' => $inscription->classe_id,
+            'annee_scolaire' => $inscription->annee_scolaire, 'periode' => '1', 'type' => 'trimestre', 'trimestre' => 1,
+            'version' => 1, 'classe_code' => '1TPV', 'classe_nom' => '1re année TPV', 'statut_inscription' => 'regulier',
+            'note_maximale' => 20, 'statut' => 'brouillon', 'genere_at' => now(),
+        ]);
+
+        return $inscription;
+    }
+
+    public function test_supprimer_un_eleve_emporte_ses_bulletins_classiques(): void
+    {
+        $this->actingAsBackoffice();
+        $eleves = collect(['A', 'B', 'C', 'D'])->map(fn ($nom) => $this->eleve("MC{$nom}", $nom));
+        $eleves->each(fn (Eleve $eleve) => $this->bulletinClassique($eleve));
+
+        $this->deleteJson("/api/eleves/{$eleves[0]->id}")->assertNoContent();
+        $this->postJson('/api/eleves/bulk-delete', ['ids' => [$eleves[1]->id, $eleves[2]->id]])
+            ->assertOk()->assertJsonPath('supprimes', 2);
+
+        $this->assertSame([$eleves[3]->id], Eleve::pluck('id')->all());
+        $this->assertSame(1, BulletinClassique::count(), 'le bulletin de l’élève gardé reste');
+    }
+
+    public function test_une_inscription_avec_bulletin_se_refuse_clairement(): void
+    {
+        $this->actingAsBackoffice();
+        $inscription = $this->bulletinClassique($this->eleve('MCE', 'E'));
+
+        $this->deleteJson("/api/inscriptions/{$inscription->id}")->assertStatus(422);
+        $this->postJson('/api/inscriptions/bulk-delete', ['ids' => [$inscription->id]])->assertStatus(422);
+        $this->assertModelExists($inscription);
     }
 }

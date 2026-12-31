@@ -150,6 +150,8 @@ export default function ResourceTable({
   createDefaults,
   // Appelé avec les lignes à chaque chargement (ex. un résumé au-dessus du tableau).
   onLoaded,
+  // Ce qu'une suppression emporte avec elle, rappelé dans la confirmation.
+  avertissementSuppression,
 }) {
   const [rows, setRows] = useState([])
   const [choix, setChoix] = useState({}) // filtre → valeur retenue
@@ -258,7 +260,7 @@ export default function ResourceTable({
   }
 
   async function handleDelete(row) {
-    if (!(await confirmAction('Confirmer la suppression ?', { confirmText: 'Supprimer' }))) return
+    if (!(await confirmAction([`Supprimer ${row.nom_complet ?? row.nom ?? 'cette ligne'} ?`, avertissementSuppression].filter(Boolean).join(' '), { confirmText: 'Supprimer' }))) return
 
     /*
       La suppression partait sans `catch` : un refus de l'API (contrainte de
@@ -304,7 +306,7 @@ export default function ResourceTable({
   async function bulkDelete() {
     const ids = [...selectedIds]
     if (
-      !(await confirmAction(`Supprimer ${ids.length} ligne(s) ?`, {
+      !(await confirmAction([`Supprimer ${ids.length} ligne(s) ?`, avertissementSuppression].filter(Boolean).join(' '), {
         confirmText: 'Supprimer',
       }))
     )
