@@ -12,8 +12,11 @@ import CameraCaptureModal from './CameraCaptureModal'
  *
  * L'URL servie par l'API porte déjà un suffixe de version (`?v=timestamp`,
  * voir l'accesseur `photo_url` d'[Eleve]) : pas de cache-busting à refaire ici.
+ *
+ * `grande` : portrait à la largeur de la case (trombinoscope) au lieu de la
+ * pastille des tableaux. `onChange(url|null)` prévient l'appelant.
  */
-export default function ElevePhotoButton({ eleve, uploadUrl, deleteUrl }) {
+export default function ElevePhotoButton({ eleve, uploadUrl, deleteUrl, grande = false, onChange }) {
   // Par défaut la photo cible la fiche élève ; les candidats libres passent
   // leurs propres URL (même contrat d'API : POST multipart `photo`, DELETE).
   const urlEnvoi = uploadUrl ?? `/eleves/${eleve.id}/photo`
@@ -50,6 +53,7 @@ export default function ElevePhotoButton({ eleve, uploadUrl, deleteUrl }) {
     try {
       const { data } = await api.post(urlEnvoi, donnees)
       setPhotoUrl(data.photo_url)
+      onChange?.(data.photo_url)
       setCameraOuverte(false)
       notify('Photo enregistrée.', { icon: 'success' })
     } catch (error) {
@@ -75,6 +79,7 @@ export default function ElevePhotoButton({ eleve, uploadUrl, deleteUrl }) {
     try {
       await api.delete(urlRetrait)
       setPhotoUrl(null)
+      onChange?.(null)
       notify('Photo retirée.', { icon: 'success' })
     } catch (error) {
       notify(error.response?.data?.message ?? 'Le retrait a échoué.', { title: 'Échec', icon: 'error' })
@@ -84,7 +89,7 @@ export default function ElevePhotoButton({ eleve, uploadUrl, deleteUrl }) {
   }
 
   return (
-    <span ref={conteneurRef} className="relative inline-flex items-center gap-1">
+    <span ref={conteneurRef} className={grande ? 'relative block w-full max-w-40' : 'relative inline-flex items-center gap-1'}>
       {/* Choix de fichier : sans `capture`, pour laisser le choix galerie/fichier ;
           la caméra en direct passe par CameraCaptureModal. */}
       <input ref={inputRef} type="file" accept="image/jpeg,image/png" className="hidden" onChange={surFichier} />
@@ -97,19 +102,23 @@ export default function ElevePhotoButton({ eleve, uploadUrl, deleteUrl }) {
         aria-expanded={menuOuvert}
         aria-label={photoUrl ? 'Changer la photo' : 'Ajouter une photo'}
         title={photoUrl ? 'Changer la photo' : 'Ajouter une photo'}
-        className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-brand-200 bg-brand-50 text-brand-700 transition hover:border-brand-300 disabled:opacity-50"
+        className={`relative shrink-0 overflow-hidden border border-brand-200 bg-brand-50 text-brand-700 transition hover:border-brand-300 disabled:opacity-50 ${
+          grande ? 'block aspect-[4/5] w-full rounded-2xl' : 'h-10 w-10 rounded-full'
+        }`}
       >
         {photoUrl ? (
-          <img src={photoUrl} alt="" className="h-full w-full object-cover" />
+          <img src={photoUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <span aria-hidden="true" className="material-symbols-rounded flex h-full w-full items-center justify-center text-[20px]">
+          <span aria-hidden="true" className={`material-symbols-rounded flex h-full w-full items-center justify-center ${grande ? 'text-[40px]' : 'text-[20px]'}`}>
             {busy ? 'hourglass_empty' : 'photo_camera'}
           </span>
         )}
       </button>
 
       {menuOuvert && (
-        <div role="menu" className="animate-fade-in absolute top-11 left-0 z-30 w-48 overflow-hidden rounded-xl border border-ink-100 bg-white py-1 shadow-float">
+        <div role="menu" className={`animate-fade-in absolute z-30 overflow-hidden rounded-xl border border-ink-100 bg-white py-1 shadow-float ${
+            grande ? '-inset-x-2 top-full mt-1' : 'top-11 left-0 w-48'
+          }`}>
           <button
             type="button"
             role="menuitem"

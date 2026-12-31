@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ElevePhotoButton from '../components/ElevePhotoButton'
 import ImportPhotosLot from '../components/ImportPhotosLot'
-import TableScroll from '../components/TableScroll'
 import { useTaches } from '../context/TachesContext'
 import fetchAllPages from '../lib/fetchAllPages'
 import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
+import { matchKey } from '../lib/photosImport'
 import { genererCartesPdf, carteDepuisEleve } from '../lib/exports/cartes'
 
 /**
@@ -24,10 +24,13 @@ export default function PhotosPage() {
   const [eleves, setEleves] = useState(null)
   const [chargement, setChargement] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [rechercheEleve, setRechercheEleve] = useState('')
 
   useEffect(() => {
     fetchAllPages('/classes').then(setClasses).catch(() => setClasses([]))
   }, [])
+
+  useEffect(() => setRechercheEleve(''), [classeId])
 
   useEffect(() => {
     if (!classeId) {
@@ -48,6 +51,15 @@ export default function PhotosPage() {
     if (!q) return classes
     return classes.filter((c) => `${c.code} ${c.nom} ${c.niveau ?? ''}`.toLowerCase().includes(q))
   }, [classes, recherche])
+
+  // Chaque mot doit se retrouver, dans n'importe quel ordre, sans accents.
+  const elevesFiltres = useMemo(() => {
+    const mots = rechercheEleve.split(/\s+/).map(matchKey).filter(Boolean)
+    return (eleves ?? []).filter((e) => {
+      const texte = matchKey(`${e.nom_complet} ${e.matricule_national ?? ''}`)
+      return mots.every((mot) => texte.includes(mot))
+    })
+  }, [eleves, rechercheEleve])
 
   const avecPhoto = (eleves ?? []).filter((e) => e.photo_url).length
 
@@ -138,16 +150,42 @@ export default function PhotosPage() {
       ) : (eleves ?? []).length === 0 ? (
         <p className="py-10 text-center text-sm text-ink-500">Aucun élève dans cette classe.</p>
       ) : (
-        <TableScroll className="card p-4">
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {eleves.map((e) => (
-              <li key={e.id} className="flex flex-col items-center gap-2 text-center">
-                <ElevePhotoButton eleve={e} />
-                <span className="text-xs leading-tight text-ink-700">{e.nom_complet}</span>
-              </li>
-            ))}
-          </ul>
-        </TableScroll>
+        <>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="relative w-full sm:w-96">
+              <span aria-hidden="true" className="material-symbols-rounded absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-ink-300">search</span>
+              <input
+                type="search"
+                value={rechercheEleve}
+                onChange={(e) => setRechercheEleve(e.target.value)}
+                placeholder="Rechercher un élève (nom ou matricule)…"
+                aria-label="Rechercher un élève"
+                className="field w-full pl-9"
+              />
+            </div>
+            <span className="text-xs text-ink-400">
+              {elevesFiltres.length} résultat{elevesFiltres.length > 1 ? 's' : ''}
+            </span>
+          </div>
+          {elevesFiltres.length === 0 ? (
+            <p className="py-10 text-center text-sm text-ink-500">Aucun élève ne correspond à cette recherche.</p>
+          ) : (
+            <ul className="card grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-x-4 gap-y-6 p-4 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
+              {elevesFiltres.map((e) => (
+                <li key={e.id} className="flex flex-col items-center gap-2 text-center">
+                  <ElevePhotoButton
+                    grande
+                    eleve={e}
+                    onChange={(photo_url) =>
+                      setEleves((liste) => liste.map((x) => (x.id === e.id ? { ...x, photo_url } : x)))
+                    }
+                  />
+                  <span className="text-sm leading-tight font-medium text-ink-700">{e.nom_complet}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </div>
   )
