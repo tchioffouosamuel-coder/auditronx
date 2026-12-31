@@ -325,7 +325,11 @@ class EtablissementController extends Controller
         $this->provisionneur->supprime($etablissement);
         $etablissement->delete();
 
-        return response()->json(['message' => 'Établissement supprimé.']);
+        return response()->json([
+            'message' => 'Établissement supprimé.',
+            // Sur hébergement mutualisé, la base vide reste à retirer à la main.
+            'note' => $this->provisionneur->dernierMessage(),
+        ]);
     }
 
     /**

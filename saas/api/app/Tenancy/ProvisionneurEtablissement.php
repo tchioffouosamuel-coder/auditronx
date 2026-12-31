@@ -154,9 +154,19 @@ class ProvisionneurEtablissement
             $this->dernierMessage = "Base « {$base} » laissée intacte : établissement jamais provisionné.";
         } elseif (config('database.connections.tenant.driver') === 'sqlite') {
             File::delete($base);
-        } else {
+        } elseif (config('auditron.provisioning.cree_la_base')) {
+            // La plateforme gère le cycle de vie des bases : elle peut la supprimer.
             $this->verifieNomDeBase($base);
             DB::connection('central')->statement("DROP DATABASE IF EXISTS `{$base}`");
+        } else {
+            // Hébergement mutualisé : le compte central n'a aucun droit de DROP
+            // sur la base d'un client (symétrique du CREATE DATABASE, lui aussi
+            // désactivé ici). On détruit les données en vidant les tables via la
+            // connexion du locataire — seule à avoir les droits sur sa propre
+            // base — et la base, désormais vide, reste à retirer depuis le
+            // panneau de l'hébergeur.
+            $this->tenants->execute($etablissement, fn () => DB::connection('tenant')->getSchemaBuilder()->dropAllTables());
+            $this->dernierMessage = "Tables de « {$base} » supprimées ; la base vide est à retirer depuis le panneau de l'hébergeur.";
         }
 
         $code = strtolower($etablissement->code);
