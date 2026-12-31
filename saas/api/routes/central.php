@@ -76,6 +76,8 @@ Route::middleware(['auth:sanctum', 'platform'])->group(function () {
         Route::post('/etablissements/{etablissement}/provision', [EtablissementController::class, 'provision']);
         Route::post('/etablissements/{etablissement}/statut', [EtablissementController::class, 'statut']);
         Route::post('/etablissements/{etablissement}/migrate', [EtablissementController::class, 'migre']);
+        Route::post('/etablissements/{etablissement}/cloner', [EtablissementController::class, 'cloner']);
+        Route::post('/etablissements/{etablissement}/vider', [EtablissementController::class, 'vider']);
         Route::delete('/etablissements/{etablissement}', [EtablissementController::class, 'destroy']);
 
         Route::post('/plans', [PlanController::class, 'store']);

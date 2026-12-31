@@ -49,6 +49,16 @@ export default function EtablissementsPage() {
   // Conventions de l'hébergeur : préfixes imposés aux bases et aux comptes
   // MySQL. Elles pilotent les valeurs proposées à l'ouverture d'un compte.
   const [hebergement, setHebergement] = useState(null);
+  // Clonage de structuration : { ...cible }, source choisie, périmètre coché, rapport retourné.
+  const [clonage, setClonage] = useState(null);
+  const [clonageSource, setClonageSource] = useState("");
+  const [perimetre, setPerimetre] = useState({ structure: true, classes: true, acces: true, config: true });
+  const [rapportClonage, setRapportClonage] = useState(null);
+  // Vidage : { ...cible }, re-saisie du code, options d'effacement, rapport.
+  const [vidage, setVidage] = useState(null);
+  const [vidageConfirm, setVidageConfirm] = useState("");
+  const [vidageOptions, setVidageOptions] = useState({ emplois: true, appareils: true, audit: true, personnel: true });
+  const [rapportVidage, setRapportVidage] = useState(null);
 
   function recharger() {
     return apiCentral
@@ -194,6 +204,55 @@ export default function EtablissementsPage() {
     }
   }
 
+  function ouvrirClonage(etablissement) {
+    setClonageSource("");
+    setPerimetre({ structure: true, classes: true, acces: true, config: true });
+    setRapportClonage(null);
+    setClonage(etablissement);
+  }
+
+  async function cloner(e) {
+    e.preventDefault();
+    setEnCours(true);
+    setRapportClonage(null);
+    try {
+      const { data } = await apiCentral.post(`/etablissements/${clonage.id}/cloner`, {
+        source: clonageSource,
+        perimetre,
+      });
+      setRapportClonage(data.rapport ?? {});
+      await recharger();
+    } catch (e) {
+      setErreur(e.response?.data?.message ?? "Clonage impossible.");
+    } finally {
+      setEnCours(false);
+    }
+  }
+
+  function ouvrirVidage(etablissement) {
+    setVidageConfirm("");
+    setVidageOptions({ emplois: true, appareils: true, audit: true, personnel: true });
+    setRapportVidage(null);
+    setVidage(etablissement);
+  }
+
+  async function vider(e) {
+    e.preventDefault();
+    setEnCours(true);
+    setRapportVidage(null);
+    try {
+      const { data } = await apiCentral.post(`/etablissements/${vidage.id}/vider`, {
+        confirmation: vidageConfirm,
+        options: vidageOptions,
+      });
+      setRapportVidage(data.rapport ?? {});
+    } catch (e) {
+      setErreur(e.response?.data?.message ?? "Vidage refusé.");
+    } finally {
+      setEnCours(false);
+    }
+  }
+
   if (!etablissements) return <LoadingState />;
 
   return (
@@ -307,6 +366,26 @@ export default function EtablissementsPage() {
                 >
                   Migrer
                 </button>
+                {etablissement.provisionne_le && (
+                  <button
+                    type="button"
+                    disabled={enCours}
+                    onClick={() => ouvrirClonage(etablissement)}
+                    className="rounded border border-brand-200 px-2 py-1 text-brand-800 hover:bg-brand-50"
+                  >
+                    Cloner…
+                  </button>
+                )}
+                {etablissement.provisionne_le && (
+                  <button
+                    type="button"
+                    disabled={enCours}
+                    onClick={() => ouvrirVidage(etablissement)}
+                    className="rounded border border-amber-300 px-2 py-1 text-amber-700 hover:bg-amber-50"
+                  >
+                    Vider…
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setSuppression(etablissement)}
@@ -459,6 +538,187 @@ export default function EtablissementsPage() {
               Supprimer définitivement
             </button>
           </form>
+        </Modal>
+      )}
+
+      {clonage && (
+        <Modal
+          title={`Cloner la structure vers ${clonage.code}`}
+          size="xl"
+          onClose={() => setClonage(null)}
+        >
+          {rapportClonage ? (
+            <div className="space-y-3 text-sm">
+              <p className="font-medium text-brand-800">Clonage terminé.</p>
+              <table className="w-full text-sm">
+                <thead className="text-xs font-bold text-ink-500 uppercase">
+                  <tr>
+                    <th className="py-1 text-left">Entité</th>
+                    <th className="py-1 text-right">Créés</th>
+                    <th className="py-1 text-right">Mis à jour</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ink-100">
+                  {Object.entries(rapportClonage).map(([entite, r]) => (
+                    <tr key={entite}>
+                      <td className="py-1 text-ink-700 capitalize">{entite}</td>
+                      <td className="py-1 text-right font-semibold text-brand-800 tabular-nums">{r.crees}</td>
+                      <td className="py-1 text-right text-ink-500 tabular-nums">{r.mis_a_jour}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <button type="button" className="btn-primary w-full" onClick={() => setClonage(null)}>
+                Fermer
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={cloner} className="space-y-4">
+              <p className="text-sm text-ink-600">
+                Copie la structuration d’un autre établissement vers <strong>{clonage.nom}</strong>.
+                Fusion sans écrasement ; les élèves, enseignants et données opérationnelles ne sont jamais copiés.
+              </p>
+
+              <label className="block text-sm">
+                <span className="mb-1 block font-medium text-ink-700">Établissement source</span>
+                <SelectField
+                  value={clonageSource}
+                  onChange={(e) => setClonageSource(e.target.value)}
+                  placeholder="Choisir la source…"
+                >
+                  <option value="">Choisir la source…</option>
+                  {etablissements
+                    .filter((x) => x.provisionne_le && x.id !== clonage.id)
+                    .map((x) => (
+                      <option key={x.id} value={x.code}>
+                        {x.nom} ({x.code})
+                      </option>
+                    ))}
+                </SelectField>
+              </label>
+
+              <fieldset className="space-y-1.5">
+                <legend className="mb-1 text-sm font-medium text-ink-700">À copier</legend>
+                {[
+                  ["structure", "Structure pédagogique (systèmes, sections, spécialités, disciplines, modules, fonctions)"],
+                  ["classes", "Classes et maquettes (sans élèves)"],
+                  ["acces", "Accréditations et comptes conception/direction"],
+                  ["config", "Config (paramètres, grille horaire, jours fériés)"],
+                ].map(([cle, libelle]) => (
+                  <label key={cle} className="flex items-start gap-2 text-sm text-ink-700">
+                    <input
+                      type="checkbox"
+                      checked={perimetre[cle]}
+                      onChange={(ev) => setPerimetre((p) => ({ ...p, [cle]: ev.target.checked }))}
+                      className="mt-0.5"
+                    />
+                    <span>{libelle}</span>
+                  </label>
+                ))}
+              </fieldset>
+
+              <button
+                type="submit"
+                disabled={enCours || !clonageSource || !Object.values(perimetre).some(Boolean)}
+                className="btn w-full bg-ink-900 text-white hover:bg-ink-800"
+              >
+                {enCours ? "Clonage…" : "Cloner la structure"}
+              </button>
+            </form>
+          )}
+        </Modal>
+      )}
+
+      {vidage && (
+        <Modal
+          title={`Vider la base de ${vidage.code}`}
+          size="xl"
+          onClose={() => setVidage(null)}
+        >
+          {rapportVidage ? (
+            <div className="space-y-3 text-sm">
+              <p className="font-medium text-amber-700">Base vidée — structure et comptes conservés.</p>
+              {Object.keys(rapportVidage).length === 0 ? (
+                <p className="text-ink-500">Aucune donnée à effacer (base déjà vide).</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="text-xs font-bold text-ink-500 uppercase">
+                    <tr>
+                      <th className="py-1 text-left">Table</th>
+                      <th className="py-1 text-right">Lignes effacées</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-ink-100">
+                    {Object.entries(rapportVidage).map(([table, n]) => (
+                      <tr key={table}>
+                        <td className="py-1 text-ink-700">{table}</td>
+                        <td className="py-1 text-right font-semibold text-amber-700 tabular-nums">{n}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <button
+                type="button"
+                className="btn-primary w-full"
+                onClick={() => {
+                  setVidage(null);
+                  recharger();
+                }}
+              >
+                Fermer
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={vider} className="space-y-4">
+              <p className="text-sm text-amber-800">
+                Efface les données scolaires de <strong>{vidage.nom}</strong> (élèves, inscriptions,
+                notes, bulletins, présences, appels, absences, candidats libres, certificats…).
+                La structure pédagogique, les accréditations et les comptes sont conservés.
+                Action irréversible (hors restauration de sauvegarde).
+              </p>
+
+              <fieldset className="space-y-1.5">
+                <legend className="mb-1 text-sm font-medium text-ink-700">Effacer aussi</legend>
+                {[
+                  ["emplois", "Emplois du temps & programmes de l’année"],
+                  ["appareils", "Appareils & bornes (pointage, QR, firmwares, visages)"],
+                  ["audit", "Journal d’audit"],
+                  ["personnel", "Personnel enseignant"],
+                ].map(([cle, libelle]) => (
+                  <label key={cle} className="flex items-start gap-2 text-sm text-ink-700">
+                    <input
+                      type="checkbox"
+                      checked={vidageOptions[cle]}
+                      onChange={(ev) => setVidageOptions((o) => ({ ...o, [cle]: ev.target.checked }))}
+                      className="mt-0.5"
+                    />
+                    <span>{libelle}</span>
+                  </label>
+                ))}
+              </fieldset>
+
+              <label className="block text-sm">
+                <span className="mb-1 block font-medium text-ink-700">
+                  Retapez le code {vidage.code} pour confirmer
+                </span>
+                <input
+                  type="text"
+                  value={vidageConfirm}
+                  onChange={(e) => setVidageConfirm(e.target.value)}
+                  className="field w-full uppercase"
+                />
+              </label>
+
+              <button
+                type="submit"
+                disabled={enCours || vidageConfirm.toUpperCase() !== vidage.code}
+                className="btn w-full bg-amber-600 text-white hover:bg-amber-700"
+              >
+                {enCours ? "Vidage…" : "Vider la base"}
+              </button>
+            </form>
+          )}
         </Modal>
       )}
 

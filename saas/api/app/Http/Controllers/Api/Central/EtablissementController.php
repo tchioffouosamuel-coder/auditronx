@@ -7,6 +7,8 @@ use App\Models\Central\Etablissement;
 use App\Models\Device;
 use App\Models\Enseignant;
 use App\Models\Presence;
+use App\Services\CloneurStructure;
+use App\Services\VideurEtablissement;
 use App\Tenancy\ProvisionneurEtablissement;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\Request;
@@ -234,6 +236,78 @@ class EtablissementController extends Controller
         $this->provisionneur->migre($etablissement);
 
         return response()->json(['message' => 'Migrations jouées.']);
+    }
+
+    /**
+     * Clone la structuration d'un établissement source vers celui-ci (cible).
+     * Fusion non destructive, réservée au super-admin (route platform:admin).
+     * $etablissement = la cible ; `source` = le code de l'établissement modèle.
+     */
+    public function cloner(Request $request, Etablissement $etablissement)
+    {
+        $data = $request->validate([
+            'source' => ['required', 'string'],
+            'perimetre' => ['sometimes', 'array'],
+            'perimetre.structure' => ['sometimes', 'boolean'],
+            'perimetre.classes' => ['sometimes', 'boolean'],
+            'perimetre.acces' => ['sometimes', 'boolean'],
+            'perimetre.config' => ['sometimes', 'boolean'],
+        ]);
+
+        $source = $this->tenants->resoudre($data['source']);
+
+        if (! $source) {
+            return response()->json(['message' => 'Établissement source inconnu.'], 404);
+        }
+        if ($source->code === $etablissement->code) {
+            return response()->json(['message' => 'La source et la cible sont le même établissement.'], 422);
+        }
+        if (! $source->estProvisionne() || ! $etablissement->estProvisionne()) {
+            return response()->json(['message' => 'La source et la cible doivent être provisionnées.'], 422);
+        }
+
+        // Par défaut, tout le périmètre est copié.
+        $perimetre = $data['perimetre'] ?? ['structure' => true, 'classes' => true, 'acces' => true, 'config' => true];
+
+        $rapport = app(CloneurStructure::class)->cloner($source, $etablissement, $perimetre);
+
+        return response()->json([
+            'message' => 'Structuration clonée depuis '.$source->code.'.',
+            'rapport' => $rapport,
+        ]);
+    }
+
+    /**
+     * « Vide » la base : efface les données opérationnelles, conserve la
+     * structuration et les comptes. Destructrice mais réversible seulement par
+     * restauration de sauvegarde — d'où la re-saisie du code, comme la suppression.
+     */
+    public function vider(Request $request, Etablissement $etablissement)
+    {
+        $data = $request->validate([
+            'confirmation' => ['required', 'string'],
+            'options' => ['sometimes', 'array'],
+            'options.emplois' => ['sometimes', 'boolean'],
+            'options.appareils' => ['sometimes', 'boolean'],
+            'options.audit' => ['sometimes', 'boolean'],
+            'options.personnel' => ['sometimes', 'boolean'],
+        ]);
+
+        if (Etablissement::normaliseCode($data['confirmation']) !== $etablissement->code) {
+            return response()->json([
+                'message' => 'Confirmation incorrecte : retapez le code de l’établissement.',
+            ], 422);
+        }
+        if (! $etablissement->estProvisionne()) {
+            return response()->json(['message' => 'Établissement non provisionné.'], 422);
+        }
+
+        $rapport = app(VideurEtablissement::class)->vider($etablissement, $data['options'] ?? []);
+
+        return response()->json([
+            'message' => 'Base vidée : structure et comptes conservés.',
+            'rapport' => $rapport,
+        ]);
     }
 
     public function destroy(Request $request, Etablissement $etablissement)
