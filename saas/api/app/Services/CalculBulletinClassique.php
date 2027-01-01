@@ -42,7 +42,7 @@ class CalculBulletinClassique
         $trimestres = self::trimestres($periode);
 
         $matieres = $classe->matieres()
-            ->with(['discipline:id,code,nom', 'enseignant:id,nom'])
+            ->with(['discipline:id,code,nom,departement', 'enseignant:id,nom'])
             ->orderBy('ordre')->orderBy('id')
             ->get();
 
@@ -75,8 +75,10 @@ class CalculBulletinClassique
                 $rm = $rangsMatiere[$matiere->id];
                 $lignes[] = [
                     'classe_discipline_id' => $matiere->id,
+                    'discipline_id' => $matiere->discipline?->id,
                     'code' => $matiere->discipline?->code,
                     'nom' => $matiere->discipline?->nom,
+                    'departement' => $matiere->discipline?->departement,
                     'coefficient' => (float) $matiere->coefficient,
                     'enseignant' => $matiere->enseignant?->nom,
                     'moyenne' => $moyenne,
@@ -100,6 +102,7 @@ class CalculBulletinClassique
                     'sexe' => $inscription->eleve?->sexe,
                     'date_naissance' => $inscription->eleve?->date_naissance?->format('Y-m-d'),
                     'lieu_naissance' => $inscription->eleve?->lieu_naissance,
+                    'photo_url' => $inscription->eleve?->photo_url,
                 ],
                 'statut_inscription' => $inscription->statut,
                 'lignes' => $lignes,
@@ -314,6 +317,7 @@ class CalculBulletinClassique
 
                 $bulletin->lignes()->createMany(array_map(fn (array $l, int $i) => [
                     'classe_discipline_id' => $l['classe_discipline_id'],
+                    'discipline_id' => $l['discipline_id'],
                     'ordre' => $i,
                     'code' => $l['code'],
                     'nom' => $l['nom'],
@@ -327,6 +331,7 @@ class CalculBulletinClassique
                     'notes_sequences' => [
                         'evaluations' => $l['evaluations'],
                         'moyennes_trimestres' => $l['moyennes_trimestres'],
+                        'departement' => $l['departement'],
                     ],
                     'note_manquante' => $l['moyenne'] === null,
                     'enseignant' => $l['enseignant'],
@@ -349,6 +354,7 @@ class CalculBulletinClassique
      */
     public static function donneesImpressionFigee(Classe $classe, string $periode, string $anneeScolaire, Collection $bulletins): array
     {
+        $bulletins->loadMissing(['lignes.discipline', 'lignes.classeDiscipline.discipline', 'inscription.eleve']);
         $bareme = $bulletins->first()?->bareme ?? BaremeClassique::valeurs();
 
         return [
@@ -372,12 +378,16 @@ class CalculBulletinClassique
                     'sexe' => $b->inscription?->eleve?->sexe,
                     'date_naissance' => $b->inscription?->eleve?->date_naissance?->format('Y-m-d'),
                     'lieu_naissance' => $b->inscription?->eleve?->lieu_naissance,
+                    'photo_url' => $b->inscription?->eleve?->photo_url,
                 ],
                 'statut_inscription' => $b->statut_inscription,
                 'lignes' => $b->lignes->map(fn (BulletinClassiqueLigne $l) => [
                     'classe_discipline_id' => $l->classe_discipline_id,
                     'code' => $l->code,
                     'nom' => $l->nom,
+                    'departement' => $l->notes_sequences['departement']
+                        ?? $l->discipline?->departement
+                        ?? $l->classeDiscipline?->discipline?->departement,
                     'coefficient' => $l->coefficient,
                     'enseignant' => $l->enseignant,
                     'moyenne' => $l->moyenne,

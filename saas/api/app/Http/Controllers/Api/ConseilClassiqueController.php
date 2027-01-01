@@ -102,7 +102,28 @@ class ConseilClassiqueController extends Controller
             ]);
         }
 
-        return CalculBulletinClassique::donneesImpressionFigee($classe, $periode, $annee, $bulletins);
+        $donnees = CalculBulletinClassique::donneesImpressionFigee($classe, $periode, $annee, $bulletins);
+        $trimestreCourant = $periode === CalculBulletinClassique::PERIODE_ANNUEL
+            ? BaremeClassique::nombreTrimestres()
+            : (int) $periode - 1;
+        $donnees['historique'] = [];
+
+        for ($trimestre = 1; $trimestre <= $trimestreCourant; $trimestre++) {
+            $precedents = ConseilClassique::courants($classe, $annee, (string) $trimestre)
+                ->sortBy(fn (BulletinClassique $b) => sprintf('%05d', $b->rang ?? 99999))
+                ->values();
+
+            if ($precedents->isNotEmpty()) {
+                $donnees['historique'][(string) $trimestre] = CalculBulletinClassique::donneesImpressionFigee(
+                    $classe,
+                    (string) $trimestre,
+                    $annee,
+                    $precedents,
+                )['bulletins'];
+            }
+        }
+
+        return $donnees;
     }
 
     /** GET /api/bulletins-classiques/{bulletin} */

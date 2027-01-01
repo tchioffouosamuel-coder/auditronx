@@ -31,7 +31,21 @@ class BulletinClassiqueController extends Controller
     {
         [$periode, $annee] = $this->contexte($request, $classe);
 
-        return response()->json(CalculBulletinClassique::bulletinsClasse($classe, $annee, $periode));
+        $donnees = CalculBulletinClassique::bulletinsClasse($classe, $annee, $periode);
+        $trimestreCourant = $periode === CalculBulletinClassique::PERIODE_ANNUEL
+            ? BaremeClassique::nombreTrimestres()
+            : (int) $periode - 1;
+        $donnees['historique'] = [];
+
+        for ($trimestre = 1; $trimestre <= $trimestreCourant; $trimestre++) {
+            $donnees['historique'][(string) $trimestre] = CalculBulletinClassique::bulletinsClasse(
+                $classe,
+                $annee,
+                (string) $trimestre,
+            )['bulletins'];
+        }
+
+        return response()->json($donnees);
     }
 
     /** GET /api/bulletins-classiques/classe/{classe}/pdf?periode=&annee= */

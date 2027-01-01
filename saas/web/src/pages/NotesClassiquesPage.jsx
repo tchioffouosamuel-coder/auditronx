@@ -82,7 +82,7 @@ export default function NotesClassiquesPage({ classeImposee = null, onRetour = n
       if (!data.bulletins?.length) throw new Error('Aucun bulletin disponible pour cette période.')
 
       const { genererBulletinsClassiquesPdf } = await import('../lib/exports/bulletins')
-      const blob = genererBulletinsClassiquesPdf({ entete, donnees: data })
+      const blob = await genererBulletinsClassiquesPdf({ entete, donnees: data })
       telechargerBlob(blob, `bulletins-${nomFichierSafe(classeCourante?.code ?? contexte.classe_id)}-${nomFichierSafe(periode)}.pdf`)
     } catch (error) {
       notify(error.response?.data?.message ?? error.message ?? 'La génération des bulletins a échoué.', { icon: 'error' })

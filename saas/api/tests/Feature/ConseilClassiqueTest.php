@@ -69,11 +69,11 @@ class ConseilClassiqueTest extends TestCase
         ]);
     }
 
-    private function note(Inscription $i, ClasseDiscipline $m, int $seq, float $note): void
+    private function note(Inscription $i, ClasseDiscipline $m, int $seq, float $note, int $trimestre = 1): void
     {
         NoteDiscipline::create([
             'inscription_id' => $i->id, 'classe_discipline_id' => $m->id,
-            'trimestre' => 1, 'sequence' => $seq, 'note' => $note,
+            'trimestre' => $trimestre, 'sequence' => $seq, 'note' => $note,
         ]);
     }
 
@@ -244,5 +244,27 @@ class ConseilClassiqueTest extends TestCase
         $reponse = $this->get('/api/conseil-classique/pdf?classe_id='.$this->classe->id.'&periode=1');
         $reponse->assertOk();
         $this->assertSame('application/pdf', $reponse->headers->get('content-type'));
+    }
+
+    public function test_les_donnees_de_t2_incluent_le_snapshot_fige_de_t1(): void
+    {
+        $this->actingAsBackoffice();
+        [$alpha, $bravo] = $this->scenario();
+        $this->generer();
+
+        foreach ([$alpha, $bravo] as $inscription) {
+            foreach ([$this->maths, $this->francais] as $matiere) {
+                $this->note($inscription, $matiere, 1, 16, 2);
+                $this->note($inscription, $matiere, 2, 14, 2);
+            }
+        }
+        $this->postJson('/api/conseil-classique/generer', [
+            'classe_id' => $this->classe->id, 'periode' => '2',
+        ])->assertOk();
+
+        $this->getJson('/api/conseil-classique/donnees?classe_id='.$this->classe->id.'&periode=2')
+            ->assertOk()
+            ->assertJsonPath('historique.1.0.lignes.0.moyenne', 13)
+            ->assertJsonPath('bulletins.0.lignes.0.moyenne', 15);
     }
 }

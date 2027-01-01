@@ -34,4 +34,14 @@ class BulletinClassiqueLigne extends Model
     {
         return $this->belongsTo(BulletinClassique::class, 'bulletin_classique_id');
     }
+
+    public function discipline(): BelongsTo
+    {
+        return $this->belongsTo(Discipline::class);
+    }
+
+    public function classeDiscipline(): BelongsTo
+    {
+        return $this->belongsTo(ClasseDiscipline::class);
+    }
 }

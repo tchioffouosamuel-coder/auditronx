@@ -45,7 +45,24 @@ class BulletinPdfController extends Controller
     {
         $this->assertPeutAccederClasse($request->user(), (int) $bulletin->classe_id);
 
-        return response()->json(['pages' => ImpressionBulletin::pages(collect([$bulletin]))]);
+        $bulletin->loadMissing('classe');
+        $classe = $bulletin->classe;
+        abort_unless($classe !== null, 404);
+
+        $trimestreCourant = $bulletin->type === Bulletin::TYPE_ANNUEL ? 3 : (int) $bulletin->trimestre - 1;
+        $historique = [];
+        for ($trimestre = 1; $trimestre <= $trimestreCourant; $trimestre++) {
+            $precedent = $this->courants($classe, $bulletin->annee_scolaire, (string) $trimestre)
+                ->where('inscription_id', $bulletin->inscription_id);
+            if ($precedent->isNotEmpty()) {
+                $historique[(string) $trimestre] = ImpressionBulletin::pages($precedent);
+            }
+        }
+
+        return response()->json([
+            'pages' => ImpressionBulletin::pages(collect([$bulletin])),
+            'historique' => $historique,
+        ]);
     }
 
     /** GET /api/bulletins/classe/{classe}/pdf?periode=&annee= — toute la classe, une page par élève. */
@@ -76,7 +93,20 @@ class BulletinPdfController extends Controller
             return $this->rien($classe);
         }
 
-        return response()->json(['pages' => ImpressionBulletin::pages($bulletins)]);
+        $trimestreCourant = $periode === Bulletin::PERIODE_ANNUELLE ? 3 : (int) $periode - 1;
+        $historique = [];
+
+        for ($trimestre = 1; $trimestre <= $trimestreCourant; $trimestre++) {
+            $precedents = $this->courants($classe, $annee, (string) $trimestre);
+            if ($precedents->isNotEmpty()) {
+                $historique[(string) $trimestre] = ImpressionBulletin::pages($precedents);
+            }
+        }
+
+        return response()->json([
+            'pages' => ImpressionBulletin::pages($bulletins),
+            'historique' => $historique,
+        ]);
     }
 
     /** GET /api/bulletins/classe/{classe}/pv?periode=&annee= — procès-verbal du conseil. */

@@ -146,7 +146,7 @@ export default function ConseilClassiquePage({ classeImposee = null, onRetour = 
         chargerEntete(),
         import('../lib/exports/bulletins'),
       ])
-      const blob = genererBulletinsClassiquesPdf({ entete, donnees: data })
+      const blob = await genererBulletinsClassiquesPdf({ entete, donnees: data })
       telechargerBlob(blob, `bulletins-${nomFichierSafe(etat.classe.code)}-${suffixe()}.pdf`)
     } catch (error) {
       notify(messageErreur(error, 'La génération des bulletins a échoué.'), { icon: 'error' })

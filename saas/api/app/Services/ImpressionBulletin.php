@@ -134,7 +134,9 @@ class ImpressionBulletin
 
         return [
             'type' => $bulletin->type,
+            'inscription_id' => $bulletin->inscription_id,
             'annuel' => $annuel,
+            'trimestre' => $bulletin->trimestre,
             'titre' => $annuel ? 'BULLETIN DE COMPÉTENCES : ANNUEL' : 'BULLETIN DE COMPÉTENCES : Trimestre '.$bulletin->trimestre,
             'annee' => AnneeScolaire::affichage($bulletin->annee_scolaire),
             'filigrane' => self::filigrane($bulletin),
@@ -147,6 +149,7 @@ class ImpressionBulletin
                 'sexe' => $eleve?->sexe ?? '',
                 'date_naissance' => $eleve?->date_naissance?->format('d/m/Y') ?? '',
                 'lieu_naissance' => $eleve?->lieu_naissance ?? '',
+                'photo_url' => $eleve?->photo_url,
             ],
             // « Statut : Régulier / Redoublant », le statut de l'élève souligné.
             'statuts' => Inscription::LIBELLES_STATUTS,
@@ -621,6 +624,9 @@ class ImpressionBulletin
             'note_integratrice' => $l->hors_totaux ? self::TIRET : self::note($l->note_integratrice, ''),
             'notes' => $notes,
             'note_finale' => $l->hors_totaux ? self::TIRET : self::note($l->note_finale, ''),
+            'total_pondere' => $l->hors_totaux || $l->note_finale === null || $l->credit === null
+                ? ''
+                : self::note(BaremeApc::arrondir((float) $l->note_finale * (float) $l->credit), ''),
             'manquante' => $l->note_manquante,
             'non_acquise' => $l->sanction === BaremeApc::SANCTION_NON_ACQUISE,
             'mention' => $l->hors_totaux ? self::TIRET : ($l->mention ?? ($l->note_finale === null ? '' : self::TIRET)),

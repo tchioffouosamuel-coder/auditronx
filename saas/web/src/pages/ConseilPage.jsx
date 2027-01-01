@@ -172,7 +172,7 @@ export default function ConseilPage({ classeImposee = null, onRetour = null }) {
         chargerEntete(),
         import('../lib/exports/bulletins'),
       ])
-      const blob = genererBulletinsApcPdf({ entete, pages: data.pages })
+      const blob = await genererBulletinsApcPdf({ entete, pages: data.pages, historique: data.historique })
       telechargerBlob(blob, nom)
     } catch (error) {
       notify(error.response?.data?.message ?? error.message ?? 'La génération des bulletins a échoué.', { icon: 'error' })
