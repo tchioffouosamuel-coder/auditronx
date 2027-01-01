@@ -7,6 +7,9 @@ import fetchAllPages from '../lib/fetchAllPages'
 import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
 import { matchKey } from '../lib/photosImport'
 import { genererCartesPdf, carteDepuisEleve } from '../lib/exports/cartes'
+import { genererPhotosEtiquetees, genererPlanche4x4 } from '../lib/exports/photosExamen'
+import { zipper } from '../lib/exports/generateurs'
+import { codeEtablissement } from '../lib/tenant'
 
 /**
  * Photos des élèves (§photos & carte scolaire). Vue d'entrée : une classe à
@@ -63,6 +66,10 @@ export default function PhotosPage() {
 
   const avecPhoto = (eleves ?? []).filter((e) => e.photo_url).length
 
+  const aDesPhotos = (eleves ?? []).some((e) => e.photo_url)
+  const base = () => nomFichierSafe(classe?.code || 'classe')
+  const ctxExamen = () => ({ classe, codeEtablissement: codeEtablissement() })
+
   async function genererCartes() {
     if (!eleves || eleves.length === 0) return
     await lancerTache({
@@ -70,7 +77,47 @@ export default function PhotosPage() {
       sousTitre: classe?.nom || classe?.code || '',
       executer: async (maj) => {
         const blob = await genererCartesPdf(eleves.map(carteDepuisEleve), {}, maj)
-        telechargerBlob(blob, `cartes-${nomFichierSafe(classe?.code || 'classe')}.pdf`)
+        telechargerBlob(blob, `cartes-${base()}.pdf`)
+      },
+    })
+  }
+
+  async function genererEtiquetees() {
+    await lancerTache({
+      titre: 'Photos étiquetées',
+      sousTitre: classe?.nom || classe?.code || '',
+      executer: async (maj) => {
+        const blob = await genererPhotosEtiquetees(eleves, ctxExamen(), maj)
+        telechargerBlob(blob, `photos-etiquetees-${base()}.zip`)
+      },
+    })
+  }
+
+  async function genererPlanche() {
+    await lancerTache({
+      titre: 'Planche 4×4',
+      sousTitre: classe?.nom || classe?.code || '',
+      executer: async (maj) => {
+        const blob = await genererPlanche4x4(eleves, ctxExamen(), maj)
+        telechargerBlob(blob, `planche-4x4-${base()}.pdf`)
+      },
+    })
+  }
+
+  async function genererArchive() {
+    await lancerTache({
+      titre: 'Archive complète',
+      sousTitre: classe?.nom || classe?.code || '',
+      executer: async (maj) => {
+        const cartes = await genererCartesPdf(eleves.map(carteDepuisEleve), {}, (f) => maj(f * 0.3, 'Cartes…'))
+        const photos = await genererPhotosEtiquetees(eleves, ctxExamen(), (f) => maj(0.3 + f * 0.4, 'Photos étiquetées…'))
+        const planche = await genererPlanche4x4(eleves, ctxExamen(), (f) => maj(0.7 + f * 0.25, 'Planche 4×4…'))
+        const zip = await zipper([
+          { nom: `cartes-${base()}.pdf`, blob: cartes },
+          { nom: `photos-etiquetees-${base()}.zip`, blob: photos },
+          { nom: `planche-4x4-${base()}.pdf`, blob: planche },
+        ], (f) => maj(0.95 + f * 0.05, 'Archive…'))
+        telechargerBlob(zip, `photos-examen-${base()}.zip`)
       },
     })
   }
@@ -137,12 +184,29 @@ export default function PhotosPage() {
           onTermine={() => setRefreshKey((k) => k + 1)}
           disabled={chargement || !classe}
         />
-        <div>
+        <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-primary" onClick={genererCartes} disabled={!eleves || eleves.length === 0}>
             <span aria-hidden="true" className="material-symbols-rounded text-[18px]">badge</span>
-            Générer les cartes de cette classe
+            Cartes scolaires (PDF)
+          </button>
+          <button type="button" className="btn-secondary" onClick={genererEtiquetees} disabled={!aDesPhotos}>
+            <span aria-hidden="true" className="material-symbols-rounded text-[18px]">photo_library</span>
+            Photos étiquetées (ZIP)
+          </button>
+          <button type="button" className="btn-secondary" onClick={genererPlanche} disabled={!aDesPhotos}>
+            <span aria-hidden="true" className="material-symbols-rounded text-[18px]">grid_view</span>
+            Planche 4×4 (PDF)
+          </button>
+          <button type="button" className="btn-secondary" onClick={genererArchive} disabled={!aDesPhotos}>
+            <span aria-hidden="true" className="material-symbols-rounded text-[18px]">folder_zip</span>
+            Archive complète (ZIP)
           </button>
         </div>
+        {classe && !classe.est_classe_examen && (
+          <p className="text-xs text-ink-400">
+            Astuce : marquez cette classe comme « classe d’examen » (écran Classes) et saisissez un code d’examen pour qu’il s’imprime sur les photos.
+          </p>
+        )}
       </div>
 
       {chargement ? (

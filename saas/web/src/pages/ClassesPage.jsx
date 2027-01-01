@@ -54,6 +54,18 @@ export default function ClassesPage() {
             ],
           },
           { key: 'effectif', label: 'Effectif', type: 'number' },
+          // Classe d'examen : porte un code imprimé sur les photos d'examen.
+          {
+            key: 'est_classe_examen',
+            label: "Classe d'examen",
+            type: 'select',
+            options: [
+              { value: '0', label: 'Non' },
+              { value: '1', label: 'Oui' },
+            ],
+            toForm: (v) => (v ? '1' : '0'),
+          },
+          { key: 'code_examen', label: "Code d'examen (imprimé sur les photos)" },
         ]}
         columns={[
           { key: 'nom', label: 'Nom' },

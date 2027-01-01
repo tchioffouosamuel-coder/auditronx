@@ -26,9 +26,9 @@ class Classe extends Model
      * `specialite` est le miroir texte du code, gardé pour les écrans et
      * exports antérieurs au référentiel APC.
      */
-    protected $fillable = ['nom', 'code', 'niveau', 'option', 'specialite', 'specialite_id', 'effectif', 'systeme_notation'];
+    protected $fillable = ['nom', 'code', 'niveau', 'option', 'specialite', 'specialite_id', 'effectif', 'systeme_notation', 'est_classe_examen', 'code_examen'];
 
-    protected $casts = ['specialite_id' => 'integer', 'effectif' => 'integer'];
+    protected $casts = ['specialite_id' => 'integer', 'effectif' => 'integer', 'est_classe_examen' => 'boolean'];
 
     /** Cycle (1 ou 2) déduit du niveau, null si le niveau ne permet pas de trancher. */
     public function getCycleAttribute(): ?int

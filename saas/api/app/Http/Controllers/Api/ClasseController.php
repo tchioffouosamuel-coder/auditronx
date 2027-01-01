@@ -209,6 +209,12 @@ class ClasseController extends Controller
         $presence = $modification ? 'sometimes' : 'required';
         $classeId = $request->route('classe')?->id;
 
+        // Un <select> Oui/Non envoie '', '0' ou '1' : on normalise en booléen
+        // avant la règle `boolean` (qui rejetterait '').
+        if ($request->has('est_classe_examen')) {
+            $request->merge(['est_classe_examen' => $request->boolean('est_classe_examen')]);
+        }
+
         $data = $request->validate([
             'nom' => [$presence, 'string', 'max:255'],
             'code' => [$presence, 'string', 'max:50', 'unique:classes,code'.($classeId ? ','.$classeId : '')],
@@ -218,6 +224,9 @@ class ClasseController extends Controller
             'specialite_id' => ['nullable', 'integer', 'exists:specialites,id'],
             'effectif' => ['nullable', 'integer', 'min:0'],
             'systeme_notation' => ['nullable', \Illuminate\Validation\Rule::in(Classe::SYSTEMES)],
+            // Classe d'examen : porte un code imprimé sur les photos d'examen.
+            'est_classe_examen' => ['sometimes', 'boolean'],
+            'code_examen' => ['nullable', 'string', 'max:50'],
         ]);
 
         if (array_key_exists('specialite_id', $data) && $data['specialite_id'] !== null) {
