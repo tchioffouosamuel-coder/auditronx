@@ -1,6 +1,5 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import QRCode from 'qrcode'
 import { formatDate } from '../datetime.js'
 import { chargerImagePng } from './image.js'
 
@@ -258,12 +257,7 @@ async function preparerRessources(pages) {
   return Promise.all(pages.map(async (page) => {
     const [photo] = await Promise.all([chargerImagePng(page.photoUrl)])
     const photoRonde = photo ? await imageCirculaire(photo.dataUrl) : null
-    const periode = page.annuel ? 'ANNUEL' : `T${page.periode}`
-    const qrValue = page.matricule
-      ? `${page.annee ?? ''}|${periode}|${page.matricule}`
-      : ''
-    const qr = qrValue ? await QRCode.toDataURL(qrValue, { margin: 0, width: 160 }) : null
-    return { ...page, photoRonde, qr }
+    return { ...page, photoRonde }
   }))
 }
 
@@ -277,7 +271,7 @@ function dessinerEntete(doc, entete, largeur) {
     let ligneY = 23
     lignes.forEach((ligne, index) => {
       doc.setFont('helvetica', index === 0 ? 'bold' : 'normal')
-      doc.setFontSize(5.4)
+      doc.setFontSize(6.4)
       doc.setTextColor(...BLEU)
       const morceaux = doc.splitTextToSize(String(ligne), largeurColonne)
       doc.text(morceaux, x, ligneY, {
@@ -303,7 +297,7 @@ function dessinerEntete(doc, entete, largeur) {
   const contact = [entete.ville ? `Fait à ${entete.ville}` : '', entete.contact].filter(Boolean).join('  ·  ')
   if (contact) {
     doc.setFont('helvetica', 'italic')
-    doc.setFontSize(5.5)
+    doc.setFontSize(6.5)
     doc.setTextColor(...VIOLET)
     doc.text(contact, largeur / 2, bas + 3, { align: 'center', maxWidth: largeur - MARGE * 2 })
   }
@@ -321,7 +315,7 @@ function dessinerTitre(doc, page, largeur, y) {
   const francais = `BULLETIN DE NOTES DU ${terme} ${page.annee ?? ''}`.trim()
 
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(8.5)
+  doc.setFontSize(10)
   doc.setTextColor(...BLEU)
   doc.text(libelle, MARGE + 4, y, { maxWidth: (largeur - MARGE * 2) / 2 - 8 })
   doc.setTextColor(...TURQUOISE)
@@ -335,7 +329,7 @@ function dessinerTitre(doc, page, largeur, y) {
 function texteChamp(doc, libelle, contenu, x, y, maxWidth, couleur = ROUGE) {
   const prefixe = `${libelle} : `
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(5.6)
+  doc.setFontSize(6.6)
   doc.setTextColor(...TURQUOISE)
   const largeurPrefixe = doc.getTextWidth(prefixe)
   doc.text(prefixe, x, y, { maxWidth })
@@ -583,7 +577,7 @@ function dessinerTableau(doc, page, largeur, y) {
     rowPageBreak: 'avoid',
     styles: {
       font: 'helvetica',
-      fontSize: 4.6,
+      fontSize: 5.4,
       cellPadding: 1.15,
       minCellHeight: 8,
       overflow: 'linebreak',
@@ -615,11 +609,11 @@ function boite(doc, x, y, w, h, titre, lignes, couleur = BLEU) {
   doc.setFillColor(...BLEU_CLAIR)
   doc.roundedRect(x + 0.5, y + 0.5, w - 1, 13, 3.5, 3.5, 'F')
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(5.4)
+  doc.setFontSize(6.4)
   doc.setTextColor(...couleur)
   doc.text(titre, x + 5, y + 9)
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(5.2)
+  doc.setFontSize(6.2)
   doc.setTextColor(...TEXTE)
   let ligneY = y + 22
   const maxLignes = Math.max(1, Math.floor((h - 26) / 8))
@@ -677,10 +671,10 @@ function dessinerSynthese(doc, page, largeur, y) {
   return y + 70
 }
 
-function dessinerPanneaux(doc, page, largeur, y, hauteur) {
+function dessinerPanneaux(doc, page, largeur, y) {
   const ecart = 6
   const w = (largeur - MARGE * 2 - ecart * 2) / 3
-  const hauteurHaut = Math.min(76, Math.max(60, hauteur * 0.36))
+  const hauteurHaut = 86
   const ameliorer = page.lignes
     .filter((ligne) => {
       const note = numerique(ligne.noteFinale)
@@ -729,95 +723,12 @@ function dessinerPanneaux(doc, page, largeur, y, hauteur) {
     TURQUOISE,
   )
 
-  const largeurTotale = largeur - MARGE * 2
-  const yBas = y + hauteurHaut + ecart
-  const hauteurBas = hauteur - hauteurHaut - ecart
-  const largeurDecision = 118
-  doc.setDrawColor(...BLEU)
-  doc.setLineWidth(0.55)
-  doc.setFillColor(255, 255, 255)
-  doc.roundedRect(MARGE, yBas, largeurTotale, hauteurBas, 4, 4, 'FD')
-  doc.setFillColor(...BLEU_CLAIR)
-  doc.roundedRect(MARGE + 0.5, yBas + 0.5, largeurTotale - 1, 13, 3.5, 3.5, 'F')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(5.4)
-  doc.setTextColor(...BLEU)
-  doc.text('GENERAL OBSERVATIONS / OBSERVATIONS GÉNÉRALES', MARGE + 5, yBas + 9)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(5.2)
-  doc.setTextColor(...TEXTE)
-  const largeurCommentaires = largeurTotale - largeurDecision - 12
-  const observation = page.resume.observation || TIRET
-  doc.text(
-    doc.splitTextToSize(`Observation : ${observation}`, largeurCommentaires).slice(0, 4),
-    MARGE + 5,
-    yBas + 23,
-  )
-  doc.setDrawColor(190, 197, 208)
-  doc.setLineWidth(0.3)
-  const lignesEcriture = Math.max(1, Math.floor((hauteurBas - 32) / 12))
-  for (let index = 0; index < lignesEcriture; index++) {
-    const ligneY = yBas + 34 + index * 12
-    if (ligneY < yBas + hauteurBas - 4) {
-      doc.line(MARGE + 5, ligneY, MARGE + largeurCommentaires, ligneY)
-    }
-  }
-
-  const decisionX = MARGE + largeurTotale - largeurDecision
-  doc.setDrawColor(...BLEU)
-  doc.roundedRect(decisionX, yBas + 18, largeurDecision - 5, hauteurBas - 23, 3, 3, 'S')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(5.3)
-  doc.setTextColor(...ROUGE)
-  doc.text('DECISION / DÉCISION', decisionX + (largeurDecision - 5) / 2, yBas + 29, { align: 'center' })
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(5)
-  doc.setTextColor(...TEXTE)
-  const decisionTexte = page.decisions && Object.keys(page.decisions).length
-    ? Object.entries(page.decisions)
-      .map(([key, libelle]) => `${page.decisionsCochees.includes(key) ? '[X]' : '[ ]'} ${libelle}`)
-      .join('\n')
-    : `Décision proposée : ${valeur(page.resume.decision)}`
-  doc.text(doc.splitTextToSize(decisionTexte, largeurDecision - 15).slice(0, 5), decisionX + 5, yBas + 39)
-  if (page.qr) {
-    doc.addImage(page.qr, 'PNG', decisionX + largeurDecision - 44, yBas + hauteurBas - 43, 34, 34)
-  }
-  return y + hauteur
-}
-
-function dessinerSignatures(doc, entete, page, largeur, hauteur) {
-  const centres = [MARGE + 77, largeur / 2, largeur - MARGE - 77]
-  const libelles = [
-    ['Signature du parent', 'Parent’s signature'],
-    ['Professeur principal', 'Class master'],
-    [entete.chef || entete.signataire || 'Chef d’établissement', 'Principal'],
-  ]
-  const y = hauteur - 27
-  libelles.forEach(([fr, en], index) => {
-    doc.setDrawColor(125, 133, 148)
-    doc.setLineWidth(0.4)
-    doc.line(centres[index] - 48, y - 12, centres[index] + 48, y - 12)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(5.7)
-    doc.setTextColor(...BLEU)
-    doc.text(fr, centres[index], y, { align: 'center', maxWidth: 145 })
-    doc.setFont('helvetica', 'italic')
-    doc.setFontSize(5.2)
-    doc.setTextColor(90)
-    doc.text(en, centres[index], y + 7, { align: 'center' })
-  })
-  if (entete.ville) {
-    doc.setFont('helvetica', 'italic')
-    doc.setFontSize(5)
-    doc.setTextColor(100)
-    doc.text(`${entete.ville}, ${page.annee ?? ''}`, largeur - MARGE, hauteur - 6, { align: 'right' })
-  }
+  return y + hauteurHaut
 }
 
 async function genererPages({ entete, pages }) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' })
   const largeur = doc.internal.pageSize.getWidth()
-  const hauteur = doc.internal.pageSize.getHeight()
   const pagesPreparees = await preparerRessources(pages)
 
   pagesPreparees.forEach((page, index) => {
@@ -828,10 +739,7 @@ async function genererPages({ entete, pages }) {
     y = dessinerIdentite(doc, page, largeur, y + 2) + 7
     y = dessinerTableau(doc, page, largeur, y)
     y = dessinerSynthese(doc, page, largeur, y + 6)
-    const margePied = 42
-    const hauteurPanneaux = Math.max(90, Math.min(250, hauteur - margePied - y - 40))
-    y = dessinerPanneaux(doc, page, largeur, y + 2, hauteurPanneaux)
-    dessinerSignatures(doc, entete, page, largeur, hauteur)
+    dessinerPanneaux(doc, page, largeur, y + 2)
   })
 
   return doc.output('blob')
