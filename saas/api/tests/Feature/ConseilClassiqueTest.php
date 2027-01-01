@@ -231,6 +231,16 @@ class ConseilClassiqueTest extends TestCase
         $this->scenario();
         $this->generer();
 
+        $ligne = BulletinClassique::with('lignes')->firstOrFail()->lignes->firstOrFail();
+        $this->assertSame([14, 12], $ligne->notes_sequences['evaluations']);
+
+        NoteDiscipline::query()->update(['note' => 5]);
+        $this->getJson('/api/conseil-classique/donnees?classe_id='.$this->classe->id.'&periode=1')
+            ->assertOk()
+            ->assertJsonCount(2, 'bulletins')
+            ->assertJsonPath('bulletins.0.lignes.0.evaluations', [14, 12])
+            ->assertJsonPath('bulletins.0.lignes.0.moyenne', 13);
+
         $reponse = $this->get('/api/conseil-classique/pdf?classe_id='.$this->classe->id.'&periode=1');
         $reponse->assertOk();
         $this->assertSame('application/pdf', $reponse->headers->get('content-type'));

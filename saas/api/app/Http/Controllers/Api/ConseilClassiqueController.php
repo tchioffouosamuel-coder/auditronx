@@ -72,8 +72,24 @@ class ConseilClassiqueController extends Controller
         return response()->json(ConseilClassique::etat($classe, $annee, $periode));
     }
 
+    /** GET /api/conseil-classique/donnees?classe_id=&periode=&annee= — données des bulletins figés. */
+    public function donnees(Request $request)
+    {
+        return response()->json($this->donneesImpression($request));
+    }
+
     /** GET /api/conseil-classique/pdf?classe_id=&periode=&annee= — bulletins figés. */
     public function pdf(Request $request)
+    {
+        $donnees = $this->donneesImpression($request);
+
+        return Pdf::loadView('pdf.bulletin-classique', ['donnees' => $donnees])
+            ->setPaper('a4', 'portrait')
+            ->download("bulletins-{$donnees['classe']['code']}-{$donnees['periode']}-".str_replace('/', '-', $donnees['annee_scolaire']).'.pdf');
+    }
+
+    /** @return array<string, mixed> */
+    private function donneesImpression(Request $request): array
     {
         [$classe, $periode, $annee] = $this->contexte($request);
 
@@ -86,11 +102,7 @@ class ConseilClassiqueController extends Controller
             ]);
         }
 
-        $donnees = CalculBulletinClassique::donneesImpressionFigee($classe, $periode, $annee, $bulletins);
-
-        return Pdf::loadView('pdf.bulletin-classique', ['donnees' => $donnees])
-            ->setPaper('a4', 'portrait')
-            ->download("bulletins-{$classe->code}-{$periode}-".str_replace('/', '-', $annee).'.pdf');
+        return CalculBulletinClassique::donneesImpressionFigee($classe, $periode, $annee, $bulletins);
     }
 
     /** GET /api/bulletins-classiques/{bulletin} */

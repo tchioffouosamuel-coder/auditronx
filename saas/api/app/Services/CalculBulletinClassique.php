@@ -324,6 +324,10 @@ class CalculBulletinClassique
                     'rang_matiere' => $l['rang_matiere'],
                     'min' => $l['min'],
                     'max' => $l['max'],
+                    'notes_sequences' => [
+                        'evaluations' => $l['evaluations'],
+                        'moyennes_trimestres' => $l['moyennes_trimestres'],
+                    ],
                     'note_manquante' => $l['moyenne'] === null,
                     'enseignant' => $l['enseignant'],
                 ], $b['lignes'], array_keys($b['lignes'])));
@@ -382,6 +386,8 @@ class CalculBulletinClassique
                     'rang_matiere' => $l->rang_matiere,
                     'min' => $l->min,
                     'max' => $l->max,
+                    'evaluations' => $l->notes_sequences['evaluations'] ?? [],
+                    'moyennes_trimestres' => $l->notes_sequences['moyennes_trimestres'] ?? [],
                 ])->all(),
                 'moyenne_generale' => $b->moyenne_generale,
                 'total_points' => $b->total_points,

@@ -446,6 +446,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Conseil de classe classique : état + PDF figé en lecture, gel/validation
     // réservés au backoffice. Routes {bulletin} numériques après les chemins fixes.
     Route::get('/conseil-classique', [ConseilClassiqueController::class, 'index']);
+    Route::get('/conseil-classique/donnees', [ConseilClassiqueController::class, 'donnees']);
     Route::get('/conseil-classique/pdf', [ConseilClassiqueController::class, 'pdf']);
     Route::get('/bulletins-classiques/{bulletin}', [ConseilClassiqueController::class, 'show'])->whereNumber('bulletin');
     Route::middleware('backoffice')->group(function () {

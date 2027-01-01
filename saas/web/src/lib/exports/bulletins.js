@@ -187,7 +187,7 @@ export function genererBulletinsClassiquesPdf({ entete, donnees }) {
         `${rang(bulletin.rang, bulletin.ex_aequo)}${bulletin.effectif_classe ? ` / ${bulletin.effectif_classe}` : ''}`,
         { content: 'Mention / Grade', styles: { fontStyle: 'bold', fillColor: GRIS } },
         texte(bulletin.mention),
-        { content: 'Décision proposée / Proposed decision', styles: { fontStyle: 'bold', fillColor: GRIS } },
+        { content: 'Décision / Decision', styles: { fontStyle: 'bold', fillColor: GRIS } },
         texte(decisions[bulletin.decision_proposee] ?? bulletin.decision_proposee),
       ],
       [
@@ -199,6 +199,29 @@ export function genererBulletinsClassiquesPdf({ entete, donnees }) {
         nombre(bulletin.moyenne_min),
       ],
     ]
+
+    const conduiteRenseignee = [
+      bulletin.absences_non_justifiees,
+      bulletin.absences_justifiees,
+      bulletin.sanctions,
+    ].some((valeur) => valeur !== null && valeur !== undefined && valeur !== '')
+    if (conduiteRenseignee) {
+      resumes.push([
+        { content: 'Absences non justifiées / Unjustified', styles: { fontStyle: 'bold', fillColor: GRIS } },
+        bulletin.absences_non_justifiees == null ? TIRET : `${nombre(bulletin.absences_non_justifiees)} h`,
+        { content: 'Absences justifiées / Justified', styles: { fontStyle: 'bold', fillColor: GRIS } },
+        bulletin.absences_justifiees == null ? TIRET : `${nombre(bulletin.absences_justifiees)} h`,
+        { content: 'Sanctions', styles: { fontStyle: 'bold', fillColor: GRIS } },
+        texte(bulletin.sanctions),
+      ])
+    }
+
+    if (bulletin.observation) {
+      resumes.push([
+        { content: 'Observation du conseil / Council remarks', styles: { fontStyle: 'bold', fillColor: GRIS } },
+        { content: texte(bulletin.observation), colSpan: 5 },
+      ])
+    }
 
     if (seuil !== null && seuil !== undefined) {
       resumes.push([

@@ -5,7 +5,8 @@ import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
 import Modal from '../components/Modal'
 import api from '../lib/api'
-import { downloadFile } from '../lib/download'
+import { chargerEntete } from '../lib/exports/entete'
+import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
 import fetchAllPages from '../lib/fetchAllPages'
 import swal, { confirmAction, notify } from '../lib/swal'
 
@@ -130,20 +131,25 @@ export default function ConseilClassiquePage({ classeImposee = null, onRetour = 
   }
 
   const suffixe = () => `${contexte.periode === 'annuel' ? 'annuel' : `T${contexte.periode}`}`
-  const requete = () => new URLSearchParams({ classe_id: contexte.classe_id, periode: contexte.periode, ...(contexte.annee ? { annee: contexte.annee } : {}) })
 
-  async function telecharger(url, nom) {
+  async function telechargerBulletinsFiges() {
     setBusy(true)
     try {
-      await downloadFile(url, nom)
+      const [{ data }, entete, { genererBulletinsClassiquesPdf }] = await Promise.all([
+        api.get('/conseil-classique/donnees', {
+          params: {
+            classe_id: contexte.classe_id,
+            periode: contexte.periode,
+            ...(contexte.annee ? { annee: contexte.annee } : {}),
+          },
+        }),
+        chargerEntete(),
+        import('../lib/exports/bulletins'),
+      ])
+      const blob = genererBulletinsClassiquesPdf({ entete, donnees: data })
+      telechargerBlob(blob, `bulletins-${nomFichierSafe(etat.classe.code)}-${suffixe()}.pdf`)
     } catch (error) {
-      let message = 'Le téléchargement a échoué.'
-      try {
-        message = JSON.parse(await error.response?.data?.text())?.message ?? message
-      } catch {
-        // corps illisible
-      }
-      notify(message, { icon: 'error' })
+      notify(messageErreur(error, 'La génération des bulletins a échoué.'), { icon: 'error' })
     } finally {
       setBusy(false)
     }
@@ -174,7 +180,7 @@ export default function ConseilClassiquePage({ classeImposee = null, onRetour = 
         <button
           type="button"
           disabled={busy}
-          onClick={() => telecharger(`/conseil-classique/pdf?${requete()}`, `bulletins-${etat.classe.code}-${suffixe()}.pdf`)}
+          onClick={telechargerBulletinsFiges}
           className="btn-secondary"
         >
           Bulletins figés (PDF)
