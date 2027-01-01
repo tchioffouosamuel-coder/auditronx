@@ -367,7 +367,7 @@ class AssistantTest extends TestCase
     public function test_chaque_outil_lit_une_route_qui_repond(): void
     {
         $this->connecte();
-        $classe = Classe::create(['nom' => '2nde F4', 'code' => '2F4']);
+        $classe = Classe::create(['nom' => '2nde F4', 'code' => '2F4', 'systeme_notation' => 'classique']);
         $this->inscrit($classe, 'NGONO');
         $enseignant = Enseignant::factory()->create();
         $valeurs = ['classe_id' => $classe->id, 'enseignant_id' => $enseignant->id, 'trimestre' => 1];
@@ -382,6 +382,48 @@ class AssistantTest extends TestCase
             $resultat = app(\App\Services\Assistant\ExecuteurOutils::class)->executer($origine, $nom, $arguments);
             $this->assertFalse($resultat['erreur'], "$nom : {$resultat['contenu']}");
         }
+    }
+
+    public function test_moyennes_par_sequence(): void
+    {
+        $classe = Classe::create(['nom' => 'Tle ESF', 'code' => 'TESF', 'systeme_notation' => 'classique']);
+        $a = $this->inscrit($classe, 'ALPHA');
+        $b = $this->inscrit($classe, 'BETA');
+        $matieres = collect([3, 1])->map(fn (int $coef, int $i) => \App\Models\ClasseDiscipline::create([
+            'classe_id' => $classe->id, 'discipline_id' => \App\Models\Discipline::factory()->create()->id, 'coefficient' => $coef, 'ordre' => $i + 1,
+        ]));
+        // [inscription, matière, séquence, note] ; BETA n'a pas de note en matière 2, séquence 1.
+        foreach ([[$a, 0, 1, 10], [$a, 1, 1, 14], [$a, 0, 2, 18], [$a, 1, 2, 18], [$b, 0, 1, 12], [$b, 0, 2, 9], [$b, 1, 2, 9]] as [$i, $m, $s, $note]) {
+            \App\Models\NoteDiscipline::create(['inscription_id' => $i->id, 'classe_discipline_id' => $matieres[$m]->id, 'trimestre' => 1, 'sequence' => $s, 'note' => $note]);
+        }
+        $url = "/api/notes-classiques/sequences?classe_id={$classe->id}&trimestre=1";
+
+        $this->connecte();
+        $this->getJson("$url&inscription_id={$a->id}")->assertOk()
+            ->assertJsonCount(1, 'eleves')
+            ->assertJsonPath('eleves.0.sequences.0.moyenne', 11) // (10×3 + 14×1) / 4
+            ->assertJsonPath('eleves.0.sequences.0.rang', 2)
+            ->assertJsonPath('eleves.0.sequences.1.rang', 1)
+            ->assertJsonPath('eleves.0.matieres.1.notes.0.note', 14);
+        $this->getJson("$url&inscription_id={$b->id}")->assertOk()
+            ->assertJsonPath('eleves.0.sequences.0.moyenne', 12)
+            ->assertJsonPath('eleves.0.sequences.0.matieres_notees', 1);
+        $this->getJson($url)->assertOk()->assertJsonCount(2, 'eleves')->assertJsonMissingPath('eleves.0.matieres');
+        $this->getJson("$url&inscription_id=99999")->assertNotFound();
+
+        $apc = Classe::create(['nom' => '2nde APC', 'code' => 'APC1', 'systeme_notation' => 'apc']);
+        $this->getJson("/api/notes-classiques/sequences?classe_id={$apc->id}&trimestre=1")->assertStatus(422);
+    }
+
+    public function test_les_moyennes_par_sequence_respectent_le_perimetre(): void
+    {
+        $classe = Classe::create(['nom' => 'Interdite', 'code' => 'I1', 'systeme_notation' => 'classique']);
+        $permise = Classe::create(['nom' => 'Permise', 'code' => 'P1']);
+        $accreditation = Accreditation::create(['label' => 'Surveillant général']);
+        $accreditation->classes()->attach($permise->id);
+        $this->connecte($accreditation);
+
+        $this->getJson("/api/notes-classiques/sequences?classe_id={$classe->id}&trimestre=1")->assertForbidden();
     }
 
     /* ------------------------------ Périmètre des fiches élèves ------------------------------ */

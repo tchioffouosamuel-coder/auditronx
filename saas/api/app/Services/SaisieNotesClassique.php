@@ -149,6 +149,80 @@ class SaisieNotesClassique
         ];
     }
 
+    /**
+     * Moyenne générale et rang de chaque élève, séquence par séquence, pour un
+     * trimestre. Avec `$inscriptionId`, rend ce seul élève (rangs toujours
+     * calculés sur la classe) et le détail de ses notes par matière.
+     *
+     * Même règle que le bulletin : pondération par coefficient, une matière
+     * sans note ne compte pas. Ici la moyenne porte sur une seule séquence.
+     *
+     * @return array<string, mixed>
+     */
+    public static function moyennesSequences(
+        Classe $classe,
+        int $trimestre,
+        string $anneeScolaire,
+        ?int $inscriptionId = null,
+    ): array {
+        $matieres = self::matieres($classe);
+        $inscriptions = SaisieNotes::inscriptions($classe, $anneeScolaire);
+        $sequences = range(1, BaremeClassique::nombreSequences());
+
+        $notes = [];
+        NoteDiscipline::query()
+            ->whereIn('classe_discipline_id', $matieres->pluck('id'))
+            ->whereIn('inscription_id', $inscriptions->pluck('id'))
+            ->where('trimestre', $trimestre)
+            ->whereNotNull('note')
+            ->get(['inscription_id', 'classe_discipline_id', 'sequence', 'note'])
+            ->each(function (NoteDiscipline $n) use (&$notes) {
+                $notes[$n->inscription_id][$n->sequence][$n->classe_discipline_id] = (float) $n->note;
+            });
+
+        $moyennes = [];
+        $rangs = [];
+        foreach ($sequences as $seq) {
+            foreach ($inscriptions as $inscription) {
+                $moyennes[$seq][$inscription->id] = BaremeClassique::moyenneGenerale($matieres->map(fn (ClasseDiscipline $m) => [
+                    'moyenne' => $notes[$inscription->id][$seq][$m->id] ?? null,
+                    'coefficient' => $m->coefficient,
+                ])->all());
+            }
+            $rangs[$seq] = CalculBulletinClassique::rangs($moyennes[$seq] ?? []);
+        }
+
+        return [
+            'classe' => $classe->only(['id', 'code', 'nom', 'niveau']),
+            'trimestre' => $trimestre,
+            'annee_scolaire' => $anneeScolaire,
+            'note_maximale' => BaremeClassique::NOTE_MAXIMALE,
+            'effectif' => $inscriptions->count(),
+            'nombre_matieres' => $matieres->count(),
+            'eleves' => $inscriptions
+                ->when($inscriptionId !== null, fn ($i) => $i->where('id', $inscriptionId))
+                ->map(fn (Inscription $inscription) => [
+                    'inscription_id' => $inscription->id,
+                    'nom_complet' => $inscription->eleve?->nom_complet,
+                    'sequences' => array_map(fn (int $seq) => [
+                        'sequence' => $seq,
+                        'moyenne' => $moyennes[$seq][$inscription->id],
+                        'rang' => $rangs[$seq][$inscription->id] ?? null,
+                        'classes' => count($rangs[$seq]),
+                        'matieres_notees' => count($notes[$inscription->id][$seq] ?? []),
+                    ], $sequences),
+                    ...($inscriptionId === null ? [] : ['matieres' => $matieres->map(fn (ClasseDiscipline $m) => [
+                        'nom' => $m->discipline?->nom,
+                        'coefficient' => (float) $m->coefficient,
+                        'notes' => array_map(fn (int $seq) => [
+                            'sequence' => $seq,
+                            'note' => $notes[$inscription->id][$seq][$m->id] ?? null,
+                        ], $sequences),
+                    ])->all()]),
+                ])->values()->all(),
+        ];
+    }
+
     /** @return array<string, mixed> */
     private static function resumeMatiere(ClasseDiscipline $matiere): array
     {
