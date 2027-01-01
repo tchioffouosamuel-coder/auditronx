@@ -99,13 +99,16 @@ class BulletinClassiqueTest extends TestCase
     public function test_lapercu_calcule_moyennes_rangs_et_stats(): void
     {
         $this->actingAsBackoffice();
-        $this->scenario();
+        [$alpha] = $this->scenario();
+        $alpha->eleve->update(['date_naissance' => '2010-05-23', 'lieu_naissance' => 'Bertoua']);
 
         $reponse = $this->getJson('/api/bulletins-classiques/classe/'.$this->classe->id.'/apercu?periode=1')
             ->assertOk();
 
         // Trié par rang : Alpha (13.67) devant Bravo (11.33).
         $reponse->assertJsonPath('bulletins.0.eleve.nom_complet', 'Alpha T');
+        $reponse->assertJsonPath('bulletins.0.eleve.date_naissance', '2010-05-23');
+        $reponse->assertJsonPath('bulletins.0.eleve.lieu_naissance', 'Bertoua');
         $reponse->assertJsonPath('bulletins.0.rang', 1);
         $reponse->assertJsonPath('bulletins.0.moyenne_generale', 13.67);
         $reponse->assertJsonPath('bulletins.1.rang', 2);
@@ -113,6 +116,8 @@ class BulletinClassiqueTest extends TestCase
 
         // Ligne Maths (ordre 1) d'Alpha : moyenne 15, total 60, rang matière 1.
         $reponse->assertJsonPath('bulletins.0.lignes.0.code', 'MATH');
+        $reponse->assertJsonPath('bulletins.0.lignes.0.evaluations', [16, 14]);
+        $reponse->assertJsonPath('bulletins.0.lignes.0.moyennes_trimestres.1', 15);
         // Entiers après round-trip JSON (15.0 -> 15) : comparaison lâche.
         $this->assertEquals(15, $reponse->json('bulletins.0.lignes.0.moyenne'));
         $this->assertEquals(60, $reponse->json('bulletins.0.lignes.0.total'));

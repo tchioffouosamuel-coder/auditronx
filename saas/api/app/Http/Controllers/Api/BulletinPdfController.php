@@ -40,6 +40,14 @@ class BulletinPdfController extends Controller
             ->download(ImpressionBulletin::nomFichier('bulletin', $repere, $bulletin->periode, $bulletin->annee_scolaire));
     }
 
+    /** GET /api/bulletins/{bulletin}/donnees — données d'impression pour le navigateur. */
+    public function bulletinDonnees(Request $request, Bulletin $bulletin)
+    {
+        $this->assertPeutAccederClasse($request->user(), (int) $bulletin->classe_id);
+
+        return response()->json(['pages' => ImpressionBulletin::pages(collect([$bulletin]))]);
+    }
+
     /** GET /api/bulletins/classe/{classe}/pdf?periode=&annee= — toute la classe, une page par élève. */
     public function classe(Request $request, Classe $classe)
     {
@@ -54,6 +62,21 @@ class BulletinPdfController extends Controller
 
         return ImpressionBulletin::pdfBulletins($bulletins)
             ->download(ImpressionBulletin::nomFichier('bulletins', $classe->code, $periode, $annee));
+    }
+
+    /** GET /api/bulletins/classe/{classe}/donnees?periode=&annee= — données d'impression pour le navigateur. */
+    public function classeDonnees(Request $request, Classe $classe)
+    {
+        $this->assertPeutAccederClasse($request->user(), $classe->id);
+
+        [$annee, $periode] = $this->periodeEtAnnee($request);
+        $bulletins = $this->courants($classe, $annee, $periode);
+
+        if ($bulletins->isEmpty()) {
+            return $this->rien($classe);
+        }
+
+        return response()->json(['pages' => ImpressionBulletin::pages($bulletins)]);
     }
 
     /** GET /api/bulletins/classe/{classe}/pv?periode=&annee= — procès-verbal du conseil. */

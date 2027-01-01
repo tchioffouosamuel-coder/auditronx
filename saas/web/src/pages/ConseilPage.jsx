@@ -6,6 +6,8 @@ import LoadingState from '../components/LoadingState'
 import Modal from '../components/Modal'
 import api from '../lib/api'
 import { downloadFile } from '../lib/download'
+import { chargerEntete } from '../lib/exports/entete'
+import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
 import swal, { confirmAction, notify } from '../lib/swal'
 
 /** Messages de validation Laravel aplatis en une phrase. */
@@ -162,6 +164,23 @@ export default function ConseilPage({ classeImposee = null, onRetour = null }) {
     }
   }
 
+  async function telechargerBulletins(url, nom) {
+    setBusy(true)
+    try {
+      const [{ data }, entete, { genererBulletinsApcPdf }] = await Promise.all([
+        api.get(url),
+        chargerEntete(),
+        import('../lib/exports/bulletins'),
+      ])
+      const blob = genererBulletinsApcPdf({ entete, pages: data.pages })
+      telechargerBlob(blob, nom)
+    } catch (error) {
+      notify(error.response?.data?.message ?? error.message ?? 'La génération des bulletins a échoué.', { icon: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function ouvrirDetail(bulletin) {
     const { data } = await api.get(`/bulletins/${bulletin.id}`)
     setDetail(data)
@@ -190,9 +209,9 @@ export default function ConseilPage({ classeImposee = null, onRetour = null }) {
             type="button"
             disabled={busy}
             onClick={() =>
-              telecharger(
-                `/bulletins/classe/${contexte.classe_id}/pdf?${requete()}`,
-                `bulletins-${etat.classe.code}-${suffixe()}.pdf`,
+              telechargerBulletins(
+                `/bulletins/classe/${contexte.classe_id}/donnees?${requete()}`,
+                `bulletins-${nomFichierSafe(etat.classe.code)}-${suffixe()}.pdf`,
               )
             }
             className="btn-secondary"
@@ -458,7 +477,12 @@ export default function ConseilPage({ classeImposee = null, onRetour = null }) {
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={() => telecharger(`/bulletins/${b.id}/pdf`, `bulletin-${eleve.matricule_national || eleve.nom_complet}-${suffixe()}.pdf`)}
+                              onClick={() =>
+                                telechargerBulletins(
+                                  `/bulletins/${b.id}/donnees`,
+                                  `bulletin-${nomFichierSafe(eleve.matricule_national || eleve.nom_complet)}-${suffixe()}.pdf`,
+                                )
+                              }
                               className="btn-ghost"
                             >
                               PDF

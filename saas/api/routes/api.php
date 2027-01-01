@@ -419,6 +419,7 @@ Route::middleware('auth:sanctum')->group(function () {
      * ne soient jamais pris pour un identifiant.
      */
     Route::get('/bulletins/classe/{classe}/pdf', [BulletinPdfController::class, 'classe']);
+    Route::get('/bulletins/classe/{classe}/donnees', [BulletinPdfController::class, 'classeDonnees']);
     Route::get('/bulletins/classe/{classe}/pv', [BulletinPdfController::class, 'pv']);
     Route::get('/bulletins/classe/{classe}/pv-word', [BulletinPdfController::class, 'pvWord']);
     Route::get('/bulletins/classe/{classe}/tableau-honneur', [BulletinPdfController::class, 'tableauHonneur']);
@@ -427,6 +428,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/bulletins/tableaux-honneur', [BulletinPdfController::class, 'tableauxHonneur']);
     Route::get('/bulletins/palmares', [BulletinPdfController::class, 'palmares']);
     Route::get('/bulletins/export-zip', [BulletinPdfController::class, 'zip'])->middleware('backoffice');
+    Route::get('/bulletins/{bulletin}/donnees', [BulletinPdfController::class, 'bulletinDonnees'])->whereNumber('bulletin');
     Route::get('/bulletins/{bulletin}/pdf', [BulletinPdfController::class, 'bulletin'])->whereNumber('bulletin');
     Route::get('/bulletins/{bulletin}', [ConseilClasseController::class, 'show'])->whereNumber('bulletin');
     Route::middleware('backoffice')->group(function () {

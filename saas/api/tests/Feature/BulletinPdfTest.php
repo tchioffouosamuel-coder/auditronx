@@ -231,6 +231,22 @@ class BulletinPdfTest extends TestCase
         $this->assertSame(3, preg_match_all('/\/Type\s*\/Page[^s]/', $pdf));
     }
 
+    public function test_les_donnees_de_bulletin_sont_exposees_pour_le_pdf_du_navigateur(): void
+    {
+        $this->actingAsBackoffice();
+        $this->conseilValide('3');
+        $bulletin = $this->bulletinDe('TPV25-0142', '3');
+
+        $this->getJson("/api/bulletins/{$bulletin->id}/donnees")
+            ->assertOk()
+            ->assertJsonCount(1, 'pages')
+            ->assertJsonPath('pages.0.titre', 'BULLETIN DE COMPÉTENCES : Trimestre 3');
+
+        $this->getJson("/api/bulletins/classe/{$this->classe->id}/donnees?periode=3")
+            ->assertOk()
+            ->assertJsonCount(3, 'pages');
+    }
+
     public function test_le_pv_du_conseil_se_telecharge(): void
     {
         $this->actingAsBackoffice();

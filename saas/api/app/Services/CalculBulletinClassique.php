@@ -66,7 +66,7 @@ class CalculBulletinClassique
         $stats = self::statistiquesClasse($parInscription);
 
         $bulletins = $inscriptions->map(function (Inscription $inscription) use (
-            $matieres, $parInscription, $rangsMatiere, $classement, $stats, $inscriptions, $periode
+            $matieres, $notes, $parInscription, $rangsMatiere, $classement, $stats, $inscriptions, $periode
         ) {
             $calcul = $parInscription[$inscription->id];
             $lignes = [];
@@ -80,6 +80,8 @@ class CalculBulletinClassique
                     'coefficient' => (float) $matiere->coefficient,
                     'enseignant' => $matiere->enseignant?->nom,
                     'moyenne' => $moyenne,
+                    'evaluations' => array_values($notes[$inscription->id][$matiere->id][(int) $periode] ?? []),
+                    'moyennes_trimestres' => $calcul['matieres_trimestres'][$matiere->id],
                     'total' => $moyenne === null ? null : BaremeClassique::arrondir($moyenne * (float) $matiere->coefficient),
                     'mention' => BaremeClassique::mention($moyenne),
                     'rang_matiere' => $rm['rangs'][$inscription->id] ?? null,
@@ -96,6 +98,8 @@ class CalculBulletinClassique
                     'matricule_national' => $inscription->eleve?->matricule_national,
                     'nom_complet' => $inscription->eleve?->nom_complet,
                     'sexe' => $inscription->eleve?->sexe,
+                    'date_naissance' => $inscription->eleve?->date_naissance?->format('Y-m-d'),
+                    'lieu_naissance' => $inscription->eleve?->lieu_naissance,
                 ],
                 'statut_inscription' => $inscription->statut,
                 'lignes' => $lignes,
@@ -362,6 +366,8 @@ class CalculBulletinClassique
                     'matricule_national' => $b->inscription?->eleve?->matricule_national,
                     'nom_complet' => $b->inscription?->eleve?->nom_complet,
                     'sexe' => $b->inscription?->eleve?->sexe,
+                    'date_naissance' => $b->inscription?->eleve?->date_naissance?->format('Y-m-d'),
+                    'lieu_naissance' => $b->inscription?->eleve?->lieu_naissance,
                 ],
                 'statut_inscription' => $b->statut_inscription,
                 'lignes' => $b->lignes->map(fn (BulletinClassiqueLigne $l) => [
@@ -420,6 +426,7 @@ class CalculBulletinClassique
             ->whereIn('inscription_id', $inscriptions->pluck('id'))
             ->whereIn('trimestre', $trimestres)
             ->whereNotNull('note')
+            ->orderBy('sequence')
             ->get(['inscription_id', 'classe_discipline_id', 'trimestre', 'note'])
             ->each(function (NoteDiscipline $note) use (&$index) {
                 $index[$note->inscription_id][$note->classe_discipline_id][$note->trimestre][] = (float) $note->note;
@@ -491,6 +498,7 @@ class CalculBulletinClassique
 
         return [
             'matieres' => $matieresMoyennes,
+            'matieres_trimestres' => $parMatiereTrimestre,
             'moyenne_generale' => $moyenneGenerale,
             'moyennes_trimestres' => $moyennesTrimestres,
             'total_points' => $totalCoefficients > 0 ? BaremeClassique::arrondir($totalPoints) : null,

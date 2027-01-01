@@ -42,15 +42,25 @@ class ImpressionBulletin
      */
     public static function pdfBulletins(Collection $bulletins): DocumentPdf
     {
+        return Pdf::loadView('pdf.bulletins', ['pages' => self::pages($bulletins)])->setPaper('a4', 'portrait');
+    }
+
+    /**
+     * Pages de données figées, partagées par l'impression serveur et le
+     * générateur PDF du navigateur.
+     *
+     * @param  Collection<int, Bulletin>  $bulletins
+     * @return array<int, array<string, mixed>>
+     */
+    public static function pages(Collection $bulletins): array
+    {
         $bulletins = CollectionEloquent::make($bulletins->all())->loadMissing(['lignes', 'inscription.eleve', 'classe.specialiteApc']);
 
-        $pages = $bulletins
+        return $bulletins
             ->sortBy(fn (Bulletin $b) => sprintf('%05d-%s', $b->rang ?? 99999, mb_strtolower($b->inscription?->eleve?->nom_complet ?? '', 'UTF-8')))
             ->map(fn (Bulletin $b) => self::page($b))
             ->values()
             ->all();
-
-        return Pdf::loadView('pdf.bulletins', ['pages' => $pages])->setPaper('a4', 'portrait');
     }
 
     /**

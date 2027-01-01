@@ -4,6 +4,8 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import ClassesTable from '../components/ClassesTable'
 import LoadingState from '../components/LoadingState'
 import api from '../lib/api'
+import { chargerEntete } from '../lib/exports/entete'
+import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
 import fetchAllPages from '../lib/fetchAllPages'
 import { notify } from '../lib/swal'
 
@@ -71,20 +73,19 @@ export default function NotesClassiquesPage({ classeImposee = null, onRetour = n
   async function telechargerBulletins(periode) {
     setBusy(true)
     try {
-      const { data } = await api.get(`/bulletins-classiques/classe/${contexte.classe_id}/pdf`, {
-        params: { periode, ...(contexte.annee ? { annee: contexte.annee } : {}) },
-        responseType: 'blob',
-      })
-      const url = window.URL.createObjectURL(data)
-      const lien = document.createElement('a')
-      lien.href = url
-      lien.download = `bulletins-${classeCourante?.code ?? contexte.classe_id}-${periode}.pdf`
-      document.body.appendChild(lien)
-      lien.click()
-      lien.remove()
-      window.URL.revokeObjectURL(url)
-    } catch {
-      notify('Le téléchargement des bulletins a échoué.', { icon: 'error' })
+      const [{ data }, entete] = await Promise.all([
+        api.get(`/bulletins-classiques/classe/${contexte.classe_id}/apercu`, {
+          params: { periode, ...(contexte.annee ? { annee: contexte.annee } : {}) },
+        }),
+        chargerEntete(),
+      ])
+      if (!data.bulletins?.length) throw new Error('Aucun bulletin disponible pour cette période.')
+
+      const { genererBulletinsClassiquesPdf } = await import('../lib/exports/bulletins')
+      const blob = genererBulletinsClassiquesPdf({ entete, donnees: data })
+      telechargerBlob(blob, `bulletins-${nomFichierSafe(classeCourante?.code ?? contexte.classe_id)}-${nomFichierSafe(periode)}.pdf`)
+    } catch (error) {
+      notify(error.response?.data?.message ?? error.message ?? 'La génération des bulletins a échoué.', { icon: 'error' })
     } finally {
       setBusy(false)
     }
