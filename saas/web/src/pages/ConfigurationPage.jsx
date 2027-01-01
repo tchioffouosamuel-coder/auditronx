@@ -1732,17 +1732,21 @@ function ReglagePointage() {
 const ORGANES_EXAMEN = ['GCE Board', 'OBC', 'DECC']
 
 function ExamensOfficiels() {
-  const [gce, setGce] = useState('')
-  const [obc, setObc] = useState('')
-  const [decc, setDecc] = useState('')
+  const CHAMPS_CODES = [
+    { cle: 'code_gce', label: 'GCE Board — candidats réguliers (CR)' },
+    { cle: 'code_obc', label: 'OBC — candidats réguliers (CR)' },
+    { cle: 'code_decc', label: 'DECC — candidats réguliers (CR)' },
+    { cle: 'code_cl_gce', label: 'GCE Board — candidats libres (CL)' },
+    { cle: 'code_cl_obc', label: 'OBC — candidats libres (CL)' },
+    { cle: 'code_cl_decc', label: 'DECC — candidats libres (CL)' },
+  ]
+  const [codes, setCodes] = useState({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     api.get('/parametres/examens').then(({ data }) => {
-      setGce(data.code_gce ?? '')
-      setObc(data.code_obc ?? '')
-      setDecc(data.code_decc ?? '')
+      setCodes(data)
       setLoading(false)
     })
   }, [])
@@ -1751,10 +1755,8 @@ function ExamensOfficiels() {
     e.preventDefault()
     setSaving(true)
     try {
-      const { data } = await api.put('/parametres/examens', { code_gce: gce, code_obc: obc, code_decc: decc })
-      setGce(data.code_gce ?? '')
-      setObc(data.code_obc ?? '')
-      setDecc(data.code_decc ?? '')
+      const { data } = await api.put('/parametres/examens', codes)
+      setCodes(data)
       notify('Codes d’examen enregistrés.', { icon: 'success' })
     } catch (error) {
       notify(messageErreur(error, "L'enregistrement a échoué."), { icon: 'error' })
@@ -1770,23 +1772,23 @@ function ExamensOfficiels() {
       <form onSubmit={enregistrer} className={`max-w-2xl ${CARTE}`}>
         <h2 className="text-sm font-medium text-ink-900">Codes d’établissement aux examens</h2>
         <p className="mt-1 text-sm text-ink-500">
-          Numéros qui identifient l’établissement comme centre, par organe. Le code de l’organe de l’examen choisi s’imprime à côté du code de l’examen sur les photos.
+          Numéros de centre de l’établissement, par organe (GCE Board, OBC, DECC) et par statut :
+          candidats réguliers (CR) et candidats libres (CL). Le code de l’organe de l’examen choisi
+          s’imprime sur la photo, précédé de CR ou CL.
         </p>
-        <div className="mt-4 space-y-3">
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-ink-700">Code établissement examens GCE Board</span>
-            <input type="text" value={gce} onChange={(e) => setGce(e.target.value)} className="field w-full" maxLength={50} />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-ink-700">Code établissement examens OBC</span>
-            <span className="mb-1 block text-xs text-ink-400">Office du Baccalauréat du Cameroun (Baccalauréat, Probatoire…).</span>
-            <input type="text" value={obc} onChange={(e) => setObc(e.target.value)} className="field w-full" maxLength={50} />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-ink-700">Code établissement examens DECC</span>
-            <span className="mb-1 block text-xs text-ink-400">Direction des Examens, Concours et Certifications (BEPC, CAP…).</span>
-            <input type="text" value={decc} onChange={(e) => setDecc(e.target.value)} className="field w-full" maxLength={50} />
-          </label>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {CHAMPS_CODES.map(({ cle, label }) => (
+            <label key={cle} className="block text-sm">
+              <span className="mb-1 block font-medium text-ink-700">{label}</span>
+              <input
+                type="text"
+                value={codes[cle] ?? ''}
+                onChange={(e) => setCodes((c) => ({ ...c, [cle]: e.target.value }))}
+                className="field w-full"
+                maxLength={50}
+              />
+            </label>
+          ))}
         </div>
         <div className="mt-4">
           <button type="submit" className="btn-primary" disabled={saving}>
