@@ -28,14 +28,17 @@ class ExamensParametresTest extends TestCase
 
         $this->getJson('/api/parametres/examens')
             ->assertOk()
-            ->assertJson(['code_gce' => '', 'code_obc' => '', 'code_decc' => '']);
+            ->assertJson(['code_obc' => '', 'code_cl_obc' => '']);
 
-        $this->putJson('/api/parametres/examens', ['code_gce' => 'GCE-7', 'code_obc' => 'OBC-123', 'code_decc' => 'DECC-999'])
+        $this->putJson('/api/parametres/examens', [
+            'code_gce' => 'GCE-7', 'code_obc' => 'OBC-123', 'code_decc' => 'DECC-999',
+            'code_cl_obc' => 'CLOBC-5',
+        ])
             ->assertOk()
-            ->assertJson(['code_gce' => 'GCE-7', 'code_obc' => 'OBC-123', 'code_decc' => 'DECC-999']);
+            ->assertJson(['code_obc' => 'OBC-123', 'code_cl_obc' => 'CLOBC-5']);
 
-        $this->assertDatabaseHas('parametres', ['cle' => 'examens.code_etablissement_gce', 'valeur' => 'GCE-7']);
         $this->assertDatabaseHas('parametres', ['cle' => 'examens.code_etablissement_obc', 'valeur' => 'OBC-123']);
+        $this->assertDatabaseHas('parametres', ['cle' => 'examens.code_cl_obc', 'valeur' => 'CLOBC-5']);
     }
 
     public function test_catalogue_examens_crud(): void

@@ -48,6 +48,10 @@ class ExecuteurOutils
         try {
             $arguments = $this->valider($outil['schema'], $arguments);
 
+            if ($nom === CatalogueOutils::CONSULTER) {
+                return $this->consulter($origine, $arguments);
+            }
+
             if ($nom === CatalogueOutils::DOCUMENT) {
                 $document = $this->documents->preparer($origine->user(), $arguments);
 
@@ -72,10 +76,35 @@ class ExecuteurOutils
     }
 
     /**
+     * @param  array<string, mixed>  $arguments
+     * @return array{contenu: string, erreur: bool, document: null}
+     */
+    private function consulter(Request $origine, array $arguments): array
+    {
+        [$chemin, $acceptes] = CatalogueOutils::RESSOURCES[$arguments['ressource']];
+        $filtre = $arguments['filtre'] ?? null;
+        $id = $arguments['id'] ?? null;
+        unset($arguments['ressource'], $arguments['filtre'], $arguments['id']);
+
+        if (str_contains($chemin, '{id}') && $id === null) {
+            throw new InvalidArgumentException('Cette ressource demande un id.');
+        }
+        if ($refuses = array_diff(array_keys($arguments), $acceptes)) {
+            // Un filtre ignoré en silence ferait passer la liste entière pour filtrée.
+            throw new InvalidArgumentException('Paramètre sans effet sur cette ressource : '.implode(', ', $refuses).'. Utiliser filtre.');
+        }
+        if (isset($arguments['mois']) && ! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $arguments['mois'])) {
+            throw new InvalidArgumentException('mois doit être au format AAAA-MM.');
+        }
+
+        return $this->lire($origine, str_replace('{id}', (string) $id, $chemin), $arguments, $filtre);
+    }
+
+    /**
      * @param  array<string, mixed>  $parametres
      * @return array{contenu: string, erreur: bool, document: null}
      */
-    private function lire(Request $origine, string $chemin, array $parametres): array
+    private function lire(Request $origine, string $chemin, array $parametres, ?string $filtre = null): array
     {
         $requete = Request::create('/api'.$chemin, 'GET', $parametres);
         $requete->headers->set('Accept', 'application/json');
@@ -106,7 +135,12 @@ class ExecuteurOutils
             return $this->echec('La lecture a échoué.');
         }
 
-        return ['contenu' => $this->encoder($this->epurer($donnees)), 'erreur' => false, 'document' => null];
+        $donnees = $this->epurer($donnees);
+        if ($filtre !== null) {
+            $donnees = $this->filtrer($donnees, $filtre);
+        }
+
+        return ['contenu' => $this->encoder($donnees), 'erreur' => false, 'document' => null];
     }
 
     private function installer(Request $requete): void
@@ -167,6 +201,32 @@ class ExecuteurOutils
     }
 
     /**
+     * Garde, dans la liste principale (ou chaque liste de premier niveau), les
+     * lignes qui contiennent tous les mots cherchés.
+     *
+     * @param  array<mixed>  $donnees
+     * @return array<mixed>
+     */
+    private function filtrer(array $donnees, string $filtre): array
+    {
+        $normaliser = fn (string $t) => Str::lower(Str::ascii($t));
+        $mots = preg_split('/\s+/', trim($normaliser($filtre)));
+        $garder = fn (array $liste) => array_values(array_filter(
+            $liste,
+            fn ($ligne) => Str::containsAll($normaliser((string) json_encode($ligne, JSON_UNESCAPED_UNICODE)), $mots),
+        ));
+
+        if (array_is_list($donnees)) {
+            return $garder($donnees);
+        }
+
+        return array_map(
+            fn ($v) => is_array($v) && array_is_list($v) && is_array($v[0] ?? null) ? $garder($v) : $v,
+            $donnees,
+        );
+    }
+
+    /**
      * @param  array<mixed>  $donnees
      * @return array<mixed>
      */
@@ -174,6 +234,12 @@ class ExecuteurOutils
     {
         $propre = [];
         foreach ($donnees as $cle => $valeur) {
+            // L'image ne part jamais ; savoir si elle existe est utile.
+            if ($cle === 'photo_url') {
+                $propre['a_une_photo'] = $valeur !== null;
+
+                continue;
+            }
             if (is_string($cle) && (in_array($cle, self::CHAMPS_RETIRES, true) || str_contains($cle, 'photo') || str_contains($cle, 'token'))) {
                 continue;
             }

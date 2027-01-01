@@ -370,7 +370,7 @@ class AssistantTest extends TestCase
         $classe = Classe::create(['nom' => '2nde F4', 'code' => '2F4', 'systeme_notation' => 'classique']);
         $this->inscrit($classe, 'NGONO');
         $enseignant = Enseignant::factory()->create();
-        $valeurs = ['classe_id' => $classe->id, 'enseignant_id' => $enseignant->id, 'trimestre' => 1];
+        $valeurs = ['classe_id' => $classe->id, 'enseignant_id' => $enseignant->id, 'trimestre' => 1, 'grouper_par' => 'eleve,matiere'];
         $origine = \Illuminate\Http\Request::create('/api/assistant/messages', 'POST');
         $origine->headers->set('Authorization', $this->defaultHeaders['Authorization']);
 
@@ -382,6 +382,154 @@ class AssistantTest extends TestCase
             $resultat = app(\App\Services\Assistant\ExecuteurOutils::class)->executer($origine, $nom, $arguments);
             $this->assertFalse($resultat['erreur'], "$nom : {$resultat['contenu']}");
         }
+
+        $ids = [
+            'matiere_statistiques' => \App\Models\Discipline::factory()->create()->id,
+            'matieres_classe' => $classe->id, 'modules_classe' => $classe->id,
+            'fiche_personnel' => $enseignant->id, 'cahier_de_texte' => $enseignant->id,
+            'personnel_fonction' => \App\Models\Fonction::query()->value('id') ?? \App\Models\Fonction::create(['code' => 'F1', 'nom' => 'Fonction test'])->id,
+        ];
+        foreach (CatalogueOutils::RESSOURCES as $nom => [$chemin]) {
+            $this->assertSame(str_contains($chemin, '{id}'), isset($ids[$nom]), $nom);
+            $resultat = app(\App\Services\Assistant\ExecuteurOutils::class)->executer($origine, 'consulter', array_filter(['ressource' => $nom, 'id' => $ids[$nom] ?? null]));
+            $this->assertFalse($resultat['erreur'], "$nom : {$resultat['contenu']}");
+        }
+    }
+
+    public function test_consulter_filtre_les_listes_et_refuse_un_parametre_sans_effet(): void
+    {
+        $this->connecte();
+        \App\Models\Discipline::factory()->create(['nom' => 'Mathématiques']);
+        \App\Models\Discipline::factory()->create(['nom' => 'Histoire']);
+
+        $this->fauxOpenAI($this->appel('consulter', ['ressource' => 'matieres', 'filtre' => 'MATHEMATIQUES']), $this->texte('ok'));
+        $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertOk();
+        $this->assertSame(['Mathématiques'], array_column(json_decode($this->resultatOutil(), true), 'nom'));
+
+        $origine = \Illuminate\Http\Request::create('/api/assistant/messages', 'POST');
+        foreach ([['ressource' => 'matieres', 'classe_id' => 1], ['ressource' => 'matieres_classe'], ['ressource' => '/utilisateurs']] as $arguments) {
+            $this->assertTrue(app(\App\Services\Assistant\ExecuteurOutils::class)->executer($origine, 'consulter', $arguments)['erreur']);
+        }
+    }
+
+    /** L'image ne part pas ; son existence, si. */
+    public function test_dit_si_un_eleve_a_une_photo_sans_la_transmettre(): void
+    {
+        $this->connecte();
+        $classe = Classe::create(['nom' => '2nde F4', 'code' => '2F4']);
+        $this->inscrit($classe, 'NGONO')->eleve->update(['photo_path' => 'secret/ngono.jpg']);
+
+        $this->fauxOpenAI($this->appel('rechercher_eleves', ['q' => 'NGONO']), $this->texte('ok'));
+        $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertOk();
+
+        $this->assertStringContainsString('"a_une_photo":true', $this->resultatOutil());
+        $this->assertStringNotContainsString('ngono.jpg', $this->resultatOutil());
+    }
+
+    /* ------------------------------ Croisement des notes ------------------------------ */
+
+    /** Deux classes classiques, deux enseignants homonymes, une classe APC. */
+    private function notesCroisees(): array
+    {
+        $un = Classe::create(['nom' => 'Tle ESF', 'code' => 'TESF', 'niveau' => 'Tle', 'systeme_notation' => 'classique']);
+        $deux = Classe::create(['nom' => '2nde F3', 'code' => '2F3', 'niveau' => '2nde', 'systeme_notation' => 'classique']);
+        $apc = Classe::create(['nom' => '2nde APC', 'code' => 'APC1', 'niveau' => '2nde', 'systeme_notation' => 'apc']);
+        [$a, $b] = [Enseignant::factory()->create(['nom' => 'ATANGANA']), Enseignant::factory()->create(['nom' => 'ATANGANA'])];
+        $maths = \App\Models\Discipline::factory()->create(['nom' => 'Mathématiques']);
+        $anglais = \App\Models\Discipline::factory()->create(['nom' => 'Anglais']);
+        $m = fn (Classe $c, $d, ?Enseignant $e, int $coef) => \App\Models\ClasseDiscipline::create([
+            'classe_id' => $c->id, 'discipline_id' => $d->id, 'enseignant_id' => $e?->id, 'coefficient' => $coef, 'ordre' => 1,
+        ]);
+        $note = fn (Inscription $i, $ligne, int $s, float $n) => \App\Models\NoteDiscipline::create([
+            'inscription_id' => $i->id, 'classe_discipline_id' => $ligne->id, 'trimestre' => 1, 'sequence' => $s, 'note' => $n,
+        ]);
+        [$m1, $a1, $m2] = [$m($un, $maths, $a, 4), $m($un, $anglais, null, 1), $m($deux, $maths, $b, 4)];
+        [$x, $y, $z] = [$this->inscrit($un, 'DJEMONG'), $this->inscrit($un, 'FOTSO'), $this->inscrit($deux, 'DJEMONGA')];
+        $note($x, $m1, 1, 6);
+        $note($x, $m1, 2, 10);   // trimestre : 8
+        $note($x, $a1, 1, 18);
+        $note($y, $m1, 1, 14);
+        $note($y, $a1, 1, 9);
+        $note($z, $m2, 1, 12);
+
+        return compact('un', 'deux', 'apc', 'a', 'b', 'x', 'y', 'z');
+    }
+
+    public function test_reussite_par_enseignant(): void
+    {
+        ['a' => $a] = $this->notesCroisees();
+        $this->connecte();
+
+        // Deux homonymes restent deux groupes ; les matières sans enseignant sont dites telles.
+        $r = $this->getJson('/api/stats/notes?grouper_par=enseignant&tri=taux_reussite')->assertOk()->json();
+        $this->assertSame(3, $r['total_groupes']);
+        $this->assertEquals([100, 50, 50], array_column($r['groupes'], 'taux_reussite'));
+        $this->assertContains('Non attribué', array_column($r['groupes'], 'enseignant'));
+
+        $this->getJson("/api/stats/notes?grouper_par=matiere&enseignant_id={$a->id}")->assertOk()
+            ->assertJsonCount(1, 'groupes')
+            ->assertJsonPath('groupes.0.matiere', 'Mathématiques')
+            ->assertJsonPath('groupes.0.moyenne', 11)
+            ->assertJsonPath('groupes.0.nombre', 2);
+    }
+
+    public function test_profil_dun_eleve_et_rang_sur_toute_la_classe(): void
+    {
+        $this->notesCroisees();
+        $this->connecte();
+
+        $r = $this->getJson('/api/stats/notes?grouper_par=eleve,classe,matiere&eleve=aline djemong&tri=moyenne&ordre=asc')->assertOk()->json('groupes');
+        $this->assertCount(3, $r); // DJEMONG (2 matières) et DJEMONGA
+        $this->assertSame('Mathématiques', $r[0]['matiere']);
+        $this->assertEquals([8, 11, 4], [$r[0]['moyenne'], $r[0]['moyenne_classe'], $r[0]['coefficient']]);
+
+        // (8×4 + 18×1) / 5 = 10 ; FOTSO (14×4 + 9) / 5 = 13.
+        $this->getJson('/api/stats/notes?grouper_par=eleve,trimestre&mesure=moyennes_generales&eleve=djemong&classe_id='.Classe::where('code', 'TESF')->value('id'))
+            ->assertOk()->assertJsonCount(1, 'groupes')
+            ->assertJsonPath('groupes.0.moyenne', 10)
+            ->assertJsonPath('groupes.0.rang', 2)
+            ->assertJsonPath('groupes.0.classes', 2);
+
+        $this->getJson('/api/stats/notes?grouper_par=eleve,sequence&matiere=math&eleve=djemong&classe_id='.Classe::where('code', 'TESF')->value('id'))
+            ->assertOk()->assertJsonPath('groupes.0.moyenne', 6)->assertJsonPath('groupes.1.moyenne', 10);
+    }
+
+    public function test_croisement_ramene_lapc_sur_20_et_refuse_lincoherent(): void
+    {
+        ['apc' => $apc] = $this->notesCroisees();
+        $module = \App\Models\Module::create([
+            'specialite_id' => \App\Models\Specialite::create(['code' => 'SPX', 'nom' => 'Spécialité X'])->id,
+            'niveau' => '2nde', 'code' => 'MX1', 'intitule' => 'Module X', 'bloc' => array_key_first((array) \App\Models\Module::BLOCS), 'credit' => 2, 'volume_horaire' => 20, 'ordre' => 1,
+        ]);
+        $ligne = \App\Models\ClasseModule::create(['classe_id' => $apc->id, 'module_id' => $module->id, 'credit' => 2, 'ordre' => 1]);
+        \App\Models\NoteModule::create(['inscription_id' => $this->inscrit($apc, 'APCELEVE')->id, 'classe_module_id' => $ligne->id, 'trimestre' => 1, 'moyenne_uea' => 40, 'note_integratrice' => 30]);
+        $this->connecte();
+
+        $this->getJson('/api/stats/notes?grouper_par=systeme&systeme=apc')->assertOk()->assertJsonPath('groupes.0.moyenne', 14);
+        $this->getJson('/api/stats/notes?grouper_par=systeme,sequence&systeme=apc')->assertOk()->assertJsonCount(0, 'groupes')->assertJsonCount(1, 'precisions');
+        $this->getJson('/api/stats/notes?grouper_par=enseignant&mesure=moyennes_generales')->assertStatus(422);
+        $this->getJson('/api/stats/notes?grouper_par=telephone')->assertStatus(422);
+    }
+
+    public function test_le_croisement_respecte_le_perimetre(): void
+    {
+        ['deux' => $deux] = $this->notesCroisees();
+        $accreditation = Accreditation::create(['label' => 'Surveillant général']);
+        $accreditation->classes()->attach($deux->id);
+        $this->connecte($accreditation);
+
+        $this->getJson('/api/stats/notes?grouper_par=classe')->assertOk()
+            ->assertJsonCount(1, 'groupes')->assertJsonPath('groupes.0.classe', '2nde F3');
+    }
+
+    public function test_previent_le_modele_au_dernier_tour(): void
+    {
+        $this->connecte();
+        config(['assistant.limites.tours' => 2]);
+        $this->fauxOpenAI($this->appel('lister_classes', []), $this->texte('réponse partielle'));
+
+        $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertOk()->assertJsonPath('message.contenu', 'réponse partielle');
+        $this->assertStringContainsString('réponds maintenant', $this->resultatOutil());
     }
 
     public function test_moyennes_par_sequence(): void

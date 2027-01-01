@@ -13,7 +13,6 @@ import { matchKey } from '../lib/photosImport'
 import { genererCartesPdf, carteDepuisEleve } from '../lib/exports/cartes'
 import { genererPhotosEtiquetees, genererPlanche4x4 } from '../lib/exports/photosExamen'
 import { zipper } from '../lib/exports/generateurs'
-import { codeEtablissement } from '../lib/tenant'
 
 /**
  * Photos des élèves (§photos & carte scolaire). Vue d'entrée : une classe à
@@ -116,12 +115,13 @@ export default function PhotosPage() {
     if (organe === 'DECC') return codesOrgane.code_decc || ''
     return ''
   }
-  // Étiquette imprimée sur les photos : code de l'examen + code d'établissement
-  // de son organe ; à défaut d'examen, le code de la classe.
+  // Étiquette imprimée sur les photos des élèves (candidats réguliers) :
+  // « <code examen> CR <code établissement de l'organe> ». À défaut d'examen
+  // rattaché, le code de la classe.
   function examLabel() {
     const ex = classe?.examen
     if (!ex) return (classe?.code || '').toUpperCase()
-    return [ex.code || ex.nom, codeOrgane(ex.organe), codeEtablissement()].filter(Boolean).join(' ').toUpperCase()
+    return [ex.code || ex.nom, 'CR', codeOrgane(ex.organe)].filter(Boolean).join(' ').toUpperCase()
   }
   const ctxExamen = () => ({ examLabel: examLabel() })
 

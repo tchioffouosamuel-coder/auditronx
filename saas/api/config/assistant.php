@@ -30,7 +30,7 @@ return [
         'demandes_par_mois' => (int) env('ASSISTANT_DEMANDES_PAR_MOIS', 1500),
         'cout_par_mois_usd' => (float) env('ASSISTANT_COUT_PAR_MOIS_USD', 50),
         'demandes_par_minute' => (int) env('ASSISTANT_DEMANDES_PAR_MINUTE', 6),
-        'tours' => 8,                  // appels au modèle par demande
+        'tours' => 12,                 // appels au modèle par demande
         'duree_secondes' => 120,       // au-delà, aucun nouvel appel
         'delai_appel_secondes' => 60,
         'jetons_sortie' => 8000,

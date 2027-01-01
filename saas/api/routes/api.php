@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AbsenceAlertController;
 use App\Http\Controllers\Api\AbsenceEleveController;
 use App\Http\Controllers\Api\AccessPointController;
 use App\Http\Controllers\Api\AccreditationController;
+use App\Http\Controllers\Api\AnalyseNotesController;
 use App\Http\Controllers\Api\ApiKeyController;
 use App\Http\Controllers\Api\AppelEleveController;
 use App\Http\Controllers\Api\AssiduiteController;
@@ -686,6 +687,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/stats/pedagogie/export', [PedagogieStatsController::class, 'export'])->middleware('backoffice');
     Route::get('/stats/resultats', [ResultatsStatsController::class, 'index'])->middleware('backoffice');
     Route::get('/stats/resultats/export', [ResultatsStatsController::class, 'export'])->middleware('backoffice');
+    Route::get('/stats/notes', AnalyseNotesController::class)->middleware('backoffice');
     Route::get('/stats/palmares', [PalmaresController::class, 'index'])->middleware('backoffice');
     Route::get('/stats/palmares/export', [PalmaresController::class, 'export'])->middleware('backoffice');
 

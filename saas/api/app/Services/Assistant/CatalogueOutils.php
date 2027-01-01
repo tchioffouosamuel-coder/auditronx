@@ -2,6 +2,8 @@
 
 namespace App\Services\Assistant;
 
+use App\Services\AnalyseNotes;
+
 /**
  * Ce que l'assistant sait faire : une liste fermée de lectures de l'API.
  *
@@ -14,6 +16,44 @@ namespace App\Services\Assistant;
 class CatalogueOutils
 {
     public const DOCUMENT = 'preparer_document';
+
+    public const CONSULTER = 'consulter';
+
+    /**
+     * Lectures d'appoint, regroupées en un seul outil : chacune vaut une ligne
+     * de description au lieu d'un outil entier. Mêmes règles que ci-dessus.
+     *
+     * nom => [chemin, paramètres acceptés, description]
+     */
+    public const RESSOURCES = [
+        'matieres' => ['/disciplines', [], 'matières, avec les classes où elles sont enseignées, le coefficient et l’enseignant'],
+        'matiere_statistiques' => ['/disciplines/{id}/stats', ['annee', 'trimestre'], 'une matière (id) : programme, notes, assiduité des élèves'],
+        'matieres_classe' => ['/classes/{id}/matieres', [], 'matières, coefficients et enseignants d’une classe classique (id)'],
+        'modules_classe' => ['/classes/{id}/maquette', [], 'modules, crédits et enseignants d’une classe APC (id)'],
+        'charges_enseignants' => ['/attributions/enseignants', [], 'pour chaque enseignant, ses matières et ses classes ; nombre de matières sans enseignant'],
+        'attributions_classes' => ['/attributions', [], 'par classe, nombre de matières ou modules attribués ou non'],
+        'fiche_personnel' => ['/personnel/{id}', [], 'fiche d’un membre du personnel (id) : fonction, section, grade, heures dues, emploi du temps'],
+        'ponctualite' => ['/retards/classement-ponctualite', ['debut', 'fin', 'section'], 'classement de ponctualité du personnel'],
+        'assiduite_mensuelle' => ['/assiduite/bilan-mensuel', ['mois', 'categorie'], 'assiduité du personnel sur un mois, par section'],
+        'pointages_jour' => ['/assiduite/journal', ['date', 'section', 'categorie'], 'heures d’arrivée et de départ du personnel un jour donné'],
+        'cahier_de_texte' => ['/cahier-texte/{id}', ['page'], 'cahier de texte d’un enseignant (id)'],
+        'progression_programmes' => ['/fiche-progression', ['classe_id'], 'avancement des programmes, séances prévues et réalisées'],
+        'conflits_emploi_du_temps' => ['/emplois/conflits', [], 'cours qui se chevauchent pour un enseignant ou une classe'],
+        'ages_eleves' => ['/eleves/pyramide-ages', ['annee'], 'répartition des élèves par âge, sexe et classe'],
+        'fonctions' => ['/fonctions', [], 'fonctions du personnel et nombre d’occupants'],
+        'personnel_fonction' => ['/fonctions/{id}/personnel', [], 'personnel occupant une fonction (id)'],
+        'specialites' => ['/specialites', ['page'], 'spécialités de l’établissement'],
+        'sections' => ['/sections', ['page'], 'sections de l’établissement'],
+        'classes' => ['/classes', ['page'], 'classes avec système de notation, cycle, spécialité et examen officiel'],
+        'examens' => ['/examens', [], 'examens officiels'],
+        'candidats_libres' => ['/candidats-libres', ['page'], 'candidats libres aux examens'],
+        'jours_feries' => ['/feries', ['page'], 'jours fériés et congés'],
+        'trimestres' => ['/parametres/trimestres', ['annee'], 'trimestres ouverts à la saisie'],
+        'bareme_classique' => ['/parametres/bareme-classique', [], 'seuil de réussite et mentions, système classique'],
+        'bareme_apc' => ['/parametres/bareme-apc', [], 'seuil de réussite et mentions, système APC'],
+        'bareme_sanctions' => ['/parametres/sanctions-absences', [], 'sanctions prévues selon les heures d’absence'],
+        'distinctions' => ['/parametres/distinctions', [], 'conditions du tableau d’honneur, encouragements et félicitations'],
+    ];
 
     private const ANNEE = ['type' => 'string', 'description' => 'Année scolaire, ex. 2026/2027. Par défaut : l’année en cours.'];
 
@@ -38,7 +78,48 @@ class CatalogueOutils
      */
     public function tous(): array
     {
+        $entier = fn (string $d) => ['type' => 'integer', 'description' => $d];
+        $texte = fn (string $d) => ['type' => 'string', 'description' => $d];
+        $choix = fn (array $v, string $d) => ['type' => 'string', 'enum' => $v, 'description' => $d];
+
         $outils = [
+            $this->outil('analyser_notes', 'Croise et calcule sur TOUTES les notes de l’établissement : moyenne, taux de réussite, écarts, nombre d’élèves pour chaque groupe choisi. À préférer dès qu’il faut comparer, classer, expliquer ou analyser. Exemples : réussite par enseignant → grouper_par=enseignant ; matière où un enseignant réussit le mieux → enseignant,matiere ; points forts et faibles d’un élève ou de plusieurs du même nom → eleve,classe,matiere avec le filtre eleve ; progression → eleve,sequence ou classe,trimestre ; filles et garçons → sexe ; moyenne générale et rang → mesure=moyennes_generales avec eleve,classe,trimestre.',
+                '/stats/notes', [
+                    'grouper_par' => $texte('1 à 4 dimensions séparées par des virgules parmi : '.implode(', ', AnalyseNotes::DIMENSIONS).'.'),
+                    'mesure' => $choix(['notes', 'moyennes_generales'], 'notes (défaut) : chaque note par matière. moyennes_generales : chaque élève compte une fois sur sa moyenne pondérée ; à utiliser pour le taux de réussite d’une classe ou d’un niveau ; incompatible avec matiere et enseignant.'),
+                    'trimestre' => self::TRIMESTRE,
+                    'sequence' => $entier('Séquence dans le trimestre (système classique).'),
+                    'classe_id' => self::CLASSE,
+                    'enseignant_id' => self::PERSONNEL,
+                    'matiere' => $texte('Mots du nom de la matière ou du module.'),
+                    'eleve' => $texte('Mots du nom ou du prénom ; garde tous les élèves qui correspondent.'),
+                    'niveau' => $texte('Mots du niveau, ex. Tle.'),
+                    'sexe' => $choix(['F', 'M'], 'Filles ou garçons.'),
+                    'systeme' => self::SYSTEME,
+                    'minimum' => $entier('Écarte les groupes de moins de n notes, peu significatifs.'),
+                    'tri' => $choix(AnalyseNotes::TRIS, 'Tri des groupes, libelle par défaut.'),
+                    'ordre' => $choix(['asc', 'desc'], 'desc par défaut, sauf pour libelle.'),
+                    'limite' => $entier('Nombre de groupes, 50 par défaut, 200 au plus.'),
+                    'annee' => self::ANNEE,
+                ], ['grouper_par']),
+            $this->outil(self::CONSULTER, "Lit une autre ressource d’Auditron. Ressources (paramètres acceptés) :\n".collect(self::RESSOURCES)
+                ->map(fn (array $r, string $nom) => "- $nom".($r[1] ? ' ('.implode(', ', $r[1]).')' : '')." : {$r[2]}")->implode("\n"),
+                null, [
+                    'ressource' => $choix(array_keys(self::RESSOURCES), 'Ressource à lire.'),
+                    'id' => $entier('Identifiant, pour les ressources qui en demandent un.'),
+                    'filtre' => $texte('Ne garde que les lignes contenant ces mots (nom, classe, matière…). À utiliser sur les longues listes.'),
+                    'annee' => self::ANNEE,
+                    'trimestre' => self::TRIMESTRE,
+                    'classe_id' => self::CLASSE,
+                    'enseignant_id' => self::PERSONNEL,
+                    'date' => $texte('AAAA-MM-JJ.'),
+                    'debut' => self::DEBUT,
+                    'fin' => self::FIN,
+                    'mois' => $texte('AAAA-MM.'),
+                    'section' => self::SECTION,
+                    'categorie' => $choix(['enseignant', 'administration'], 'Catégorie de personnel.'),
+                    'page' => self::PAGE,
+                ], ['ressource']),
             $this->outil('lister_classes', 'Classes avec niveau, spécialité, section et effectifs (filles, garçons, redoublants). À appeler d’abord pour trouver l’identifiant d’une classe ou répondre sur les effectifs.',
                 '/classes/effectifs', ['annee' => self::ANNEE]),
             $this->outil('rechercher_eleves', 'Cherche des élèves par nom, prénom ou matricule national, avec leur classe.',

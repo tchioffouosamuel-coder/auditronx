@@ -475,30 +475,40 @@ class ParametreController extends Controller
      * Concours et Certifications) identifient l'établissement comme centre ;
      * ils s'impriment sur les documents et photos d'examen.
      */
+    /**
+     * Codes d'établissement aux examens, par organe et par statut du candidat :
+     * `code_*` pour les candidats réguliers (CR), `code_cl_*` pour les candidats
+     * libres (CL) — qui ont un numéro de centre distinct par organe.
+     */
+    private const CLES_EXAMENS = [
+        'code_gce' => 'examens.code_etablissement_gce',
+        'code_obc' => 'examens.code_etablissement_obc',
+        'code_decc' => 'examens.code_etablissement_decc',
+        'code_cl_gce' => 'examens.code_cl_gce',
+        'code_cl_obc' => 'examens.code_cl_obc',
+        'code_cl_decc' => 'examens.code_cl_decc',
+    ];
+
     public function examens()
     {
-        return response()->json([
-            'code_gce' => \App\Models\Parametre::get('examens.code_etablissement_gce', ''),
-            'code_obc' => \App\Models\Parametre::get('examens.code_etablissement_obc', ''),
-            'code_decc' => \App\Models\Parametre::get('examens.code_etablissement_decc', ''),
-        ]);
+        $valeurs = [];
+        foreach (self::CLES_EXAMENS as $champ => $cle) {
+            $valeurs[$champ] = \App\Models\Parametre::get($cle, '');
+        }
+
+        return response()->json($valeurs);
     }
 
     /** PUT /api/parametres/examens */
     public function definirExamens(Request $request)
     {
-        $data = $request->validate([
-            'code_gce' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'code_obc' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'code_decc' => ['sometimes', 'nullable', 'string', 'max:50'],
-        ]);
+        $regles = [];
+        foreach (array_keys(self::CLES_EXAMENS) as $champ) {
+            $regles[$champ] = ['sometimes', 'nullable', 'string', 'max:50'];
+        }
+        $data = $request->validate($regles);
 
-        $cles = [
-            'code_gce' => 'examens.code_etablissement_gce',
-            'code_obc' => 'examens.code_etablissement_obc',
-            'code_decc' => 'examens.code_etablissement_decc',
-        ];
-        foreach ($cles as $champ => $cle) {
+        foreach (self::CLES_EXAMENS as $champ => $cle) {
             if (array_key_exists($champ, $data)) {
                 \App\Models\Parametre::set($cle, (string) $data[$champ]);
             }
