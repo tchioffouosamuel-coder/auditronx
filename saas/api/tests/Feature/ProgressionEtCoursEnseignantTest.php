@@ -72,7 +72,7 @@ class ProgressionEtCoursEnseignantTest extends TestCase
         $programme = Programme::create([
             'classe_id' => $classe->id,
             'discipline_id' => $discipline->id,
-            'annee_scolaire' => now()->year . '/' . (now()->year + 1),
+            'annee_scolaire' => \App\Services\AnneeScolaire::courante(),
             'nb_seances_prevues' => 1,
         ]);
         $lecon = ProgressionLecon::create(['programme_id' => $programme->id, 'unite_enseignement' => 'Leçon du jour', 'ordre' => 1]);
@@ -203,7 +203,7 @@ class ProgressionEtCoursEnseignantTest extends TestCase
         $programme = Programme::create([
             'classe_id' => $classe->id,
             'discipline_id' => $discipline->id,
-            'annee_scolaire' => now()->year . '/' . (now()->year + 1),
+            'annee_scolaire' => \App\Services\AnneeScolaire::courante(),
             'nb_seances_prevues' => 1,
         ]);
         $lecon = ProgressionLecon::create(['programme_id' => $programme->id, 'unite_enseignement' => 'Leçon du jour', 'ordre' => 1]);
