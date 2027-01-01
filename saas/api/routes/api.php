@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\EmploiDuTempsController;
 use App\Http\Controllers\Api\EmploiDuTempsSpecialController;
 use App\Http\Controllers\Api\EnseignantController;
 use App\Http\Controllers\Api\EtablissementCourantController;
+use App\Http\Controllers\Api\ExamenController;
 use App\Http\Controllers\Api\FerieController;
 use App\Http\Controllers\Api\FicheProgressionController;
 use App\Http\Controllers\Api\FirmwareController;
@@ -241,6 +242,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // un {classe}), réservées au backoffice comme un geste d'administration.
     Route::post('/classes/bulk-delete', [ClasseController::class, 'bulkDelete'])->middleware(['backoffice', 'scolarite']);
     Route::post('/classes/bulk-update', [ClasseController::class, 'bulkUpdate'])->middleware(['backoffice', 'scolarite']);
+    // Affecter le même examen à plusieurs classes d'un coup.
+    Route::post('/classes/assigner-examen', [ClasseController::class, 'assignerExamen'])->middleware(['backoffice', 'scolarite']);
+    // Catalogue des examens officiels : lecture ouverte, écriture scolarité.
+    Route::apiResource('examens', ExamenController::class)->only(['index', 'show']);
+    Route::apiResource('examens', ExamenController::class)->except(['index', 'show'])->middleware(['backoffice', 'scolarite']);
     // Lecture ouverte (listes, détail) ; écriture — créer/modifier/supprimer une
     // classe — réservée aux accréditations qui gèrent la scolarité.
     Route::apiResource('classes', ClasseController::class)

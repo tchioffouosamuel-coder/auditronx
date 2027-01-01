@@ -74,14 +74,6 @@ async function fabriquerVignette(dataUrl, { largeur, hauteur, hautTexte, basText
   return cv
 }
 
-/** Ligne d'examen d'une classe : « CODEEXAMEN CODEETAB » si classe d'examen, sinon le code classe. */
-function ligneExam(classe, codeEtablissement) {
-  if (classe?.est_classe_examen && classe?.code_examen) {
-    return [classe.code_examen, codeEtablissement].filter(Boolean).join(' ').toUpperCase()
-  }
-  return (classe?.code || '').toUpperCase()
-}
-
 function canvasVersBlob(cv) {
   return new Promise((resolve) => cv.toBlob((b) => resolve(b), 'image/jpeg', 0.9))
 }
@@ -92,12 +84,12 @@ const dateDuJour = () => new Date().toLocaleDateString('fr-FR')
  * Photos étiquetées, une image par élève, réunies en ZIP.
  * @returns {Promise<Blob>}
  */
-export async function genererPhotosEtiquetees(eleves, { classe, codeEtablissement }, maj) {
+export async function genererPhotosEtiquetees(eleves, { examLabel = '' }, maj) {
   const avecPhoto = eleves.filter((e) => e.photo_url)
   if (avecPhoto.length === 0) throw new Error('Aucune photo dans cette classe.')
 
   const date = dateDuJour()
-  const exam = ligneExam(classe, codeEtablissement)
+  const exam = examLabel
   const entries = []
   for (let i = 0; i < avecPhoto.length; i++) {
     const e = avecPhoto[i]
@@ -118,12 +110,12 @@ export async function genererPhotosEtiquetees(eleves, { classe, codeEtablissemen
  * Planche de vignettes 4×4 imprimables (PDF A4).
  * @returns {Promise<Blob>}
  */
-export async function genererPlanche4x4(eleves, { classe, codeEtablissement }, maj) {
+export async function genererPlanche4x4(eleves, { examLabel = '' }, maj) {
   const avecPhoto = eleves.filter((e) => e.photo_url)
   if (avecPhoto.length === 0) throw new Error('Aucune photo dans cette classe.')
 
   const date = dateDuJour()
-  const exam = ligneExam(classe, codeEtablissement)
+  const exam = examLabel
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   const w = doc.internal.pageSize.getWidth()
   const h = doc.internal.pageSize.getHeight()

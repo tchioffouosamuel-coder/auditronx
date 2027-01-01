@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ElevePhotoButton from '../components/ElevePhotoButton'
 import ImportPhotosLot from '../components/ImportPhotosLot'
+import SelectField from '../components/SelectField'
+import AffecterExamenModal from '../components/AffecterExamenModal'
 import { useTaches } from '../context/TachesContext'
 import api from '../lib/api'
 import { notify } from '../lib/swal'
@@ -30,13 +32,22 @@ export default function PhotosPage() {
   const [chargement, setChargement] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const [rechercheEleve, setRechercheEleve] = useState('')
-  // Édition inline « classe d'examen » + code d'examen de la classe ouverte.
+  // Édition inline « classe d'examen » + examen choisi, pour la classe ouverte.
   const [examEst, setExamEst] = useState(false)
-  const [examCode, setExamCode] = useState('')
+  const [examenId, setExamenId] = useState('')
   const [examBusy, setExamBusy] = useState(false)
+  const [examens, setExamens] = useState([])
+  const [codesOrgane, setCodesOrgane] = useState({})
+  const [affectation, setAffectation] = useState(false)
+
+  function rechargerClasses() {
+    return fetchAllPages('/classes').then(setClasses).catch(() => setClasses([]))
+  }
 
   useEffect(() => {
-    fetchAllPages('/classes').then(setClasses).catch(() => setClasses([]))
+    rechargerClasses()
+    api.get('/examens').then(({ data }) => setExamens(data)).catch(() => setExamens([]))
+    api.get('/parametres/examens').then(({ data }) => setCodesOrgane(data)).catch(() => setCodesOrgane({}))
   }, [])
 
   useEffect(() => setRechercheEleve(''), [classeId])
@@ -57,8 +68,8 @@ export default function PhotosPage() {
 
   useEffect(() => {
     setExamEst(!!classe?.est_classe_examen)
-    setExamCode(classe?.code_examen ?? '')
-  }, [classe?.id, classe?.est_classe_examen, classe?.code_examen])
+    setExamenId(classe?.examen_id ? String(classe.examen_id) : '')
+  }, [classe?.id, classe?.est_classe_examen, classe?.examen_id])
 
   async function enregistrerExamen(e) {
     e.preventDefault()
@@ -66,10 +77,10 @@ export default function PhotosPage() {
     try {
       const { data } = await api.put(`/classes/${classeId}`, {
         est_classe_examen: examEst ? 1 : 0,
-        code_examen: examCode,
+        examen_id: examEst && examenId ? Number(examenId) : null,
       })
       setClasses((cs) => cs.map((c) => (String(c.id) === String(classeId)
-        ? { ...c, est_classe_examen: data.est_classe_examen, code_examen: data.code_examen }
+        ? { ...c, est_classe_examen: data.est_classe_examen, examen_id: data.examen_id, examen: data.examen }
         : c)))
       notify('Réglage d’examen enregistré pour cette classe.', { icon: 'success' })
     } catch (error) {
@@ -98,7 +109,21 @@ export default function PhotosPage() {
 
   const aDesPhotos = (eleves ?? []).some((e) => e.photo_url)
   const base = () => nomFichierSafe(classe?.code || 'classe')
-  const ctxExamen = () => ({ classe, codeEtablissement: codeEtablissement() })
+
+  function codeOrgane(organe) {
+    if (organe === 'GCE Board') return codesOrgane.code_gce || ''
+    if (organe === 'OBC') return codesOrgane.code_obc || ''
+    if (organe === 'DECC') return codesOrgane.code_decc || ''
+    return ''
+  }
+  // Étiquette imprimée sur les photos : code de l'examen + code d'établissement
+  // de son organe ; à défaut d'examen, le code de la classe.
+  function examLabel() {
+    const ex = classe?.examen
+    if (!ex) return (classe?.code || '').toUpperCase()
+    return [ex.code || ex.nom, codeOrgane(ex.organe), codeEtablissement()].filter(Boolean).join(' ').toUpperCase()
+  }
+  const ctxExamen = () => ({ examLabel: examLabel() })
 
   async function genererCartes() {
     if (!eleves || eleves.length === 0) return
@@ -159,17 +184,30 @@ export default function PhotosPage() {
         <h1 className="page-title mb-1">Photos des élèves</h1>
         <p className="page-subtitle mb-4">Choisissez une classe pour gérer ses photos.</p>
 
-        <div className="relative mb-4 w-full sm:w-80">
-          <span aria-hidden="true" className="material-symbols-rounded absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-ink-300">search</span>
-          <input
-            type="search"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Rechercher une classe…"
-            aria-label="Rechercher une classe"
-            className="field w-full py-2 pl-9"
-          />
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="relative w-full sm:w-80">
+            <span aria-hidden="true" className="material-symbols-rounded absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-ink-300">search</span>
+            <input
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Rechercher une classe…"
+              aria-label="Rechercher une classe"
+              className="field w-full py-2 pl-9"
+            />
+          </div>
+          <button type="button" className="btn-secondary" onClick={() => setAffectation(true)}>
+            <span aria-hidden="true" className="material-symbols-rounded text-[18px]">playlist_add_check</span>
+            Affecter un examen à des classes
+          </button>
         </div>
+
+        {affectation && (
+          <AffecterExamenModal
+            onClose={() => setAffectation(false)}
+            onDone={() => { setAffectation(false); rechargerClasses() }}
+          />
+        )}
 
         {classesFiltrees.length === 0 ? (
           <p className="py-8 text-center text-sm text-ink-500">Aucune classe.</p>
@@ -239,20 +277,28 @@ export default function PhotosPage() {
               Classe d’examen
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-xs font-medium text-ink-500">Code d’examen (imprimé sur les photos)</span>
-              <input
-                type="text"
-                value={examCode}
-                onChange={(e) => setExamCode(e.target.value)}
+              <span className="mb-1 block text-xs font-medium text-ink-500">Examen (imprimé sur les photos)</span>
+              <SelectField
+                className="w-64"
+                value={examenId}
+                onChange={(e) => setExamenId(e.target.value)}
                 disabled={!examEst}
-                maxLength={50}
-                placeholder="ex. BAC-D"
-                className="field w-48 py-2 disabled:opacity-50"
-              />
+                placeholder="Choisir un examen…"
+              >
+                <option value="">Aucun</option>
+                {examens.map((ex) => (
+                  <option key={ex.id} value={String(ex.id)}>
+                    {ex.code ? `${ex.code} — ${ex.nom}` : ex.nom}{ex.organe ? ` (${ex.organe})` : ''}
+                  </option>
+                ))}
+              </SelectField>
             </label>
             <button type="submit" className="btn-secondary" disabled={examBusy}>
               {examBusy ? 'Enregistrement…' : 'Enregistrer'}
             </button>
+            {examens.length === 0 && (
+              <span className="text-xs text-ink-400">Aucun examen défini — créez-en dans Configuration → Examens officiels.</span>
+            )}
           </form>
         )}
       </div>

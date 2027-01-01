@@ -26,9 +26,9 @@ class Classe extends Model
      * `specialite` est le miroir texte du code, gardé pour les écrans et
      * exports antérieurs au référentiel APC.
      */
-    protected $fillable = ['nom', 'code', 'niveau', 'option', 'specialite', 'specialite_id', 'effectif', 'systeme_notation', 'est_classe_examen', 'code_examen'];
+    protected $fillable = ['nom', 'code', 'niveau', 'option', 'specialite', 'specialite_id', 'effectif', 'systeme_notation', 'est_classe_examen', 'examen_id'];
 
-    protected $casts = ['specialite_id' => 'integer', 'effectif' => 'integer', 'est_classe_examen' => 'boolean'];
+    protected $casts = ['specialite_id' => 'integer', 'effectif' => 'integer', 'est_classe_examen' => 'boolean', 'examen_id' => 'integer'];
 
     /** Cycle (1 ou 2) déduit du niveau, null si le niveau ne permet pas de trancher. */
     public function getCycleAttribute(): ?int
@@ -56,6 +56,12 @@ class Classe extends Model
     public function specialiteApc(): BelongsTo
     {
         return $this->belongsTo(Specialite::class, 'specialite_id');
+    }
+
+    /** Examen officiel suivi par la classe (classe d'examen). */
+    public function examen(): BelongsTo
+    {
+        return $this->belongsTo(Examen::class);
     }
 
     /**

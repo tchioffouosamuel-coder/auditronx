@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import LoadingState from '../components/LoadingState'
 import ClesApiManager from '../components/ClesApiManager'
 import FonctionsPersonnel from '../components/FonctionsPersonnel'
+import ResourceTable from '../components/ResourceTable'
 import SearchSelect from '../components/SearchSelect'
 import { aAccesTotal } from '../lib/acces'
 import api from '../lib/api'
@@ -1728,7 +1729,10 @@ function ReglagePointage() {
  * DECC (Direction des Examens, Concours et Certifications). Ils identifient
  * l'établissement comme centre et peuvent s'imprimer sur les documents/photos.
  */
+const ORGANES_EXAMEN = ['GCE Board', 'OBC', 'DECC']
+
 function ExamensOfficiels() {
+  const [gce, setGce] = useState('')
   const [obc, setObc] = useState('')
   const [decc, setDecc] = useState('')
   const [loading, setLoading] = useState(true)
@@ -1736,6 +1740,7 @@ function ExamensOfficiels() {
 
   useEffect(() => {
     api.get('/parametres/examens').then(({ data }) => {
+      setGce(data.code_gce ?? '')
       setObc(data.code_obc ?? '')
       setDecc(data.code_decc ?? '')
       setLoading(false)
@@ -1746,7 +1751,8 @@ function ExamensOfficiels() {
     e.preventDefault()
     setSaving(true)
     try {
-      const { data } = await api.put('/parametres/examens', { code_obc: obc, code_decc: decc })
+      const { data } = await api.put('/parametres/examens', { code_gce: gce, code_obc: obc, code_decc: decc })
+      setGce(data.code_gce ?? '')
       setObc(data.code_obc ?? '')
       setDecc(data.code_decc ?? '')
       notify('Codes d’examen enregistrés.', { icon: 'success' })
@@ -1760,29 +1766,59 @@ function ExamensOfficiels() {
   if (loading) return <LoadingState />
 
   return (
-    <form onSubmit={enregistrer} className={`max-w-2xl ${CARTE}`}>
-      <h2 className="text-sm font-medium text-ink-900">Codes d’établissement aux examens</h2>
-      <p className="mt-1 text-sm text-ink-500">
-        Numéros qui identifient l’établissement comme centre d’examen. Ils peuvent s’imprimer sur les documents et photos d’examen.
-      </p>
-      <div className="mt-4 space-y-3">
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-ink-700">Code établissement examens OBC</span>
-          <span className="mb-1 block text-xs text-ink-400">Office du Baccalauréat du Cameroun (Baccalauréat, Probatoire…).</span>
-          <input type="text" value={obc} onChange={(e) => setObc(e.target.value)} className="field w-full" maxLength={50} />
-        </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-ink-700">Code établissement examens DECC</span>
-          <span className="mb-1 block text-xs text-ink-400">Direction des Examens, Concours et Certifications (BEPC, CAP…).</span>
-          <input type="text" value={decc} onChange={(e) => setDecc(e.target.value)} className="field w-full" maxLength={50} />
-        </label>
-      </div>
-      <div className="mt-4">
-        <button type="submit" className="btn-primary" disabled={saving}>
-          {saving ? 'Enregistrement…' : 'Enregistrer'}
-        </button>
-      </div>
-    </form>
+    <div className="space-y-6">
+      <form onSubmit={enregistrer} className={`max-w-2xl ${CARTE}`}>
+        <h2 className="text-sm font-medium text-ink-900">Codes d’établissement aux examens</h2>
+        <p className="mt-1 text-sm text-ink-500">
+          Numéros qui identifient l’établissement comme centre, par organe. Le code de l’organe de l’examen choisi s’imprime à côté du code de l’examen sur les photos.
+        </p>
+        <div className="mt-4 space-y-3">
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium text-ink-700">Code établissement examens GCE Board</span>
+            <input type="text" value={gce} onChange={(e) => setGce(e.target.value)} className="field w-full" maxLength={50} />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium text-ink-700">Code établissement examens OBC</span>
+            <span className="mb-1 block text-xs text-ink-400">Office du Baccalauréat du Cameroun (Baccalauréat, Probatoire…).</span>
+            <input type="text" value={obc} onChange={(e) => setObc(e.target.value)} className="field w-full" maxLength={50} />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium text-ink-700">Code établissement examens DECC</span>
+            <span className="mb-1 block text-xs text-ink-400">Direction des Examens, Concours et Certifications (BEPC, CAP…).</span>
+            <input type="text" value={decc} onChange={(e) => setDecc(e.target.value)} className="field w-full" maxLength={50} />
+          </label>
+        </div>
+        <div className="mt-4">
+          <button type="submit" className="btn-primary" disabled={saving}>
+            {saving ? 'Enregistrement…' : 'Enregistrer'}
+          </button>
+        </div>
+      </form>
+
+      <ResourceTable
+        title="Catalogue des examens"
+        subtitle="Les examens proposés aux classes d’examen (BEPC, CAP, Probatoire, BAC, GCE O/A Level…)."
+        createLabel="Nouvel examen"
+        resource="/examens"
+        fields={[
+          { key: 'nom', label: 'Nom', required: true },
+          { key: 'code', label: 'Code' },
+          { key: 'cycle', label: 'Cycle' },
+          {
+            key: 'organe',
+            label: 'Organe',
+            type: 'select',
+            options: ORGANES_EXAMEN.map((o) => ({ value: o, label: o })),
+          },
+        ]}
+        columns={[
+          { key: 'nom', label: 'Nom' },
+          { key: 'code', label: 'Code' },
+          { key: 'cycle', label: 'Cycle', render: (row) => row.cycle || '—' },
+          { key: 'organe', label: 'Organe', render: (row) => row.organe || '—' },
+        ]}
+      />
+    </div>
   )
 }
 

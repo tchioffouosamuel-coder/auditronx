@@ -20,7 +20,7 @@ class ClasseController extends Controller
     {
         return response()->json(
             $this->classesAccessibles($request->user())
-                ->with('specialiteApc:id,code,nom')
+                ->with('specialiteApc:id,code,nom', 'examen:id,nom,code,cycle,organe')
                 ->withCount(['maquette', 'inscriptions as inscrits_count' => fn ($q) => $q
                     ->where('annee_scolaire', AnneeScolaire::courante())
                     ->where('actif', true)])
@@ -95,7 +95,7 @@ class ClasseController extends Controller
         $maquette = MaquetteClasse::rattacherAutomatiquement($classe);
 
         return response()->json(
-            $classe->load('specialiteApc:id,code,nom')->loadCount('maquette')->setAttribute('maquette_initialisee', $maquette),
+            $classe->load('specialiteApc:id,code,nom', 'examen:id,nom,code,cycle,organe')->loadCount('maquette')->setAttribute('maquette_initialisee', $maquette),
             201
         );
     }
@@ -104,7 +104,7 @@ class ClasseController extends Controller
     {
         $this->assertPeutAccederClasse($request->user(), $classe->id);
 
-        return response()->json($classe->load('specialiteApc:id,code,nom'));
+        return response()->json($classe->load('specialiteApc:id,code,nom', 'examen:id,nom,code,cycle,organe'));
     }
 
     public function update(Request $request, Classe $classe)
@@ -120,7 +120,7 @@ class ClasseController extends Controller
             : null;
 
         return response()->json(
-            $classe->load('specialiteApc:id,code,nom')->loadCount('maquette')->setAttribute('maquette_initialisee', $maquette)
+            $classe->load('specialiteApc:id,code,nom', 'examen:id,nom,code,cycle,organe')->loadCount('maquette')->setAttribute('maquette_initialisee', $maquette)
         );
     }
 
@@ -204,6 +204,27 @@ class ClasseController extends Controller
      *
      * @return array<string, mixed>
      */
+    /**
+     * POST /api/classes/assigner-examen — affecte le même examen (ou aucun) à
+     * plusieurs classes d'un coup. `examen_id` null retire l'examen et le
+     * drapeau « classe d'examen ».
+     */
+    public function assignerExamen(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:classes,id'],
+            'examen_id' => ['nullable', 'integer', 'exists:examens,id'],
+        ]);
+
+        $modifies = Classe::whereIn('id', $data['ids'])->update([
+            'examen_id' => $data['examen_id'] ?? null,
+            'est_classe_examen' => ! empty($data['examen_id']),
+        ]);
+
+        return response()->json(['modifies' => $modifies]);
+    }
+
     private function valide(Request $request, bool $modification = false): array
     {
         $presence = $modification ? 'sometimes' : 'required';
@@ -226,7 +247,7 @@ class ClasseController extends Controller
             'systeme_notation' => ['nullable', \Illuminate\Validation\Rule::in(Classe::SYSTEMES)],
             // Classe d'examen : porte un code imprimé sur les photos d'examen.
             'est_classe_examen' => ['sometimes', 'boolean'],
-            'code_examen' => ['nullable', 'string', 'max:50'],
+            'examen_id' => ['nullable', 'integer', 'exists:examens,id'],
         ]);
 
         if (array_key_exists('specialite_id', $data) && $data['specialite_id'] !== null) {

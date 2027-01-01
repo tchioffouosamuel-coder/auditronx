@@ -478,6 +478,7 @@ class ParametreController extends Controller
     public function examens()
     {
         return response()->json([
+            'code_gce' => \App\Models\Parametre::get('examens.code_etablissement_gce', ''),
             'code_obc' => \App\Models\Parametre::get('examens.code_etablissement_obc', ''),
             'code_decc' => \App\Models\Parametre::get('examens.code_etablissement_decc', ''),
         ]);
@@ -487,15 +488,20 @@ class ParametreController extends Controller
     public function definirExamens(Request $request)
     {
         $data = $request->validate([
+            'code_gce' => ['sometimes', 'nullable', 'string', 'max:50'],
             'code_obc' => ['sometimes', 'nullable', 'string', 'max:50'],
             'code_decc' => ['sometimes', 'nullable', 'string', 'max:50'],
         ]);
 
-        if (array_key_exists('code_obc', $data)) {
-            \App\Models\Parametre::set('examens.code_etablissement_obc', (string) $data['code_obc']);
-        }
-        if (array_key_exists('code_decc', $data)) {
-            \App\Models\Parametre::set('examens.code_etablissement_decc', (string) $data['code_decc']);
+        $cles = [
+            'code_gce' => 'examens.code_etablissement_gce',
+            'code_obc' => 'examens.code_etablissement_obc',
+            'code_decc' => 'examens.code_etablissement_decc',
+        ];
+        foreach ($cles as $champ => $cle) {
+            if (array_key_exists($champ, $data)) {
+                \App\Models\Parametre::set($cle, (string) $data[$champ]);
+            }
         }
 
         return $this->examens();

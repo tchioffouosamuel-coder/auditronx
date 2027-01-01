@@ -3,14 +3,28 @@ import { useNavigate } from 'react-router-dom'
 import NiveauClasseField from '../components/NiveauClasseField'
 import ResourceTable from '../components/ResourceTable'
 import SpreadsheetActions from '../components/SpreadsheetActions'
+import AffecterExamenModal from '../components/AffecterExamenModal'
 
 export default function ClassesPage() {
   const [refreshKey, setRefreshKey] = useState(0)
+  // Affectation d'un examen en lot : { ids, clearSelection }.
+  const [affectation, setAffectation] = useState(null)
   const navigate = useNavigate()
 
   return (
     <div>
       <SpreadsheetActions entity="classes" label="classes" onImported={() => setRefreshKey((k) => k + 1)} />
+      {affectation && (
+        <AffecterExamenModal
+          preselectedIds={affectation.ids}
+          onClose={() => setAffectation(null)}
+          onDone={() => {
+            affectation.clearSelection?.()
+            setAffectation(null)
+            setRefreshKey((k) => k + 1)
+          }}
+        />
+      )}
       <ResourceTable
         key={refreshKey}
         title="Classes"
@@ -22,6 +36,12 @@ export default function ClassesPage() {
           // spécialité rattachent la maquette APC et restent à l'édition
           // ligne à ligne (voir ClasseController::bulkUpdate).
           champs: ['option'],
+          customActions: [
+            {
+              label: 'Affecter un examen',
+              onClick: (ids, { clearSelection }) => setAffectation({ ids, clearSelection }),
+            },
+          ],
         }}
         // Cliquer une ligne ouvre la liste des élèves de la classe. Les actions
         // (Maquette, Enseignants, éditer, supprimer) ne la déclenchent pas.
@@ -54,7 +74,8 @@ export default function ClassesPage() {
             ],
           },
           { key: 'effectif', label: 'Effectif', type: 'number' },
-          // Classe d'examen : porte un code imprimé sur les photos d'examen.
+          // Classe d'examen : rattachée à un examen du catalogue ; son code
+          // s'imprime sur les photos d'examen.
           {
             key: 'est_classe_examen',
             label: "Classe d'examen",
@@ -65,7 +86,14 @@ export default function ClassesPage() {
             ],
             toForm: (v) => (v ? '1' : '0'),
           },
-          { key: 'code_examen', label: "Code d'examen (imprimé sur les photos)" },
+          {
+            key: 'examen_id',
+            label: 'Examen',
+            type: 'select',
+            optionsUrl: '/examens',
+            optionLabel: 'nom',
+            toForm: (v) => (v ? String(v) : ''),
+          },
         ]}
         columns={[
           { key: 'nom', label: 'Nom' },
