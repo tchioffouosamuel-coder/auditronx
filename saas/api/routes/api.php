@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AccreditationController;
 use App\Http\Controllers\Api\ApiKeyController;
 use App\Http\Controllers\Api\AppelEleveController;
 use App\Http\Controllers\Api\AssiduiteController;
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AttributionModuleController;
 use App\Http\Controllers\Api\AuditLogController;
@@ -191,6 +192,15 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Gestion (§4.2 / §4.3) — équivalent JSON des routes web de gestion existantes
     Route::get('/personnel/{enseignant}/assiduite', [EnseignantController::class, 'assiduite']);
+
+    // Assistant IA (lecture seule) : agit avec le jeton et les droits du compte.
+    Route::middleware('backoffice')->prefix('assistant')->group(function () {
+        Route::get('/', [AssistantController::class, 'index']);
+        Route::get('/conversations/{conversation}', [AssistantController::class, 'show'])->whereNumber('conversation');
+        Route::delete('/conversations/{conversation}', [AssistantController::class, 'destroy'])->whereNumber('conversation');
+        Route::post('/messages', [AssistantController::class, 'store']);
+    });
+
     // Actions groupées sur le personnel : avant l'apiResource, et réservées aux
     // comptes d'administration (le périmètre par section est appliqué fiche par
     // fiche dans le contrôleur, comme en suppression/édition unitaire).

@@ -1,0 +1,423 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Accreditation;
+use App\Models\AssistantConsommation;
+use App\Models\AssistantConversation;
+use App\Models\AuditLog;
+use App\Models\Classe;
+use App\Models\Eleve;
+use App\Models\Enseignant;
+use App\Models\Inscription;
+use App\Models\User;
+use App\Services\AnneeScolaire;
+use App\Services\Assistant\CatalogueOutils;
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
+/** Assistant IA : aucun appel réel, les fournisseurs sont simulés. */
+class AssistantTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** @var array<int, array<string, mixed>> requêtes reçues par le faux Anthropic */
+    private array $recues = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+        config([
+            'assistant.etablissements' => ['TEST', $this->codeEtablissement],
+            'assistant.modele_defaut' => 'gpt-luna',
+            'assistant.repli' => [],
+            'assistant.fournisseurs.anthropic.cle' => null,
+            'assistant.fournisseurs.openai.cle' => 'cle-openai',
+            'assistant.fournisseurs.gemini.cle' => null,
+            'assistant.fournisseurs.deepseek.cle' => null,
+        ]);
+    }
+
+    private function connecte(?Accreditation $accreditation = null): User
+    {
+        $user = User::factory()->create(['accreditation_id' => $accreditation?->id]);
+        $this->withToken($user->createToken('backoffice')->plainTextToken);
+
+        return $user;
+    }
+
+    private function inscrit(Classe $classe, string $nom): Inscription
+    {
+        $eleve = Eleve::create([
+            'nom' => $nom, 'prenoms' => 'Aline', 'sexe' => 'F', 'matricule_national' => 'MN-'.$nom,
+            'date_naissance' => '2008-03-14', 'lieu_naissance' => 'Ebolowa',
+        ]);
+
+        return Inscription::create(['eleve_id' => $eleve->id, 'classe_id' => $classe->id, 'annee_scolaire' => AnneeScolaire::courante()]);
+    }
+
+    private function texte(string $texte): array
+    {
+        return [
+            'choices' => [['finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => $texte]]],
+            'usage' => ['prompt_tokens' => 1000, 'completion_tokens' => 100, 'total_tokens' => 1100, 'prompt_tokens_details' => ['cached_tokens' => 400]],
+        ];
+    }
+
+    private function appel(string $outil, array|string $arguments): array
+    {
+        return [
+            'choices' => [['finish_reason' => 'tool_calls', 'message' => [
+                'role' => 'assistant', 'content' => null,
+                'tool_calls' => [[
+                    'id' => 'appel_1', 'type' => 'function',
+                    'function' => ['name' => $outil, 'arguments' => is_string($arguments) ? $arguments : json_encode($arguments)],
+                    'extra_content' => ['google' => ['thought_signature' => 'sig']],
+                ]],
+            ]]],
+            'usage' => ['prompt_tokens' => 1000, 'completion_tokens' => 50, 'total_tokens' => 1050],
+        ];
+    }
+
+    /** Ce que le modèle a reçu en retour de son appel d'outil. */
+    private function resultatOutil(): string
+    {
+        return collect(Http::recorded()->last()[0]['messages'])->last()['content'];
+    }
+
+    private function fauxOpenAI(array ...$reponses): void
+    {
+        $sequence = Http::sequence();
+        foreach ($reponses as $r) {
+            $sequence->push($r);
+        }
+        Http::fake(['api.openai.com/*' => $sequence]);
+    }
+
+    private function fauxAnthropic(Response ...$reponses): void
+    {
+        $pile = HandlerStack::create(new MockHandler($reponses));
+        $pile->push(Middleware::tap(function ($requete) {
+            $this->recues[] = json_decode((string) $requete->getBody(), true);
+        }));
+        $client = new GuzzleClient(['handler' => $pile]);
+        $this->app->bind(GuzzleClient::class, fn () => $client);
+    }
+
+    private function messageAnthropic(array $contenu, string $fin): Response
+    {
+        return new Response(200, ['Content-Type' => 'application/json'], json_encode([
+            'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-6',
+            'content' => $contenu, 'stop_reason' => $fin, 'stop_sequence' => null,
+            'usage' => ['input_tokens' => 100, 'output_tokens' => 50, 'cache_read_input_tokens' => 2000, 'cache_creation_input_tokens' => 300],
+        ]));
+    }
+
+    /* ------------------------------ Accès ------------------------------ */
+
+    public function test_eteint_pour_un_etablissement_non_autorise_ou_sans_cle(): void
+    {
+        $this->connecte();
+
+        config(['assistant.etablissements' => []]);
+        $this->getJson('/api/assistant')->assertOk()->assertExactJson(['actif' => false]);
+        $this->postJson('/api/assistant/messages', ['message' => 'Bonjour'])->assertForbidden();
+
+        config(['assistant.etablissements' => ['*'], 'assistant.fournisseurs.openai.cle' => '']);
+        $this->getJson('/api/assistant')->assertExactJson(['actif' => false]);
+    }
+
+    public function test_reserve_au_backoffice(): void
+    {
+        $enseignant = Enseignant::factory()->create();
+        $this->withToken($enseignant->createToken('web-teacher')->plainTextToken);
+
+        $this->getJson('/api/assistant')->assertForbidden();
+        $this->postJson('/api/assistant/messages', ['message' => 'Bonjour'])->assertForbidden();
+    }
+
+    public function test_ne_propose_que_les_modeles_dont_la_cle_existe_et_ne_montre_aucune_cle(): void
+    {
+        $this->connecte();
+        config(['assistant.modele_defaut' => 'claude-sonnet', 'assistant.fournisseurs.deepseek.cle' => 'cle-secrete']);
+
+        $reponse = $this->getJson('/api/assistant')->assertOk()->assertJsonPath('modele_defaut', 'gpt-sol');
+
+        $this->assertEqualsCanonicalizing(
+            ['gpt-sol', 'gpt-luna', 'deepseek-flash', 'deepseek-pro'],
+            array_column($reponse->json('modeles'), 'code'),
+        );
+        $this->assertStringNotContainsString('cle-', $reponse->getContent());
+        $this->postJson('/api/assistant/messages', ['message' => 'Bonjour', 'modele' => 'claude-sonnet'])->assertUnprocessable();
+    }
+
+    /* ------------------------------ Boucle ------------------------------ */
+
+    public function test_repond_en_lisant_lapi_sans_transmettre_les_donnees_sensibles(): void
+    {
+        $this->connecte();
+        $classe = Classe::create(['nom' => '2nde F4', 'code' => '2F4', 'niveau' => 'Seconde']);
+        $this->inscrit($classe, 'NGONO');
+        $this->fauxOpenAI($this->appel('rechercher_eleves', ['q' => 'NGONO']), $this->texte('NGONO Aline est en 2nde F4.'));
+
+        $this->postJson('/api/assistant/messages', ['message' => 'Dans quelle classe est NGONO ?'])
+            ->assertOk()
+            ->assertJsonPath('message.contenu', 'NGONO Aline est en 2nde F4.')
+            ->assertJsonPath('message.modele', 'gpt-luna');
+
+        $resultat = $this->resultatOutil();
+        $this->assertStringContainsString('NGONO', $resultat);
+        $this->assertStringContainsString('2nde F4', $resultat);
+        $this->assertStringNotContainsString('Ebolowa', $resultat);
+        $this->assertStringNotContainsString('2008', $resultat);
+
+        // Le message du modèle lui revient intact (signatures de Gemini).
+        $envoyes = Http::recorded()->last()[0]['messages'];
+        $this->assertSame('sig', $envoyes[2]['tool_calls'][0]['extra_content']['google']['thought_signature']);
+
+        $mois = AssistantConsommation::duMois();
+        $this->assertSame(1, $mois->demandes);
+        // (1000×0,10 + 50×0,50 + 600×0,10 + 400×0,01 + 100×0,50) / 1e6
+        $this->assertEqualsWithDelta(0.000239, $mois->cout_usd, 0.0000005);
+
+        $journal = AuditLog::where('action', 'assistant.demande')->sole();
+        $this->assertSame(['rechercher_eleves'], $journal->contexte['outils']);
+        $this->assertStringNotContainsString('NGONO', json_encode($journal->contexte));
+    }
+
+    public function test_applique_le_perimetre_du_compte(): void
+    {
+        $permise = Classe::create(['nom' => 'Permise', 'code' => 'P1']);
+        $interdite = Classe::create(['nom' => 'Interdite', 'code' => 'I1']);
+        $this->inscrit($interdite, 'SECRET');
+        $accreditation = Accreditation::create(['label' => 'Surveillant général']);
+        $accreditation->classes()->attach($permise->id);
+        $this->connecte($accreditation);
+
+        $this->fauxOpenAI($this->appel('eleves_classe', ['classe_id' => $interdite->id]), $this->texte('Accès refusé.'));
+        $this->postJson('/api/assistant/messages', ['message' => 'Élèves ?'])->assertOk();
+
+        $this->assertStringContainsString('Accès refusé', $this->resultatOutil());
+        $this->assertStringNotContainsString('SECRET', json_encode(Http::recorded()->last()[0]->data()));
+    }
+
+    public function test_un_argument_invalide_est_signale_au_modele_sans_planter(): void
+    {
+        $this->connecte();
+        foreach ([['outil_invente', []], ['rechercher_eleves', '{illisible'], ['eleves_classe', ['classe_id' => '../users']], ['eleves_classe', []], ['tableau_de_bord', ['date' => 'hier']], ['lister_classes', ['role' => 'admin']]] as [$outil, $arguments]) {
+            Http::swap(new \Illuminate\Http\Client\Factory);
+            $this->fauxOpenAI($this->appel($outil, $arguments), $this->texte('ok'));
+            \Illuminate\Support\Facades\RateLimiter::clear('assistant:'.$this->codeEtablissement.':'.User::first()->id);
+            $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertOk();
+            $this->assertDatabaseHas('assistant_messages', ['contenu' => 'ok']);
+            $this->assertTrue(\App\Models\AssistantMessage::latest('id')->first()->outils[0]['erreur'], "$outil");
+        }
+    }
+
+    public function test_sarrete_si_le_modele_boucle(): void
+    {
+        $this->connecte();
+        Http::fake(['api.openai.com/*' => Http::response($this->appel('lister_classes', []))]);
+
+        $reponse = $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertOk();
+
+        $this->assertStringContainsString('trop d’étapes', $reponse->json('message.contenu'));
+        Http::assertSentCount(config('assistant.limites.tours'));
+    }
+
+    public function test_raccourcit_un_resultat_trop_long_et_le_dit(): void
+    {
+        $this->connecte();
+        $classe = Classe::create(['nom' => '2nde F4', 'code' => '2F4']);
+        foreach (range(1, 30) as $i) {
+            $this->inscrit($classe, "ELEVE$i");
+        }
+        config(['assistant.limites.caracteres_resultat' => 2000]);
+        $this->fauxOpenAI($this->appel('eleves_classe', ['classe_id' => $classe->id]), $this->texte('ok'));
+        $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertOk();
+
+        $resultat = json_decode($this->resultatOutil(), true);
+        $this->assertStringContainsString('incomplet', $resultat['avertissement']);
+        $this->assertNotEmpty($resultat['donnees']['eleves']);
+        $this->assertLessThan(30, count($resultat['donnees']['eleves']));
+        $this->assertSame(30, $resultat['donnees']['effectif']);
+    }
+
+    public function test_propose_un_document(): void
+    {
+        $this->connecte();
+        $classe = Classe::create(['nom' => '2nde F4', 'code' => '2F4', 'systeme_notation' => 'classique']);
+        $this->fauxOpenAI(
+            $this->appel('preparer_document', ['type' => 'bulletins_classe', 'classe_id' => $classe->id, 'periode' => '1']),
+            $this->texte('Voici les bulletins.'),
+        );
+
+        $this->postJson('/api/assistant/messages', ['message' => 'Bulletins 2F4'])->assertOk()
+            ->assertJsonPath('message.documents.0.url', "/bulletins-classiques/classe/{$classe->id}/pdf?periode=1");
+    }
+
+    /* ------------------------------ Anthropic ------------------------------ */
+
+    public function test_claude_passe_par_le_sdk_et_garde_ses_blocs_de_reflexion(): void
+    {
+        $this->connecte();
+        config(['assistant.fournisseurs.anthropic.cle' => 'cle-anthropic']);
+        $this->fauxAnthropic(
+            $this->messageAnthropic([
+                ['type' => 'thinking', 'thinking' => '', 'signature' => 'signature-x'],
+                ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => 'lister_classes', 'input' => new \stdClass],
+            ], 'tool_use'),
+            $this->messageAnthropic([['type' => 'text', 'text' => 'Aucune classe.']], 'end_turn'),
+        );
+
+        $this->postJson('/api/assistant/messages', ['message' => 'Mes classes ?', 'modele' => 'claude-sonnet'])
+            ->assertOk()->assertJsonPath('message.contenu', 'Aucune classe.');
+
+        [$premiere, $seconde] = $this->recues;
+        $this->assertSame('claude-sonnet-5-6', $premiere['model']);
+        $this->assertSame('default', $premiere['fallbacks']);
+        $this->assertSame(['type' => 'ephemeral'], $premiere['system'][0]['cache_control']);
+        $this->assertCount(count(app(CatalogueOutils::class)->tous()), $premiere['tools']);
+        $this->assertSame('object', $premiere['tools'][0]['input_schema']['type']);
+
+        $this->assertSame('signature-x', $seconde['messages'][1]['content'][0]['signature']);
+        $this->assertSame('toolu_1', $seconde['messages'][2]['content'][0]['tool_use_id']);
+        $this->assertFalse($seconde['messages'][2]['content'][0]['is_error']);
+        // 2 × (100×2 + 2000×0,10 + 300×2,50 + 50×10) / 1e6
+        $this->assertEqualsWithDelta(0.0033, AssistantConsommation::duMois()->cout_usd, 0.0000005);
+    }
+
+    /* ------------------------------ Pannes et quotas ------------------------------ */
+
+    public function test_une_panne_ne_bascule_que_vers_un_repli_autorise(): void
+    {
+        $this->connecte();
+        config(['assistant.fournisseurs.deepseek.cle' => 'cle-deepseek']);
+        Http::fake([
+            'api.openai.com/*' => Http::response(['error' => 'x'], 500),
+            'api.deepseek.com/*' => Http::response($this->texte('Réponse de secours')),
+        ]);
+
+        // Sans repli configuré : rien ne part chez un autre fournisseur.
+        $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertStatus(503);
+        Http::assertSentCount(1);
+
+        config(['assistant.repli' => ['claude-haiku', 'deepseek-flash']]);
+        $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertOk()
+            ->assertJsonPath('message.modele', 'deepseek-flash');
+        $this->assertSame(['type' => 'disabled'], Http::recorded()->last()[0]['thinking']);
+    }
+
+    public function test_une_demande_restee_sans_reponse_est_ecartee_de_lhistorique(): void
+    {
+        $this->connecte();
+        Http::fake(['api.openai.com/*' => Http::sequence()->push([], 500)->push($this->texte('A'))->push($this->texte('B'))]);
+
+        $id = $this->postJson('/api/assistant/messages', ['message' => 'perdue'])->assertStatus(503)->json('conversation_id');
+        $this->postJson('/api/assistant/messages', ['message' => 'deux', 'conversation_id' => $id])->assertOk();
+        $this->postJson('/api/assistant/messages', ['message' => 'trois', 'conversation_id' => $id])->assertOk();
+
+        $messages = array_slice(Http::recorded()->last()[0]['messages'], 1);
+        $this->assertSame(['deux', 'A', 'trois'], array_column($messages, 'content'));
+    }
+
+    public function test_quotas(): void
+    {
+        $this->connecte();
+        config(['assistant.limites.demandes_par_mois' => 1]);
+        Http::fake(['api.openai.com/*' => Http::response($this->texte('ok'))]);
+
+        $id = $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertOk()->json('conversation.id');
+        // Supprimer la conversation ne rend pas de quota.
+        $this->deleteJson("/api/assistant/conversations/$id")->assertNoContent();
+        $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertStatus(429);
+
+        config(['assistant.limites.demandes_par_mois' => 100, 'assistant.limites.cout_par_mois_usd' => 0.00001]);
+        $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertStatus(429);
+
+        config(['assistant.limites.cout_par_mois_usd' => 50, 'assistant.limites.demandes_par_minute' => 3]);
+        $this->postJson('/api/assistant/messages', ['message' => 'x'])->assertStatus(429);
+        Http::assertSentCount(1);
+    }
+
+    public function test_une_conversation_est_privee(): void
+    {
+        $autre = User::factory()->create();
+        $conversation = AssistantConversation::create(['user_id' => $autre->id, 'titre' => 'Privée']);
+        $this->connecte();
+
+        $this->getJson("/api/assistant/conversations/{$conversation->id}")->assertNotFound();
+        $this->deleteJson("/api/assistant/conversations/{$conversation->id}")->assertNotFound();
+        $this->postJson('/api/assistant/messages', ['message' => 'x', 'conversation_id' => $conversation->id])->assertNotFound();
+        $this->getJson('/api/assistant')->assertJsonCount(0, 'conversations');
+    }
+
+    /* ------------------------------ Catalogue ------------------------------ */
+
+    /** Chaque outil vise une route réelle et répond sans erreur serveur. */
+    public function test_chaque_outil_lit_une_route_qui_repond(): void
+    {
+        $this->connecte();
+        $classe = Classe::create(['nom' => '2nde F4', 'code' => '2F4']);
+        $this->inscrit($classe, 'NGONO');
+        $enseignant = Enseignant::factory()->create();
+        $valeurs = ['classe_id' => $classe->id, 'enseignant_id' => $enseignant->id, 'trimestre' => 1];
+        $origine = \Illuminate\Http\Request::create('/api/assistant/messages', 'POST');
+        $origine->headers->set('Authorization', $this->defaultHeaders['Authorization']);
+
+        foreach (app(CatalogueOutils::class)->tous() as $nom => $outil) {
+            if ($outil['chemin'] === null) {
+                continue;
+            }
+            $arguments = array_intersect_key($valeurs, array_flip($outil['schema']['required']));
+            $resultat = app(\App\Services\Assistant\ExecuteurOutils::class)->executer($origine, $nom, $arguments);
+            $this->assertFalse($resultat['erreur'], "$nom : {$resultat['contenu']}");
+        }
+    }
+
+    /* ------------------------------ Périmètre des fiches élèves ------------------------------ */
+
+    public function test_un_enseignant_ne_lit_que_les_eleves_de_ses_classes(): void
+    {
+        $sienne = Classe::create(['nom' => 'Sienne', 'code' => 'S1']);
+        $autre = Classe::create(['nom' => 'Autre', 'code' => 'A1']);
+        $visible = $this->inscrit($sienne, 'VISIBLE');
+        $cache = $this->inscrit($autre, 'CACHE');
+        $enseignant = Enseignant::factory()->create();
+        $discipline = \App\Models\Discipline::factory()->create();
+        \App\Models\ClasseDiscipline::create(['classe_id' => $sienne->id, 'discipline_id' => $discipline->id, 'enseignant_id' => $enseignant->id, 'coefficient' => 2, 'ordre' => 1]);
+        $this->withToken($enseignant->createToken('web-teacher')->plainTextToken);
+
+        $this->getJson('/api/eleves')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.nom', 'VISIBLE');
+        $this->getJson('/api/inscriptions')->assertOk()->assertJsonPath('total', 1);
+        $this->getJson("/api/eleves/{$visible->eleve_id}")->assertOk();
+        $this->getJson("/api/eleves/{$cache->eleve_id}")->assertForbidden();
+        $this->getJson("/api/inscriptions/{$cache->id}")->assertForbidden();
+        $this->getJson("/api/classes/{$sienne->id}/eleves")->assertOk();
+        $this->getJson("/api/classes/{$autre->id}/eleves")->assertForbidden();
+    }
+
+    public function test_une_accreditation_limitee_ne_lit_pas_les_inscriptions_des_autres_classes(): void
+    {
+        $permise = Classe::create(['nom' => 'Permise', 'code' => 'P1']);
+        $interdite = Classe::create(['nom' => 'Interdite', 'code' => 'I1']);
+        $this->inscrit($permise, 'VISIBLE');
+        $cache = $this->inscrit($interdite, 'CACHE');
+        $accreditation = Accreditation::create(['label' => 'Surveillant général']);
+        $accreditation->classes()->attach($permise->id);
+        $this->connecte($accreditation);
+
+        $this->getJson('/api/inscriptions')->assertOk()->assertJsonPath('total', 1);
+        $this->getJson("/api/inscriptions/{$cache->id}")->assertForbidden();
+        $this->getJson("/api/eleves/{$cache->eleve_id}")->assertForbidden();
+    }
+}

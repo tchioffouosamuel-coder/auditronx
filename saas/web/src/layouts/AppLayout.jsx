@@ -5,6 +5,7 @@ import { useTenant } from "../context/TenantContext";
 import { aAccesTotal } from "../lib/acces";
 import CentreTaches from "../components/taches/CentreTaches";
 import ProgressModale from "../components/taches/ProgressModale";
+import Assistant from "../components/assistant/Assistant";
 
 /**
  * Détails techniques (appareils, bornes, points QR, firmwares, WiFi des
@@ -762,6 +763,7 @@ export default function AppLayout() {
 
       {/* Modale de progression de la tâche active (exports…), au-dessus de tout. */}
       <ProgressModale />
+      <Assistant />
     </div>
   );
 }

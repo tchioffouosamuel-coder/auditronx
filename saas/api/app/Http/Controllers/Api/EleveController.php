@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Traits\AccessiblesClasses;
 use App\Models\Bulletin;
 use App\Models\BulletinClassique;
 use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
-use App\Services\PerimetreEncadrement;
+use App\Support\PerimetreEleves;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -21,15 +20,14 @@ use Illuminate\Validation\Rule;
  */
 class EleveController extends Controller
 {
-    use AccessiblesClasses;
-
     public function index(Request $request)
     {
         $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
 
         // Portée disciplinaire : un surveillant général / censeur à portée
-        // structurée ne voit que les élèves inscrits dans ses classes.
-        $classeIds = PerimetreEncadrement::classeIds($request->user());
+        // structurée ne voit que les élèves inscrits dans ses classes, et un
+        // enseignant ceux des classes où il intervient.
+        $classeIds = PerimetreEleves::classeIds($request->user());
 
         $eleves = Eleve::query()
             ->with(['inscriptions' => fn ($q) => $q->where('annee_scolaire', $annee)->with('classe:id,code,nom')])
@@ -70,7 +68,12 @@ class EleveController extends Controller
      */
     public function parClasse(Request $request, Classe $classe)
     {
-        $this->assertPeutAccederClasse($request->user(), $classe->id);
+        $classeIds = PerimetreEleves::classeIds($request->user());
+        abort_unless(
+            $classeIds === null || in_array((int) $classe->id, $classeIds, true),
+            403,
+            "Cette classe n'est pas dans votre périmètre.",
+        );
 
         $annee = AnneeScolaire::normalise($request->string('annee')->toString()) ?? AnneeScolaire::courante();
 
@@ -133,8 +136,15 @@ class EleveController extends Controller
         return response()->json($eleve, 201);
     }
 
-    public function show(Eleve $eleve)
+    public function show(Request $request, Eleve $eleve)
     {
+        $classeIds = PerimetreEleves::classeIds($request->user());
+        abort_unless(
+            $classeIds === null || $eleve->inscriptions()->whereIn('classe_id', $classeIds)->exists(),
+            403,
+            "Cet élève n'est pas dans votre périmètre.",
+        );
+
         return response()->json($eleve->load(['inscriptions.classe:id,code,nom']));
     }
 

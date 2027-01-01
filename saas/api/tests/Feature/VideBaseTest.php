@@ -88,10 +88,16 @@ class VideBaseTest extends TestCase
         });
 
         // Options vides : seul le scolaire part, le personnel reste.
+        app(TenantManager::class)->execute($cible, fn () => \App\Models\AssistantConversation::create([
+            'user_id' => User::factory()->create()->id, 'titre' => 'Notes de NGONO',
+        ])->messages()->create(['role' => 'utilisateur', 'contenu' => 'Notes de NGONO ?']));
+
         app(VideurEtablissement::class)->vider($cible, []);
 
         app(TenantManager::class)->execute($cible, function () {
             $this->assertSame(0, Eleve::count(), 'élèves effacés');
+            $this->assertSame(0, \App\Models\AssistantConversation::count(), 'conversations effacées');
+            $this->assertSame(0, \App\Models\AssistantMessage::count());
             $this->assertSame(1, Enseignant::count(), 'personnel conservé sans l’option');
         });
     }

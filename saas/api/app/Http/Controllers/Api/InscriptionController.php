@@ -7,6 +7,7 @@ use App\Models\Bulletin;
 use App\Models\BulletinClassique;
 use App\Models\Inscription;
 use App\Services\AnneeScolaire;
+use App\Support\PerimetreEleves;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +24,10 @@ class InscriptionController extends Controller
 {
     public function index(Request $request)
     {
+        $classeIds = PerimetreEleves::classeIds($request->user());
+
         $inscriptions = Inscription::with(['eleve', 'classe:id,code,nom'])
+            ->when($classeIds !== null, fn ($q) => $q->whereIn('classe_id', $classeIds))
             ->when($request->filled('classe_id'), fn ($q) => $q->where('classe_id', $request->integer('classe_id')))
             ->when($request->filled('annee'), fn ($q) => $q->where(
                 'annee_scolaire',
@@ -47,8 +51,15 @@ class InscriptionController extends Controller
         );
     }
 
-    public function show(Inscription $inscription)
+    public function show(Request $request, Inscription $inscription)
     {
+        $classeIds = PerimetreEleves::classeIds($request->user());
+        abort_unless(
+            $classeIds === null || in_array((int) $inscription->classe_id, $classeIds, true),
+            403,
+            "Cette inscription n'est pas dans votre périmètre.",
+        );
+
         return response()->json($inscription->load(['eleve', 'classe:id,code,nom']));
     }
 

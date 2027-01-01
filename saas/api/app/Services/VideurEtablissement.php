@@ -38,6 +38,8 @@ class VideurEtablissement
         'cours_validation', 'progression_lecons', 'lecons_realisees', 'cahier_texte_entrees',
         'signalements', 'certificats_scolarite', 'transferts', 'teacher_notifications', 'otps',
         'profils_eleves', 'inscriptions', 'eleves', 'candidats_libres',
+        // Les réponses de l'assistant IA citent des élèves. Sa consommation reste.
+        'assistant_messages', 'assistant_conversations',
     ];
 
     private const OPT_EMPLOIS = ['emploi_du_temps_special', 'emploi_du_temps', 'programmes'];

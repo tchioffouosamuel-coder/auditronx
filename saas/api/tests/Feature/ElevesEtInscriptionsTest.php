@@ -343,12 +343,19 @@ class ElevesEtInscriptionsTest extends TestCase
     /* Périmètre                                                           */
     /* ------------------------------------------------------------------ */
 
-    public function test_un_enseignant_lit_les_eleves_mais_ne_les_modifie_pas(): void
+    public function test_un_enseignant_lit_les_eleves_de_ses_classes_mais_ne_les_modifie_pas(): void
     {
         $eleve = $this->eleve('TPV25-0142', 'NGONO', 'Aline');
         $inscription = $this->inscrit($eleve);
 
         $enseignant = Enseignant::factory()->create();
+        \App\Models\ClasseDiscipline::create([
+            'classe_id' => $this->classe->id,
+            'discipline_id' => \App\Models\Discipline::factory()->create()->id,
+            'enseignant_id' => $enseignant->id,
+            'coefficient' => 1,
+            'ordre' => 1,
+        ]);
         $this->withToken($enseignant->createToken('mobile')->plainTextToken);
 
         $this->getJson('/api/eleves')->assertOk()->assertJsonCount(1, 'data');
