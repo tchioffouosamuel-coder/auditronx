@@ -687,6 +687,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // au cahier de texte. Lecture ouverte (l'app enseignant en a besoin).
     Route::get('/parametres/pointage', [ParametreController::class, 'pointage']);
     Route::put('/parametres/pointage', [ParametreController::class, 'definirPointage'])->middleware(['backoffice', 'accreditation-admin']);
+    Route::get('/parametres/examens', [ParametreController::class, 'examens']);
+    Route::put('/parametres/examens', [ParametreController::class, 'definirExamens'])->middleware(['backoffice', 'scolarite']);
 
     // Configuration (§4.2) — horaire fixe du personnel administratif.
     Route::get('/parametres/horaires-administratifs', [ParametreController::class, 'horairesAdministratifs']);

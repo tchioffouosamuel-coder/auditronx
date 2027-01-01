@@ -1720,6 +1720,73 @@ function ReglagePointage() {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Examens officiels                                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Codes d'établissement aux examens officiels : OBC (Office du Baccalauréat) et
+ * DECC (Direction des Examens, Concours et Certifications). Ils identifient
+ * l'établissement comme centre et peuvent s'imprimer sur les documents/photos.
+ */
+function ExamensOfficiels() {
+  const [obc, setObc] = useState('')
+  const [decc, setDecc] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.get('/parametres/examens').then(({ data }) => {
+      setObc(data.code_obc ?? '')
+      setDecc(data.code_decc ?? '')
+      setLoading(false)
+    })
+  }, [])
+
+  async function enregistrer(e) {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      const { data } = await api.put('/parametres/examens', { code_obc: obc, code_decc: decc })
+      setObc(data.code_obc ?? '')
+      setDecc(data.code_decc ?? '')
+      notify('Codes d’examen enregistrés.', { icon: 'success' })
+    } catch (error) {
+      notify(messageErreur(error, "L'enregistrement a échoué."), { icon: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) return <LoadingState />
+
+  return (
+    <form onSubmit={enregistrer} className={`max-w-2xl ${CARTE}`}>
+      <h2 className="text-sm font-medium text-ink-900">Codes d’établissement aux examens</h2>
+      <p className="mt-1 text-sm text-ink-500">
+        Numéros qui identifient l’établissement comme centre d’examen. Ils peuvent s’imprimer sur les documents et photos d’examen.
+      </p>
+      <div className="mt-4 space-y-3">
+        <label className="block text-sm">
+          <span className="mb-1 block font-medium text-ink-700">Code établissement examens OBC</span>
+          <span className="mb-1 block text-xs text-ink-400">Office du Baccalauréat du Cameroun (Baccalauréat, Probatoire…).</span>
+          <input type="text" value={obc} onChange={(e) => setObc(e.target.value)} className="field w-full" maxLength={50} />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block font-medium text-ink-700">Code établissement examens DECC</span>
+          <span className="mb-1 block text-xs text-ink-400">Direction des Examens, Concours et Certifications (BEPC, CAP…).</span>
+          <input type="text" value={decc} onChange={(e) => setDecc(e.target.value)} className="field w-full" maxLength={50} />
+        </label>
+      </div>
+      <div className="mt-4">
+        <button type="submit" className="btn-primary" disabled={saving}>
+          {saving ? 'Enregistrement…' : 'Enregistrer'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
 /* Système de notation par classe                                              */
 /* -------------------------------------------------------------------------- */
 
@@ -1986,6 +2053,7 @@ export default function ConfigurationPage() {
     ['administratif', 'Horaires administratifs'],
     ['fonctions', 'Fonctions du personnel'],
     ['pointage', 'Pointage'],
+    ['examens', 'Examens officiels'],
     ['entete', 'En-tête de l’établissement'],
     ['bareme-apc', 'Barème des bulletins'],
     ['bareme-classique', 'Barème classique'],
@@ -2048,6 +2116,7 @@ export default function ConfigurationPage() {
       {tab === 'administratif' && <HorairesAdministratifs />}
       {tab === 'fonctions' && <FonctionsPersonnel />}
       {tab === 'pointage' && <ReglagePointage />}
+      {tab === 'examens' && <ExamensOfficiels />}
       {tab === 'entete' && <EnteteEtablissement />}
       {tab === 'bareme-apc' && <BaremeApc />}
       {tab === 'bareme-classique' && <BaremeClassique />}

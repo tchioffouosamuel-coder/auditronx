@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import ElevePhotoButton from '../components/ElevePhotoButton'
 import ImportPhotosLot from '../components/ImportPhotosLot'
 import { useTaches } from '../context/TachesContext'
+import api from '../lib/api'
+import { notify } from '../lib/swal'
 import fetchAllPages from '../lib/fetchAllPages'
 import { nomFichierSafe, telechargerBlob } from '../lib/exports/telecharger'
 import { matchKey } from '../lib/photosImport'
@@ -28,6 +30,10 @@ export default function PhotosPage() {
   const [chargement, setChargement] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const [rechercheEleve, setRechercheEleve] = useState('')
+  // Édition inline « classe d'examen » + code d'examen de la classe ouverte.
+  const [examEst, setExamEst] = useState(false)
+  const [examCode, setExamCode] = useState('')
+  const [examBusy, setExamBusy] = useState(false)
 
   useEffect(() => {
     fetchAllPages('/classes').then(setClasses).catch(() => setClasses([]))
@@ -48,6 +54,30 @@ export default function PhotosPage() {
   }, [classeId, refreshKey])
 
   const classe = classes.find((c) => String(c.id) === String(classeId))
+
+  useEffect(() => {
+    setExamEst(!!classe?.est_classe_examen)
+    setExamCode(classe?.code_examen ?? '')
+  }, [classe?.id, classe?.est_classe_examen, classe?.code_examen])
+
+  async function enregistrerExamen(e) {
+    e.preventDefault()
+    setExamBusy(true)
+    try {
+      const { data } = await api.put(`/classes/${classeId}`, {
+        est_classe_examen: examEst ? 1 : 0,
+        code_examen: examCode,
+      })
+      setClasses((cs) => cs.map((c) => (String(c.id) === String(classeId)
+        ? { ...c, est_classe_examen: data.est_classe_examen, code_examen: data.code_examen }
+        : c)))
+      notify('Réglage d’examen enregistré pour cette classe.', { icon: 'success' })
+    } catch (error) {
+      notify(error.response?.data?.message ?? "L'enregistrement a échoué.", { title: 'Échec', icon: 'error' })
+    } finally {
+      setExamBusy(false)
+    }
+  }
 
   const classesFiltrees = useMemo(() => {
     const q = recherche.trim().toLowerCase()
@@ -202,10 +232,28 @@ export default function PhotosPage() {
             Archive complète (ZIP)
           </button>
         </div>
-        {classe && !classe.est_classe_examen && (
-          <p className="text-xs text-ink-400">
-            Astuce : marquez cette classe comme « classe d’examen » (écran Classes) et saisissez un code d’examen pour qu’il s’imprime sur les photos.
-          </p>
+        {classe && (
+          <form onSubmit={enregistrerExamen} className="flex flex-wrap items-end gap-3 border-t border-ink-100 pt-3">
+            <label className="flex items-center gap-2 text-sm text-ink-700">
+              <input type="checkbox" checked={examEst} onChange={(e) => setExamEst(e.target.checked)} />
+              Classe d’examen
+            </label>
+            <label className="text-sm">
+              <span className="mb-1 block text-xs font-medium text-ink-500">Code d’examen (imprimé sur les photos)</span>
+              <input
+                type="text"
+                value={examCode}
+                onChange={(e) => setExamCode(e.target.value)}
+                disabled={!examEst}
+                maxLength={50}
+                placeholder="ex. BAC-D"
+                className="field w-48 py-2 disabled:opacity-50"
+              />
+            </label>
+            <button type="submit" className="btn-secondary" disabled={examBusy}>
+              {examBusy ? 'Enregistrement…' : 'Enregistrer'}
+            </button>
+          </form>
         )}
       </div>
 

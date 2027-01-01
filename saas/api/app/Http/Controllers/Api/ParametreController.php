@@ -468,4 +468,36 @@ class ParametreController extends Controller
 
         return response()->json(PointageParametre::valeurs());
     }
+
+    /**
+     * GET /api/parametres/examens — codes d'établissement aux examens officiels.
+     * OBC (Office du Baccalauréat du Cameroun) et DECC (Direction des Examens,
+     * Concours et Certifications) identifient l'établissement comme centre ;
+     * ils s'impriment sur les documents et photos d'examen.
+     */
+    public function examens()
+    {
+        return response()->json([
+            'code_obc' => \App\Models\Parametre::get('examens.code_etablissement_obc', ''),
+            'code_decc' => \App\Models\Parametre::get('examens.code_etablissement_decc', ''),
+        ]);
+    }
+
+    /** PUT /api/parametres/examens */
+    public function definirExamens(Request $request)
+    {
+        $data = $request->validate([
+            'code_obc' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'code_decc' => ['sometimes', 'nullable', 'string', 'max:50'],
+        ]);
+
+        if (array_key_exists('code_obc', $data)) {
+            \App\Models\Parametre::set('examens.code_etablissement_obc', (string) $data['code_obc']);
+        }
+        if (array_key_exists('code_decc', $data)) {
+            \App\Models\Parametre::set('examens.code_etablissement_decc', (string) $data['code_decc']);
+        }
+
+        return $this->examens();
+    }
 }
