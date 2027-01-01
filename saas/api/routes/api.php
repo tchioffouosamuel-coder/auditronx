@@ -370,6 +370,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // verrou de trimestre que l'APC, le contrôleur les applique en interne.
     Route::get('/notes-classiques', [NoteDisciplineController::class, 'index']);
     Route::get('/notes-classiques/avancement', [NoteDisciplineController::class, 'avancement']);
+    Route::get('/notes-classiques/sequences', [NoteDisciplineController::class, 'sequences'])->middleware('backoffice');
     Route::put('/notes-classiques/bulk', [NoteDisciplineController::class, 'bulk']);
 
     /*

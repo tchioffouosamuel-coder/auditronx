@@ -163,6 +163,31 @@ class NoteDisciplineController extends Controller
     }
 
     /**
+     * GET /api/notes-classiques/sequences?classe_id=&trimestre=&inscription_id=&annee=
+     *
+     * Moyennes et rangs par séquence. Réservé au backoffice (route) : elles
+     * mêlent toutes les matières, y compris celles d'autres enseignants.
+     */
+    public function sequences(Request $request)
+    {
+        [$classe, $trimestre, $annee] = $this->contexte($request);
+        $request->validate(['inscription_id' => ['nullable', 'integer']]);
+
+        abort_unless(
+            $classe->systeme_notation === Classe::SYSTEME_CLASSIQUE,
+            422,
+            "La classe {$classe->code} est en système APC : ses notes sont trimestrielles, sans séquences.",
+        );
+
+        $donnees = SaisieNotesClassique::moyennesSequences(
+            $classe, $trimestre, $annee, $request->filled('inscription_id') ? $request->integer('inscription_id') : null,
+        );
+        abort_if($request->filled('inscription_id') && $donnees['eleves'] === [], 404, "Cet élève n'est pas inscrit dans cette classe.");
+
+        return response()->json($donnees);
+    }
+
+    /**
      * Un enseignant ne lit ni ne saisit que ses matières. 403 plutôt que 404 :
      * la matière existe, elle est attribuée à quelqu'un d'autre.
      */

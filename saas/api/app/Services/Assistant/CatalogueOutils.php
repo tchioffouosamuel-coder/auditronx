@@ -55,6 +55,8 @@ class CatalogueOutils
                 '/notes/avancement', ['classe_id' => self::CLASSE, 'trimestre' => self::TRIMESTRE, 'annee' => self::ANNEE], ['classe_id', 'trimestre']),
             $this->outil('avancement_notes_classique', 'Avancement de la saisie des notes, matière par matière, pour une classe en système classique.',
                 '/notes-classiques/avancement', ['classe_id' => self::CLASSE, 'trimestre' => self::TRIMESTRE, 'annee' => self::ANNEE], ['classe_id', 'trimestre']),
+            $this->outil('notes_sequences_classique', 'Système classique : moyenne générale et rang de chaque élève d’une classe pour chaque séquence d’un trimestre. Avec inscription_id, un seul élève et ses notes par matière. Pour toute question sur une séquence ou sur les notes d’un élève.',
+                '/notes-classiques/sequences', ['classe_id' => self::CLASSE, 'trimestre' => self::TRIMESTRE, 'inscription_id' => ['type' => 'integer', 'description' => 'Identifiant de l’inscription de l’élève (inscriptions.id, donné par rechercher_eleves), différent de celui de l’élève.'], 'annee' => self::ANNEE], ['classe_id', 'trimestre']),
             $this->outil('resultats', 'Résultats d’un trimestre : moyennes et taux de réussite, au global, par cycle, niveau et classe.',
                 '/stats/resultats', ['annee' => self::ANNEE, 'trimestre' => self::TRIMESTRE, 'systeme' => self::SYSTEME], ['trimestre']),
             $this->outil('palmares', 'Meilleurs élèves d’un trimestre, avec rang et moyenne sur 20. Avec presentation=classe, un classement par classe.',

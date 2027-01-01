@@ -553,7 +553,7 @@ class CalculBulletinClassique
      * @param  array<int, float|null>  $valeurs
      * @return array<int, int>
      */
-    private static function rangs(array $valeurs): array
+    public static function rangs(array $valeurs): array
     {
         $rangs = [];
         foreach ($valeurs as $id => $valeur) {
