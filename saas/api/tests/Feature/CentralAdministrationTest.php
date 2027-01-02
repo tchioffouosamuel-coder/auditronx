@@ -6,6 +6,7 @@ use App\Models\Central\Etablissement;
 use App\Models\Central\Facture;
 use App\Models\Central\Plan;
 use App\Models\Central\PlatformUser;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
@@ -121,6 +122,44 @@ class CentralAdministrationTest extends TestCase
             'contact_email' => 'direction@example.cm',
             'couleur_primaire' => '#0F766E',
         ], 'central');
+    }
+
+    public function test_le_super_admin_configure_l_assistant_par_etablissement_et_par_compte(): void
+    {
+        $this->admin();
+        $compte = User::factory()->create();
+        $etablissement = Etablissement::where('code', $this->codeEtablissement)->firstOrFail();
+        $url = "/api/central/etablissements/{$etablissement->id}/assistant";
+        $limites = [
+            'caracteres_fichier' => 20000,
+            'xlsx_lignes' => 500,
+            'xlsx_colonnes' => 30,
+            'xlsx_feuilles' => 5,
+            'fichiers_max' => 5,
+            'fichier_max_kb' => 6144,
+        ];
+
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('actif', false)
+            ->assertJsonPath('comptes_autorises', []);
+
+        $reponse = $this->putJson($url, [
+            'actif' => true,
+            'comptes_autorises' => [$compte->id],
+            'limites' => $limites,
+        ]);
+        $this->assertSame(200, $reponse->status(), $reponse->getContent());
+        $reponse
+            ->assertJsonPath('actif', true)
+            ->assertJsonPath('comptes_autorises.0', $compte->id)
+            ->assertJsonPath('limites.fichiers_max', 5);
+
+        $enregistre = $etablissement->fresh();
+        $this->assertTrue($enregistre->assistant_actif);
+        $this->assertSame([$compte->id], $enregistre->assistant_user_ids);
+        $this->assertSame($limites, $enregistre->limitesAssistant());
+        $this->assertArrayNotHasKey('assistant_user_ids', $this->getJson("/api/central/etablissements/{$etablissement->id}")->json('data'));
     }
 
     public function test_une_facture_peut_etre_annulee_et_telechargee_en_pdf(): void

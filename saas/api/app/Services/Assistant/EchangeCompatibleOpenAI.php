@@ -34,7 +34,7 @@ class EchangeCompatibleOpenAI implements Echange
         // Partie stable en tête : ces fournisseurs mettent le préfixe en cache.
         $this->messages = [
             ['role' => 'system', 'content' => $consignes['stable']."\n\n".$consignes['contexte']],
-            ...array_map(fn (array $m) => ['role' => $m['role'], 'content' => $m['texte']], $historique),
+            ...array_map(fn (array $m) => ['role' => $m['role'], 'content' => $this->contenu($m)], $historique),
         ];
     }
 
@@ -94,6 +94,20 @@ class EchangeCompatibleOpenAI implements Echange
         foreach ($resultats as $r) {
             $this->messages[] = ['role' => 'tool', 'tool_call_id' => $r['id'], 'content' => $r['contenu']];
         }
+    }
+
+    private function contenu(array $message): string|array
+    {
+        $images = $message['images'] ?? [];
+        if ($images === []) return $message['texte'];
+
+        return [
+            ['type' => 'text', 'text' => $message['texte']],
+            ...array_map(fn (array $image) => [
+                'type' => 'image_url',
+                'image_url' => ['url' => 'data:'.$image['mime'].';base64,'.$image['contenu']],
+            ], $images),
+        ];
     }
 
     /** @return array<string, mixed>|null */

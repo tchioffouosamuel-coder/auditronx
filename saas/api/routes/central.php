@@ -71,6 +71,8 @@ Route::middleware(['auth:sanctum', 'platform'])->group(function () {
         Route::post('/utilisateurs', [PlatformUserController::class, 'store']);
         Route::put('/utilisateurs/{platformUser}', [PlatformUserController::class, 'update']);
 
+        Route::get('/etablissements/{etablissement}/assistant', [EtablissementController::class, 'assistant']);
+        Route::put('/etablissements/{etablissement}/assistant', [EtablissementController::class, 'configureAssistant']);
         Route::post('/etablissements', [EtablissementController::class, 'store']);
         Route::put('/etablissements/{etablissement}', [EtablissementController::class, 'update']);
         Route::post('/etablissements/{etablissement}/provision', [EtablissementController::class, 'provision']);

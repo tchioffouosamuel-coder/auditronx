@@ -37,7 +37,7 @@ class EchangeAnthropic implements Echange
         ]);
 
         $this->messages = array_map(
-            fn (array $m) => ['role' => $m['role'], 'content' => $m['texte']],
+            fn (array $m) => ['role' => $m['role'], 'content' => $this->contenu($m)],
             $historique,
         );
     }
@@ -117,5 +117,23 @@ class EchangeAnthropic implements Echange
             'content' => $r['contenu'],
             'isError' => $r['erreur'],
         ], $resultats)];
+    }
+
+    private function contenu(array $message): string|array
+    {
+        $images = $message['images'] ?? [];
+        if ($images === []) return $message['texte'];
+
+        return [
+            ['type' => 'text', 'text' => $message['texte']],
+            ...array_map(fn (array $image) => [
+                'type' => 'image',
+                'source' => [
+                    'type' => 'base64',
+                    'media_type' => $image['mime'],
+                    'data' => $image['contenu'],
+                ],
+            ], $images),
+        ];
     }
 }

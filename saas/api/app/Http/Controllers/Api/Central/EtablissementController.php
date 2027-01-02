@@ -7,6 +7,8 @@ use App\Models\Central\Etablissement;
 use App\Models\Device;
 use App\Models\Enseignant;
 use App\Models\Presence;
+use App\Models\User;
+use App\Support\Audit;
 use App\Services\CloneurStructure;
 use App\Services\VideurEtablissement;
 use App\Tenancy\ProvisionneurEtablissement;
@@ -183,6 +185,86 @@ class EtablissementController extends Controller
         $etablissement->update($data);
 
         return response()->json(['data' => $etablissement->fresh()]);
+    }
+
+    /** Réglages d'accès à l'assistant pour un établissement (équipe Auditron). */
+    public function assistant(Etablissement $etablissement)
+    {
+        abort_unless($etablissement->estProvisionne(), 422, 'Établissement non provisionné.');
+
+        $comptes = $this->tenants->execute($etablissement, fn () => User::query()
+            ->with('accreditation:id,label')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'accreditation_id'])
+            ->map(fn (User $user) => [
+                'id' => $user->id,
+                'nom' => $user->name,
+                'email' => $user->email,
+                'accreditation' => $user->accreditation?->label,
+            ])->values());
+        $idsComptes = $comptes->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $comptesAutorises = array_values(array_intersect(
+            array_map('intval', $etablissement->assistant_user_ids ?? []),
+            $idsComptes,
+        ));
+
+        return response()->json([
+            'actif' => (bool) $etablissement->assistant_actif,
+            'comptes_autorises' => $comptesAutorises,
+            'limites' => $etablissement->limitesAssistant(),
+            'comptes' => $comptes,
+        ]);
+    }
+
+    /** Enregistre l'accès au niveau de l'établissement et de chaque compte. */
+    public function configureAssistant(Request $request, Etablissement $etablissement)
+    {
+        abort_unless($etablissement->estProvisionne(), 422, 'Établissement non provisionné.');
+
+        $data = $request->validate([
+            'actif' => ['required', 'boolean'],
+            'comptes_autorises' => ['present', 'array', 'max:1000'],
+            'comptes_autorises.*' => ['integer', 'distinct'],
+            'limites' => ['required', 'array'],
+            'limites.caracteres_fichier' => ['required', 'integer', 'between:1000,200000'],
+            'limites.xlsx_lignes' => ['required', 'integer', 'between:1,10000'],
+            'limites.xlsx_colonnes' => ['required', 'integer', 'between:1,100'],
+            'limites.xlsx_feuilles' => ['required', 'integer', 'between:1,30'],
+            'limites.fichiers_max' => ['required', 'integer', 'between:1,10'],
+            'limites.fichier_max_kb' => ['required', 'integer', 'between:128,20480'],
+        ]);
+
+        $idsReels = $this->tenants->execute($etablissement, fn () => User::query()
+            ->whereIn('id', $data['comptes_autorises'])
+            ->pluck('id')->map(fn ($id) => (int) $id)->all());
+        if (count($idsReels) !== count($data['comptes_autorises'])) {
+            return response()->json(['message' => 'Un ou plusieurs comptes ne correspondent pas à cet établissement.'], 422);
+        }
+
+        $avant = [
+            'actif' => (bool) $etablissement->assistant_actif,
+            'comptes_autorises' => array_map('intval', $etablissement->assistant_user_ids ?? []),
+            'limites' => $etablissement->limitesAssistant(),
+        ];
+        $limites = $data['limites'];
+        $etablissement->forceFill([
+            'assistant_actif' => $data['actif'],
+            'assistant_user_ids' => $idsReels,
+            'assistant_fichier_caracteres' => $limites['caracteres_fichier'],
+            'assistant_xlsx_lignes' => $limites['xlsx_lignes'],
+            'assistant_xlsx_colonnes' => $limites['xlsx_colonnes'],
+            'assistant_xlsx_feuilles' => $limites['xlsx_feuilles'],
+            'assistant_fichiers_max' => $limites['fichiers_max'],
+            'assistant_fichier_max_kb' => $limites['fichier_max_kb'],
+        ])->save();
+
+        Audit::enregistrerPlateforme('assistant.acces_configure', $etablissement, [
+            'assistant' => ['avant' => $avant, 'apres' => [
+                'actif' => $data['actif'], 'comptes_autorises' => $idsReels, 'limites' => $limites,
+            ]],
+        ]);
+
+        return $this->assistant($etablissement);
     }
 
     /** Rejoue le provisioning d'un établissement resté en attente. */

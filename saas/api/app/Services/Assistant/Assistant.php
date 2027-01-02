@@ -64,16 +64,29 @@ class Assistant
      *
      * @throws FournisseurIndisponible
      */
-    public function repondre(Request $request, AssistantConversation $conversation, string $modele): AssistantMessage
+    public function repondre(Request $request, AssistantConversation $conversation, string $modele, array $piecesJointes = []): AssistantMessage
     {
         $outils = array_values($this->outils->tous());
         $consignes = ['stable' => self::CONSIGNES, 'contexte' => $this->contexte($request)];
         $historique = $this->historique($conversation);
+        if ($historique !== []) {
+            $dernier = array_key_last($historique);
+            $historique[$dernier]['texte'] .= $piecesJointes['texte'] ?? '';
+            if (($piecesJointes['images'] ?? []) !== []) {
+                $historique[$dernier]['images'] = $piecesJointes['images'];
+            }
+        }
 
         // Le repli ne joue qu'au premier appel : ensuite, l'échange est au
         // format du fournisseur et ne se transmet pas à un autre.
         $panne = null;
-        foreach ($this->modeles->aEssayer($modele) as $code) {
+        $aEssayer = $this->modeles->aEssayer($modele);
+        if (($piecesJointes['images'] ?? []) !== []) {
+            $aEssayer = array_values(array_filter($aEssayer, fn (string $code) =>
+                config("assistant.modeles.{$code}.fournisseur") !== 'deepseek'
+            ));
+        }
+        foreach ($aEssayer as $code) {
             $echange = $this->modeles->ouvrir($code, $consignes, $outils, $historique);
             try {
                 $reponse = $echange->envoyer();

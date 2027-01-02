@@ -9,6 +9,7 @@ use App\Models\AssistantMessage;
 use App\Services\Assistant\Assistant;
 use App\Services\Assistant\CatalogueModeles;
 use App\Services\Assistant\FournisseurIndisponible;
+use App\Services\Assistant\FichiersAssistant;
 use App\Support\Audit;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\Request;
@@ -25,16 +26,18 @@ class AssistantController extends Controller
     public function __construct(
         private readonly CatalogueModeles $modeles,
         private readonly TenantManager $tenants,
+        private readonly FichiersAssistant $fichiers,
     ) {}
 
     /** GET /api/assistant — état, modèles disponibles et conversations. */
     public function index(Request $request)
     {
-        if (! $this->estActif()) {
+        if (! $this->estActif($request)) {
             return response()->json(['actif' => false]);
         }
 
         $mois = AssistantConsommation::duMois();
+        $limitesFichiers = $this->tenants->exigeCourant()->limitesAssistant();
 
         return response()->json([
             'actif' => true,
@@ -46,6 +49,7 @@ class AssistantController extends Controller
             ])->values(),
             'demandes' => $mois->demandes,
             'demandes_max' => config('assistant.limites.demandes_par_mois'),
+            'limites_fichiers' => $limitesFichiers,
             'conversations' => $this->miennes($request)->latest('updated_at')->limit(50)->get(['id', 'titre', 'updated_at']),
         ]);
     }
@@ -53,7 +57,7 @@ class AssistantController extends Controller
     /** GET /api/assistant/conversations/{id} */
     public function show(Request $request, int $conversation)
     {
-        $this->exigeActif();
+        $this->exigeActif($request);
 
         return response()->json($this->miennes($request)
             ->with('messages:id,conversation_id,role,contenu,documents,modele,created_at')
@@ -63,7 +67,7 @@ class AssistantController extends Controller
     /** DELETE /api/assistant/conversations/{id} */
     public function destroy(Request $request, int $conversation)
     {
-        $this->exigeActif();
+        $this->exigeActif($request);
         $this->miennes($request)->findOrFail($conversation)->delete();
 
         return response()->json(status: 204);
@@ -72,13 +76,35 @@ class AssistantController extends Controller
     /** POST /api/assistant/messages {message, conversation_id?, modele?} */
     public function store(Request $request, Assistant $assistant)
     {
-        $this->exigeActif();
+        $this->exigeActif($request);
 
+        $limitesFichiers = $this->tenants->exigeCourant()->limitesAssistant();
         $data = $request->validate([
             'message' => ['required', 'string', 'max:4000'],
             'conversation_id' => ['nullable', 'integer'],
             'modele' => ['nullable', 'string', Rule::in(array_keys($this->modeles->disponibles()))],
+            'fichiers' => ['nullable', 'array', 'max:'.$limitesFichiers['fichiers_max']],
+            'fichiers.*' => ['file', 'max:'.$limitesFichiers['fichier_max_kb'], 'mimes:jpg,jpeg,png,webp,gif,txt,csv,md,json,pdf,docx,xlsx'],
         ]);
+        $piecesJointes = ['images' => [], 'texte' => ''];
+        foreach ($request->file('fichiers', []) as $fichier) {
+            $mime = $fichier->getMimeType() ?: 'application/octet-stream';
+            $nom = $fichier->getClientOriginalName();
+            if (str_starts_with($mime, 'image/')) {
+                $piecesJointes['images'][] = [
+                    'nom' => $nom,
+                    'mime' => $mime,
+                    'contenu' => base64_encode((string) file_get_contents($fichier->getRealPath())),
+                ];
+            } else {
+                $texte = $this->fichiers->extraire($fichier, $limitesFichiers);
+                $piecesJointes['texte'] .= "\n\nContenu du fichier « {$nom} » :\n".$texte;
+            }
+        }
+        $codeModele = $data['modele'] ?? $this->modeles->defaut();
+        if ($piecesJointes['images'] !== [] && config("assistant.modeles.{$codeModele}.fournisseur") === 'deepseek') {
+            return response()->json(['message' => 'Le modèle DeepSeek ne prend pas en charge les images. Choisissez un modèle OpenAI, Google ou Anthropic.'], 422);
+        }
         $limites = config('assistant.limites');
 
         $cle = 'assistant:'.$this->tenants->exigeCourant()->code.':'.$request->user()->id;
@@ -109,7 +135,7 @@ class AssistantController extends Controller
         set_time_limit($limites['duree_secondes'] + 2 * $limites['delai_appel_secondes'] + 30);
 
         try {
-            $reponse = $assistant->repondre($request, $conversation, $data['modele'] ?? $this->modeles->defaut());
+            $reponse = $assistant->repondre($request, $conversation, $codeModele, $piecesJointes);
         } catch (FournisseurIndisponible $e) {
             return response()->json([
                 'message' => "Le service {$e->getMessage()} ne répond pas. Réessayez dans un instant ou choisissez un autre modèle.",
@@ -136,17 +162,14 @@ class AssistantController extends Controller
     }
 
     /** Établissement autorisé, et au moins une clé de fournisseur configurée. */
-    private function estActif(): bool
+    private function estActif(Request $request): bool
     {
-        $autorises = array_map('strtoupper', config('assistant.etablissements'));
-        $code = strtoupper($this->tenants->exigeCourant()->code);
-
-        return (in_array('*', $autorises, true) || in_array($code, $autorises, true))
+        return $this->tenants->exigeCourant()->assistantAutorise((int) $request->user()->id)
             && $this->modeles->disponibles() !== [];
     }
 
-    private function exigeActif(): void
+    private function exigeActif(Request $request): void
     {
-        abort_unless($this->estActif(), 403, 'L’assistant n’est pas activé pour cet établissement.');
+        abort_unless($this->estActif($request), 403, 'L’assistant IA n’est pas activé pour votre compte dans cet établissement.');
     }
 }

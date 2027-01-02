@@ -195,6 +195,10 @@ class TenantManager
     public function execute(Etablissement $etablissement, callable $traitement): mixed
     {
         $precedent = $this->courant;
+        if ($precedent && $precedent->code === $etablissement->code) {
+            return $traitement($etablissement);
+        }
+
         $this->initialise($etablissement);
 
         try {

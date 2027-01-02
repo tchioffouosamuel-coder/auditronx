@@ -13,12 +13,14 @@ use App\Models\Inscription;
 use App\Models\User;
 use App\Services\AnneeScolaire;
 use App\Services\Assistant\CatalogueOutils;
+use App\Tenancy\TenantManager;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -37,7 +39,6 @@ class AssistantTest extends TestCase
 
         Http::preventStrayRequests();
         config([
-            'assistant.etablissements' => ['TEST', $this->codeEtablissement],
             'assistant.modele_defaut' => 'gpt-luna',
             'assistant.repli' => [],
             'assistant.fournisseurs.anthropic.cle' => null,
@@ -51,6 +52,10 @@ class AssistantTest extends TestCase
     {
         $user = User::factory()->create(['accreditation_id' => $accreditation?->id]);
         $this->withToken($user->createToken('backoffice')->plainTextToken);
+        app(TenantManager::class)->exigeCourant()->forceFill([
+            'assistant_actif' => true,
+            'assistant_user_ids' => [$user->id],
+        ])->save();
 
         return $user;
     }
@@ -126,13 +131,18 @@ class AssistantTest extends TestCase
 
     public function test_eteint_pour_un_etablissement_non_autorise_ou_sans_cle(): void
     {
-        $this->connecte();
+        $user = $this->connecte();
+        $etablissement = app(TenantManager::class)->exigeCourant();
 
-        config(['assistant.etablissements' => []]);
+        $etablissement->forceFill(['assistant_actif' => false])->save();
         $this->getJson('/api/assistant')->assertOk()->assertExactJson(['actif' => false]);
         $this->postJson('/api/assistant/messages', ['message' => 'Bonjour'])->assertForbidden();
 
-        config(['assistant.etablissements' => ['*'], 'assistant.fournisseurs.openai.cle' => '']);
+        $etablissement->forceFill([
+            'assistant_actif' => true,
+            'assistant_user_ids' => [$user->id],
+        ])->save();
+        config(['assistant.fournisseurs.openai.cle' => '']);
         $this->getJson('/api/assistant')->assertExactJson(['actif' => false]);
     }
 
@@ -158,6 +168,24 @@ class AssistantTest extends TestCase
         );
         $this->assertStringNotContainsString('cle-', $reponse->getContent());
         $this->postJson('/api/assistant/messages', ['message' => 'Bonjour', 'modele' => 'claude-sonnet'])->assertUnprocessable();
+    }
+
+    public function test_transmet_le_texte_d_un_fichier_joint_au_modele(): void
+    {
+        $this->connecte();
+        $this->fauxOpenAI($this->texte('Document lu.'));
+
+        $this->post('/api/assistant/messages', [
+            'message' => 'Résume ce fichier.',
+            'fichiers' => [UploadedFile::fake()->createWithContent('notes.txt', 'Contenu confidentiel pour le test.')],
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $messages = Http::recorded()->last()[0]['messages'];
+        $dernier = collect($messages)->last();
+        $this->assertSame('user', $dernier['role']);
+        $this->assertStringContainsString('Contenu du fichier « notes.txt » :', $dernier['content']);
+        $this->assertStringContainsString('Contenu confidentiel pour le test.', $dernier['content']);
+        $this->assertDatabaseMissing('assistant_messages', ['contenu' => 'Contenu confidentiel pour le test.']);
     }
 
     /* ------------------------------ Boucle ------------------------------ */

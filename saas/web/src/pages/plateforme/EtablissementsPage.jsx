@@ -46,6 +46,7 @@ export default function EtablissementsPage() {
   const [confirmation, setConfirmation] = useState("");
   const [details, setDetails] = useState(null);
   const [editionDetails, setEditionDetails] = useState(false);
+  const [assistantParametres, setAssistantParametres] = useState(null);
   // Conventions de l'hébergeur : préfixes imposés aux bases et aux comptes
   // MySQL. Elles pilotent les valeurs proposées à l'ouverture d'un compte.
   const [hebergement, setHebergement] = useState(null);
@@ -157,6 +158,48 @@ export default function EtablissementsPage() {
       await recharger();
     } catch (e) {
       setErreur(e.response?.data?.message ?? "Modification de la fiche impossible.");
+    } finally {
+      setEnCours(false);
+    }
+  }
+
+  async function ouvrirAssistant(etablissement) {
+    setDetails(null);
+    setAssistantParametres({ etablissement, chargement: true });
+    setErreur(null);
+    try {
+      const { data } = await apiCentral.get(`/etablissements/${etablissement.id}/assistant`);
+      setAssistantParametres({ etablissement, ...data, chargement: false });
+    } catch (e) {
+      setAssistantParametres(null);
+      setErreur(e.response?.data?.message ?? 'Réglages de l’assistant indisponibles.');
+    }
+  }
+
+  function modifierAssistant(champ, valeur) {
+    setAssistantParametres((p) => ({ ...p, [champ]: valeur }));
+  }
+
+  function modifierLimiteAssistant(champ, valeur) {
+    setAssistantParametres((p) => ({
+      ...p,
+      limites: { ...p.limites, [champ]: Number(valeur) },
+    }));
+  }
+
+  async function enregistrerAssistant(e) {
+    e.preventDefault();
+    setEnCours(true);
+    setErreur(null);
+    try {
+      const { etablissement, actif, comptes_autorises, limites } = assistantParametres;
+      const { data } = await apiCentral.put(`/etablissements/${etablissement.id}/assistant`, {
+        actif, comptes_autorises, limites,
+      });
+      setAssistantParametres({ etablissement, ...data, chargement: false });
+      await recharger();
+    } catch (e) {
+      setErreur(e.response?.data?.message ?? 'Enregistrement des réglages impossible.');
     } finally {
       setEnCours(false);
     }
@@ -797,15 +840,89 @@ export default function EtablissementsPage() {
                 </div>
               )}
               {estSuperAdmin && (
-                <button type="button" onClick={() => setEditionDetails(true)} className="btn w-full bg-ink-900 text-white">
-                  Modifier la fiche
-                </button>
+                <div className="space-y-2">
+                  <button type="button" onClick={() => setEditionDetails(true)} className="btn w-full bg-ink-900 text-white">
+                    Modifier la fiche
+                  </button>
+                  {details.data.provisionne_le && (
+                    <button type="button" onClick={() => ouvrirAssistant(details.data)} className="btn-secondary w-full">
+                      Assistant IA et comptes autorisés
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}
         </Modal>
       )}
+      {assistantParametres && (
+        <Modal
+          title={`Assistant IA — ${assistantParametres.etablissement.nom}`}
+          size="xl"
+          onClose={() => setAssistantParametres(null)}
+        >
+          {assistantParametres.chargement ? (
+            <LoadingState />
+          ) : (
+            <form onSubmit={enregistrerAssistant} className="space-y-4">
+              {erreur && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</p>}
+              <label className="flex items-start gap-3 rounded-xl border border-ink-100 p-3 text-sm">
+                <input type="checkbox" checked={assistantParametres.actif} onChange={(e) => modifierAssistant('actif', e.target.checked)} className="mt-0.5" />
+                <span><strong>Activer l’assistant pour cet établissement</strong><span className="mt-0.5 block text-xs text-ink-500">Un compte doit aussi être autorisé ci-dessous. L’établissement reste soumis à la disponibilité d’un fournisseur IA configuré.</span></span>
+              </label>
+
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold text-ink-800">Comptes autorisés ({assistantParametres.comptes_autorises.length})</legend>
+                <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-ink-100 p-2">
+                  {assistantParametres.comptes.length === 0 ? (
+                    <p className="p-2 text-sm text-ink-500">Aucun compte dans cet établissement.</p>
+                  ) : assistantParametres.comptes.map((compte) => {
+                    const coche = assistantParametres.comptes_autorises.includes(compte.id);
+                    return (
+                      <label key={compte.id} className="flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-ink-50">
+                        <input
+                          type="checkbox"
+                          checked={coche}
+                          onChange={() => modifierAssistant('comptes_autorises', coche
+                            ? assistantParametres.comptes_autorises.filter((id) => id !== compte.id)
+                            : [...assistantParametres.comptes_autorises, compte.id])}
+                          className="mt-0.5"
+                        />
+                        <span className="min-w-0"><span className="block font-medium text-ink-800">{compte.nom}</span><span className="block truncate text-xs text-ink-500">{compte.email}{compte.accreditation ? ` · ${compte.accreditation}` : ''}</span></span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset className="space-y-3">
+                <legend className="mb-2 text-sm font-semibold text-ink-800">Limites des pièces jointes</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <LimiteAssistant label="Caractères extraits par fichier" value={assistantParametres.limites.caracteres_fichier} min={1000} max={200000} onChange={(v) => modifierLimiteAssistant('caracteres_fichier', v)} />
+                  <LimiteAssistant label="Lignes par feuille XLSX" value={assistantParametres.limites.xlsx_lignes} min={1} max={10000} onChange={(v) => modifierLimiteAssistant('xlsx_lignes', v)} />
+                  <LimiteAssistant label="Colonnes par feuille XLSX" value={assistantParametres.limites.xlsx_colonnes} min={1} max={100} onChange={(v) => modifierLimiteAssistant('xlsx_colonnes', v)} />
+                  <LimiteAssistant label="Feuilles XLSX" value={assistantParametres.limites.xlsx_feuilles} min={1} max={30} onChange={(v) => modifierLimiteAssistant('xlsx_feuilles', v)} />
+                  <LimiteAssistant label="Fichiers par message" value={assistantParametres.limites.fichiers_max} min={1} max={10} onChange={(v) => modifierLimiteAssistant('fichiers_max', v)} />
+                  <LimiteAssistant label="Taille maximale par fichier (Ko)" value={assistantParametres.limites.fichier_max_kb} min={128} max={20480} onChange={(v) => modifierLimiteAssistant('fichier_max_kb', v)} />
+                </div>
+              </fieldset>
+              <button type="submit" disabled={enCours} className="btn w-full bg-ink-900 text-white hover:bg-ink-800">
+                {enCours ? 'Enregistrement…' : 'Enregistrer les réglages'}
+              </button>
+            </form>
+          )}
+        </Modal>
+      )}
     </div>
+  );
+}
+
+function LimiteAssistant({ label, value, min, max, onChange }) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block font-medium text-ink-700">{label}</span>
+      <input type="number" min={min} max={max} value={value} onChange={(e) => onChange(e.target.value)} className="field w-full" />
+    </label>
   );
 }
 

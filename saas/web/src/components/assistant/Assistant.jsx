@@ -62,11 +62,18 @@ export default function Assistant() {
   const [conversationId, setConversationId] = useState(null)
   const [messages, setMessages] = useState([])
   const [saisie, setSaisie] = useState('')
+  const [piecesJointes, setPiecesJointes] = useState([])
   const [modele, setModele] = useState(lireModele)
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState(null)
+  const [ecouteEnCours, setEcouteEnCours] = useState(false)
+  const [messageLu, setMessageLu] = useState(null)
   const fin = useRef(null)
   const champ = useRef(null)
+  const fichier = useRef(null)
+  const reconnaissance = useRef(null)
+  const saisieAvantDictee = useRef('')
+  const voixDisponible = typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
 
   const charger = useCallback(
     () => api.get('/assistant').then(({ data }) => setConfig(data)).catch(() => {}),
@@ -89,6 +96,18 @@ export default function Assistant() {
     return () => document.removeEventListener('keydown', auClavier)
   }, [ouvert])
 
+  useEffect(() => () => {
+    reconnaissance.current?.abort()
+    window.speechSynthesis?.cancel()
+  }, [])
+
+  useEffect(() => {
+    if (!ouvert) {
+      reconnaissance.current?.abort()
+      window.speechSynthesis?.cancel()
+    }
+  }, [ouvert])
+
   if (!config?.actif) return null
 
   // Un modèle mémorisé peut avoir disparu (clé retirée du serveur).
@@ -101,6 +120,63 @@ export default function Assistant() {
     } catch {
       // stockage indisponible : le choix vaut pour la session
     }
+  }
+
+  function dicter() {
+    if (!voixDisponible || enCours) return
+    if (ecouteEnCours) {
+      reconnaissance.current?.stop()
+      return
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    const instance = new SpeechRecognition()
+    reconnaissance.current = instance
+    instance.lang = 'fr-FR'
+    instance.continuous = false
+    instance.interimResults = true
+    saisieAvantDictee.current = saisie.trim()
+    instance.onstart = () => {
+      setEcouteEnCours(true)
+      setErreur(null)
+    }
+    instance.onresult = (event) => {
+      const texte = Array.from(event.results, (resultat) => resultat[0].transcript).join('').trim()
+      if (texte) setSaisie(`${saisieAvantDictee.current}${saisieAvantDictee.current ? ' ' : ''}${texte}`)
+    }
+    instance.onerror = (event) => {
+      if (event.error !== 'aborted' && event.error !== 'no-speech') {
+        setErreur(event.error === 'not-allowed'
+          ? 'Autorisez le microphone dans votre navigateur pour dicter votre question.'
+          : 'La reconnaissance vocale a échoué. Vous pouvez saisir votre question.')
+      }
+    }
+    instance.onend = () => {
+      setEcouteEnCours(false)
+      reconnaissance.current = null
+    }
+    try {
+      instance.start()
+    } catch {
+      setEcouteEnCours(false)
+      setErreur('Le microphone n’a pas pu démarrer. Réessayez ou saisissez votre question.')
+    }
+  }
+
+  function lireReponse(contenu, index) {
+    if (!window.speechSynthesis) return
+    if (messageLu === index) {
+      window.speechSynthesis.cancel()
+      setMessageLu(null)
+      return
+    }
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(contenu)
+    utterance.lang = 'fr-FR'
+    utterance.onend = () => setMessageLu(null)
+    utterance.onerror = () => setMessageLu(null)
+    setMessageLu(index)
+    window.speechSynthesis.speak(utterance)
   }
 
   function nouvelle() {
@@ -135,20 +211,27 @@ export default function Assistant() {
 
   async function envoyer(texte) {
     const message = texte.trim()
-    if (!message || enCours) return
+    if ((!message && piecesJointes.length === 0) || enCours) return
 
+    const joints = piecesJointes
     setSaisie('')
     setErreur(null)
     setEnCours(true)
-    setMessages((m) => [...m, { role: 'utilisateur', contenu: message }])
+    setMessages((m) => [...m, {
+      role: 'utilisateur',
+      contenu: message || 'Que peux-tu me dire sur ces fichiers ?',
+      pieces_jointes: joints.map(({ nom, type, url }) => ({ nom, type, url })),
+    }])
     try {
-      const { data } = await api.post('/assistant/messages', {
-        message,
-        modele: choisi.code,
-        ...(conversationId ? { conversation_id: conversationId } : {}),
-      })
+      const corps = new FormData()
+      corps.append('message', message || 'Que peux-tu me dire sur ces fichiers ?')
+      corps.append('modele', choisi.code)
+      if (conversationId) corps.append('conversation_id', conversationId)
+      joints.forEach(({ file }) => corps.append('fichiers[]', file))
+      const { data } = await api.post('/assistant/messages', corps)
       setConversationId(data.conversation.id)
       setMessages((m) => [...m, data.message])
+      setPiecesJointes([])
     } catch (e) {
       const reponse = e.response?.data
       if (reponse?.conversation_id) setConversationId(reponse.conversation_id)
@@ -160,6 +243,37 @@ export default function Assistant() {
       setEnCours(false)
       charger()
     }
+  }
+
+  function ajouterFichiers(liste) {
+    const ajoutes = Array.from(liste)
+    const limites = config.limites_fichiers
+    if (piecesJointes.length + ajoutes.length > limites.fichiers_max) {
+      setErreur(`Vous pouvez joindre au maximum ${limites.fichiers_max} fichiers par message.`)
+      return
+    }
+    const autorise = ajoutes.every((f) => /^(image\/(jpeg|png|webp|gif)|text\/(plain|csv|markdown)|application\/(json|pdf|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)))$/.test(f.type) || /\.(txt|csv|md|json|pdf|docx|xlsx)$/i.test(f.name))
+    if (!autorise) {
+      setErreur('Formats acceptés : images JPG, PNG, WebP, GIF et fichiers TXT, CSV, MD, JSON, PDF, DOCX ou XLSX.')
+      return
+    }
+    if (ajoutes.some((f) => f.size > limites.fichier_max_kb * 1024)) {
+      setErreur(`Chaque fichier doit faire ${Math.round(limites.fichier_max_kb / 1024 * 10) / 10} Mo maximum.`)
+      return
+    }
+    setErreur(null)
+    setPiecesJointes((existants) => [...existants, ...ajoutes.map((file) => ({
+      file, nom: file.name, type: file.type,
+      url: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
+    }))])
+  }
+
+  function retirerFichier(index) {
+    setPiecesJointes((existants) => {
+      const retire = existants[index]
+      if (retire?.url) URL.revokeObjectURL(retire.url)
+      return existants.filter((_, i) => i !== index)
+    })
   }
 
   if (!ouvert) {
@@ -220,10 +334,21 @@ export default function Assistant() {
         )}
         {messages.map((m, i) =>
           m.role === 'utilisateur' ? (
-            <p key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-brand-700 px-3.5 py-2 break-words whitespace-pre-wrap text-white">{m.contenu}</p>
+            <div key={i} className="ml-auto w-fit max-w-[85%] space-y-2 rounded-2xl rounded-br-sm bg-brand-700 px-3.5 py-2 text-white">
+              {m.contenu && <p className="break-words whitespace-pre-wrap">{m.contenu}</p>}
+              {m.pieces_jointes?.map((p, j) => p.type?.startsWith('image/') && p.url
+                ? <img key={j} src={p.url} alt={p.nom} className="max-h-48 max-w-full rounded-lg object-contain" />
+                : <p key={j} className="flex items-center gap-1 text-xs"><Icone nom="attach_file" className="text-[16px]" />{p.nom}</p>)}
+            </div>
           ) : (
             <div key={i} className="space-y-2">
               <TexteAssistant texte={m.contenu} />
+              {typeof window !== 'undefined' && window.speechSynthesis && (
+                <button type="button" onClick={() => lireReponse(m.contenu, i)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50" aria-label={messageLu === i ? 'Arrêter la lecture' : 'Écouter la réponse'}>
+                  <Icone nom={messageLu === i ? 'stop' : 'volume_up'} className="text-[16px]" />
+                  {messageLu === i ? 'Arrêter' : 'Écouter'}
+                </button>
+              )}
               {m.documents?.map((d) => <BoutonDocument key={d.url} doc={d} />)}
             </div>
           ),
@@ -246,6 +371,17 @@ export default function Assistant() {
         }}
         className="border-t border-ink-100 p-3"
       >
+        {piecesJointes.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-2">
+            {piecesJointes.map((p, i) => (
+              <div key={`${p.nom}-${i}`} className="relative flex max-w-full items-center gap-2 rounded-lg border border-ink-200 bg-ink-50 p-1.5 pr-8 text-xs text-ink-700">
+                {p.url ? <img src={p.url} alt="" className="h-10 w-10 rounded object-cover" /> : <Icone nom="description" className="text-[20px]" />}
+                <span className="max-w-40 truncate">{p.nom}</span>
+                <button type="button" onClick={() => retirerFichier(i)} aria-label={`Retirer ${p.nom}`} className="absolute top-1 right-1 rounded p-0.5 hover:bg-ink-200"><Icone nom="close" className="text-[16px]" /></button>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="flex items-end gap-2">
           <textarea
             ref={champ}
@@ -263,10 +399,20 @@ export default function Assistant() {
             aria-label="Votre question"
             className="min-w-0 flex-1 resize-none rounded-lg border border-ink-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none"
           />
-          <button type="submit" disabled={enCours || !saisie.trim()} aria-label="Envoyer" className="rounded-lg bg-brand-700 p-2.5 text-white transition hover:bg-brand-800 disabled:opacity-40">
+          <input ref={fichier} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,.txt,.csv,.md,.json,.pdf,.docx,.xlsx" className="hidden" onChange={(e) => { ajouterFichiers(e.target.files); e.target.value = '' }} />
+          <button type="button" onClick={() => fichier.current?.click()} disabled={enCours || piecesJointes.length >= config.limites_fichiers.fichiers_max} aria-label="Joindre des fichiers ou des images" title="Joindre des fichiers ou des images" className="rounded-lg border border-ink-200 p-2.5 text-ink-600 transition hover:bg-ink-50 disabled:opacity-40">
+            <Icone nom="attach_file" className="block text-[20px]" />
+          </button>
+          {voixDisponible && (
+            <button type="button" onClick={dicter} disabled={enCours} aria-label={ecouteEnCours ? 'Arrêter la dictée' : 'Dicter une question'} title={ecouteEnCours ? 'Arrêter la dictée' : 'Dicter une question'} className={`rounded-lg p-2.5 transition disabled:opacity-40 ${ecouteEnCours ? 'bg-red-600 text-white hover:bg-red-700' : 'border border-ink-200 text-ink-600 hover:bg-ink-50'}`}>
+              <Icone nom={ecouteEnCours ? 'stop' : 'mic'} className="block text-[20px]" />
+            </button>
+          )}
+          <button type="submit" disabled={enCours || (!saisie.trim() && piecesJointes.length === 0)} aria-label="Envoyer" className="rounded-lg bg-brand-700 p-2.5 text-white transition hover:bg-brand-800 disabled:opacity-40">
             <Icone nom="send" className="block text-[20px]" />
           </button>
         </div>
+        {ecouteEnCours && <p role="status" className="mt-1 text-xs text-red-600">Écoute en cours… parlez puis arrêtez la dictée.</p>}
         <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-500">
           <select
             aria-label="Modèle d’IA"

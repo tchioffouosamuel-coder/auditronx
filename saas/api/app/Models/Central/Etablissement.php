@@ -54,11 +54,27 @@ class Etablissement extends ModeleCentral
         'notes',
         'provisionne_le',
         'suspendu_le',
+        'assistant_actif',
+        'assistant_user_ids',
+        'assistant_fichier_caracteres',
+        'assistant_xlsx_lignes',
+        'assistant_xlsx_colonnes',
+        'assistant_xlsx_feuilles',
+        'assistant_fichiers_max',
+        'assistant_fichier_max_kb',
     ];
 
     protected $casts = [
         'provisionne_le' => 'datetime',
         'suspendu_le' => 'datetime',
+        'assistant_actif' => 'boolean',
+        'assistant_user_ids' => 'array',
+        'assistant_fichier_caracteres' => 'integer',
+        'assistant_xlsx_lignes' => 'integer',
+        'assistant_xlsx_colonnes' => 'integer',
+        'assistant_xlsx_feuilles' => 'integer',
+        'assistant_fichiers_max' => 'integer',
+        'assistant_fichier_max_kb' => 'integer',
         // Chiffré avec APP_KEY : la base centrale contient les accès aux bases
         // de tous les clients, c'est l'information la plus sensible de la
         // plateforme. Une sauvegarde SQL dérobée ne doit pas les livrer.
@@ -70,7 +86,26 @@ class Etablissement extends ModeleCentral
      * base, mais ne les relit pas. Les sortir par défaut d'une réponse JSON
      * serait un accident en attente.
      */
-    protected $hidden = ['db_password'];
+    protected $hidden = ['db_password', 'assistant_user_ids'];
+
+    /** Limites de pièces jointes réglées par l'équipe Auditron. */
+    public function limitesAssistant(): array
+    {
+        return [
+            'caracteres_fichier' => $this->assistant_fichier_caracteres ?: 12000,
+            'xlsx_lignes' => $this->assistant_xlsx_lignes ?: 250,
+            'xlsx_colonnes' => $this->assistant_xlsx_colonnes ?: 20,
+            'xlsx_feuilles' => $this->assistant_xlsx_feuilles ?: 4,
+            'fichiers_max' => $this->assistant_fichiers_max ?: 4,
+            'fichier_max_kb' => $this->assistant_fichier_max_kb ?: 5120,
+        ];
+    }
+
+    public function assistantAutorise(int $userId): bool
+    {
+        return $this->assistant_actif
+            && in_array($userId, array_map('intval', $this->assistant_user_ids ?? []), true);
+    }
 
     /**
      * Surcharges de connexion propres à cet établissement, appliquées par

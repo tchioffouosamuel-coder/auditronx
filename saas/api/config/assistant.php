@@ -14,12 +14,7 @@
 $liste = static fn (?string $valeur): array => array_values(array_filter(array_map('trim', explode(',', (string) $valeur))));
 
 return [
-
-    // Établissements autorisés (codes séparés par des virgules, `*` = tous).
-    // Vide par défaut : l'assistant est éteint partout.
-    'etablissements' => $liste(env('ASSISTANT_ETABLISSEMENTS')),
-
-    'modele_defaut' => env('ASSISTANT_MODELE_DEFAUT', 'claude-sonnet'),
+    'modele_defaut' => env('ASSISTANT_MODELE_DEFAUT', 'claude-haiku'),
 
     // Modèles essayés dans l'ordre si celui choisi est en panne. Liste
     // explicite et vide par défaut : sans cela, une panne enverrait les données
