@@ -1,0 +1,157 @@
+# Déploiement d'Auditron-X — relevé sur le serveur le 30/12/2026.
+# Aucun mot de passe ni clé ici : les secrets restent dans saas/api/.env, sur le serveur.
+
+application:
+  nom: Auditron-X
+  description: Gestion scolaire multi-établissements (une base de données par établissement)
+  etablissements: 15
+
+version_en_ligne:
+  releve_le: "2026-12-30"
+  commit: 773e256
+  branche: master
+  dernier_deploiement_applicatif:
+    commit: 3c2f034
+    contenu:
+      - Personnel inactif compté en jours ouvrés
+      - Bouton Modifier dans le détail d'une fonction
+    migrations: aucune
+    version_precedente_du_site: saas/web/dist-precedent-018f793
+
+adresses:
+  vitrine: https://auditronx.com
+  application: https://app.auditronx.com
+  api: https://api.auditronx.com/api
+  documentation: https://docs.auditronx.com
+  developpeurs: https://developers.auditronx.com
+
+depots:
+  github:
+    remote: origin
+    url: https://github.com/tchioffouosamuel-coder/auditronx.git
+    role: source du serveur de production
+  gitlab:
+    remote: gitlab
+    url: git@gitlab.com:tchioffouosamuel/auditronx.git
+    role: copie
+
+serveur:
+  hebergeur: Hostinger (hébergement mutualisé)
+  ssh:
+    hote: 46.17.175.151
+    port: 65002
+    utilisateur: u133979320
+    authentification: clé SSH
+  racine: ~/domains/auditronx.com/public_html
+  logiciels:
+    php: 8.4.29
+    node: 24.21.0      # via nvm : à activer avant npm
+    npm: 11.19.0
+    base_de_donnees: MariaDB
+
+composants:
+  api:
+    dossier: saas/api
+    technologie: Laravel 13
+    configuration: saas/api/.env
+    environnement:
+      APP_ENV: production
+      APP_DEBUG: false
+      DB_CONNECTION: central
+      CACHE_STORE: database
+      SESSION_DRIVER: file
+      QUEUE_CONNECTION: sync
+      FILESYSTEM_DISK: local
+    bases:
+      centrale: établissements et abonnements
+      etablissement: une base par établissement, choisie par l'en-tête X-Tenant
+    tache_planifiee:
+      commande: php artisan schedule:run
+      frequence: chaque minute
+      utilite: détection des absences, tous les jours à 18:00
+      etat: À VÉRIFIER dans le panneau Hostinger (rien dans crontab -l)
+  web:
+    dossier: saas/web
+    technologie: React 19 + Vite 8
+    dossier_servi: saas/web/dist
+    variables:
+      VITE_API_BASE_URL: https://api.auditronx.com/api
+  vitrine:
+    dossier_servi: saas/web/showcase/dist
+  mobile:
+    dossier: saas/mobile
+    technologie: Flutter
+    paquet: cm.auditronx.app
+    version_dans_le_code: 1.0.33+40
+    diffusion: Google Play, publication séparée du serveur
+
+deploiement:
+  type: manuel, par SSH
+  etapes:
+    - nom: Vérifier avant l'envoi
+      ou: poste local
+      commandes:
+        - cd saas/api && php artisan test
+        - cd saas/web && npm run build
+
+    - nom: Pousser le code sur les deux dépôts
+      ou: poste local
+      commandes:
+        - git push origin master
+        - git push gitlab master
+        - git ls-remote origin refs/heads/master   # doit afficher le même commit que HEAD
+
+    - nom: Récupérer le code
+      ou: serveur, à la racine
+      commandes:
+        - git rev-parse --short HEAD   # à noter : c'est <ancien_commit>
+        - git fetch origin
+        - git merge --ff-only origin/master
+
+    - nom: Installer les dépendances
+      ou: serveur
+      condition: seulement si composer.lock ou package-lock.json a changé
+      commandes:
+        - cd saas/api && composer install --no-dev --optimize-autoloader
+        - source ~/.nvm/nvm.sh && cd saas/web && npm ci
+
+    - nom: Migrer les bases
+      ou: serveur, dans saas/api
+      condition: seulement s'il y a de nouvelles migrations
+      attention: sauvegarder les bases avant toute suppression de colonne ou de table
+      commandes:
+        - php artisan central:migrate --force                          # base centrale
+        - php artisan tenants:migrate --inclure-suspendus      # tous les établissements
+
+    - nom: Rafraîchir les caches
+      ou: serveur, dans saas/api
+      commandes:
+        - php artisan optimize:clear
+        - php artisan config:cache
+        - php artisan view:cache
+
+    - nom: Construire puis basculer le site
+      ou: serveur, dans saas/web
+      commandes:
+        - source ~/.nvm/nvm.sh
+        - RAYON_NUM_THREADS=1 npm run build -- --outDir dist-nouveau
+        - test -f dist-nouveau/index.html && test -f dist-nouveau/.htaccess
+        - mv dist dist-precedent-<ancien_commit>
+        - mv dist-nouveau dist
+
+  verifications:
+    - https://app.auditronx.com répond 200 et sert le nouveau fichier assets/index-*.js
+    - une route protégée de l'API, sans connexion, répond 401
+    - se connecter et ouvrir l'écran modifié
+
+retour_arriere:
+  site:
+    ou: serveur, dans saas/web
+    commandes:
+      - mv dist dist-defectueux
+      - mv dist-precedent-<ancien_commit> dist
+  api:
+    methode: annuler le commit fautif (git revert), pousser, puis redéployer
+  base_de_donnees:
+    methode: restaurer la sauvegarde
+    attention: une colonne supprimée ne se récupère pas par un simple retour en arrière

@@ -1,0 +1,6842 @@
+[
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "VALERIANNE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "COUPE ATELIER",
+        "coefficient": 4,
+        "enseignant": "FADIMATOU DEBORE MADI"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "COUTURE",
+        "coefficient": 5,
+        "enseignant": "VALERIANNE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "Dessin mode",
+        "coefficient": 2,
+        "enseignant": "TEVIRO MARIE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "Dessin Technique",
+        "coefficient": 4,
+        "enseignant": "EBOUNTOU"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "MOUHAMADOU"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "NGNANONE FÉLICITÉ Epse DAMA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "MOUOSSAH PEHUIE VANEN"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "Métier et Formation",
+        "coefficient": 2,
+        "enseignant": "VALERIANNE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "Dr. FOGUIENG WEMBE MARIUS"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "TECHNOLOGIE",
+        "coefficient": 2,
+        "enseignant": "TEVIRO MARIE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_COME",
+        "division": "1A COME",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "BERTOUA ANSALA NATHALIE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "EDUCATION ARTISTIQUE ET DECORATIVE",
+        "coefficient": 3,
+        "enseignant": "BERTOUA ANSALA NATHALIE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "NGNANONE FÉLICITÉ Epse DAMA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "GESTION SUR UN ORDINATEUR",
+        "coefficient": 1,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "NUTRITION",
+        "coefficient": 1,
+        "enseignant": "MAIMOUNA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "PUERICULTURE GERONTOLOGIE DIETETIQUE",
+        "coefficient": 3,
+        "enseignant": "KAHALGA LADY GOUARA CHRISTINE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "Sciences des Equipements du Logement + Aménagement et Hygiène du Milieu de Vie",
+        "coefficient": 4,
+        "enseignant": "MAIMOUNA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "TECHNIQUE CULINAIRE",
+        "coefficient": 4,
+        "enseignant": "MAIMOUNA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_ESF",
+        "division": "1A ESF",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "GADJI PHILEMON"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "MAMADOU FRANCOIS"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "KAMEUGNE RAISSA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "KOSGA GAIGAINA RICHARD"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "Métier et Formation",
+        "coefficient": 2,
+        "enseignant": "MOHAMADOU AWALOU OUMAROU"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "JULES CESAR II BOADE KOUNG"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "TECHNOLOGIE",
+        "coefficient": 3,
+        "enseignant": "MAMADOU FRANCOIS"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GC_GB",
+        "division": "1A GC_GB",
+        "matiere": "Travaux Pratiques",
+        "coefficient": 6,
+        "enseignant": "GADJI PHILEMON"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "MOKUBE DORIS"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "YALDA FLORENCE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "GADJI PHILEMON"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "MILLA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "KAMEUGNE RAISSA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "AYOMBO FRANCK OCTAVE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "NGNA BAGUIM PAUL"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "Métier et Formation",
+        "coefficient": 2,
+        "enseignant": "NCHOUTPOUEN NGOUH MOHAMED"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "Dr. FOGUIENG WEMBE MARIUS"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "TECHNOLOGIE",
+        "coefficient": 3,
+        "enseignant": "YALDA FLORENCE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GE",
+        "division": "1A GE",
+        "matiere": "Travaux Pratiques",
+        "coefficient": 6,
+        "enseignant": "YALDA FLORENCE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "GOUM JEAN BASILE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "EBOUNTOU"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "GRADAK DAMTSAÏ SALOMÉ Epse BOUEDILA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "Métier et Formation",
+        "coefficient": 2,
+        "enseignant": "GOUM JEAN BASILE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "NOUNDJEU KAMENI BERTHOLD"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "TECHNOLOGIE",
+        "coefficient": 3,
+        "enseignant": "GOUM JEAN BASILE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_GM",
+        "division": "1A GM",
+        "matiere": "Travaux Pratiques",
+        "coefficient": 6,
+        "enseignant": "BECHIR BEN"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Bureautique",
+        "coefficient": 2,
+        "enseignant": "WADOU COLETTE Epse TCHINDEBE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Commerce",
+        "coefficient": 1,
+        "enseignant": "LAWAREWA"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "NTOCKO EBOLLO MBENG CARINE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Documents Commerciaux",
+        "coefficient": 2,
+        "enseignant": "NTOCKO EBOLLO MBENG CARINE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "MOUHAMADOU"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 2,
+        "enseignant": "MOUHAMADOU"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Mathématiques Générales",
+        "coefficient": 4,
+        "enseignant": "TCHINSAKBE PHILIPPE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 2,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Prise Rapide de Parole",
+        "coefficient": 1,
+        "enseignant": "AGHOKENG NGUETSA LOLITA Epse NOUMSI"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Rédaction Professionnelle",
+        "coefficient": 2,
+        "enseignant": "KEY LEA IVETTE"
+    },
+    {
+        "niveau": "1ere Année",
+        "classe": "1A_STT",
+        "division": "1A STT",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "MOKUBE DORIS"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "HOUMA DJAMILATOU OUMAROU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "COUPE ATELIER",
+        "coefficient": 6,
+        "enseignant": "HOUMA DJAMILATOU OUMAROU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "COUTURE",
+        "coefficient": 9,
+        "enseignant": "NGWA JOYCE Epse FOUBA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "Dessin mode",
+        "coefficient": 2,
+        "enseignant": "FADIMATOU DEBORE MADI"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "Dessin Technique",
+        "coefficient": 2,
+        "enseignant": "HOUMA DJAMILATOU OUMAROU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "NGNANONE FÉLICITÉ Epse DAMA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "Informatique",
+        "coefficient": 1,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "EHODE KOMBI MIGNON RODOLPHE AIME"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "JULES CESAR II BOADE KOUNG"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "TECHNOLOGIE",
+        "coefficient": 2,
+        "enseignant": "FADIMATOU DEBORE MADI"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_COME",
+        "division": "2A COME",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Circuit Electrique",
+        "coefficient": 3,
+        "enseignant": "NTYAME OLOU'OU ELISABETH YDAINE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "NCHOUTPOUEN NGOUH MOHAMED"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Dessin",
+        "coefficient": 3,
+        "enseignant": "EBOUNTOU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "MILLA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Essais et Mesures",
+        "coefficient": 3,
+        "enseignant": "TSAGUE RAVEL"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "KAMEUGNE RAISSA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "AYOMBO FRANCK OCTAVE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Installation Electrique Résidentielle",
+        "coefficient": 5,
+        "enseignant": "NCHOUTPOUEN NGOUH MOHAMED"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "MOUOSSAH PEHUIE VANEN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Schema Electrique",
+        "coefficient": 2,
+        "enseignant": "NTYAME OLOU'OU ELISABETH YDAINE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "NOUNDJEU KAMENI BERTHOLD"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "TECHNO DES EQUIP. ET INST.ELECT",
+        "coefficient": 2,
+        "enseignant": "NCHOUTPOUEN NGOUH MOHAMED"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ELEQ",
+        "division": "2A ELEQ",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "MAIMOUNA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "MOUHAMADOU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "EDUCATION ARTISTIQUE ET DECORATIVE",
+        "coefficient": 3,
+        "enseignant": "BERTOUA ANSALA NATHALIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "GESTION SUR UN ORDINATEUR",
+        "coefficient": 2,
+        "enseignant": "NYOBE JEAN DANIEL"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 2,
+        "enseignant": "MOUHAMADOU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "AYOMBO FRANCK OCTAVE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "EHODE KOMBI MIGNON RODOLPHE AIME"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "NUTRITION",
+        "coefficient": 1,
+        "enseignant": "BERTOUA ANSALA NATHALIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "PUERICULTURE GERONTOLOGIE DIETETIQUE",
+        "coefficient": 3,
+        "enseignant": "MAIMOUNA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "Sciences des Equipements du Logement + Aménagement et Hygiène du Milieu de Vie",
+        "coefficient": 4,
+        "enseignant": "MAIMOUNA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "TECHNIQUE CULINAIRE",
+        "coefficient": 4,
+        "enseignant": "BERTOUA ANSALA NATHALIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_ESF",
+        "division": "2A ESF",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Bureautique",
+        "coefficient": 2,
+        "enseignant": "WADOU COLETTE Epse TCHINDEBE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Commerce",
+        "coefficient": 2,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Documents Commerciaux",
+        "coefficient": 4,
+        "enseignant": "HALIMATOU SADIA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "MILLA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "KAMEUGNE RAISSA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "MILLA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "DJOFFSIA BONAVENTURE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Mathématiques Commerciales",
+        "coefficient": 2,
+        "enseignant": "BIALA NKALI CHRISTELLE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Mathématiques Générales",
+        "coefficient": 2,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 2,
+        "enseignant": "OUMOUL SALMATA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Rédaction Professionnelle",
+        "coefficient": 2,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_GESTION",
+        "division": "2A GESTION",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "MOKUBE DORIS"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "MAMADOU FRANCOIS"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "CONNAISSANCE DES MATERIAUX ET OUTILLAGE",
+        "coefficient": 1,
+        "enseignant": "GADJI PHILEMON"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "CONNAISSANCE DES MATERIAUX",
+        "coefficient": 1,
+        "enseignant": "EWOLO ERIC MARIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "GADJI PHILEMON"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "DEVIS ET ESTIMATION",
+        "coefficient": 2,
+        "enseignant": "MOHAMADOU AWALOU OUMAROU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "EXECUTION DE MACONNERIE ET ECHAFAUDAGE",
+        "coefficient": 4,
+        "enseignant": "MAMADOU FRANCOIS"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "Ouvrage en Terre",
+        "coefficient": 3,
+        "enseignant": "MAMADOU FRANCOIS"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "PROCEDE DE REALISATION",
+        "coefficient": 2,
+        "enseignant": "EWOLO ERIC MARIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "ISSA AUGUSTIN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MACO",
+        "division": "2A MACO",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "NGNA BAGUIM PAUL"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "EBOUNTOU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "KAMRO NJENOYOM"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "ELECTRICITE -ELECTRONIQUE",
+        "coefficient": 2,
+        "enseignant": "DJAOYANG CHRISTOPHE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "KAMEUGNE RAISSA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "NYOBE JEAN DANIEL"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "NGNA BAGUIM PAUL"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "MOTEURS A COMBUSTION INTERNE",
+        "coefficient": 3,
+        "enseignant": "NGNA BAGUIM PAUL"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "Reception   vehicle",
+        "coefficient": 2,
+        "enseignant": "NGNA BAGUIM PAUL"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "JULES CESAR II BOADE KOUNG"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "TECHNO EE",
+        "coefficient": 2,
+        "enseignant": "NGNA BAGUIM PAUL"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "TECHNOLOGIE MECANIQUE",
+        "coefficient": 2,
+        "enseignant": "NGNA BAGUIM PAUL"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "TRANSMISSIONS",
+        "coefficient": 2,
+        "enseignant": "NGNA BAGUIM PAUL"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MARE",
+        "division": "2A MARE",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "MOKUBE DORIS"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "Dessin Technique",
+        "coefficient": 4,
+        "enseignant": "DJANKO MBOUOMBOUO THIERRY"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "FABRIC & INSTAL DES OUVERTURES & REVETEMENT (TP)",
+        "coefficient": 5,
+        "enseignant": "ANNEMDEY BENJAMIN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "FABRICATION ET INSTALLATION DES MEUBLES (TP)",
+        "coefficient": 4,
+        "enseignant": "ANNEMDEY BENJAMIN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "ISSA AUGUSTIN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "TECHNOLOGIE MATERIAUX",
+        "coefficient": 2,
+        "enseignant": "MKOUAKAM TEINGO RITA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "TECHNOLOGIE PROF",
+        "coefficient": 3,
+        "enseignant": "DJANKO MBOUOMBOUO THIERRY"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_MENU",
+        "division": "2A MENU",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Bureautique",
+        "coefficient": 2,
+        "enseignant": "WADOU COLETTE Epse TCHINDEBE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "KEY LEA IVETTE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Documents Commerciaux",
+        "coefficient": 2,
+        "enseignant": "AÏSSATOU SOULEYMANOU"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "MILLA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "KAMEUGNE RAISSA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 2,
+        "enseignant": "MILLA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "DJOFFSIA BONAVENTURE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Mathématiques Commerciales",
+        "coefficient": 2,
+        "enseignant": "BIALA NKALI CHRISTELLE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Matériels et outils de bureau",
+        "coefficient": 2,
+        "enseignant": "OUMOUL SALMATA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 2,
+        "enseignant": "OUMOUL SALMATA"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Prise Rapide de Parole",
+        "coefficient": 2,
+        "enseignant": "KEY LEA IVETTE"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Rédaction Professionnelle",
+        "coefficient": 2,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "2e Année",
+        "classe": "2A_SECRETARIAT",
+        "division": "2A SECRETARIAT",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "TEVIRO MARIE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "COUPE ATELIER",
+        "coefficient": 6,
+        "enseignant": "VALERIANNE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "COUTURE",
+        "coefficient": 8,
+        "enseignant": "AFANG ANNETTE Epse KONO"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "Dessin mode",
+        "coefficient": 3,
+        "enseignant": "TEVIRO MARIE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "Dessin Technique",
+        "coefficient": 2,
+        "enseignant": "ELOCK NDOUPI EMMA CHRISTINE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "KAMRO NJENOYOM"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "KAMEUGNE RAISSA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "ISSA AUGUSTIN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "TECHNOLOGIE",
+        "coefficient": 2,
+        "enseignant": "TEVIRO MARIE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_COME",
+        "division": "3A COME",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "MOKUBE DORIS"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Circuit Electrique",
+        "coefficient": 3,
+        "enseignant": "TSAGUE RAVEL"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Dessin Technique",
+        "coefficient": 2,
+        "enseignant": "AHMED MOUKTAR OUSMANOU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Essais et Mesures",
+        "coefficient": 3,
+        "enseignant": "KAMHA BLAISE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Installation Electrique Résidentielle",
+        "coefficient": 5,
+        "enseignant": "FOTSO KAMDEM ÉMILE CHRISTIAN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Machines Électriques",
+        "coefficient": 2,
+        "enseignant": "NNOMO MANGA RICHARD"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Schema Electrique",
+        "coefficient": 2,
+        "enseignant": "KAMHA BLAISE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "Dr. FOGUIENG WEMBE MARIUS"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "TECHNO DES EQUIP. ET INST.ELECT",
+        "coefficient": 2,
+        "enseignant": "KAMHA BLAISE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ELEQ",
+        "division": "3A ELEQ",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Bureautique",
+        "coefficient": 1,
+        "enseignant": "KEY LEA IVETTE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Commerce",
+        "coefficient": 2,
+        "enseignant": "FOUBA PATRICK WILLIAMS"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Comptabilité et Gestion Assistée par Ordinateur",
+        "coefficient": 2,
+        "enseignant": "AÏSSATOU SOULEYMANOU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "BIALA NKALI CHRISTELLE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "GRADAK DAMTSAÏ SALOMÉ Epse BOUEDILA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Mathématiques Commerciales",
+        "coefficient": 2,
+        "enseignant": "BIALA NKALI CHRISTELLE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Mathématiques Générales",
+        "coefficient": 2,
+        "enseignant": "TCHINSAKBE PHILIPPE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 1,
+        "enseignant": "OUMOUL SALMATA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Pratique Comptable Quotidien",
+        "coefficient": 3,
+        "enseignant": "LAWAREWA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Rédaction Professionnelle",
+        "coefficient": 1,
+        "enseignant": "KEY LEA IVETTE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESCOM",
+        "division": "3A ESCOM",
+        "matiere": "Travaux Comptables Fin d'Exercice",
+        "coefficient": 3,
+        "enseignant": "LAWAREWA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "Anglais",
+        "coefficient": 4,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "MANABALONGA CHRISTELLE GAELLE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "KAMRO NJENOYOM"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "MILLA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "EDUCATION ARTISTIQUE ET DECORATIVE",
+        "coefficient": 3,
+        "enseignant": "MANABALONGA CHRISTELLE GAELLE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "GRADAK DAMTSAÏ SALOMÉ Epse BOUEDILA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "GESTION SUR UN ORDINATEUR",
+        "coefficient": 2,
+        "enseignant": "LAWAREWA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 2,
+        "enseignant": "MILLA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "Marketing",
+        "coefficient": 1,
+        "enseignant": "LAWAREWA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "EHODE KOMBI MIGNON RODOLPHE AIME"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "NUTRITION",
+        "coefficient": 1,
+        "enseignant": "YAKAN DIVINE CLAUDE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "PUERICULTURE GERONTOLOGIE DIETETIQUE",
+        "coefficient": 4,
+        "enseignant": "MANABALONGA CHRISTELLE GAELLE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "Sciences des Equipements du Logement + Aménagement et Hygiène du Milieu de Vie",
+        "coefficient": 4,
+        "enseignant": "YAKAN DIVINE CLAUDE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "TECHNIQUE CULINAIRE",
+        "coefficient": 4,
+        "enseignant": "YAKAN DIVINE CLAUDE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_ESF",
+        "division": "3A ESF",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "MOHAMADOU AWALOU OUMAROU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "CONNAISSANCE DES MATERIAUX",
+        "coefficient": 1,
+        "enseignant": "MOHAMADOU AWALOU OUMAROU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "BEDA YAKUB"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "DEVIS ET ESTIMATION",
+        "coefficient": 2,
+        "enseignant": "DIKMI MICHEL"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "EXECUTION DE COFFRAGE",
+        "coefficient": 2,
+        "enseignant": "MOHAMADOU AWALOU OUMAROU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "EXECUTION DE FERRAILLAGE",
+        "coefficient": 2,
+        "enseignant": "GADJI PHILEMON"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "EXECUTION DE MACONNERIE ET ECHAFAUDAGE",
+        "coefficient": 2,
+        "enseignant": "MOHAMADOU AWALOU OUMAROU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "MOUOSSAH PEHUIE VANEN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "MISE EN OEUVRE DU BETON",
+        "coefficient": 2,
+        "enseignant": "GADJI PHILEMON"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "Ouvrage en Terre",
+        "coefficient": 1,
+        "enseignant": "DIKMI MICHEL"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "PROCEDE DE REALISATION",
+        "coefficient": 2,
+        "enseignant": "BEDA YAKUB"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "JULES CESAR II BOADE KOUNG"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MACO",
+        "division": "3A MACO",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "MOKUBE DORIS"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "AHMED MOUKTAR OUSMANOU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "ELECTRIQUE ET ELECTRONIQUE",
+        "coefficient": 3,
+        "enseignant": "DJAOYANG CHRISTOPHE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "MOTEURS A COMBUSTION INTERNE",
+        "coefficient": 3,
+        "enseignant": "DJAOYANG CHRISTOPHE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "Dr. FOGUIENG WEMBE MARIUS"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "TECHNO EE",
+        "coefficient": 2,
+        "enseignant": "DJAOYANG CHRISTOPHE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "TECHNOLOGIE AUTOMOBILE",
+        "coefficient": 2,
+        "enseignant": "BECHIR BEN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "TENUE DE ROUTE, FREINAGE ET DE SEC",
+        "coefficient": 2,
+        "enseignant": "BECHIR BEN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "TRANSMISSIONS",
+        "coefficient": 3,
+        "enseignant": "BECHIR BEN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MARE",
+        "division": "3A MARE",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "DJANKO MBOUOMBOUO THIERRY"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "FABRIC & INSTAL DES OUVERTURES & REVETEMENT (TP)",
+        "coefficient": 5,
+        "enseignant": "DJANKO MBOUOMBOUO THIERRY"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "FABRICATION ET INSTALLATION DES MEUBLES (TP)",
+        "coefficient": 5,
+        "enseignant": "DJANKO MBOUOMBOUO THIERRY"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "MOUOSSAH PEHUIE VANEN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "JULES CESAR II BOADE KOUNG"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "TECHNOLOGIE MATERIAUX",
+        "coefficient": 2,
+        "enseignant": "BELINGA VENANT"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "TECHNOLOGIE PROF",
+        "coefficient": 2,
+        "enseignant": "ANNEMDEY BENJAMIN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_MENU",
+        "division": "3A MENU",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Bureautique",
+        "coefficient": 3,
+        "enseignant": "WADOU COLETTE Epse TCHINDEBE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "OUMOUL SALMATA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Documents Commerciaux",
+        "coefficient": 2,
+        "enseignant": "AÏSSATOU SOULEYMANOU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "GRADAK DAMTSAÏ SALOMÉ Epse BOUEDILA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Mathématiques Commerciales",
+        "coefficient": 1,
+        "enseignant": "BIALA NKALI CHRISTELLE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "TCHINSAKBE PHILIPPE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Matériels et outils de bureau",
+        "coefficient": 2,
+        "enseignant": "WADOU COLETTE Epse TCHINDEBE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 3,
+        "enseignant": "WADOU COLETTE Epse TCHINDEBE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Prise Rapide de Parole",
+        "coefficient": 3,
+        "enseignant": "OUMOUL SALMATA"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Rédaction Professionnelle",
+        "coefficient": 1,
+        "enseignant": "KEY LEA IVETTE"
+    },
+    {
+        "niveau": "3e Année",
+        "classe": "3A_SEBU",
+        "division": "3A SEBU",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "NOUWE DJERINA II"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "COUPE ATELIER",
+        "coefficient": 6,
+        "enseignant": "TSAFACK MOMO GLADICE Epse ATEZANOU"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "COUTURE",
+        "coefficient": 8,
+        "enseignant": "NOUWE DJERINA II"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "Dessin mode",
+        "coefficient": 2,
+        "enseignant": "TEVIRO MARIE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "Dessin Technique",
+        "coefficient": 2,
+        "enseignant": "ELOCK NDOUPI EMMA CHRISTINE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "MOUHAMADOU"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "ENTREPRENEURIAT",
+        "coefficient": 2,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "GRADAK DAMTSAÏ SALOMÉ Epse BOUEDILA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "A-NDOUMBE BAA SYLVAIN"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "Mathématiques",
+        "coefficient": 3,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "ISSA AUGUSTIN"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "TECHNOLOGIE",
+        "coefficient": 2,
+        "enseignant": "ELOCK NDOUPI EMMA CHRISTINE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_COME",
+        "division": "4A COME",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "YANDA SAWALA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Dessin",
+        "coefficient": 2,
+        "enseignant": "SEKE KUNDE ISAAC LEVI"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BALNA JANVIER"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "ENTREPRENEURIAT",
+        "coefficient": 2,
+        "enseignant": "FOUBA PATRICK WILLIAMS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Essais et Mesures",
+        "coefficient": 3,
+        "enseignant": "YANDA SAWALA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "AYOMBO FRANCK OCTAVE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "NYOBE JEAN DANIEL"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Installation Électrique",
+        "coefficient": 5,
+        "enseignant": "YANDA SAWALA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Machines Électriques",
+        "coefficient": 3,
+        "enseignant": "NCHOUTPOUEN NGOUH MOHAMED"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "EHODE KOMBI MIGNON RODOLPHE AIME"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Prod. Trans. Distributions",
+        "coefficient": 2,
+        "enseignant": "NCHOUTPOUEN NGOUH MOHAMED"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Schema Electrique",
+        "coefficient": 2,
+        "enseignant": "FOTSO KAMDEM ÉMILE CHRISTIAN"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "JULES CESAR II BOADE KOUNG"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "TECHNO DES EQUIP. ET INST.ELECT",
+        "coefficient": 2,
+        "enseignant": "FOTSO KAMDEM ÉMILE CHRISTIAN"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ELEQ",
+        "division": "4A ELEQ",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Bureautique",
+        "coefficient": 1,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Commerce",
+        "coefficient": 1,
+        "enseignant": "FOUBA PATRICK WILLIAMS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Comptabilité et Gestion Assistée par Ordinateur",
+        "coefficient": 2,
+        "enseignant": "JAMEL NASSER EL OUMAR"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "FOUBA PATRICK WILLIAMS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Mathématiques Commerciales",
+        "coefficient": 2,
+        "enseignant": "FOUBA PATRICK WILLIAMS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Mathématiques Générales",
+        "coefficient": 2,
+        "enseignant": "TCHINSAKBE PHILIPPE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 1,
+        "enseignant": "WADOU COLETTE Epse TCHINDEBE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Pratique Comptable Quotidien",
+        "coefficient": 4,
+        "enseignant": "JAMEL NASSER EL OUMAR"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Rédaction Professionnelle",
+        "coefficient": 1,
+        "enseignant": "BATONGA TATGNIA JAMES"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESCOM",
+        "division": "4A ESCOM",
+        "matiere": "Travaux Comptables Fin d'Exercice",
+        "coefficient": 5,
+        "enseignant": "LAWAREWA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "YAKAN DIVINE CLAUDE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "MOUHAMADOU"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "EDUCATION ARTISTIQUE ET DECORATIVE",
+        "coefficient": 4,
+        "enseignant": "BERTOUA ANSALA NATHALIE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "GESTION SUR UN ORDINATEUR",
+        "coefficient": 2,
+        "enseignant": "NYOBE JEAN DANIEL"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "MOUHAMADOU"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "HAMASSAMBO MBELE BELL BLAISE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "Marketing",
+        "coefficient": 1,
+        "enseignant": "BIALA NKALI CHRISTELLE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "NUTRITION",
+        "coefficient": 1,
+        "enseignant": "GOUZAHAY ELISABETH"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "PUERICULTURE GERONTOLOGIE DIETETIQUE",
+        "coefficient": 4,
+        "enseignant": "BERTOUA ANSALA NATHALIE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "Sciences des Equipements du Logement + Aménagement et Hygiène du Milieu de Vie",
+        "coefficient": 4,
+        "enseignant": "YAKAN DIVINE CLAUDE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "TECHNIQUE CULINAIRE",
+        "coefficient": 4,
+        "enseignant": "GOUZAHAY ELISABETH"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_ESF",
+        "division": "4A ESF",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "MOKUBE DORIS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "BEDA YAKUB"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "CONNAISSANCE DES MATERIAUX",
+        "coefficient": 1,
+        "enseignant": "MAMADOU FRANCOIS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "BEDA YAKUB"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "DEVIS ET ESTIMATION",
+        "coefficient": 2,
+        "enseignant": "LOWE PAUL DESIRE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "ENTREPRENEURIAT",
+        "coefficient": 2,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "EXECUTION DE COFFRAGE",
+        "coefficient": 2,
+        "enseignant": "MAMADOU FRANCOIS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "EXECUTION DE FERRAILLAGE",
+        "coefficient": 2,
+        "enseignant": "BEDA YAKUB"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "EXECUTION DE MACO\/REVETE",
+        "coefficient": 4,
+        "enseignant": "MAMADOU FRANCOIS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "AYOMBO FRANCK OCTAVE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "DJOUMBA MARGUERITE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "MISE EN OEUVRE DU BETON",
+        "coefficient": 2,
+        "enseignant": "MOHAMADOU AWALOU OUMAROU"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "PROCEDE DE REALISATION",
+        "coefficient": 2,
+        "enseignant": "MAMADOU FRANCOIS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "NOUNDJEU KAMENI BERTHOLD"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MACO",
+        "division": "4A MACO",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "EHODE KOMBI MIGNON RODOLPHE AIME"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "TCHATCHOUANG NANFACK"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BALNA JANVIER"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "ELECTRICITE -ELECTRONIQUE",
+        "coefficient": 4,
+        "enseignant": "GOUM JEAN BASILE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "ENTREPRENEURIAT",
+        "coefficient": 2,
+        "enseignant": "FOUBA PATRICK WILLIAMS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "AYOMBO FRANCK OCTAVE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "NYOBE JEAN DANIEL"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "EHODE KOMBI MIGNON RODOLPHE AIME"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "MOTEURS A COMBUSTION INTERNE",
+        "coefficient": 3,
+        "enseignant": "NGNA BAGUIM PAUL"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "JULES CESAR II BOADE KOUNG"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "TECHNO EE",
+        "coefficient": 2,
+        "enseignant": "GOUM JEAN BASILE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "TECHNOLOGIE MECANIQUE",
+        "coefficient": 2,
+        "enseignant": "HINKAMA ADOLPHE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "TENUE DE ROUTE, FREINAGE ET DE SEC",
+        "coefficient": 2,
+        "enseignant": "HINKAMA ADOLPHE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "TRANSMISSIONS",
+        "coefficient": 3,
+        "enseignant": "NGNA BAGUIM PAUL"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MARE",
+        "division": "4A MARE",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "MOKUBE DORIS"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "TENGUE LOUH VENEST RAOUL"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "TENGUE LOUH VENEST RAOUL"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "ENTREPRENEURIAT",
+        "coefficient": 2,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "FABRIC & INSTAL DES OUVERTURES & REVETEMENT (TP)",
+        "coefficient": 4,
+        "enseignant": "TENGUE LOUH VENEST RAOUL"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "FABRICATION ET INSTALLATION DES MEUBLES (TP)",
+        "coefficient": 4,
+        "enseignant": "TENGUE LOUH VENEST RAOUL"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "AYOMBO FRANCK OCTAVE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "TOKORE MARIE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "DJOUMBA MARGUERITE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "NOUNDJEU KAMENI BERTHOLD"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "TECHNOLOGIE MATERIAUX",
+        "coefficient": 2,
+        "enseignant": "ANNEMDEY BENJAMIN"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "TECHNOLOGIE PROF",
+        "coefficient": 3,
+        "enseignant": "ANNEMDEY BENJAMIN"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_MENU",
+        "division": "4A MENU",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Bureautique",
+        "coefficient": 4,
+        "enseignant": "ONDO ASSOUMOU PAUL JUNIOR"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Documents Commerciaux",
+        "coefficient": 2,
+        "enseignant": "LAWAREWA"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Français",
+        "coefficient": 2,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Hygiène",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Legislation du Travail",
+        "coefficient": 1,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Mathématiques Commerciales",
+        "coefficient": 1,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "TCHINSAKBE PHILIPPE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Matériels et outils de bureau",
+        "coefficient": 2,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 3,
+        "enseignant": "WADOU COLETTE Epse TCHINDEBE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Prise Rapide de Parole",
+        "coefficient": 3,
+        "enseignant": "KEY LEA IVETTE"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Rédaction Professionnelle",
+        "coefficient": 2,
+        "enseignant": "BATONGA TATGNIA JAMES"
+    },
+    {
+        "niveau": "4e Année",
+        "classe": "4A_SEBU",
+        "division": "4A SEBU",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Bureautique",
+        "coefficient": 3,
+        "enseignant": "KEY LEA IVETTE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Comptabilité",
+        "coefficient": 1,
+        "enseignant": "AÏSSATOU SOULEYMANOU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "AGHOKENG NGUETSA LOLITA Epse NOUMSI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Droit",
+        "coefficient": 2,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Economie Générale",
+        "coefficient": 2,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 2,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Mathématiques Appliquées",
+        "coefficient": 2,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Matériels et outils de bureau",
+        "coefficient": 2,
+        "enseignant": "AGHOKENG NGUETSA LOLITA Epse NOUMSI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 2,
+        "enseignant": "AGHOKENG NGUETSA LOLITA Epse NOUMSI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Philosophie",
+        "coefficient": 2,
+        "enseignant": "BINGWE Levy"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Prise Rapide de Parole",
+        "coefficient": 2,
+        "enseignant": "BENTOU ZEWA CATHERINE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Rédaction Professionnelle",
+        "coefficient": 2,
+        "enseignant": "ONDO ASSOUMOU PAUL JUNIOR"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Travaux d'Application",
+        "coefficient": 3,
+        "enseignant": "AGHOKENG NGUETSA LOLITA Epse NOUMSI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ACA",
+        "division": "P ACA",
+        "matiere": "Économie et Organisation des Entreprises",
+        "coefficient": 2,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "ANNEMDEY BENJAMIN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Dessin des ouvrages",
+        "coefficient": 4,
+        "enseignant": "BELINGA VENANT"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Fabrication et finition des ouvrages",
+        "coefficient": 7,
+        "enseignant": "ANNEMDEY BENJAMIN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "KAMEUGNE RAISSA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Gestion de production",
+        "coefficient": 2,
+        "enseignant": "DJANKO MBOUOMBOUO THIERRY"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Mécanique Appliquée",
+        "coefficient": 2,
+        "enseignant": "LIKANE BEMOFO DOMINIQUE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "ISSA AUGUSTIN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Techniques d'usinage et de finition",
+        "coefficient": 3,
+        "enseignant": "ANNEMDEY BENJAMIN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "TECHNIQUES DE MARQUETERIES, DE SCULTURES ET DE TAPISSERIE",
+        "coefficient": 5,
+        "enseignant": "TCHOMI NZOUENKE PIERRE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_AMEB",
+        "division": "P AMEB",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Comptabilité d'Entreprises",
+        "coefficient": 4,
+        "enseignant": "NTOCKO EBOLLO MBENG CARINE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Comptabilité et Gestion Assistée par Ordinateur",
+        "coefficient": 3,
+        "enseignant": "ANGO ALBERT LANDRY"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "ANGO ALBERT LANDRY"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Droit",
+        "coefficient": 2,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Economie Générale",
+        "coefficient": 2,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Gestion de l'Information Financière",
+        "coefficient": 5,
+        "enseignant": "ANGO ALBERT LANDRY"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Mathématiques Appliquées",
+        "coefficient": 2,
+        "enseignant": "LAWAREWA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "EHODE KOMBI MIGNON RODOLPHE AIME"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Philosophie",
+        "coefficient": 2,
+        "enseignant": "BINGWE Levy"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Rédaction Professionnelle",
+        "coefficient": 1,
+        "enseignant": "KEY LEA IVETTE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CG",
+        "division": "P CG",
+        "matiere": "Économie et Organisation des Entreprises",
+        "coefficient": 2,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "AUTOMATISME INFORMATIQUE INDUSTRIELLE",
+        "coefficient": 2,
+        "enseignant": "AHMED MOUKTAR OUSMANOU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "HINKAMA ADOLPHE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "CONSTRUCTION MECANIQUE",
+        "coefficient": 8,
+        "enseignant": "SEKE KUNDE ISAAC LEVI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "DIAGNOSTIC DES PANNES",
+        "coefficient": 2,
+        "enseignant": "CHEZEU ALEXS"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "KAMEUGNE RAISSA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "MAINTENANCE DES LMH",
+        "coefficient": 2,
+        "enseignant": "MBEFOTSING CHRISTOPHE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "MAINTENANCE DES MCI",
+        "coefficient": 2,
+        "enseignant": "HINKAMA ADOLPHE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "MAINTENANCE  DES SYSTEMES E E",
+        "coefficient": 2,
+        "enseignant": "CHEZEU ALEXS"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "BABON SADJO LEROY"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "ORGANISATION ET METHODES DE LA MAINTENANCE",
+        "coefficient": 2,
+        "enseignant": "MBEFOTSING CHRISTOPHE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "ISSA AUGUSTIN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "SUIVI DE LA MAINTENANCE",
+        "coefficient": 2,
+        "enseignant": "HINKAMA ADOLPHE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "TECHNOLOGIE AUTOMOBILE",
+        "coefficient": 2,
+        "enseignant": "DJAOYANG CHRISTOPHE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_CMA-MVT",
+        "division": "P CMA-MVT",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "EBWEKOH Epse DESSAP EDITH EMADE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "Biologie",
+        "coefficient": 2,
+        "enseignant": "DJOFFSIA BONAVENTURE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "KAHALGA LADY GOUARA CHRISTINE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "EDUCATION ARTISTIQUE ET DECORATIVE",
+        "coefficient": 2,
+        "enseignant": "KAHALGA LADY GOUARA CHRISTINE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "GESTION SUR UN ORDINATEUR",
+        "coefficient": 1,
+        "enseignant": "NYOBE JEAN DANIEL"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "MOUOSSAH PEHUIE VANEN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "NUTRITION",
+        "coefficient": 2,
+        "enseignant": "KAHALGA LADY GOUARA CHRISTINE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "PUERICULTURE GERONTOLOGIE DIETETIQUE",
+        "coefficient": 4,
+        "enseignant": "GOUZAHAY ELISABETH"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "Sciences des Equipements du Logement + Aménagement et Hygiène du Milieu de Vie",
+        "coefficient": 4,
+        "enseignant": "MANABALONGA CHRISTELLE GAELLE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "NOUNDJEU KAMENI BERTHOLD"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "TECHNIQUE CULINAIRE",
+        "coefficient": 4,
+        "enseignant": "MANABALONGA CHRISTELLE GAELLE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "Vie Sociale",
+        "coefficient": 2,
+        "enseignant": "VOUNG ANGANDJI VIVIEN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_ESF",
+        "division": "P ESF",
+        "matiere": "Économie et Organisation des Entreprises",
+        "coefficient": 2,
+        "enseignant": "BIALA NKALI CHRISTELLE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "CIR.ANAL CA",
+        "coefficient": 4,
+        "enseignant": "SOP-TEDJEU JEAN-JACQUES"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "CIR.ANAL  SC",
+        "coefficient": 3,
+        "enseignant": "DINA DIEUDONNE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "Circuits Numériques",
+        "coefficient": 4,
+        "enseignant": "DINA DIEUDONNE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "NOUNDJEU KAMENI BERTHOLD"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 2,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DAMA YASSI SERGE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "Machines Électriques",
+        "coefficient": 5,
+        "enseignant": "NOUBISSI ELIEZER JULIAN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "MOUOSSAH PEHUIE VANEN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "Mécanique Appliquée",
+        "coefficient": 2,
+        "enseignant": "SEKE KUNDE ISAAC LEVI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "NOUNDJEU KAMENI BERTHOLD"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "TECHNO -SCHEMA",
+        "coefficient": 4,
+        "enseignant": "TCHINDEBE EMMANUEL"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F2",
+        "division": "P F2",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "OLINGA NGNAMA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "CIRCUITS  ANALOGIQUES  CA",
+        "coefficient": 3,
+        "enseignant": "FOTSO KAMDEM ÉMILE CHRISTIAN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "CIRCUITS  ANALOGIQUES  SC",
+        "coefficient": 4,
+        "enseignant": "SOP-TEDJEU JEAN-JACQUES"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "CIRCUITS NUM",
+        "coefficient": 4,
+        "enseignant": "FOTSO KAMDEM ÉMILE CHRISTIAN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "FOTSO KAMDEM ÉMILE CHRISTIAN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "DESSIN TECHNO",
+        "coefficient": 4,
+        "enseignant": "NCHOUTPOUEN NGOUH MOHAMED"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "ISSA HAMADJOULDE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 2,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DAMA YASSI SERGE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "Machines Électriques",
+        "coefficient": 4,
+        "enseignant": "YANDA SAWALA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "MOUOSSAH PEHUIE VANEN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "Mécanique Appliquée",
+        "coefficient": 2,
+        "enseignant": "SEKE KUNDE ISAAC LEVI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "Sciences Physiques",
+        "coefficient": 3,
+        "enseignant": "NOUNDJEU KAMENI BERTHOLD"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F3",
+        "division": "P F3",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "WELFOURI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "EWOLO ERIC MARIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "LOWE PAUL DESIRE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Exploitation",
+        "coefficient": 3,
+        "enseignant": "EWOLO ERIC MARIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "NYOBE JEAN DANIEL"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "LABORATOIRE",
+        "coefficient": 2,
+        "enseignant": "BEDA YAKUB"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Mécanique Appliquée",
+        "coefficient": 3,
+        "enseignant": "EWOLO ERIC MARIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Métré",
+        "coefficient": 2,
+        "enseignant": "EWOLO ERIC MARIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "PROCEDE DE CONSTRUCTION pratique",
+        "coefficient": 4,
+        "enseignant": "BEDA YAKUB"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "PROCEDE DE CONSTRUCTION theorique",
+        "coefficient": 3,
+        "enseignant": "DIKMI MICHEL"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "Dr. FOGUIENG WEMBE MARIUS"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F4-BA",
+        "division": "P F4-BA",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "KOSGA GAIGAINA RICHARD"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "DESSIN INDUSTRIEL",
+        "coefficient": 4,
+        "enseignant": "MFOPOU MANTAP DANIEL"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "EE PRATIQUE",
+        "coefficient": 4,
+        "enseignant": "TCHINSAKBE PHILIPPE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "EE THEORIQUE",
+        "coefficient": 4,
+        "enseignant": "NOUBISSI ELIEZER JULIAN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "FROID COMMERCIAL PRATIQUE",
+        "coefficient": 5,
+        "enseignant": "MFOPOU MANTAP DANIEL"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "FROID COMMERCIAL THEORIQUE",
+        "coefficient": 4,
+        "enseignant": "KOSGA GAIGAINA RICHARD"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 2,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "NYOBE JEAN DANIEL"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "Dr. FOGUIENG WEMBE MARIUS"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F5",
+        "division": "P F5",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "AFINNAGE MINIERE",
+        "coefficient": 4,
+        "enseignant": "DJOUMBA MARGUERITE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "DJIDERE AOUDOU MOUSSA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "Chimie analytique",
+        "coefficient": 2,
+        "enseignant": "DJOUMBA MARGUERITE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "Chimie physique",
+        "coefficient": 2,
+        "enseignant": "BATEKI SAINT CLAIRE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "BATEKI SAINT CLAIRE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "Contrôle qualité",
+        "coefficient": 3,
+        "enseignant": "BATEKI SAINT CLAIRE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "formulation minière",
+        "coefficient": 5,
+        "enseignant": "BATEKI SAINT CLAIRE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "Génie de procédés",
+        "coefficient": 3,
+        "enseignant": "BATEKI SAINT CLAIRE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "JULES CESAR II BOADE KOUNG"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "TP PETROLE\/GAZ",
+        "coefficient": 4,
+        "enseignant": "MBAMI YOPA JOEL ARNAUD"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_F6-MIPE",
+        "division": "P F6-MIPE",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "ANALYSE",
+        "coefficient": 2,
+        "enseignant": "MEKOU'OU MFANA EDWIGE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Automatisme",
+        "coefficient": 4,
+        "enseignant": "AHMED MOUKTAR OUSMANOU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "MEKOU'OU MFANA EDWIGE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Dessin mode",
+        "coefficient": 2,
+        "enseignant": "VALERIANNE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Dessin Technique",
+        "coefficient": 2,
+        "enseignant": "NOUWE DJERINA II"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BALNA JANVIER"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 1,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "EBANGA MBAZOA Epse ETOU'OU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 2,
+        "enseignant": "TCHINDO TCHOUAYIRE ELIA"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Mathématiques",
+        "coefficient": 4,
+        "enseignant": "KOSGA GAIGAINA RICHARD"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 2,
+        "enseignant": "HOUMA DJAMILATOU OUMAROU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Patronage",
+        "coefficient": 4,
+        "enseignant": "ELOCK NDOUPI EMMA CHRISTINE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "ISSA AUGUSTIN"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "TECHNOLOGIE",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU DEBORE MADI"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "IBRAHIMA OUMAROU"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Travaux Pratiques",
+        "coefficient": 4,
+        "enseignant": "MEKOU'OU MFANA EDWIGE"
+    },
+    {
+        "niveau": "1ere",
+        "classe": "P_IH",
+        "division": "P IH",
+        "matiere": "Économie et Organisation des Entreprises",
+        "coefficient": 2,
+        "enseignant": "BIALA NKALI CHRISTELLE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "NGWA JOYCE Epse FOUBA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Bureautique",
+        "coefficient": 3,
+        "enseignant": "AGHOKENG NGUETSA LOLITA Epse NOUMSI"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Comptabilité",
+        "coefficient": 1,
+        "enseignant": "HALIMATOU SADIA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "ONDO ASSOUMOU PAUL JUNIOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Droit",
+        "coefficient": 2,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Economie Générale",
+        "coefficient": 2,
+        "enseignant": "MAHMOUDOU TAOUPHICK"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "NGNANONE FÉLICITÉ Epse DAMA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Mathématiques Appliquées",
+        "coefficient": 1,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Matériels et outils de bureau",
+        "coefficient": 1,
+        "enseignant": "OUMOUL SALMATA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 2,
+        "enseignant": "ONDO ASSOUMOU PAUL JUNIOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Philosophie",
+        "coefficient": 2,
+        "enseignant": "BINGWE Levy"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Prise Rapide de Parole",
+        "coefficient": 2,
+        "enseignant": "ONDO ASSOUMOU PAUL JUNIOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Rédaction Professionnelle",
+        "coefficient": 2,
+        "enseignant": "ONDO ASSOUMOU PAUL JUNIOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Travaux d'Application et de Synthèse",
+        "coefficient": 5,
+        "enseignant": "ONDO ASSOUMOU PAUL JUNIOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ACA",
+        "division": "Tle ACA",
+        "matiere": "Économie et Organisation des Entreprises",
+        "coefficient": 2,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "BELINGA VENANT"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Dessin des ouvrages",
+        "coefficient": 4,
+        "enseignant": "BELINGA VENANT"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "ENTREPRENEURIAT",
+        "coefficient": 1,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Fabrication et finition des ouvrages",
+        "coefficient": 7,
+        "enseignant": "TCHOMI NZOUENKE PIERRE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Gestion de production",
+        "coefficient": 2,
+        "enseignant": "BELINGA VENANT"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "NYOBE JEAN DANIEL"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Maintenance et commandes des équipements",
+        "coefficient": 3,
+        "enseignant": "AHMED MOUKTAR OUSMANOU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Mathématiques",
+        "coefficient": 5,
+        "enseignant": "DINA DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Mécanique Appliquée",
+        "coefficient": 3,
+        "enseignant": "FARWE WANGKREO"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Restauration des ouvrages",
+        "coefficient": 3,
+        "enseignant": "BELINGA VENANT"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Sciences Physiques",
+        "coefficient": 3,
+        "enseignant": "NOUNDJEU KAMENI BERTHOLD"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Techniques d'usinage et de finition",
+        "coefficient": 3,
+        "enseignant": "TCHOMI NZOUENKE PIERRE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_AMEB",
+        "division": "Tle AMEB",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "NGWA JOYCE Epse FOUBA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Comptabilité de Management",
+        "coefficient": 5,
+        "enseignant": "JAMEL NASSER EL OUMAR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Comptabilité et Gestion Assistée par Ordinateur",
+        "coefficient": 3,
+        "enseignant": "NTOCKO EBOLLO MBENG CARINE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Droit",
+        "coefficient": 2,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Economie Générale",
+        "coefficient": 2,
+        "enseignant": "MAHMOUDOU TAOUPHICK"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Finances d'Entreprise",
+        "coefficient": 5,
+        "enseignant": "ANGO ALBERT LANDRY"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "NGNANONE FÉLICITÉ Epse DAMA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Mathématiques Financières",
+        "coefficient": 2,
+        "enseignant": "FOUBA PATRICK WILLIAMS"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Philosophie",
+        "coefficient": 2,
+        "enseignant": "BINGWE Levy"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CG",
+        "division": "Tle CG",
+        "matiere": "Économie et Organisation des Entreprises",
+        "coefficient": 2,
+        "enseignant": "EWOLO SOUMBOU DAVID"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "AUTOMATISME INFORMATIQUE INDUSTRIELLE",
+        "coefficient": 2,
+        "enseignant": "AHMED MOUKTAR OUSMANOU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "CHEZEU ALEXS"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "CONSTRUCTION MECANIQUE",
+        "coefficient": 8,
+        "enseignant": "LIKANE BEMOFO DOMINIQUE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "DIAGNOSTIC DES PANNES",
+        "coefficient": 2,
+        "enseignant": "MBEFOTSING CHRISTOPHE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "ENTREPRENEURIAT",
+        "coefficient": 2,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "VOUNBO ERNEST"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "NYOBE JEAN DANIEL"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "MAINTENANCE DES LMH",
+        "coefficient": 5,
+        "enseignant": "CHEZEU ALEXS"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "MAINTENANCE DES MCI",
+        "coefficient": 2,
+        "enseignant": "CHEZEU ALEXS"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "MAINTENANCE  DES SYSTEMES E E",
+        "coefficient": 2,
+        "enseignant": "CHEZEU ALEXS"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "Mathématiques",
+        "coefficient": 5,
+        "enseignant": "DINA DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "Reception   vehicle",
+        "coefficient": 2,
+        "enseignant": "CHEZEU ALEXS"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "Sciences Physiques",
+        "coefficient": 3,
+        "enseignant": "NOUNDJEU KAMENI BERTHOLD"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "SUIVI DE LA MAINTENANCE",
+        "coefficient": 2,
+        "enseignant": "MBEFOTSING CHRISTOPHE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "TECHNOLOGIE AUTOMOBILE",
+        "coefficient": 2,
+        "enseignant": "MBEFOTSING CHRISTOPHE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_CMA-MVT",
+        "division": "Tle CMA-MVT",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "NGWA JOYCE Epse FOUBA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "Biologie",
+        "coefficient": 2,
+        "enseignant": "HAMASSAMBO MBELE BELL BLAISE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "GOUZAHAY ELISABETH"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "BADAÏ CHARLI"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "DJODA ROSALIE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "EDUCATION ARTISTIQUE ET DECORATIVE",
+        "coefficient": 3,
+        "enseignant": "MANABALONGA CHRISTELLE GAELLE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "NGNANONE FÉLICITÉ Epse DAMA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "GESTION SUR UN ORDINATEUR",
+        "coefficient": 1,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 3,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "Mathématiques",
+        "coefficient": 2,
+        "enseignant": "EHODE KOMBI MIGNON RODOLPHE AIME"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "NUTRITION",
+        "coefficient": 2,
+        "enseignant": "KAHALGA LADY GOUARA CHRISTINE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "PUERICULTURE GERONTOLOGIE DIETETIQUE",
+        "coefficient": 4,
+        "enseignant": "MANABALONGA CHRISTELLE GAELLE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "Sciences des Equipements du Logement + Aménagement et Hygiène du Milieu de Vie",
+        "coefficient": 4,
+        "enseignant": "GOUZAHAY ELISABETH"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "Sciences Physiques",
+        "coefficient": 2,
+        "enseignant": "JULES CESAR II BOADE KOUNG"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "TECHNIQUE CULINAIRE",
+        "coefficient": 4,
+        "enseignant": "KAHALGA LADY GOUARA CHRISTINE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "Vie Sociale",
+        "coefficient": 2,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_ESF",
+        "division": "Tle ESF",
+        "matiere": "Économie et Organisation des Entreprises",
+        "coefficient": 2,
+        "enseignant": "BIALA NKALI CHRISTELLE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "COMMANDE DES MACH",
+        "coefficient": 5,
+        "enseignant": "YANDA SAWALA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "BOUTCHOUANG MBEUMO EMMANUEL"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Electronique Puissance",
+        "coefficient": 5,
+        "enseignant": "NNOMO MANGA RICHARD"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "GRADAK DAMTSAÏ SALOMÉ Epse BOUEDILA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Installation Électrique",
+        "coefficient": 8,
+        "enseignant": "BOUTCHOUANG MBEUMO EMMANUEL"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Mathématiques",
+        "coefficient": 5,
+        "enseignant": "SOP-TEDJEU JEAN-JACQUES"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Mécanique Appliquée",
+        "coefficient": 2,
+        "enseignant": "LIKANE BEMOFO DOMINIQUE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Philosophie",
+        "coefficient": 2,
+        "enseignant": "BINGWE Levy"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Sciences Physiques",
+        "coefficient": 3,
+        "enseignant": "Dr. FOGUIENG WEMBE MARIUS"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F3",
+        "division": "Tle F3",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "BOUTCHOUANG MBEUMO EMMANUEL"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Anglais",
+        "coefficient": 2,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "LOWE PAUL DESIRE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Dessin",
+        "coefficient": 4,
+        "enseignant": "LOWE PAUL DESIRE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Exploitation",
+        "coefficient": 3,
+        "enseignant": "DIKMI MICHEL"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "GRADAK DAMTSAÏ SALOMÉ Epse BOUEDILA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Mathématiques",
+        "coefficient": 5,
+        "enseignant": "SOP-TEDJEU JEAN-JACQUES"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Mécanique Appliquée",
+        "coefficient": 4,
+        "enseignant": "LOWE PAUL DESIRE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Métré",
+        "coefficient": 2,
+        "enseignant": "DIKMI MICHEL"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Philosophie",
+        "coefficient": 2,
+        "enseignant": "BINGWE Levy"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "PROCEDE DE CONSTRUCTION pratique",
+        "coefficient": 5,
+        "enseignant": "EWOLO ERIC MARIE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "PROCEDE DE CONSTRUCTION theorique",
+        "coefficient": 3,
+        "enseignant": "LOWE PAUL DESIRE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Régléméntation",
+        "coefficient": 2,
+        "enseignant": "ESSONO DAVID KING"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Sciences Physiques",
+        "coefficient": 3,
+        "enseignant": "Dr. FOGUIENG WEMBE MARIUS"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Topographie",
+        "coefficient": 4,
+        "enseignant": "MOHAMADOU AWALOU OUMAROU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F4-BA",
+        "division": "Tle F4-BA",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "CLIMATISATION ET VENT.PRATIQUE",
+        "coefficient": 5,
+        "enseignant": "NKOUANG ESSENGUE ANDRE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "CLIMATISATION ET VENTILATION THÉORIQUE",
+        "coefficient": 4,
+        "enseignant": "NKOUANG ESSENGUE ANDRE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "NKOUANG ESSENGUE ANDRE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "ELECTRICITE -ELECTRONIQUE",
+        "coefficient": 3,
+        "enseignant": "BIAYIBIKIM FRANCK"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "GRADAK DAMTSAÏ SALOMÉ Epse BOUEDILA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "Mathématiques",
+        "coefficient": 5,
+        "enseignant": "SOP-TEDJEU JEAN-JACQUES"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "Philosophie",
+        "coefficient": 2,
+        "enseignant": "BINGWE Levy"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "REFRIGERATION DE BASE",
+        "coefficient": 4,
+        "enseignant": "NOUMSI FOPOSSI ARMEL GREGOIRE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "REFRIGERATION DOMESTIQUE",
+        "coefficient": 4,
+        "enseignant": "TCHINSAKBE PHILIPPE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "Sciences Physiques",
+        "coefficient": 3,
+        "enseignant": "Dr. FOGUIENG WEMBE MARIUS"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "TRANSFERT THERMIQUE",
+        "coefficient": 3,
+        "enseignant": "BIAYIBIKIM FRANCK"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F5",
+        "division": "Tle F5",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "AFINNAGE MINIERE",
+        "coefficient": 3,
+        "enseignant": "MBAMI YOPA JOEL ARNAUD"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Chimie analytique",
+        "coefficient": 2,
+        "enseignant": "MENDOMO NNA FREDDY M"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Chimie physique",
+        "coefficient": 2,
+        "enseignant": "MBAMI YOPA JOEL ARNAUD"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "MBAMI YOPA JOEL ARNAUD"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Contrôle qualité",
+        "coefficient": 3,
+        "enseignant": "MENDOMO NNA FREDDY M"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "IYA IBRAHIM"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "formulation minière",
+        "coefficient": 5,
+        "enseignant": "MBAMI YOPA JOEL ARNAUD"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "GRADAK DAMTSAÏ SALOMÉ Epse BOUEDILA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Génie de procédés",
+        "coefficient": 2,
+        "enseignant": "MENDOMO NNA FREDDY M"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Mathématiques",
+        "coefficient": 5,
+        "enseignant": "SOP-TEDJEU JEAN-JACQUES"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "PETROLE ET GAZ",
+        "coefficient": 3,
+        "enseignant": "MBAMI YOPA JOEL ARNAUD"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Projets",
+        "coefficient": 2,
+        "enseignant": "MENDOMO NNA FREDDY M"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Sciences Physiques",
+        "coefficient": 3,
+        "enseignant": "DINA DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_F6-MIPE",
+        "division": "Tle F6-MIPE",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "ANALYSE",
+        "coefficient": 3,
+        "enseignant": "VOUNDI MEKA J. C."
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Anglais",
+        "coefficient": 3,
+        "enseignant": "FADIMATOU MAS'OUDA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Automatisme",
+        "coefficient": 4,
+        "enseignant": "AHMED MOUKTAR OUSMANOU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "CONDUITE",
+        "coefficient": 1,
+        "enseignant": "VOUNDI MEKA J. C."
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Dessin mode",
+        "coefficient": 2,
+        "enseignant": "NOUWE DJERINA II"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Dessin Technique",
+        "coefficient": 2,
+        "enseignant": "MEKOU'OU MFANA EDWIGE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "E.P.S (Sport)",
+        "coefficient": 2,
+        "enseignant": "OUSSOUMANOU SEHOU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "ECM (Educ Citoy Morale)",
+        "coefficient": 2,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Français",
+        "coefficient": 3,
+        "enseignant": "GRADAK DAMTSAÏ SALOMÉ Epse BOUEDILA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Histoire \/ Géographie",
+        "coefficient": 1,
+        "enseignant": "TCHINDO BOUBA VICTOR"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Informatique",
+        "coefficient": 2,
+        "enseignant": "DOMGA DIEUDONNÉ"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Mathématiques",
+        "coefficient": 5,
+        "enseignant": "YANDA SAWALA"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Organisation du Travail Administratif",
+        "coefficient": 2,
+        "enseignant": "HOUMA DJAMILATOU OUMAROU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Patronage",
+        "coefficient": 4,
+        "enseignant": "VOUNDI MEKA J. C."
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Sciences Physiques",
+        "coefficient": 3,
+        "enseignant": "ISSA AUGUSTIN"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "TECHNOLOGIE",
+        "coefficient": 3,
+        "enseignant": "HOUMA DJAMILATOU OUMAROU"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Travail Manuel",
+        "coefficient": 1,
+        "enseignant": "ETOU'OU AXEL DIEUDONNE"
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Travaux Pratiques",
+        "coefficient": 4,
+        "enseignant": "VOUNDI MEKA J. C."
+    },
+    {
+        "niveau": "Tle",
+        "classe": "TLE_IH",
+        "division": "Tle IH",
+        "matiere": "Économie et Organisation des Entreprises",
+        "coefficient": 2,
+        "enseignant": "BIALA NKALI CHRISTELLE"
+    }
+]

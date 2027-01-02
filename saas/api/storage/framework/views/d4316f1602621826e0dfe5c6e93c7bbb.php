@@ -11,7 +11,7 @@
             <td style="border:none;width:20%;text-align:center">
                 
                 <?php if($entete['logo']): ?>
-                    <img src="<?php echo e($entete['logo']); ?>" alt="Logo" style="height:48px">
+                    <img src="<?php echo e($entete['logo']); ?>" alt="Logo" style="height:60px">
                 <?php endif; ?>
             </td>
             <td style="border:none;width:40%;text-align:center;font-size:10px">

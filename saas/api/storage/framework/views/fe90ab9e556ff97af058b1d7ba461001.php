@@ -7,11 +7,11 @@
     <title><?php echo e($titre); ?></title>
     <style>
         @page { margin: 9mm 9mm 11mm; }
-        body { font-family: "DejaVu Sans", sans-serif; font-size: 8.4px; color: #111; }
+        body { font-family: "DejaVu Sans", sans-serif; font-size: 9.4px; line-height: 1.3; color: #111; }
         table { width: 100%; border-collapse: collapse; }
         .grille th, .grille td { border: 0.6px solid #333; padding: 2px 3px; }
-        .grille th { background: #e4e8ee; font-size: 7.6px; }
-        .grille td { height: 4mm; line-height: 3mm; padding: 0 2px; }
+        .grille th { background: #e4e8ee; font-size: 8.6px; }
+        .grille td { height: 4.8mm; line-height: 3.8mm; padding: 0 2px; }
         .grille .seq { background: #f4f6f9; }
         .grille .trim { background: #fdf3dc; font-weight: bold; }
         .c { text-align: center; }
@@ -41,8 +41,8 @@
                     <td>Année scolaire : <span class="b"><?php echo e($annee); ?></span></td>
                 </tr>
                 <tr>
-                    <td colspan="2">Module : <span class="b"><?php echo e($page['code']); ?> — <?php echo e($page['intitule']); ?></span></td>
-                    <td>Crédit : <span class="b"><?php echo e($page['credit'] ?? '—'); ?></span></td>
+                    <td colspan="2">Module : <span class="b"><?php echo e($sans_module ? '……………………………………………………………' : $page['code'].' — '.$page['intitule']); ?></span></td>
+                    <td>Crédit : <span class="b"><?php echo e($sans_module ? '…………' : ($page['credit'] ?? '—')); ?></span></td>
                     <td>Effectif : <span class="b"><?php echo e($effectif); ?></span></td>
                 </tr>
                 <tr>
@@ -117,7 +117,7 @@
                 </tr>
             </table>
             <div style="font-size:7px;text-align:right">
-                <?php echo e($vierge ? 'Relevé annuel vierge' : 'Relevé annuel des notes saisies'); ?> — édité le <?php echo e($edite_le); ?>
+                <?php echo e($sans_module ? 'Relevé annuel — modèle vierge à compléter' : ($vierge ? 'Relevé annuel vierge' : 'Relevé annuel des notes saisies')); ?> — édité le <?php echo e($edite_le); ?>
 
             </div>
         </div>

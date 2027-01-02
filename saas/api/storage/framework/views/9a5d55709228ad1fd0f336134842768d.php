@@ -8,7 +8,7 @@
     </tr>
     <tr>
         <td style="width:38%"><span class="b">Nom de l'Élève :</span> <u><?php echo e($page['eleve']['nom_complet']); ?></u></td>
-        <td style="width:20%"><span class="b">Classe :</span> <u><?php echo e($page['classe']['nom'] ?: $page['classe']['code']); ?></u></td>
+        <td style="width:20%"><span class="b">Niveau :</span> <u><?php echo e($page['classe']['niveau'] ?: ($page['classe']['nom'] ?: $page['classe']['code'])); ?></u></td>
         <td style="width:28%"><span class="b">Matricule national :</span> <u><?php echo e($page['eleve']['matricule']); ?></u></td>
         <td style="width:14%" class="r"><span class="b">Effectif :</span> <u><?php echo e($page['effectif']); ?></u></td>
     </tr>

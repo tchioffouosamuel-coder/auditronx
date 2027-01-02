@@ -7,7 +7,8 @@
     <style>
         body {
             font-family: Arial, sans-serif;
-            font-size: 11px;
+            font-size: 12px;
+            line-height: 1.3;
             margin: 10px
         }
 
@@ -27,17 +28,17 @@
         th,
         td {
             border: 1px solid #000;
-            padding: 3px 4px;
+            padding: 4px 4px;
             text-align: center
         }
 
         th {
             background: #e0e0e0;
-            font-size: 10px
+            font-size: 11px
         }
 
         td {
-            font-size: 10px
+            font-size: 11px
         }
 
         .text-left {
@@ -194,7 +195,8 @@
 
             Les jours signalés sont considérés comme valides pour le taux d'assiduité.</p>
     <?php endif; ?>
-    <div style="margin-top:10px;text-align:right;font-size:10px">Fait à Meiganga, le
+    <?php ($ville = app(\App\Services\EnteteEtablissement::class)->ville()); ?>
+    <div style="margin-top:10px;text-align:right;font-size:10px">Fait à <?php echo e($ville ?: '……………………'); ?>, le
         <?php echo e(\Carbon\Carbon::now()->locale('fr')->translatedFormat('d F Y')); ?><br><br><br><br><strong>Le
             Proviseur</strong></div>
     <div class="footer">Document généré le <?php echo e(\Carbon\Carbon::now()->format('d/m/Y à H:i')); ?> | Auditron-X | LTMG

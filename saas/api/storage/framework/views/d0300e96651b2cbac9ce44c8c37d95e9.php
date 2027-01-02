@@ -7,29 +7,43 @@
     <title>Bulletins de compétences</title>
     <style>
         @page { margin: 9mm 9mm 8mm 9mm; }
-        body { font-family: "DejaVu Sans", sans-serif; font-size: 8.4px; color: #111; }
+        body { font-family: Arial, "Helvetica", sans-serif; font-size: 10.4px; line-height: 1.12; color: #111; }
         .page { position: relative; }
         .saut { page-break-after: always; }
         table { width: 100%; border-collapse: collapse; }
-        .grille th, .grille td { border: 0.6px solid #222; padding: 2.4px 3px; }
-        .grille th { font-weight: normal; font-size: 7.6px; text-align: center; vertical-align: top; }
+        .grille th, .grille td { border: 0.6px solid #222; padding: 1.2px 3px; }
+        .grille th { font-weight: normal; font-size: 9.4px; text-align: center; vertical-align: top; }
         .grille th.g { text-align: left; }
         .c { text-align: center; }
         .r { text-align: right; }
         .b { font-weight: bold; }
         .i { font-style: italic; }
+        .ens { display: block; font-size: 8px; color: #555; font-weight: normal; }
         .bloc td { background: #d9d9d9; font-weight: bold; }
         .total td { background: #d9d9d9; font-weight: bold; }
         .total td.normal { font-weight: normal; }
         .rouge { color: #c00000; }
-        .manq { background: #fff1c2; }
-        h1 { font-size: 13.5px; text-align: center; color: #1f3864; margin: 2px 0 5px; }
-        h2 { font-size: 10px; color: #1f3864; margin: 6px 0 3px; }
-        .identite td { border: none; padding: 1.8px 0; font-size: 9px; }
-        .ligne { font-size: 9px; margin: 2px 0; }
-        .legende td { border: none; padding: 1px 0; font-size: 7.6px; vertical-align: top; }
-        .signatures { margin-top: 8px; }
-        .signatures td { border: none; text-align: center; font-size: 8.6px; height: 46px; vertical-align: top; }
+        /* Modules à remédier : note finale sous le seuil de réussite. La ligne
+           est teintée pour que l'élève et le parent repèrent d'un coup d'œil ce
+           qu'il reste à reprendre. */
+        .remedier td { background: #f4cccc; }
+        .decision { margin: 2px 0 4px; }
+        .grille td.lbl { background: #efefef; font-weight: bold; }
+        h1 { font-size: 15px; text-align: center; color: #1f3864; margin: 2px 0 5px; }
+        h2 { font-size: 11.2px; color: #1f3864; margin: 4px 0 2px; }
+        .identite td { border: none; padding: 1.4px 0; font-size: 10px; }
+        .ligne { font-size: 10px; margin: 1px 0; }
+        /* Synthèse en trois colonnes (Résultats · Conduite · Profil), à la
+           manière des bulletins smapp : chaque case empile « libellé : valeur ». */
+        .synth { margin-top: 2px; }
+        .synth th, .synth td { border: 0.6px solid #222; padding: 1.5px 5px; vertical-align: top; font-size: 9.4px; }
+        .synth th { background: #d9d9d9; text-align: center; font-weight: bold; }
+        .synth td p { margin: 0 0 1px; }
+        .synth .k { color: #333; }
+        .synth .v { font-weight: bold; }
+        .legende td { border: none; padding: 1px 0; font-size: 8.4px; vertical-align: top; }
+        .signatures { margin-top: 5px; }
+        .signatures td { border: none; text-align: center; font-size: 9.4px; height: 38px; vertical-align: top; }
         .filigrane {
             position: absolute; top: 330px; left: 40px; width: 620px;
             text-align: center; font-size: 64px; font-weight: bold;

@@ -20,8 +20,8 @@
         <?php $__currentLoopData = $page['blocs']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $bloc): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
             <tr class="bloc"><td colspan="<?php echo e(8 + $n); ?>"><?php echo e($bloc['libelle']); ?></td></tr>
             <?php $__empty_1 = true; $__currentLoopData = $bloc['lignes']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $l): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
-                <tr class="<?php echo e($l['manquante'] ? 'manq' : ''); ?>">
-                    <td><span class="b"><?php echo e($l['code']); ?></span> · <?php echo e($l['intitule']); ?></td>
+                <tr class="<?php echo e($l['non_acquise'] ? 'remedier' : ''); ?>">
+                    <td><?php echo e($l['intitule']); ?><?php if(!empty($l['enseignant'])): ?><span class="ens"><?php echo e($l['enseignant']); ?></span><?php endif; ?></td>
                     <?php $__currentLoopData = $page['trimestres']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $t): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                         <td class="c"><?php echo e($l['notes'][$t]); ?></td>
                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
@@ -31,7 +31,7 @@
                     <td class="c"><?php echo e($l['mention']); ?></td>
                     <td class="c <?php echo e($l['non_acquise'] ? 'rouge b' : ''); ?>"><?php echo e($l['sanction']); ?></td>
                     <td><?php echo e($l['appreciation']); ?></td>
-                    <td class="c"><?php echo e($l['signataire']); ?></td>
+                    <td class="c"></td>
                 </tr>
             <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
                 <tr><td colspan="<?php echo e(8 + $n); ?>" class="i">Non couverts par le référentiel de formation <?php echo e($page['classe']['specialite_code']); ?> – sans objet</td></tr>
@@ -46,7 +46,8 @@
             <td class="c"><?php echo e($page['pied']['credits']); ?></td>
             <td class="c"><?php echo e($page['pied']['volume_horaire']); ?></td>
             <td class="c"><?php echo e($page['pied']['mention']); ?></td>
-            <td class="c <?php echo e($page['pied']['defavorable'] ? 'rouge' : ''); ?>"><?php echo e($page['pied']['decision']); ?></td>
+            
+            <td class="c"></td>
             <td colspan="2" class="normal"><?php echo e($page['pied']['competences']); ?></td>
         </tr>
         <tr>
