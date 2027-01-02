@@ -73,6 +73,69 @@ function indexHistorique(historique, inscriptionId) {
   )
 }
 
+function rappelsClassiques(donnees) {
+  const parTrimestre = { ...(donnees.historique ?? {}) }
+  const trimestreCourant = Number(donnees.periode)
+  if (Number.isInteger(trimestreCourant) && trimestreCourant >= 1 && trimestreCourant <= 3) {
+    parTrimestre[String(trimestreCourant)] = donnees.bulletins ?? []
+  }
+
+  const parInscription = new Map()
+  for (const [trimestre, bulletins] of Object.entries(parTrimestre)) {
+    const eleves = (bulletins ?? []).map((bulletin) => ({
+      bulletin,
+      evaluations: [0, 1].map((index) => {
+        let points = 0
+        let coefficients = 0
+        for (const ligne of bulletin.lignes ?? []) {
+          const note = numerique(ligne.evaluations?.[index])
+          const coefficient = numerique(ligne.coefficient)
+          if (note === null || coefficient === null || coefficient <= 0 || String(ligne.coefficient).startsWith('(')) continue
+          points += note * coefficient
+          coefficients += coefficient
+        }
+        return coefficients ? Math.round((points / coefficients) * 100) / 100 : null
+      }),
+    }))
+    const rangs = [new Map(), new Map()]
+
+    for (let index = 0; index < 2; index++) {
+      const classes = eleves
+        .filter((eleve) => eleve.evaluations[index] !== null)
+        .sort((a, b) => b.evaluations[index] - a.evaluations[index])
+      for (let debut = 0; debut < classes.length;) {
+        let fin = debut + 1
+        while (fin < classes.length && classes[fin].evaluations[index] === classes[debut].evaluations[index]) fin++
+        const position = rang(debut + 1, fin - debut > 1)
+        for (let i = debut; i < fin; i++) {
+          rangs[index].set(String(classes[i].bulletin.inscription_id), position)
+        }
+        debut = fin
+      }
+    }
+
+    for (const eleve of eleves) {
+      const id = String(eleve.bulletin.inscription_id)
+      const rappel = {
+        ev1: {
+          moyenne: eleve.evaluations[0],
+          rang: rangs[0].get(id),
+          anj: eleve.bulletin.absences_non_justifiees ?? 0,
+          aj: eleve.bulletin.absences_justifiees ?? 0,
+        },
+        ev2: {
+          moyenne: eleve.evaluations[1],
+          rang: rangs[1].get(id),
+          anj: eleve.bulletin.absences_non_justifiees ?? 0,
+          aj: eleve.bulletin.absences_justifiees ?? 0,
+        },
+      }
+      parInscription.set(id, { ...parInscription.get(id), [trimestre]: rappel })
+    }
+  }
+  return parInscription
+}
+
 function moyenneTrimestre(page, ligne, trimestre) {
   const duBulletin = page.historique?.[trimestre]?.[cleLigne(ligne)]
   const periode = Number(page.periode)
@@ -118,13 +181,14 @@ function normaliserClassique(donnees) {
   const annuels = donnees.periode === 'annuel'
   const periode = annuels ? 3 : Number(donnees.periode)
   const sexes = statistiquesSexe(donnees.bulletins)
+  const rappels = rappelsClassiques(donnees)
 
   const moyennes = (donnees.bulletins ?? []).map((b) => b.moyenne_generale)
 
   return (donnees.bulletins ?? []).map((bulletin) => ({
     systeme: 'classique',
     reussite: reussite(moyennes, numerique(donnees.bareme?.seuil_reussite) ?? 10, donnees.nombre_admis, donnees.nombre_classes),
-    rappel: bulletin.rappel ?? {},
+    rappel: { ...(rappels.get(String(bulletin.inscription_id)) ?? {}), ...(bulletin.rappel ?? {}) },
     trimestres: Object.fromEntries(Object.entries(donnees.historique ?? {}).map(([t, liste]) => {
       const b = (liste ?? []).find((item) => String(item.inscription_id) === String(bulletin.inscription_id))
       return [t, b ? { moyenne: b.moyenne_generale, rang: rang(b.rang, b.ex_aequo), anj: b.absences_non_justifiees, aj: b.absences_justifiees } : null]
@@ -474,7 +538,7 @@ function colonnesTable(page, largeurTable) {
   }[periode]
   const colonnes = [
     ['subject', 'MATIÈRES / SUBJECTS\nEnseignants / Teachers'],
-    ['comp', 'Comp.'],
+    ...(apc ? [['comp', 'Comp.']] : []),
     ...notes,
     ['coef', apc ? 'Créd.' : 'Coef.'],
     ['weighted', 'M × C'],
@@ -621,7 +685,7 @@ function dessinerTableau(doc, page, largeur, y) {
     ])),
     didParseCell: (data) => {
       const key = colonnes[data.column.index][0]
-      if (['mean', 'rank'].includes(key)) {
+      if (['eval1', 'eval2', 'mean', 'rank', 't1', 't2', 't3', 'provisional', 'annualMean', 'minimumT3'].includes(key)) {
         data.cell.styles.fontSize = data.section === 'head' ? 6.8 : 8
         data.cell.styles.fontStyle = 'bold'
       }
@@ -760,15 +824,18 @@ function dessinerPanneaux(doc, page, largeur, y) {
   return y + h
 }
 
-function dessinerLegendes(doc, largeur, y) {
+function dessinerLegendes(doc, page, largeur, y) {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(5.6)
   doc.setTextColor(...TEXTE)
-  const lignes = [
-    'FR : CTBA = Compét. très bien acquises ; CBA = Compét. bien acquises ; CA = Compét. acquises ; CMA = Compét. moyennement acquises ; CNA = Compét. non acquises',
-    'EN : CVWA = Compet. Very Well Acquired ; CWA = Compet. Well Acquired ; CA = Compet. Acquired ; CAA = Compet. Averagely Acquired ; CNA = Compet. Not Acquired',
-    'Cotes / Grades : A+ 18–20 ; A 16–<18 ; B+ 15–<16 ; B 14–<15 ; C+ 12–<14 ; C 10–<12 ; D 0–<10 (/20)',
-  ]
+  const lignes = []
+  if (page.systeme === 'apc') {
+    lignes.push(
+      'FR : CTBA = Compét. très bien acquises ; CBA = Compét. bien acquises ; CA = Compét. acquises ; CMA = Compét. moyennement acquises ; CNA = Compét. non acquises',
+      'EN : CVWA = Compet. Very Well Acquired ; CWA = Compet. Well Acquired ; CA = Compet. Acquired ; CAA = Compet. Averagely Acquired ; CNA = Compet. Not Acquired',
+    )
+  }
+  lignes.push('Cotes / Grades : A+ 18–20 ; A 16–<18 ; B+ 15–<16 ; B 14–<15 ; C+ 12–<14 ; C 10–<12 ; D 0–<10 (/20)')
   lignes.forEach((ligne, i) => {
     // « < » et « – » existent dans Helvetica ; le texte tient sur la largeur utile.
     doc.text(ligne, largeur / 2, y + 7 + i * 7, { align: 'center' })
@@ -805,9 +872,15 @@ function dessinerRappel(doc, page, largeur, y) {
     headStyles: { ...groupe, fillColor: BLEU, textColor: 255, fontStyle: 'bold', lineWidth: 0.6, minCellHeight: 10 },
     columnStyles: { 0: { cellWidth: 24, fontStyle: 'bold', fillColor: BLEU_CLAIR } },
     didParseCell: (d) => {
-      if (d.section === 'body' && d.column.index > 0 && (d.column.index - 1) % 4 < 2) {
-        d.cell.styles.fontSize = 7.4
-        d.cell.styles.fontStyle = 'bold'
+      if (d.section === 'body' && d.column.index > 0) {
+        const colonneRappel = (d.column.index - 1) % 4
+        if (colonneRappel === 0) {
+          d.cell.styles.fontSize = 8
+          d.cell.styles.fontStyle = 'bold'
+        } else if (colonneRappel === 1) {
+          d.cell.styles.fontSize = 7.4
+          d.cell.styles.fontStyle = 'bold'
+        }
       }
     },
   })
@@ -907,7 +980,7 @@ async function genererPages({ entete, pages }) {
     const hautRangee = y + 4
     const basPanneaux = dessinerPanneaux(doc, page, largeur, hautRangee)
     const basRappel = dessinerRappel(doc, page, largeur, hautRangee)
-    y = dessinerLegendes(doc, largeur, Math.max(basPanneaux, basRappel))
+    y = dessinerLegendes(doc, page, largeur, Math.max(basPanneaux, basRappel))
     dessinerVisas(doc, largeur, y)
     dessinerFiligrane(doc, page, entete, largeur)
     for (let numero = premierePage; numero <= doc.getNumberOfPages(); numero++) {
