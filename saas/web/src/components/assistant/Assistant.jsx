@@ -210,12 +210,11 @@ export default function Assistant() {
     }
   }
 
-  async function deciderAction(messageId, index, decision) {
-    const cle = `${messageId}-${index}`
-    setActionEnCours(cle)
+  async function deciderActions(messageId, decision) {
+    setActionEnCours(messageId)
     setErreur(null)
     try {
-      const { data } = await api.post(`/assistant/messages/${messageId}/actions/${index}`, { decision })
+      const { data } = await api.post(`/assistant/messages/${messageId}/actions`, { decision })
       setMessages((actuelles) => actuelles.map((m) => m.id === data.message.id ? { ...m, ...data.message } : m))
     } catch (e) {
       setErreur(e.response?.data?.message ?? 'L’action n’a pas pu être traitée. Rechargez la conversation puis réessayez.')
@@ -364,25 +363,35 @@ export default function Assistant() {
                   {messageLu === i ? 'Arrêter' : 'Écouter'}
                 </button>
               )}
-              {m.actions?.map((action, index) => (
-                <div key={`${action.type}-${index}`} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
-                  <p className="font-semibold text-amber-950">Confirmation requise</p>
-                  <p className="mt-1 text-amber-900">Affecter <strong>{action.enseignant_apres}</strong> à <strong>{action.matiere}</strong> en <strong>{action.classe}</strong> (coefficient {action.coefficient}).</p>
-                  {action.enseignant_avant && <p className="mt-1 text-xs text-amber-800">Enseignant actuel : {action.enseignant_avant}</p>}
-                  {action.statut === 'en_attente' ? (
-                    <div className="mt-3 flex gap-2">
-                      <button type="button" disabled={Boolean(actionEnCours)} onClick={() => deciderAction(m.id, index, 'confirmer')} className="rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50">
-                        {actionEnCours === `${m.id}-${index}` ? 'Enregistrement…' : 'Confirmer l’affectation'}
-                      </button>
-                      <button type="button" disabled={Boolean(actionEnCours)} onClick={() => deciderAction(m.id, index, 'annuler')} className="rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
-                        Annuler
-                      </button>
+              {m.actions?.length > 0 && (() => {
+                const enAttente = m.actions.filter((action) => action.statut === 'en_attente').length
+                return (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
+                    <p className="font-semibold text-amber-950">{enAttente ? 'Confirmation requise pour le groupe' : 'Actions traitées'}</p>
+                    <div className="mt-2 space-y-2 text-amber-900">
+                      {m.actions.map((action, index) => (
+                        <div key={`${action.type}-${index}`} className="border-t border-amber-200 pt-2 first:border-0 first:pt-0">
+                          <p>Affecter <strong>{action.enseignant_apres}</strong> à <strong>{action.matiere}</strong> en <strong>{action.classe}</strong> (coefficient {action.coefficient}).</p>
+                          {action.enseignant_avant && <p className="mt-0.5 text-xs text-amber-800">Enseignant actuel : {action.enseignant_avant}</p>}
+                          {action.statut !== 'en_attente' && <p className="mt-0.5 text-xs font-semibold">{action.statut === 'confirmee' ? 'Enregistrée' : 'Annulée'}</p>}
+                        </div>
+                      ))}
                     </div>
-                  ) : (
-                    <p className="mt-2 text-xs font-semibold text-amber-900">{action.statut === 'confirmee' ? 'Affectation enregistrée.' : 'Proposition annulée.'}</p>
-                  )}
-                </div>
-              ))}
+                    {enAttente > 0 ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button type="button" disabled={Boolean(actionEnCours)} onClick={() => deciderActions(m.id, 'confirmer')} className="rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50">
+                          {actionEnCours === m.id ? 'Enregistrement…' : `Confirmer ${enAttente === 1 ? 'l’affectation' : `les ${enAttente} affectations`}`}
+                        </button>
+                        <button type="button" disabled={Boolean(actionEnCours)} onClick={() => deciderActions(m.id, 'annuler')} className="rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+                          Annuler toutes
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs font-semibold text-amber-900">Groupe traité.</p>
+                    )}
+                  </div>
+                )
+              })()}
               {m.documents?.map((d) => <BoutonDocument key={d.url} doc={d} />)}
             </div>
           ),

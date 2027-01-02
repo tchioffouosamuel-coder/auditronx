@@ -94,6 +94,88 @@ class AssistantActionController extends Controller
         ]);
     }
 
+    /** Confirme ou annule en un choix toutes les actions d'un même message. */
+    public function deciderToutes(Request $request, int $message)
+    {
+        $this->exigeAccesAssistant($request);
+        $data = $request->validate(['decision' => ['required', 'in:confirmer,annuler']]);
+
+        [$assistantMessage, $resultat] = DB::transaction(function () use ($request, $message, $data) {
+            $conversation = AssistantConversation::query()
+                ->where('user_id', $request->user()->id)
+                ->whereHas('messages', fn ($q) => $q->whereKey($message))
+                ->firstOrFail();
+            $assistantMessage = $conversation->messages()
+                ->whereKey($message)->where('role', AssistantMessage::ASSISTANT)
+                ->lockForUpdate()->firstOrFail();
+            $actions = $assistantMessage->actions ?? [];
+            $indices = array_keys(array_filter($actions, fn (array $a) => ($a['statut'] ?? null) === 'en_attente'));
+            abort_if($indices === [], 409, 'Aucune action en attente dans ce message.');
+
+            if ($data['decision'] === 'annuler') {
+                foreach ($indices as $index) {
+                    $actions[$index]['statut'] = 'annulee';
+                    $actions[$index]['traitee_le'] = now()->toIso8601String();
+                }
+                $assistantMessage->actions = array_values($actions);
+                $assistantMessage->save();
+
+                return [$assistantMessage, count($indices).' proposition(s) annulée(s), aucune modification effectuée.'];
+            }
+
+            $propositions = array_map(fn ($index) => $actions[$index], $indices);
+            abort_unless(collect($propositions)->every(fn ($a) => ($a['type'] ?? null) === 'affecter_enseignant_matiere'), 422, 'Une action de ce groupe n’est pas prise en charge.');
+            $idsLignes = array_column($propositions, 'classe_discipline_id');
+            abort_unless(count($idsLignes) === count(array_unique($idsLignes)), 422, 'Le groupe contient plusieurs modifications de la même matière. Recrée une proposition à jour.');
+
+            // Toutes les cibles sont verrouillées et vérifiées avant la première écriture.
+            $lignes = ClasseDiscipline::query()->whereIn('id', $idsLignes)
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $classes = Classe::query()->whereIn('id', array_column($propositions, 'classe_id'))->get()->keyBy('id');
+            $enseignants = Enseignant::query()->whereIn('id', array_column($propositions, 'enseignant_id_apres'))->get()->keyBy('id');
+
+            foreach ($propositions as $proposition) {
+                $ligne = $lignes->get($proposition['classe_discipline_id']);
+                $classe = $classes->get($proposition['classe_id']);
+                $enseignant = $enseignants->get($proposition['enseignant_id_apres']);
+                abort_unless($ligne && $classe && $enseignant, 409, 'Une classe, matière ou personne du groupe n’existe plus. Aucune modification n’a été enregistrée.');
+                abort_unless((int) $ligne->classe_id === (int) $proposition['classe_id']
+                    && (int) $ligne->discipline_id === (int) $proposition['discipline_id'], 409, 'Une matière a changé depuis la proposition. Aucune modification n’a été enregistrée.');
+                $this->assertPeutAccederClasse($request->user(), (int) $ligne->classe_id);
+                abort_unless($classe->systeme_notation === Classe::SYSTEME_CLASSIQUE, 422, 'Une affectation concerne une classe qui n’est pas classique.');
+                abort_unless((int) ($ligne->enseignant_id ?? 0) === (int) ($proposition['enseignant_id_avant'] ?? 0), 409, 'Une affectation a changé depuis la proposition. Aucune modification n’a été enregistrée.');
+            }
+
+            foreach ($propositions as $position => $proposition) {
+                $ligne = $lignes->get($proposition['classe_discipline_id']);
+                $enseignant = $enseignants->get($proposition['enseignant_id_apres']);
+                $classe = $classes->get($proposition['classe_id']);
+                $ligne->enseignant_id = $enseignant->id;
+                $ligne->save();
+                Audit::enregistrer('assistant.affectation_confirmee', $ligne, [
+                    'enseignant_id' => ['avant' => $proposition['enseignant_id_avant'], 'apres' => $enseignant->id],
+                ], [
+                    'assistant_message_id' => $assistantMessage->id,
+                    'classe_id' => $classe->id,
+                    'discipline_id' => $ligne->discipline_id,
+                    'confirmation_explicite' => true,
+                ]);
+                $actions[$indices[$position]]['statut'] = 'confirmee';
+                $actions[$indices[$position]]['traitee_le'] = now()->toIso8601String();
+            }
+
+            $assistantMessage->actions = array_values($actions);
+            $assistantMessage->save();
+
+            return [$assistantMessage, count($propositions).' affectation(s) enregistrée(s).'];
+        });
+
+        return response()->json([
+            'message' => $assistantMessage->only(['id', 'actions']),
+            'resultat' => $resultat,
+        ]);
+    }
+
     private function exigeAccesAssistant(Request $request): void
     {
         $user = $request->user();
