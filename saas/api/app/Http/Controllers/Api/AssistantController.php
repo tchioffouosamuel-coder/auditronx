@@ -60,7 +60,7 @@ class AssistantController extends Controller
         $this->exigeActif($request);
 
         return response()->json($this->miennes($request)
-            ->with('messages:id,conversation_id,role,contenu,documents,modele,created_at')
+            ->with('messages:id,conversation_id,role,contenu,documents,actions,modele,created_at')
             ->findOrFail($conversation));
     }
 
@@ -152,7 +152,7 @@ class AssistantController extends Controller
 
         return response()->json([
             'conversation' => $conversation->only(['id', 'titre', 'updated_at']),
-            'message' => $reponse->only(['id', 'role', 'contenu', 'documents', 'modele', 'created_at']),
+            'message' => $reponse->only(['id', 'role', 'contenu', 'documents', 'actions', 'modele', 'created_at']),
         ]);
     }
 

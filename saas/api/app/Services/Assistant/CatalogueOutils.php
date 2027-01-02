@@ -17,6 +17,8 @@ class CatalogueOutils
 {
     public const DOCUMENT = 'preparer_document';
 
+    public const PROPOSER_AFFECTATION = 'preparer_affectation_matiere';
+
     public const CONSULTER = 'consulter';
 
     /**
@@ -168,6 +170,12 @@ class CatalogueOutils
                     'debut' => self::DEBUT,
                     'fin' => self::FIN,
                 ], ['type']),
+            $this->outil(self::PROPOSER_AFFECTATION, 'Prépare une proposition pour affecter un enseignant à une matière déjà présente dans une classe classique. N’enregistre rien. Utilise seulement après une demande explicite de l’utilisateur; une carte de confirmation apparaîtra, et l’écriture ne se fera qu’après confirmation dans l’interface.',
+                null, [
+                    'classe_id' => self::CLASSE,
+                    'discipline_id' => $entier('Identifiant de la matière, trouvé dans les matières de cette classe.'),
+                    'enseignant_id' => self::PERSONNEL,
+                ], ['classe_id', 'discipline_id', 'enseignant_id']),
         ];
 
         return array_column($outils, null, 'nom');

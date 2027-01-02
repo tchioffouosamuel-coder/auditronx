@@ -2,6 +2,10 @@
 
 namespace App\Services\Assistant;
 
+use App\Models\Classe;
+use App\Models\ClasseDiscipline;
+use App\Models\Enseignant;
+use App\Services\PerimetreEncadrement;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
@@ -61,6 +65,10 @@ class ExecuteurOutils
                     'document' => $document,
                 ];
             }
+
+            if ($nom === CatalogueOutils::PROPOSER_AFFECTATION) {
+                return $this->proposerAffectation($origine, $arguments);
+            }
         } catch (InvalidArgumentException $e) {
             return $this->echec($e->getMessage());
         }
@@ -73,6 +81,50 @@ class ExecuteurOutils
         }, $outil['chemin']);
 
         return $this->lire($origine, $chemin, $arguments);
+    }
+
+    /** Prépare une affectation vérifiée; aucune donnée n'est modifiée ici. */
+    private function proposerAffectation(Request $origine, array $arguments): array
+    {
+        $classe = Classe::find($arguments['classe_id']);
+        $matiere = ClasseDiscipline::query()
+            ->with(['discipline:id,nom', 'enseignant:id,nom'])
+            ->where('classe_id', $arguments['classe_id'])
+            ->where('discipline_id', $arguments['discipline_id'])
+            ->first();
+        $enseignant = Enseignant::query()->find($arguments['enseignant_id']);
+
+        if (! $classe || ! $matiere || ! $enseignant) {
+            return $this->echec('Classe, matière ou enseignant introuvable. Vérifie les identifiants avant de préparer l’affectation.');
+        }
+        if (! PerimetreEncadrement::peutAccederClasse($origine->user(), $classe->id)) {
+            return $this->echec('Accès refusé : cette classe ne se trouve pas dans le périmètre de cet utilisateur.');
+        }
+        if ($classe->systeme_notation !== Classe::SYSTEME_CLASSIQUE) {
+            return $this->echec('Cette action concerne uniquement les matières et coefficients des classes classiques.');
+        }
+
+        $action = [
+            'type' => 'affecter_enseignant_matiere',
+            'statut' => 'en_attente',
+            'classe_id' => $classe->id,
+            'classe' => $classe->nom ?: $classe->code,
+            'classe_discipline_id' => $matiere->id,
+            'discipline_id' => $matiere->discipline_id,
+            'matiere' => $matiere->discipline?->nom ?? 'Matière',
+            'coefficient' => $matiere->coefficient,
+            'enseignant_id_avant' => $matiere->enseignant_id,
+            'enseignant_avant' => $matiere->enseignant?->nom,
+            'enseignant_id_apres' => $enseignant->id,
+            'enseignant_apres' => $enseignant->nom,
+        ];
+
+        return [
+            'contenu' => "Proposition prête pour {$action['matiere']} (coefficient {$action['coefficient']}) en {$action['classe']} : {$action['enseignant_apres']}. Aucune modification n’a été enregistrée. Demande à l’utilisateur de confirmer avec le bouton de l’interface.",
+            'erreur' => false,
+            'document' => null,
+            'action' => $action,
+        ];
     }
 
     /**

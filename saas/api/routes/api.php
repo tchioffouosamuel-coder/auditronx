@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ApiKeyController;
 use App\Http\Controllers\Api\AppelEleveController;
 use App\Http\Controllers\Api\AssiduiteController;
 use App\Http\Controllers\Api\AssistantController;
+use App\Http\Controllers\Api\AssistantActionController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AttributionModuleController;
 use App\Http\Controllers\Api\AuditLogController;
@@ -200,6 +201,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/', [AssistantController::class, 'index']);
         Route::get('/conversations/{conversation}', [AssistantController::class, 'show'])->whereNumber('conversation');
         Route::delete('/conversations/{conversation}', [AssistantController::class, 'destroy'])->whereNumber('conversation');
+        Route::post('/messages/{message}/actions/{action}', [AssistantActionController::class, 'decider'])
+            ->whereNumber('message')->whereNumber('action');
         Route::post('/messages', [AssistantController::class, 'store']);
     });
 

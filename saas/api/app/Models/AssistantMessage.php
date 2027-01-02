@@ -10,7 +10,7 @@ class AssistantMessage extends Model
 
     public const ASSISTANT = 'assistant';
 
-    protected $fillable = ['conversation_id', 'role', 'contenu', 'outils', 'documents', 'modele'];
+    protected $fillable = ['conversation_id', 'role', 'contenu', 'outils', 'documents', 'actions', 'modele'];
 
-    protected $casts = ['outils' => 'array', 'documents' => 'array'];
+    protected $casts = ['outils' => 'array', 'documents' => 'array', 'actions' => 'array'];
 }

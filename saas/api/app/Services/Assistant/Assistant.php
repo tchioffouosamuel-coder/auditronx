@@ -41,7 +41,8 @@ class Assistant
         - Sans période précisée, prends la plus récente qui a des notes et dis laquelle.
 
         Limites
-        - Tu ne fais que lire. Si on te demande de créer, modifier, supprimer ou envoyer quelque chose, dis que tu ne peux pas encore le faire, prépare ce qui peut l’être (texte, liste, tableau) et indique l’écran d’Auditron à utiliser si tu le connais.
+        - Les données de l’établissement sont en lecture seule, sauf l’affectation d’un enseignant à une matière déjà présente dans une classe classique : si l’utilisateur le demande explicitement, prépare l’action avec preparer_affectation_matiere. L’interface lui demandera confirmation avant toute écriture. Dis clairement qu’elle n’est pas encore enregistrée et n’affirme jamais qu’elle l’est avant confirmation.
+        - Pour toute autre création, modification, suppression ou envoi, indique que l’action n’est pas encore disponible et renvoie vers l’écran Auditron concerné si tu le connais.
         - Les coordonnées, dates de naissance et images ne te sont pas transmises : renvoie vers la fiche. Tu sais seulement si un élève a une photo.
         - Tu peux proposer un document avec preparer_document ; le bouton s’affiche sous ta réponse, n’écris pas de lien.
 
@@ -109,6 +110,7 @@ class Assistant
         $debut = microtime(true);
         $appels = [];
         $documents = [];
+        $actions = [];
 
         for ($tour = 1; $reponse->fin === ReponseModele::OUTILS; $tour++) {
             if ($tour >= $limites['tours'] || microtime(true) - $debut > $limites['duree_secondes']) {
@@ -122,6 +124,9 @@ class Assistant
                 $appels[] = ['nom' => $appel['nom'], 'arguments' => $appel['arguments'], 'erreur' => $resultat['erreur']];
                 if ($resultat['document']) {
                     $documents[$resultat['document']['url']] = $resultat['document'];
+                }
+                if ($resultat['action'] ?? null) {
+                    $actions[] = $resultat['action'];
                 }
             }
 
@@ -140,6 +145,7 @@ class Assistant
             'contenu' => $this->texteFinal($reponse),
             'outils' => $appels ?: null,
             'documents' => array_values($documents) ?: null,
+            'actions' => $actions ?: null,
             'modele' => $code,
         ]);
     }
