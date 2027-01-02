@@ -389,6 +389,16 @@ export default function EtablissementsPage() {
             >
               Fiche
             </button>
+            {estSuperAdmin && etablissement.provisionne_le && (
+              <button
+                type="button"
+                disabled={enCours}
+                onClick={() => ouvrirAssistant(etablissement)}
+                className="rounded border border-brand-200 bg-brand-50 px-2 py-1 font-semibold text-brand-800 hover:bg-brand-100"
+              >
+                Gérer l’assistant IA
+              </button>
+            )}
             {estSuperAdmin && (
               <>
                 {!etablissement.provisionne_le && (
