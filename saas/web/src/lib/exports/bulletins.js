@@ -1,16 +1,20 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import QRCode from 'qrcode'
+import bwipjs from 'bwip-js'
 import { formatDate } from '../datetime.js'
 import { chargerImagePng } from './image.js'
 
 const BLEU = [27, 48, 118]
 const BLEU_CLAIR = [231, 238, 250]
+const BLEU_TOTAL = [141, 179, 226]
 const TURQUOISE = [0, 126, 138]
 const ROUGE = [178, 42, 42]
 const VIOLET = [99, 47, 111]
 const TEXTE = [28, 35, 49]
 const TIRET = '—'
 const MARGE = 24
+const LARGEUR_RAPPEL = 300
 
 function valeur(value, repli = TIRET) {
   return value === null || value === undefined || value === '' ? repli : String(value)
@@ -19,7 +23,9 @@ function valeur(value, repli = TIRET) {
 function nombre(value) {
   if (value === null || value === undefined || value === '') return TIRET
   const number = Number(value)
-  return Number.isFinite(number) ? number.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) : String(value)
+  if (!Number.isFinite(number)) return String(value)
+  // Helvetica (jsPDF) n'a pas l'espace fine insécable de fr-FR : elle s'imprimait « / ».
+  return number.toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/[\u202f\u00a0]/g, ' ')
 }
 
 function numerique(value) {
@@ -86,21 +92,53 @@ function statistiquesSexe(bulletins) {
   return { garcons, filles }
 }
 
+// Barème des cotes et appréciations, sur 20.
+const BAREME = [
+  [18, 'A+', 'CTBA'], [16, 'A', 'CTBA'], [15, 'B+', 'CBA'], [14, 'B', 'CBA'],
+  [12, 'C+', 'CA'], [10, 'C', 'CMA'], [0, 'D', 'CNA'],
+]
+const noteSur = (page) => (page.systeme === 'apc' ? 100 : 20)
+
+function evaluer(page, note) {
+  const n = numerique(note)
+  if (n === null) return { cote: TIRET, appreciation: TIRET }
+  const sur20 = Math.round((n * 20 / noteSur(page)) * 100) / 100
+  const [, cote, appreciation] = BAREME.find(([min]) => sur20 >= min) ?? BAREME.at(-1)
+  return { cote, appreciation }
+}
+
+// Taux de réussite : valeurs de l'API si fournies, sinon calcul sur les bulletins générés.
+function reussite(moyennes, seuil, admis, classes) {
+  if (admis != null && classes) return { admis: Number(admis), classes: Number(classes) }
+  const valides = moyennes.map(numerique).filter((m) => m !== null)
+  return { admis: valides.filter((m) => m >= seuil).length, classes: valides.length }
+}
+
 function normaliserClassique(donnees) {
   const annuels = donnees.periode === 'annuel'
   const periode = annuels ? 3 : Number(donnees.periode)
   const sexes = statistiquesSexe(donnees.bulletins)
 
+  const moyennes = (donnees.bulletins ?? []).map((b) => b.moyenne_generale)
+
   return (donnees.bulletins ?? []).map((bulletin) => ({
     systeme: 'classique',
+    reussite: reussite(moyennes, numerique(donnees.bareme?.seuil_reussite) ?? 10, donnees.nombre_admis, donnees.nombre_classes),
+    rappel: bulletin.rappel ?? {},
+    trimestres: Object.fromEntries(Object.entries(donnees.historique ?? {}).map(([t, liste]) => {
+      const b = (liste ?? []).find((item) => String(item.inscription_id) === String(bulletin.inscription_id))
+      return [t, b ? { moyenne: b.moyenne_generale, rang: rang(b.rang, b.ex_aequo), anj: b.absences_non_justifiees, aj: b.absences_justifiees } : null]
+    })),
+    filigrane: donnees.filigrane,
+    urlVerification: bulletin.url_verification,
     inscriptionId: bulletin.inscription_id,
     periode,
     annuel: annuels,
     annee: donnees.annee_scolaire,
     classe: donnees.classe ?? {},
     effectif: bulletin.effectif_classe ?? donnees.effectif,
-    garcons: sexes.garcons,
-    filles: sexes.filles,
+    garcons: donnees.garcons ?? sexes.garcons,
+    filles: donnees.filles ?? sexes.filles,
     eleve: bulletin.eleve ?? {},
     statut: bulletin.statut_inscription,
     lignes: (bulletin.lignes ?? []).map((ligne) => ({
@@ -160,9 +198,9 @@ function normaliserApc({ pages, historique = [] }) {
         bloc: bloc.libelle,
         noteFinale: ligne.note_finale,
         coefficient: ligne.credit,
-        noteMin: null,
-        noteMax: null,
-        classement: null,
+        noteMin: ligne.min ?? null,
+        noteMax: ligne.max ?? null,
+        classement: ligne.rang_matiere ?? ligne.rang ?? null,
         totalPondere: ligne.total_pondere,
         appreciation: ligne.mention,
         enseignant: ligne.enseignant,
@@ -181,16 +219,26 @@ function normaliserApc({ pages, historique = [] }) {
       }),
     )
 
+    const trimestres = Object.fromEntries(Object.entries(historique).map(([t, liste]) => {
+      const b = (liste ?? []).find((item) => String(item.inscription_id) === String(page.inscription_id))
+      const sy = b?.synthese
+      return [t, sy ? { moyenne: sy.moyenne, rang: sy.rang, anj: sy.absences_non_justifiees, aj: sy.absences_justifiees } : null]
+    }))
+
     return {
       systeme: 'apc',
+      reussite: reussite((pages ?? []).map((p) => p.synthese?.moyenne), numerique(page.seuil) ?? 50, resume.nombre_admis, resume.nombre_classes),
+      rappel: page.rappel ?? {},
+      trimestres,
+      urlVerification: page.url_verification,
       inscriptionId: page.inscription_id,
       periode: page.annuel ? 3 : Number(page.trimestre),
       annuel: Boolean(page.annuel),
       annee: page.annee,
       classe: page.classe ?? {},
       effectif: page.effectif,
-      garcons: sexes.garcons,
-      filles: sexes.filles,
+      garcons: page.garcons ?? sexes.garcons,
+      filles: page.filles ?? sexes.filles,
       eleve: page.eleve ?? {},
       statut: page.statuts?.[page.statut],
       lignes,
@@ -304,7 +352,7 @@ function dessinerEntete(doc, entete, largeur) {
   doc.setDrawColor(...BLEU)
   doc.setLineWidth(0.9)
   doc.line(MARGE, bas + 8, largeur - MARGE, bas + 8)
-  return bas + 35
+  return bas + 30
 }
 
 function dessinerTitre(doc, page, largeur, y) {
@@ -314,16 +362,14 @@ function dessinerTitre(doc, page, largeur, y) {
   const terme = page.annuel ? 'ANNUEL' : `${page.periode}${page.periode === 1 ? 'er' : 'e'} TRIMESTRE`
   const francais = `BULLETIN DE NOTES DU ${terme} ${page.annee ?? ''}`.trim()
 
+  doc.setFontSize(12.5)
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(10)
   doc.setTextColor(...BLEU)
-  doc.text(libelle, MARGE + 4, y, { maxWidth: (largeur - MARGE * 2) / 2 - 8 })
-  doc.setTextColor(...TURQUOISE)
-  doc.text(francais, largeur - MARGE - 4, y, {
-    align: 'right',
-    maxWidth: (largeur - MARGE * 2) / 2 - 8,
-  })
-  return y + 20
+  doc.text(libelle, largeur / 2, y, { align: 'center' })
+  doc.setFont('helvetica', 'bolditalic')
+  doc.setTextColor(0, 0, 0)
+  doc.text(francais, largeur / 2, y + 15, { align: 'center' })
+  return y + 34
 }
 
 function texteChamp(doc, libelle, contenu, x, y, maxWidth, couleur = ROUGE) {
@@ -336,6 +382,27 @@ function texteChamp(doc, libelle, contenu, x, y, maxWidth, couleur = ROUGE) {
   doc.setFont('helvetica', 'bold')
   doc.setTextColor(...couleur)
   doc.text(valeur(contenu), x + largeurPrefixe, y, { maxWidth: Math.max(12, maxWidth - largeurPrefixe) })
+}
+
+// QR vectoriel : URL de vérification signée si l'API la fournit, sinon résumé du bulletin.
+// Contenu commun au code QR et au PDF417.
+function contenuVerification(page) {
+  return page.urlVerification ?? [
+    page.eleve.nom_complet, page.matricule, page.classe.code, page.annee,
+    page.annuel ? 'Annuel' : `T${page.periode}`, `Moy ${nombre(page.resume.moyenne)}/${noteSur(page)}`,
+  ].filter(Boolean).join(' | ')
+}
+
+function dessinerQr(doc, page, x, y, taille) {
+  const contenu = contenuVerification(page)
+  const { modules } = QRCode.create(contenu, { errorCorrectionLevel: 'M' })
+  const pas = taille / modules.size
+  doc.setFillColor(0, 0, 0)
+  for (let l = 0; l < modules.size; l++) {
+    for (let c = 0; c < modules.size; c++) {
+      if (modules.get(l, c)) doc.rect(x + c * pas, y + l * pas, pas + 0.05, pas + 0.05, 'F')
+    }
+  }
 }
 
 function dessinerIdentite(doc, page, largeur, y) {
@@ -376,92 +443,50 @@ function dessinerIdentite(doc, page, largeur, y) {
 
   const effectif = `${page.garcons} garçons / ${page.filles} filles / ${valeur(page.effectif)}`
   const classe = [page.classe.code, page.classe.nom].filter(Boolean).join(' — ')
-  texteChamp(doc, 'Class / Classe', classe, x2, ligne(0), 258, BLEU)
-  texteChamp(doc, 'Enrollment / Effectif', effectif, x2, ligne(1), 258, BLEU)
-  texteChamp(doc, 'Class master / Prof. principal', page.classMaster, x2, ligne(2), 258, BLEU)
-  texteChamp(doc, 'Speciality / Série', page.specialite, x2, ligne(3), 258, BLEU)
-  texteChamp(doc, 'Status / Statut', page.statut, x2, ligne(4), 258, BLEU)
+  texteChamp(doc, 'Class / Classe', classe, x2, ligne(0), 192, BLEU)
+  texteChamp(doc, 'Enrollment / Effectif', effectif, x2, ligne(1), 192, BLEU)
+  texteChamp(doc, 'Class master / Prof. principal', page.classMaster, x2, ligne(2), 192, BLEU)
+  texteChamp(doc, 'Speciality / Série', page.specialite, x2, ligne(3), 192, BLEU)
+  texteChamp(doc, 'Status / Statut', page.statut, x2, ligne(4), 192, BLEU)
+  dessinerQr(doc, page, largeur - MARGE - 60, y + 7, 54)
   return y + h
 }
 
-function colonnesTable(page, largeurTable) {
-  const uea = page.systeme === 'apc' ? `UEA /${page.baremeUea}` : null
-  const integratrice = page.systeme === 'apc' ? `Épreuve int. /${page.baremeIntegratrice}` : null
-  const coefficient = page.systeme === 'apc' ? 'Crédits' : 'Coef.'
-  let colonnes
-  if (page.annuel) {
-    colonnes = [
-      ['subject', 'Matière / Subject', 106],
-      ['comp', 'Comp.', 0],
-      ['t1', 'Moy. T1', 0],
-      ['t2', 'Moy. T2', 0],
-      ['t3', 'Moy. T3', 0],
-      ['mean', 'Moy. annuelle', 0],
-      ['coef', coefficient, 0],
-      ['weighted', 'T × C', 0],
-      ['grade', 'Cote / Grade', 0],
-      ['min', 'Min.', 0],
-      ['max', 'Max.', 0],
-      ['rank', 'Rang', 0],
-      ['observation', 'Obs. / Sign.', 42],
-    ]
-  } else if (page.periode === 1) {
-    colonnes = [
-      ['subject', 'Matière / Subject', 110],
-      ['comp', 'Comp.', 0],
-      ['eval1', uea ?? 'Eval. 1', 0],
-      ['eval2', integratrice ?? 'Eval. 2', 0],
-      ['mean', 'Moy. T1', 0],
-      ['coef', coefficient, 0],
-      ['weighted', 'T × C', 0],
-      ['grade', 'Cote / Grade', 0],
-      ['min', 'Min.', 0],
-      ['max', 'Max.', 0],
-      ['rank', 'Rang', 0],
-      ['observation', 'Obs. / Sign.', 45],
-    ]
-  } else if (page.periode === 2) {
-    colonnes = [
-      ['subject', 'Matière / Subject', 84],
-      ['comp', 'Comp.', 0],
-      ['t1', 'Moy. T1', 0],
-      ['eval1', uea ?? 'Eval. 3', 0],
-      ['eval2', integratrice ?? 'Eval. 4', 0],
-      ['mean', 'Moy. T2', 0],
-      ['provisional', 'Moy. annuelle\nprovisoire', 0],
-      ['minimumT3', 'Min. à viser\nT3', 0],
-      ['coef', coefficient, 0],
-      ['weighted', 'T × C', 0],
-      ['grade', 'Cote / Grade', 0],
-      ['min', 'Min.', 0],
-      ['max', 'Max.', 0],
-      ['rank', 'Rang', 0],
-      ['observation', 'Obs. / Sign.', 39],
-    ]
-  } else {
-    colonnes = [
-      ['subject', 'Matière / Subject', 84],
-      ['comp', 'Comp.', 0],
-      ['t1', 'Moy. T1', 0],
-      ['t2', 'Moy. T2', 0],
-      ['eval1', uea ?? 'Eval. 5', 0],
-      ['eval2', integratrice ?? 'Eval. 6', 0],
-      ['mean', 'Moy. T3', 0],
-      ['annualMean', 'Moy. annuelle', 0],
-      ['coef', 'Coef.', 0],
-      ['weighted', 'T × C', 0],
-      ['grade', 'Cote / Grade', 0],
-      ['min', 'Min.', 0],
-      ['max', 'Max.', 0],
-      ['rank', 'Rang', 0],
-      ['observation', 'Obs. / Sign.', 39],
-    ]
-  }
+const LARGEURS = {
+  subject: 150, comp: 22, eval1: 31, eval2: 36, t1: 30, t2: 30, t3: 30, mean: 40, annualMean: 40,
+  provisional: 40, minimumT3: 32, coef: 28, weighted: 32, grade: 28, rank: 31, min: 25, max: 25,
+  appr: 30, observation: 39,
+}
 
-  const flexible = colonnes.filter((colonne) => colonne[2] === 0)
-  const restant = largeurTable - colonnes.reduce((total, colonne) => total + colonne[2], 0)
-  flexible.forEach((colonne) => { colonne[2] = restant / flexible.length })
-  return colonnes
+function colonnesTable(page, largeurTable) {
+  const apc = page.systeme === 'apc'
+  const ev = (n) => (apc ? null : `EV${n}`)
+  const uea = apc ? `UEA /${page.baremeUea}` : null
+  const integratrice = apc ? `Épreuve int. /${page.baremeIntegratrice}` : null
+  const periode = page.annuel ? 'annuel' : page.periode
+  const notes = {
+    annuel: [['t1', 'Moy. T1'], ['t2', 'Moy. T2'], ['t3', 'Moy. T3'], ['mean', 'MOY. AN.']],
+    1: [['eval1', uea ?? ev(1)], ['eval2', integratrice ?? ev(2)], ['mean', 'MOY.']],
+    2: [['t1', 'Moy. T1'], ['eval1', uea ?? ev(3)], ['eval2', integratrice ?? ev(4)], ['mean', 'MOY.'],
+      ['provisional', 'Moy. an.\nprov.'], ['minimumT3', 'Min. à\nviser T3']],
+    3: [['t1', 'Moy. T1'], ['t2', 'Moy. T2'], ['eval1', uea ?? ev(5)], ['eval2', integratrice ?? ev(6)],
+      ['mean', 'MOY.'], ['annualMean', 'Moy. an.']],
+  }[periode]
+  const colonnes = [
+    ['subject', 'MATIÈRES / SUBJECTS\nEnseignants / Teachers'],
+    ['comp', 'Comp.'],
+    ...notes,
+    ['coef', apc ? 'Créd.' : 'Coef.'],
+    ['weighted', 'M × C'],
+    ['grade', 'Cote\nGrade'],
+    ['rank', 'Rang\nPos.'],
+    ['min', 'Min.'],
+    ['max', 'Max.'],
+    ['appr', 'Appr.\nRem.'],
+    ['observation', 'Sign.'],
+  ]
+  const total = colonnes.reduce((somme, [key]) => somme + LARGEURS[key], 0)
+  return colonnes.map(([key, titre]) => [key, titre, LARGEURS[key] * largeurTable / total])
 }
 
 function valeurCellule(page, ligne, key) {
@@ -472,7 +497,7 @@ function valeurCellule(page, ligne, key) {
 
   switch (key) {
     case 'subject':
-      return [ligne.intitule, ligne.enseignant].filter(Boolean).join('\n')
+      return [String(ligne.intitule ?? '').toLocaleUpperCase('fr-FR'), ligne.enseignant].filter(Boolean).join('\n')
     case 'comp':
       return valeur(ligne.competence, '')
     case 'eval1':
@@ -508,7 +533,9 @@ function valeurCellule(page, ligne, key) {
     case 'weighted':
       return points === null ? TIRET : nombre(points)
     case 'grade':
-      return valeur(ligne.appreciation)
+      return evaluer(page, ligne.noteFinale).cote
+    case 'appr':
+      return evaluer(page, ligne.noteFinale).appreciation
     case 'min':
       return nombre(ligne.noteMin)
     case 'max':
@@ -522,6 +549,11 @@ function valeurCellule(page, ligne, key) {
   }
 }
 
+function libelleTotal(groupe) {
+  const libelle = String(groupe).toLocaleUpperCase('fr-FR')
+  return libelle.startsWith('TOTAL') ? libelle : `TOTAL ${libelle}`
+}
+
 function lignesTableau(page, colonnes) {
   const groupes = new Map()
   for (const ligne of page.lignes) {
@@ -530,14 +562,11 @@ function lignesTableau(page, colonnes) {
     groupes.get(groupe).push(ligne)
   }
 
+  const indexCoef = colonnes.findIndex(([key]) => key === 'coef')
+  const styleTotal = { fillColor: BLEU_TOTAL, textColor: BLEU, fontStyle: 'bold', halign: 'center' }
+
   const lignes = []
   for (const [groupe, matieres] of groupes) {
-    lignes.push([{
-      content: groupe,
-      colSpan: colonnes.length,
-      styles: { fillColor: BLEU_CLAIR, textColor: BLEU, fontStyle: 'bold', minCellHeight: 8 },
-    }])
-
     let totalPoints = 0
     let totalCoefficients = 0
     let pointsDisponibles = false
@@ -552,15 +581,15 @@ function lignesTableau(page, colonnes) {
       }
     }
 
-    const sousTotal = Array(colonnes.length).fill('')
-    sousTotal[0] = { content: `Sous-total / Subtotal (${matieres.length})`, styles: { fontStyle: 'bold' } }
-    const indexCoef = colonnes.findIndex(([key]) => key === 'coef')
-    const indexPoints = colonnes.findIndex(([key]) => key === 'weighted')
-    if (indexCoef >= 0) sousTotal[indexCoef] = { content: nombre(totalCoefficients), styles: { fontStyle: 'bold' } }
-    if (indexPoints >= 0 && pointsDisponibles) {
-      sousTotal[indexPoints] = { content: nombre(totalPoints), styles: { fontStyle: 'bold' } }
-    }
-    lignes.push(sousTotal)
+    // Ligne de total du module : libellé fusionné jusqu'à la colonne des crédits.
+    const total = [{ content: libelleTotal(groupe), colSpan: indexCoef, styles: styleTotal }]
+    colonnes.slice(indexCoef).forEach(([key]) => {
+      let content = ''
+      if (key === 'coef') content = nombre(totalCoefficients)
+      if (key === 'weighted' && pointsDisponibles) content = nombre(totalPoints)
+      total.push({ content, styles: styleTotal })
+    })
+    lignes.push(total)
   }
   return lignes
 }
@@ -568,34 +597,70 @@ function lignesTableau(page, colonnes) {
 function dessinerTableau(doc, page, largeur, y) {
   const largeurTable = largeur - MARGE * 2
   const colonnes = colonnesTable(page, largeurTable)
+  const maxEval = { eval1: page.baremeUea ?? 20, eval2: page.baremeIntegratrice ?? 20 }
   autoTable(doc, {
     head: [colonnes.map((colonne) => colonne[1])],
     body: lignesTableau(page, colonnes),
     startY: y,
     theme: 'grid',
-    margin: { left: MARGE, right: MARGE, top: y, bottom: 18 },
+    margin: { left: MARGE, right: MARGE, top: 24, bottom: 18 },
     rowPageBreak: 'avoid',
     styles: {
-      font: 'helvetica',
-      fontSize: 5.4,
-      cellPadding: 1.15,
-      minCellHeight: 8,
-      overflow: 'linebreak',
-      lineColor: BLEU,
-      lineWidth: 0.3,
-      textColor: TEXTE,
-      valign: 'middle',
+      font: 'helvetica', fontSize: 6, cellPadding: 1.1, minCellHeight: 9, overflow: 'linebreak',
+      lineColor: BLEU, lineWidth: 0.35, textColor: TEXTE, valign: 'middle',
     },
-    headStyles: { fillColor: BLEU, textColor: 255, fontStyle: 'bold', halign: 'center', minCellHeight: 17 },
-    alternateRowStyles: { fillColor: [250, 251, 253] },
+    // Traits blancs : chaque colonne de l'en-tête est nettement séparée.
+    headStyles: {
+      fillColor: BLEU, textColor: 255, fontStyle: 'bold', halign: 'center', minCellHeight: 20,
+      lineColor: [255, 255, 255], lineWidth: 0.8, fontSize: 5.8,
+    },
+    alternateRowStyles: { fillColor: [249, 249, 252] },
     columnStyles: Object.fromEntries(colonnes.map((colonne, index) => [
       index,
       { cellWidth: colonne[2], halign: index === 0 ? 'left' : 'center' },
     ])),
     didParseCell: (data) => {
-      if (data.section === 'body' && data.column.index === 0) {
+      const key = colonnes[data.column.index][0]
+      if (['mean', 'rank'].includes(key)) {
+        data.cell.styles.fontSize = data.section === 'head' ? 6.8 : 8
         data.cell.styles.fontStyle = 'bold'
       }
+      if (data.section !== 'body') return
+      if (data.cell.colSpan > 1) {
+        data.cell.styles.halign = 'center'
+        return
+      }
+      if (key === 'subject') {
+        const [nom, enseignant] = String(data.cell.raw).split('\n')
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(6)
+        const lignesNom = doc.splitTextToSize(nom, colonnes[0][2] - 4)
+        data.cell.text = enseignant ? [...lignesNom, enseignant] : lignesNom
+        data.cell.nbNom = lignesNom.length
+        data.cell.styles.fontStyle = 'bold'
+      }
+      const note = numerique(data.cell.raw)
+      const sur = maxEval[key] ?? (['mean', 't1', 't2', 't3'].includes(key) ? noteSur(page) : null)
+      if (sur && note !== null && note < sur / 2) data.cell.styles.textColor = ROUGE
+    },
+    willDrawCell: (data) => {
+      if (data.section === 'body' && data.cell.nbNom) {
+        data.cell.contenu = data.cell.text
+        data.cell.text = []
+      }
+    },
+    didDrawCell: (data) => {
+      const { contenu, nbNom, x, y: haut, height } = data.cell
+      if (!contenu) return
+      const interligne = 6.6
+      let ligneY = haut + (height - contenu.length * interligne) / 2 + 4.9
+      contenu.forEach((texte, i) => {
+        doc.setFont('helvetica', i < nbNom ? 'bold' : 'italic')
+        doc.setFontSize(i < nbNom ? 6 : 5.6)
+        doc.setTextColor(...TEXTE)
+        doc.text(texte, x + 2, ligneY)
+        ligneY += interligne
+      })
     },
   })
   return doc.lastAutoTable.finalY
@@ -615,66 +680,66 @@ function boite(doc, x, y, w, h, titre, lignes, couleur = BLEU) {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(6.2)
   doc.setTextColor(...TEXTE)
+  const interligne = 7.5
   let ligneY = y + 22
-  const maxLignes = Math.max(1, Math.floor((h - 26) / 8))
-  for (const contenu of lignes.slice(0, maxLignes)) {
-    const parts = doc.splitTextToSize(String(contenu), w - 10)
-    doc.text(parts.slice(0, 2), x + 5, ligneY)
-    ligneY += Math.max(8, parts.slice(0, 2).length * 6)
+  for (const contenu of lignes) {
+    const place = Math.floor((y + h - 4 - ligneY) / interligne) + 1
+    if (place < 1) break
+    const parts = doc.splitTextToSize(String(contenu), w - 10).slice(0, place)
+    doc.text(parts, x + 5, ligneY, { lineHeightFactor: interligne / 6.2 })
+    ligneY += parts.length * interligne + 0.5
   }
 }
 
 function dessinerSynthese(doc, page, largeur, y) {
-  const w = (largeur - MARGE * 2 - 15) / 4
+  const ecart = 6
+  const total = largeur - MARGE * 2 - ecart
   const s = page.resume
-  const boxes = [
-    {
-      title: 'SUBJECT PERFORMANCE / RÉSULTATS',
-      lines: [
-        `Moyenne / Average : ${nombre(s.moyenne)} / ${page.systeme === 'apc' ? '100' : '20'}`,
-        `Rang / Position : ${valeur(s.rang)}`,
-        `Mention / Grade : ${valeur(s.mention)}`,
-        ...(page.systeme === 'classique' ? [`Total points : ${nombre(s.totalPoints)}`] : []),
-      ],
-    },
-    {
-      title: 'CLASS PROFILE / PROFIL CLASSE',
-      lines: [
-        `Effectif / Enrollment : ${valeur(page.effectif)}`,
-        `Garçons / Boys : ${page.garcons}   Filles / Girls : ${page.filles}`,
-        `Moyenne classe : ${nombre(s.moyenneClasse)}`,
-        `Min. / Max. : ${nombre(s.moyenneMin)} / ${nombre(s.moyenneMax)}`,
-      ],
-    },
-    {
-      title: 'WORK / TRAVAIL',
-      lines: [
-        ...(page.systeme === 'classique'
-          ? [`Total points : ${nombre(s.totalPoints)}`]
-          : [`Modules / Modules : ${page.lignes.length}`]),
-        `Total coefficients / crédits : ${valeur(s.totalCoefficients)}`,
-        `Spécialité / Série : ${valeur(page.specialite)}`,
-        `Année : ${valeur(page.annee)}`,
-      ],
-    },
-    {
-      title: 'YEAR STATUS / BILAN',
-      lines: [
-        `Décision / Decision : ${valeur(s.decision)}`,
-        `Crédits / Coefficients : ${valeur(s.credits)}`,
-        `Compétences / Skills : ${valeur(s.competences)}`,
-        `Statut / Status : ${valeur(page.statut)}`,
-      ],
-    },
-  ]
-  boxes.forEach((item, index) => boite(doc, MARGE + index * (w + 5), y, w, 64, item.title, item.lines))
-  return y + 70
+  const h = 84
+  const wR = total * 0.55
+  const w = total - wR
+  const position = page.position ? page.positions?.[page.position] ?? page.position : ''
+
+  // Résultats : moyenne et rang en grand, puis crédits, décision et compétences.
+  boite(doc, MARGE, y, wR, h, 'SUBJECT PERFORMANCE / RÉSULTATS', [])
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(10)
+  doc.setTextColor(...BLEU)
+  doc.text(`Moyenne : ${nombre(s.moyenne)} / ${noteSur(page)}`, MARGE + 5, y + 26)
+  doc.text(`Rang : ${valeur(s.rang)}`, MARGE + wR - 5, y + 26, { align: 'right' })
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(6.2)
+  doc.setTextColor(...TEXTE)
+  let ligneY = y + 37
+  for (const texte of [
+    `Mention / Grade : ${valeur(s.mention ?? evaluer(page, s.moyenne).cote)}`,
+    `Somme des crédits / coefficients : ${valeur(s.totalCoefficients)}`,
+    `Décision / Decision : ${valeur(s.decision)}`,
+    `Compétences / Skills : ${valeur(s.competences)}`,
+    `Position : ${valeur(position)}`,
+  ]) {
+    const parts = doc.splitTextToSize(texte, wR - 10).slice(0, 2)
+    doc.text(parts, MARGE + 5, ligneY)
+    ligneY += parts.length * 7.4 + 0.6
+  }
+
+  const { admis, classes } = page.reussite
+  const taux = classes ? `${nombre(Math.round(admis * 1000 / classes) / 10)} % (${admis}/${classes})` : TIRET
+  boite(doc, MARGE + wR + ecart, y, w, h, 'CLASS PROFILE / PROFIL CLASSE', [
+    `Effectif / Enrollment : ${valeur(page.effectif)}`,
+    `Garçons / Boys : ${page.garcons}   Filles / Girls : ${page.filles}`,
+    `Moyenne classe : ${nombre(s.moyenneClasse)}`,
+    `Taux de réussite : ${taux}`,
+    `Moyenne premier : ${nombre(s.moyenneMax)}`,
+    `Moyenne dernier : ${nombre(s.moyenneMin)}`,
+  ])
+  return y + h
 }
 
 function dessinerPanneaux(doc, page, largeur, y) {
   const ecart = 6
-  const w = (largeur - MARGE * 2 - ecart * 2) / 3
-  const hauteurHaut = 86
+  const w = (largeur - MARGE * 2 - LARGEUR_RAPPEL - ecart * 2) / 2
+  const h = 77
   const ameliorer = page.lignes
     .filter((ligne) => {
       const note = numerique(ligne.noteFinale)
@@ -685,61 +750,170 @@ function dessinerPanneaux(doc, page, largeur, y) {
     .slice(0, 5)
     .map((ligne) => `${valeur(ligne.intitule)} : ${nombre(ligne.noteFinale)}`)
 
-  boite(
-    doc,
-    MARGE,
-    y,
-    w,
-    hauteurHaut,
-    'SUBJECTS TO REINFORCE / MATIÈRES À RENFORCER',
-    ameliorer.length ? ameliorer : ['Aucune matière sous le seuil de réussite renseigné.'],
-    ROUGE,
-  )
-
-  const competences = [
-    page.resume.competences ? `Compétences : ${page.resume.competences}` : '',
-    page.resume.validation ? `Validation : ${page.resume.validation}` : '',
-    page.legende?.length ? `Cote : ${page.legende.join(' · ')}` : '',
-    page.positions && page.position ? `Position : ${page.positions[page.position] ?? page.position}` : '',
-  ].filter(Boolean)
-  const assiduite = [
+  boite(doc, MARGE, y, w, h, 'À RENFORCER / REINFORCE',
+    ameliorer.length ? ameliorer : ['Aucune matière sous le seuil de réussite renseigné.'], ROUGE)
+  boite(doc, MARGE + w + ecart, y, w, h, 'ATTENDANCE / ASSIDUITÉ', [
     `Absences justifiées : ${valeur(page.resume.absencesJustifiees, '0')} h`,
     `Absences non justifiées : ${valeur(page.resume.absencesNonJustifiees, '0')} h`,
     `Sanctions : ${valeur(page.resume.sanctions)}`,
-  ]
-  boite(doc, MARGE + w + ecart, y, w, hauteurHaut, 'ATTENDANCE / ASSIDUITÉ', assiduite, VIOLET)
-  boite(
-    doc,
-    MARGE + (w + ecart) * 2,
-    y,
-    w,
-    hauteurHaut,
-    'COMPETENCIES / COMPÉTENCES',
-    competences.length
-      ? competences
-      : [page.systeme === 'apc'
-          ? 'Évaluation des compétences non renseignée.'
-          : 'Résultats par matière sur 20.'],
-    TURQUOISE,
-  )
+  ], VIOLET)
+  return y + h
+}
 
-  return y + hauteurHaut
+function dessinerLegendes(doc, largeur, y) {
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(5.6)
+  doc.setTextColor(...TEXTE)
+  const lignes = [
+    'FR : CTBA = Compét. très bien acquises ; CBA = Compét. bien acquises ; CA = Compét. acquises ; CMA = Compét. moyennement acquises ; CNA = Compét. non acquises',
+    'EN : CVWA = Compet. Very Well Acquired ; CWA = Compet. Well Acquired ; CA = Compet. Acquired ; CAA = Compet. Averagely Acquired ; CNA = Compet. Not Acquired',
+    'Cotes / Grades : A+ 18–20 ; A 16–<18 ; B+ 15–<16 ; B 14–<15 ; C+ 12–<14 ; C 10–<12 ; D 0–<10 (/20)',
+  ]
+  lignes.forEach((ligne, i) => {
+    // « < » et « – » existent dans Helvetica ; le texte tient sur la largeur utile.
+    doc.text(ligne, largeur / 2, y + 7 + i * 7, { align: 'center' })
+  })
+  return y + 7 * lignes.length + 4
+}
+
+function dessinerRappel(doc, page, largeur, y) {
+  const cellule = (t, cle) => {
+    const api = page.rappel?.[t]?.[cle]
+    let donnees = api
+    if (!donnees && cle === 'trim') {
+      donnees = !page.annuel && page.periode === t
+        ? { moyenne: page.resume.moyenne, rang: page.resume.rang, anj: page.resume.absencesNonJustifiees ?? 0, aj: page.resume.absencesJustifiees ?? 0 }
+        : page.trimestres?.[t]
+    }
+    return [nombre(donnees?.moyenne), valeur(donnees?.rang), valeur(donnees?.anj), valeur(donnees?.aj)]
+  }
+  const groupe = { lineColor: [255, 255, 255] }
+  autoTable(doc, {
+    startY: y,
+    margin: { left: largeur - MARGE - LARGEUR_RAPPEL },
+    tableWidth: LARGEUR_RAPPEL,
+    theme: 'grid',
+    pageBreak: 'avoid',
+    head: [
+      [{ content: 'RAPPEL DES MOYENNES', colSpan: 13 }],
+      [{ content: '', rowSpan: 2 }, ...[1, 2, 3].map((t) => ({ content: `Tr. ${t}`, colSpan: 4 }))],
+      [1, 2, 3].flatMap(() => ['Moy.', 'Rg', 'ANJ', 'AJ']),
+    ],
+    body: [['EV1', 'ev1'], ['EV2', 'ev2'], ['Trim.', 'trim']].map(([libelle, cle]) =>
+      [libelle, ...[1, 2, 3].flatMap((t) => cellule(t, cle))]),
+    styles: { fontSize: 5.8, cellPadding: 1, halign: 'center', valign: 'middle', lineColor: BLEU, lineWidth: 0.35, textColor: TEXTE, minCellHeight: 15.5 },
+    headStyles: { ...groupe, fillColor: BLEU, textColor: 255, fontStyle: 'bold', lineWidth: 0.6, minCellHeight: 10 },
+    columnStyles: { 0: { cellWidth: 24, fontStyle: 'bold', fillColor: BLEU_CLAIR } },
+    didParseCell: (d) => {
+      if (d.section === 'body' && d.column.index > 0 && (d.column.index - 1) % 4 < 2) {
+        d.cell.styles.fontSize = 7.4
+        d.cell.styles.fontStyle = 'bold'
+      }
+    },
+  })
+  return doc.lastAutoTable.finalY
+}
+
+function dessinerVisas(doc, largeur, y) {
+  const titres = ['VISA PARENT / PARENT VISA', 'VISA PROF. PRINC. / CLASS MASTER', 'VISA CHEF ÉTAB. / PRINCIPAL VISA']
+  const w = (largeur - MARGE * 2) / titres.length
+  const h = 66
+  titres.forEach((titre, i) => {
+    const x = MARGE + i * w
+    doc.setDrawColor(...BLEU)
+    doc.setLineWidth(0.6)
+    doc.rect(x, y, w, h)
+    doc.setFillColor(...BLEU)
+    doc.rect(x, y, w, 12, 'F')
+    doc.setDrawColor(255, 255, 255)
+    if (i > 0) doc.line(x, y, x, y + 12)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(6)
+    doc.setTextColor(255, 255, 255)
+    doc.text(titre, x + w / 2, y + 8, { align: 'center' })
+  })
+  return y + h
+}
+
+function dessinerFiligrane(doc, page, entete, largeur) {
+  const texte = (typeof page.filigrane === 'string' && page.filigrane)
+    || page.filigrane?.texte || entete.gauche?.at(-1)
+  if (!texte) return
+  const hauteur = doc.internal.pageSize.getHeight()
+  doc.saveGraphicsState()
+  doc.setGState(doc.GState({ opacity: 0.07 }))
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(40)
+  doc.setFontSize(Math.min(48, 40 * 620 / doc.getTextWidth(texte)))
+  doc.setTextColor(...BLEU)
+  // Centrage manuel : align 'center' ne se combine pas bien avec la rotation.
+  const demi = doc.getTextWidth(texte) / 2
+  const a = (50 * Math.PI) / 180
+  doc.text(texte, largeur / 2 - demi * Math.cos(a), hauteur / 2 + demi * Math.sin(a), { angle: 50 })
+  doc.restoreGraphicsState()
+}
+
+// Pied de page : PDF417 centré, puis mention de génération.
+function dessinerPiedDePage(doc, page, largeur, dateGeneration) {
+  const hauteur = doc.internal.pageSize.getHeight()
+  const [{ pixs, pixx, pixy }] = bwipjs.raw('pdf417', contenuVerification(page), { columns: 8, eclevel: 2 })
+  const w = 180
+  const h = 22
+  const x = (largeur - w) / 2
+  const y = hauteur - 36
+  const pasX = w / pixx
+  const pasY = h / pixy
+  doc.setFillColor(0, 0, 0)
+  for (let l = 0; l < pixy; l++) {
+    let debut = -1
+    // Les modules noirs voisins sont fusionnés : PDF plus léger et sans liserés.
+    for (let c = 0; c <= pixx; c++) {
+      const noir = c < pixx && pixs[l * pixx + c]
+      if (noir && debut < 0) debut = c
+      if (!noir && debut >= 0) {
+        doc.rect(x + debut * pasX, y + l * pasY, (c - debut) * pasX, pasY + 0.05, 'F')
+        debut = -1
+      }
+    }
+  }
+  doc.setFont('helvetica', 'italic')
+  doc.setFontSize(6)
+  doc.setTextColor(...TEXTE)
+  doc.text(`Bulletin généré par Auditron le ${dateGeneration}`, largeur / 2, hauteur - 7, { align: 'center' })
 }
 
 async function genererPages({ entete, pages }) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' })
   const largeur = doc.internal.pageSize.getWidth()
   const pagesPreparees = await preparerRessources(pages)
+  const maintenant = new Date()
+  const dateGeneration = entete.dateGeneration
+    ?? `${maintenant.toLocaleDateString('fr-FR')} à ${maintenant.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
 
   pagesPreparees.forEach((page, index) => {
     if (index > 0) doc.addPage()
+    const premierePage = doc.getNumberOfPages()
 
     let y = dessinerEntete(doc, entete, largeur)
     y = dessinerTitre(doc, page, largeur, y)
     y = dessinerIdentite(doc, page, largeur, y + 2) + 7
     y = dessinerTableau(doc, page, largeur, y)
-    y = dessinerSynthese(doc, page, largeur, y + 6)
-    dessinerPanneaux(doc, page, largeur, y + 2)
+    // Bas de page (synthèse, panneaux, légendes, visas) : on le garde groupé.
+    if (y + 5 + 84 + 4 + 77 + 25 + 66 > doc.internal.pageSize.getHeight() - 40) {
+      doc.addPage()
+      y = 24
+    }
+    y = dessinerSynthese(doc, page, largeur, y + 5)
+    const hautRangee = y + 4
+    const basPanneaux = dessinerPanneaux(doc, page, largeur, hautRangee)
+    const basRappel = dessinerRappel(doc, page, largeur, hautRangee)
+    y = dessinerLegendes(doc, largeur, Math.max(basPanneaux, basRappel))
+    dessinerVisas(doc, largeur, y)
+    dessinerFiligrane(doc, page, entete, largeur)
+    for (let numero = premierePage; numero <= doc.getNumberOfPages(); numero++) {
+      doc.setPage(numero)
+      dessinerPiedDePage(doc, page, largeur, dateGeneration)
+    }
   })
 
   return doc.output('blob')
