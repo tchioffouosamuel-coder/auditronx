@@ -412,7 +412,7 @@ export default function Assistant() {
           e.preventDefault()
           envoyer(saisie)
         }}
-        className="border-t border-ink-100 p-3"
+        className="border-t border-ink-100 bg-ink-50/40 p-3"
       >
         {piecesJointes.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-2">
@@ -425,7 +425,7 @@ export default function Assistant() {
             ))}
           </div>
         )}
-        <div className="flex items-end gap-2">
+        <div className="rounded-2xl border border-ink-200 bg-white p-2 shadow-sm transition focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
           <textarea
             ref={champ}
             value={saisie}
@@ -440,20 +440,23 @@ export default function Assistant() {
             maxLength={4000}
             placeholder="Votre question…"
             aria-label="Votre question"
-            className="min-w-0 flex-1 resize-none rounded-lg border border-ink-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none"
+            className="block max-h-32 min-h-14 w-full resize-y border-0 bg-transparent px-2 py-1.5 text-sm text-ink-900 outline-none placeholder:text-ink-400 focus:ring-0"
           />
           <input ref={fichier} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,.txt,.csv,.md,.json,.pdf,.docx,.xlsx" className="hidden" onChange={(e) => { ajouterFichiers(e.target.files); e.target.value = '' }} />
-          <button type="button" onClick={() => fichier.current?.click()} disabled={enCours || piecesJointes.length >= config.limites_fichiers.fichiers_max} aria-label="Joindre des fichiers ou des images" title="Joindre des fichiers ou des images" className="rounded-lg border border-ink-200 p-2.5 text-ink-600 transition hover:bg-ink-50 disabled:opacity-40">
-            <Icone nom="attach_file" className="block text-[20px]" />
-          </button>
-          {voixDisponible && (
-            <button type="button" onClick={dicter} disabled={enCours} aria-label={ecouteEnCours ? 'Arrêter la dictée' : 'Dicter une question'} title={ecouteEnCours ? 'Arrêter la dictée' : 'Dicter une question'} className={`rounded-lg p-2.5 transition disabled:opacity-40 ${ecouteEnCours ? 'bg-red-600 text-white hover:bg-red-700' : 'border border-ink-200 text-ink-600 hover:bg-ink-50'}`}>
-              <Icone nom={ecouteEnCours ? 'stop' : 'mic'} className="block text-[20px]" />
+          <div className="flex items-center gap-1 border-t border-ink-100 pt-2">
+            <button type="button" onClick={() => fichier.current?.click()} disabled={enCours || piecesJointes.length >= config.limites_fichiers.fichiers_max} aria-label="Joindre des fichiers ou des images" title="Joindre des fichiers ou des images" className="rounded-lg p-2 text-ink-600 transition hover:bg-ink-50 disabled:opacity-40">
+              <Icone nom="attach_file" className="block text-[20px]" />
             </button>
-          )}
-          <button type="submit" disabled={enCours || (!saisie.trim() && piecesJointes.length === 0)} aria-label="Envoyer" className="rounded-lg bg-brand-700 p-2.5 text-white transition hover:bg-brand-800 disabled:opacity-40">
-            <Icone nom="send" className="block text-[20px]" />
-          </button>
+            {voixDisponible && (
+              <button type="button" onClick={dicter} disabled={enCours} aria-label={ecouteEnCours ? 'Arrêter la dictée' : 'Dicter une question'} title={ecouteEnCours ? 'Arrêter la dictée' : 'Dicter une question'} className={`rounded-lg p-2 transition disabled:opacity-40 ${ecouteEnCours ? 'bg-red-600 text-white hover:bg-red-700' : 'text-ink-600 hover:bg-ink-50'}`}>
+                <Icone nom={ecouteEnCours ? 'stop' : 'mic'} className="block text-[20px]" />
+              </button>
+            )}
+            <span className="min-w-0 flex-1" />
+            <button type="submit" disabled={enCours || (!saisie.trim() && piecesJointes.length === 0)} aria-label="Envoyer" className="rounded-lg bg-brand-700 p-2 text-white transition hover:bg-brand-800 disabled:opacity-40">
+              <Icone nom="send" className="block text-[20px]" />
+            </button>
+          </div>
         </div>
         {ecouteEnCours && <p role="status" className="mt-1 text-xs text-red-600">Écoute en cours… parlez puis arrêtez la dictée.</p>}
         <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-500">
@@ -462,7 +465,7 @@ export default function Assistant() {
             value={choisi.code}
             disabled={enCours}
             onChange={(e) => choisirModele(e.target.value)}
-            className="min-w-0 rounded-md border border-ink-100 bg-white px-1.5 py-1"
+            className="min-w-0 max-w-[70%] rounded-md border border-ink-100 bg-white px-1.5 py-1"
           >
             {config.modeles.map((m) => <option key={m.code} value={m.code}>{m.libelle} ({m.fournisseur})</option>)}
           </select>
